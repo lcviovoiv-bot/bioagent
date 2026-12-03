@@ -37,7 +37,7 @@ describe("plot-pro-v1 runs on Tianhe", () => {
   });
 
   it("is routed to the cluster adapter when the deployment is pinned to Tianhe", () => {
-    withEnv({ HPC_ADAPTER: "tianhe-yh", BIOGENIUS_AGENT_PIPELINES: "" }, () => {
+    withEnv({ HPC_ADAPTER: "tianhe-yh", BIOMNI_AGENT_PIPELINES: "" }, () => {
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-pro-v1", chainOrchestration: false }), "tianhe-yh");
       // plot-agent-v1 stays a local demo plot.
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");

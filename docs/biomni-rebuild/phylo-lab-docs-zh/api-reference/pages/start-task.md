@@ -1,14 +1,16 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 启动任务
 
 > 在项目中创建空闲任务，或用初始消息立即启动。
 
+> **BioAgent 部分可用**：`disable_fallbacks` 与 `auto_mode` 已生效。`plan_mode` 会先出一份计划草案再谈执行：草案由模型在一次**只写计划、不调工具、不执行**的调用里撰写，步骤用与 BioAgent 内核相同的编号 `[ ]` 复选清单（内核提示原文：`make a plan first … Format your plan as a checklist with empty checkboxes`），存成普通助手消息（`GET /messages/{id}` 直接读得到，契约不新增字段），闸门记下它的 id，批准前不跑任何轮次；下一条消息视为批准，且**该轮把草案正文当作任务输入**。**与内核的差异**：内核是「先写计划、再在同一次自主运行里逐步勾选执行」，这里是「计划停下等批准」；没有配置模型时草案降级为目录派生，并在消息里明确标注是派生的。`disable_fallbacks` 打开时，模型没有给出计划就拒答，不降级。
+
 任务共享项目文件，并以 `idle` 开始。它会保持空闲，直到你用 `POST /tasks/{id}/messages` 发送第一条消息，使其变为 `running`。用 `GET /tasks/{id}` 读取状态，用 `POST /tasks/{id}/cancel` 停止。
 
+用 `plan_mode`（且未开 `auto_mode`）创建的任务，在计划草案写出后状态为 `awaiting_approval`：计划在等你的下一条消息，此时还没有执行任何步骤。发出那条消息即视为批准。
+
 `model` 选择智能体运行的档位。它在任务创建时固定，之后无法更改，因此要换档位请新建任务。省略则使用默认值。
+
+`model_profile`（`standard` / `fast` / `premium` / `adaptive`）与 `llm`（具体模型 id）是选模型的两种写法，**互斥**——同时传会返回 `422 model_profile_llm_conflict`。`premium` 就是界面上叫 "Max" 的那一档；历史写法 `max` 会被接受并映射为 `premium`。
 
 传入 `initial_messages` 可跳过第二次调用：消息会按你列出的顺序投递给任务，智能体从最后一条开始工作，并把之前的消息读作此前的对话。任务会以 `running` 状态返回。
 
@@ -17,14 +19,14 @@
 ````yaml api-reference/openapi.json POST /experimental/tasks
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks:
@@ -279,5 +281,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

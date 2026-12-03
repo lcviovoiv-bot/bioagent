@@ -146,13 +146,13 @@ test("the operator ceiling is clamped", async () => {
 
 test("a configured tier selects the tier model; an invalid tier falls back to standard", async () => {
   const fast = harness({
-    env: { BIOGENIUS_SUBAGENT_MODEL_TIER: "fast", BIOAGENT_MODEL_FAST: "fast-model" },
+    env: { BIOMNI_SUBAGENT_MODEL_TIER: "fast", BIOAGENT_MODEL_FAST: "fast-model" },
   });
   await invoke(fast.runner, 50);
   assert.equal(fast.calls.lastLlm?.config.model, "fast-model");
 
   const invalid = harness({
-    env: { BIOGENIUS_SUBAGENT_MODEL_TIER: "turbo", BIOAGENT_MODEL_STANDARD: "standard-model" },
+    env: { BIOMNI_SUBAGENT_MODEL_TIER: "turbo", BIOAGENT_MODEL_STANDARD: "standard-model" },
   });
   await invoke(invalid.runner, 50);
   assert.equal(invalid.calls.lastLlm?.config.model, "standard-model");
@@ -265,18 +265,18 @@ test("the prompt is truncated to the contract limit", async () => {
   assert.equal(h.calls.lastLlm?.user.length, 4000);
 });
 
-test("the runner is enabled only by BIOGENIUS_SUBAGENT_RUNNER=default", () => {
+test("the runner is enabled only by BIOMNI_SUBAGENT_RUNNER=default", () => {
   assert.equal(subagentRunnerFromEnv({}), null);
-  assert.equal(subagentRunnerFromEnv({ BIOGENIUS_SUBAGENT_RUNNER: "" }), null);
-  assert.equal(subagentRunnerFromEnv({ BIOGENIUS_SUBAGENT_RUNNER: "real" }), null);
-  const enabled = subagentRunnerFromEnv({ BIOGENIUS_SUBAGENT_RUNNER: " DEFAULT " });
+  assert.equal(subagentRunnerFromEnv({ BIOMNI_SUBAGENT_RUNNER: "" }), null);
+  assert.equal(subagentRunnerFromEnv({ BIOMNI_SUBAGENT_RUNNER: "real" }), null);
+  const enabled = subagentRunnerFromEnv({ BIOMNI_SUBAGENT_RUNNER: " DEFAULT " });
   assert.equal(typeof enabled, "function");
   // Enabled without credentials (and no injected deps) fails closed, offline.
   assert.ok(enabled);
 });
 
 test("the env-enabled runner fails closed without LLM credentials", async () => {
-  const enabled = subagentRunnerFromEnv({ BIOGENIUS_SUBAGENT_RUNNER: "default" });
+  const enabled = subagentRunnerFromEnv({ BIOMNI_SUBAGENT_RUNNER: "default" });
   assert.ok(enabled);
   const { result } = await invoke(enabled, 50);
   assert.equal(result.ok, false);

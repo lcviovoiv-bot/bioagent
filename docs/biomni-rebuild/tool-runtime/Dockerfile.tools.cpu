@@ -1,7 +1,7 @@
 # CPU-only tools image; GPU/ML-only packages are intentionally excluded.
 # Build from the repository root:
 #   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.tools.cpu \
-#     -t biogenius/biomni-tools:cpu-20261107 .
+#     -t biomni/biomni-tools:cpu-20261107 .
 FROM python:3.12-slim-bookworm
 
 USER root

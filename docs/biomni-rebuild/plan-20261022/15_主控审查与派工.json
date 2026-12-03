@@ -348,7 +348,7 @@
       "ack_evidence": "PR272 author receipt; controller exact-head correction and merge",
       "base_release_evidence": "60_源码复用复审与差距.md: b5118bf22402eb82382bdf1f4c67acb96df94956",
       "branch": "workbuddy/bioagent-v38-wb6s-20261024",
-      "worktree": "E:/BioGenius/BioGenius_WB6A_v35",
+      "worktree": "E:/Biomni/Biomni_WB6A_v35",
       "delivered_original_head": "b4b5131f1fd194ab0dbea80c7c1044d1b476279d",
       "reviewed_head": "4c2c513c36cda1d518aadd0222a49bbad7874ea0",
       "review_evidence": "../evidence/v38-20261024/WB6S/WB6S-主控复审修正.md",
@@ -435,7 +435,7 @@
       "delivered_pr": 220,
       "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
       "branch": "qclaw/bioagent-dialogue-ui-20261023",
-      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/220",
       "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
       "previous_exclusive_roots": [
         "src/components/workbench/ChatPane.tsx",
@@ -490,7 +490,7 @@
       "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
       "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
       "branch": "qclaw/bioagent-theme-auth-native-20261023",
-      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/222",
       "delivered_pr": 222,
       "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
       "previous_exclusive_roots": [
@@ -948,7 +948,7 @@
       "problem": "结果marker早于计划会话绑定等收尾；恢复可submitted但计划仍未绑定会话",
       "fix": "先完成可信幂等收尾或持久最终标记，再CAS；补故障后持久关联断言",
       "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/230#issuecomment-6360196949",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/230#issuecomment-6360196949",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -963,7 +963,7 @@
       "problem": "扫描历史合法JSON null时读取clarificationResult抛错",
       "fix": "解析后校验object及完整结果形状；坏记录不得当完整结果",
       "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/230#issuecomment-6360196949",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/230#issuecomment-6360196949",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -978,7 +978,7 @@
       "problem": "isConsoleData只校验数组容器；null元素渲染崩溃",
       "fix": "校验元素结构并补未知DTO拒绝；保留null额度语义",
       "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/228#issuecomment-6360197488",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/228#issuecomment-6360197488",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -993,7 +993,7 @@
       "problem": "执行返回的无界name/mediaType入manifest但不计归档预算",
       "fix": "限制条目元数据与manifest/最终输出预算；超限固定错误",
       "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/225#issuecomment-6360410743",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/225#issuecomment-6360410743",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1008,7 +1008,7 @@
       "problem": "持续poll/enqueue未处理慢消费者背压，单页上限不限制队列",
       "fix": "有界pull/背压等待；验证游标不丢、终态排空与取消",
       "repro": "PR227 removes the previous 25-second loop lifetime and keeps start() polling without desiredSize/pull backpressure; page limit does not bound accumulated response bytes.",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/227#issuecomment-6360411381",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/227#issuecomment-6360411381",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1023,7 +1023,7 @@
       "problem": "TS输入读取路径使用stat/readFile跟随软链接，未履行任务读取边界",
       "fix": "读取前可信路径/链接检查；仅合成fixture测软硬链接，不读真实密钥",
       "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/226#issuecomment-6360412182",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/226#issuecomment-6360412182",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1038,7 +1038,7 @@
       "problem": "按section在hooks前提前return，切section时违反稳定hooks序列",
       "fix": "拆稳定wrapper；真实导航验证",
       "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/235#issuecomment-6361001442",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1053,7 +1053,7 @@
       "problem": "详情无fetch成功路径且期待原始manifest/顶层hash，与已合224安全投影不符",
       "fix": "只消费真实安全DTO，显式固定版本/hash真实联调",
       "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/235#issuecomment-6361001442",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1068,7 +1068,7 @@
       "problem": "列表/详情guard没验证渲染所需元素与字段",
       "fix": "补null/缺usageClues/坏类型负例",
       "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/235#issuecomment-6361001442",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1083,7 +1083,7 @@
       "problem": "metadata.origin原对象输出可泄漏额外URI/凭据/工具参数",
       "fix": "按实际判别类型重建白名单并验证字段",
       "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/233#issuecomment-6361105480",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1098,7 +1098,7 @@
       "problem": "全量事件/产物与Promise.all读bytes无总量和并发上限",
       "fix": "查询有界分页、聚合预算/并发及诚实截断快照",
       "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/233#issuecomment-6361105480",
       "review_status": "closed_on_exact_merged_main_with_finite_local_evidence",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
@@ -1673,7 +1673,7 @@
           "pr_base_branch": "codex/biomni-review-wave207-210-20261022",
           "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
           "start_rule": "continue212; repair migration regression/SQL integer gate/real approvalunknown first; no couponmoney writes",
-          "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6354456645"
+          "delivery_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/212#issuecomment-6354456645"
         },
         {
           "id": "QC-01R3+QC-02a",
@@ -1704,7 +1704,7 @@
           "branch_proposal": "qclaw/biomni-qc01r2-scope-contract-20261023",
           "start_rule": "continue216; explicit identity presence/types; QC02a separate readonly probe, no worker/HPC changes",
           "patch_start_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
-          "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/216#issuecomment-6354457596"
+          "delivery_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/216#issuecomment-6354457596"
         }
       ],
       "note": "Original212/216 deliveries retained pending exact head review; current six lane tasks supersede new assignments only."
@@ -1833,7 +1833,7 @@
           "delivered_pr": 220,
           "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
           "branch": "qclaw/bioagent-dialogue-ui-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/220"
         },
         {
           "id": "QC-UI-02",
@@ -1889,7 +1889,7 @@
           "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
           "start_rule": "Read33 and own taskbook; new2/3 acknowledge before writing; original1 continue original authorized branch and review fixes.",
           "branch": "qclaw/bioagent-theme-auth-native-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/222",
           "delivered_pr": 222,
           "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210"
         }
@@ -1934,7 +1934,7 @@
           "patch_start_sha": "fe7700f50dd2824aa019d5646f323befbedfccf7",
           "head_sha": "d07af74a122f6a5a63ee4e5876012d855efcf10b",
           "review_status": "delivery_registered_not_accepted",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/221"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/221"
         },
         {
           "id": "WB-ADMIN-03",
@@ -1969,7 +1969,7 @@
           "patch_start_sha": "0062c11bca3bbfab508e423855334e13882619c3",
           "head_sha": "6b601c357999bd5b444d5a70811449605507eacb",
           "review_status": "delivery_registered_not_accepted",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/228"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/228"
         },
         {
           "id": "WB-REF-04",
@@ -2000,7 +2000,7 @@
           "patch_start_sha": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
           "head_sha": "6ec6f01d23574e6ddc86d0b5162f48ee458702cd",
           "review_status": "delivery_registered_not_accepted",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/224"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/224"
         },
         {
           "id": "WB-ARTIFACT-04",
@@ -2028,7 +2028,7 @@
           "head_sha": "0007049e31602f94b88a6e20cab17a2e11db2aff",
           "delivered_pr": 225,
           "review_status": "delivery_registered_not_accepted",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/225"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/225"
         },
         {
           "id": "WB-EVENTS-05",
@@ -2056,7 +2056,7 @@
           "head_sha": "9f206d789772f6f1a1f7bca0ba3d8a4848aa71f2",
           "delivered_pr": 227,
           "review_status": "delivery_registered_not_accepted",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/227"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/227"
         },
         {
           "id": "WB-SCIENCE-06",
@@ -2085,7 +2085,7 @@
           "head_sha": "e44ecddf25218375100786ffc84875b5d62bfacf",
           "delivered_pr": 226,
           "review_status": "delivery_registered_not_accepted",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/226"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/226"
         }
       ]
     },
@@ -2126,7 +2126,7 @@
           "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
           "head_sha": "909c9e78fd05d95d5996d8b0f2ec994996c9a80b",
           "delivered_pr": 230,
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/230",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/230",
           "review_status": "source_changes_requested"
         },
         {
@@ -2158,7 +2158,7 @@
           "delivered_pr": 235,
           "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
           "branch": "workbuddy/bioagent-reference-admin-ui-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/235",
           "review_status": "source_changes_requested"
         },
         {
@@ -2187,7 +2187,7 @@
           "branch": "workbuddy/bioagent-audit-main-fix-20261023",
           "head_sha": "689260dec55ad6c17fa395c27c844e624dea78a4",
           "delivered_pr": 231,
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/231",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/231",
           "review_status": "source_review_no_confirmed_blocker_ci_external_block"
         },
         {
@@ -2224,7 +2224,7 @@
           "delivered_pr": 232,
           "head_sha": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
           "branch": "workbuddy/bioagent-billing-main-integration-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/232",
           "review_status": "source_changes_requested"
         },
         {
@@ -2253,7 +2253,7 @@
           "delivered_pr": 233,
           "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
           "branch": "workbuddy/bioagent-run-report-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/233",
           "review_status": "source_changes_requested"
         },
         {
@@ -2284,7 +2284,7 @@
           "delivered_pr": 234,
           "head_sha": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
           "branch": "workbuddy/bioagent-tool-readiness-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/234",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/234",
           "review_status": "source_review_no_confirmed_blocker_ci_external_block"
         }
       ]
@@ -2321,7 +2321,7 @@
           "delivered_pr": 220,
           "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
           "branch": "qclaw/bioagent-dialogue-ui-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220"
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/220"
         },
         {
           "id": "QC-UI-02",
@@ -2377,7 +2377,7 @@
           "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
           "start_rule": "Read33 and own taskbook; new2/3 acknowledge before writing; original1 continue original authorized branch and review fixes.",
           "branch": "qclaw/bioagent-theme-auth-native-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/222",
           "delivered_pr": 222,
           "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210"
         }
@@ -2502,7 +2502,7 @@
           "repair_pr": 232,
           "start_rule": "Apply coordinator patch baa059653f4565a610752bb2ce6c05032ad2d967 to existing PR232; do not duplicate readiness edits. Verify actual starting head and relevant conflicts. Re-run isolated org, usage, runtime billing, approval/billing chains, migration and tsc locally, then deliver full SHA with [skip ci]. Original locks remain; no new task assigned.",
           "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
-          "handoff_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6362709013"
+          "handoff_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/232#issuecomment-6362709013"
         },
         {
           "id": "WB-REPORT-07R",
@@ -3030,7 +3030,7 @@
           "delivered_pr": 220,
           "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
           "branch": "qclaw/bioagent-dialogue-ui-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/220",
           "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
           "previous_exclusive_roots": [
             "src/components/workbench/ChatPane.tsx",
@@ -3085,7 +3085,7 @@
           "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
           "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
           "branch": "qclaw/bioagent-theme-auth-native-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/222",
           "delivered_pr": 222,
           "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
           "previous_exclusive_roots": [
@@ -3204,7 +3204,7 @@
             "W15",
             "W16"
           ],
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/259",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/259",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb4b-20261023",
           "reviewed_head": "775a652836be511c19e84284c9ccd6e825c735c3",
@@ -3261,7 +3261,7 @@
           "canonical_packages": [
             "W10"
           ],
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/260",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/260",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb6b-20261023",
           "reviewed_head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
@@ -3291,7 +3291,7 @@
           "delivered_pr": 220,
           "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
           "branch": "qclaw/bioagent-dialogue-ui-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/220",
           "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
           "previous_exclusive_roots": [
             "src/components/workbench/ChatPane.tsx",
@@ -3346,7 +3346,7 @@
           "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
           "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
           "branch": "qclaw/bioagent-theme-auth-native-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/222",
           "delivered_pr": 222,
           "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
           "previous_exclusive_roots": [
@@ -3496,9 +3496,9 @@
       "pr_base_branch": "codex/biomni-review-wave207-210-20261022",
       "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
       "start_rule": "continue existing212 only; narrow schema migration transfer; noUI/main rebase; exact receipt required",
-      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6353544172",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/212#issuecomment-6353544172",
       "branch": "workbuddy/biomni-wb03b-real-chain-20261022",
-      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6353962678",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/212#issuecomment-6353962678",
       "review_result": "changes_required;30 evidence,31 next packet",
       "delivered_head": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3"
     },
@@ -3530,9 +3530,9 @@
       "pr_base_branch": "main",
       "branch_proposal": "qclaw/biomni-qc01r2-scope-contract-20261023",
       "start_rule": "fresh branch; scope contracts first; QC02a separate readonly capability receipt; no actual OS/HPC/registry changes",
-      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/214#issuecomment-6353546081",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/214#issuecomment-6353546081",
       "branch": "qclaw/biomni-qc01r2-scope-contract-20261023",
-      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/216",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/216",
       "review_result": "changes_required;30 evidence,31 next packet",
       "delivered_head": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
     },
@@ -3770,7 +3770,7 @@
           "delivered_pr": 220,
           "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
           "branch": "qclaw/bioagent-dialogue-ui-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/220",
           "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
           "previous_exclusive_roots": [
             "src/components/workbench/ChatPane.tsx",
@@ -3825,7 +3825,7 @@
           "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
           "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
           "branch": "qclaw/bioagent-theme-auth-native-20261023",
-          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/222",
           "delivered_pr": 222,
           "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
           "previous_exclusive_roots": [
@@ -3960,7 +3960,7 @@
           "head_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
           "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
           "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/230",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/230",
           "state": "open",
           "draft": true
         }
@@ -3975,7 +3975,7 @@
           "head_sha": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
           "branch": "workbuddy/bioagent-admin-data-20261023",
           "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/228",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/228",
           "state": "open",
           "draft": true
         },
@@ -3984,7 +3984,7 @@
           "head_sha": "aaff016baff4d5f0ace137db5740e8735a246c2d",
           "branch": "workbuddy/bioagent-reference-admin-ui-20261023",
           "base_branch": "workbuddy/bioagent-admin-data-20261023",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/235",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/235",
           "state": "open",
           "draft": true
         }
@@ -3999,7 +3999,7 @@
           "head_sha": "f728565f74f7da5641c16d7aa300c4e22412d82f",
           "branch": "workbuddy/bioagent-organization-acceptance-20261023",
           "base_branch": "workbuddy/bioagent-audit-main-fix-20261023",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/238",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/238",
           "state": "open",
           "draft": true
         }
@@ -4014,7 +4014,7 @@
           "head_sha": "8316a37e4a513b0f906068c8191fea9b191467fd",
           "branch": "workbuddy/bioagent-billing-main-integration-20261023",
           "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/232",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/232",
           "state": "open",
           "draft": true
         }
@@ -4029,7 +4029,7 @@
           "head_sha": "1aa058e70c9571c9ea0188f4f16f15805557ccd9",
           "branch": "workbuddy/bioagent-run-report-20261023",
           "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/233",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/233",
           "state": "open",
           "draft": true
         }
@@ -4044,7 +4044,7 @@
           "head_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
           "branch": "workbuddy/bioagent-scientific-input-gates-20261023",
           "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/226",
+          "url": "https://github.com/lcviovoiv-bot/Biomni/pull/226",
           "state": "open",
           "draft": true
         }
@@ -4173,8 +4173,8 @@
     "typescript_tests_passed": 75,
     "python_migration_tests_passed": 18,
     "tsc": "passed",
-    "evidence": "https://github.com/lcviovoiv-bot/BioGenius/blob/baa059653f4565a610752bb2ce6c05032ad2d967/docs/reviews/pr212-local-fix-20261023.json",
-    "receipt": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6362708591",
+    "evidence": "https://github.com/lcviovoiv-bot/Biomni/blob/baa059653f4565a610752bb2ce6c05032ad2d967/docs/reviews/pr212-local-fix-20261023.json",
+    "receipt": "https://github.com/lcviovoiv-bot/Biomni/pull/212#issuecomment-6362708591",
     "integration": "Transfer patch to PR232 and revalidate exact head; do not merge old PR212 ancestry."
   },
   "dispatch_ownership_transfer": {
@@ -4386,7 +4386,7 @@
       "problem": "触发器条件OR改AND仍通过逐谓词regex，就绪判断误报",
       "fix": "与可信迁移绑定完整规范化SQL/结构验证",
       "repro": "Real SQLite regression baseline2pass6fail; after fix8pass.",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814",
+      "review_evidence": "https://github.com/lcviovoiv-bot/Biomni/pull/232#issuecomment-6361104814",
       "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
       "review_status": "closed_by_independent_current_main_combination",
       "fixed_head": "fb6e4867d1f74021953b92df93e5fc6a754bb81b",
@@ -4656,7 +4656,7 @@
       "ack_evidence": "PR272 author receipt; controller exact-head correction and merge",
       "base_release_evidence": "60_源码复用复审与差距.md: b5118bf22402eb82382bdf1f4c67acb96df94956",
       "branch": "workbuddy/bioagent-v38-wb6s-20261024",
-      "worktree": "E:/BioGenius/BioGenius_WB6A_v35",
+      "worktree": "E:/Biomni/Biomni_WB6A_v35",
       "delivered_original_head": "b4b5131f1fd194ab0dbea80c7c1044d1b476279d",
       "reviewed_head": "4c2c513c36cda1d518aadd0222a49bbad7874ea0",
       "review_evidence": "../evidence/v38-20261024/WB6S/WB6S-主控复审修正.md",
@@ -5039,7 +5039,7 @@
             "W13"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb1a-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/254",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/254",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb1a-20261023",
           "reviewed_head": "c10cd011109bd45953231068770b2277e83397e7",
@@ -5098,7 +5098,7 @@
             "W13"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb2a-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/256",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/256",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb2a-20261023",
           "reviewed_head": "378ec7c9da8f0f607232fcc7a5d0838d1ac64a25",
@@ -5177,7 +5177,7 @@
             "W16"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb3a-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/255",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/255",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb3a-20261023",
           "reviewed_head": "f4951a278a0b520623f7e910c88eca9c7f530e47",
@@ -5241,7 +5241,7 @@
             "W13"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb4a-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/258",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/258",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb4a-20261023",
           "reviewed_head": "0ca8f567178bdaf178574ef2a61876917e650a7c",
@@ -5273,7 +5273,7 @@
             "W16"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb4b-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/259",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/259",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb4b-20261023",
           "reviewed_head": "775a652836be511c19e84284c9ccd6e825c735c3",
@@ -5306,7 +5306,7 @@
             "W13"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb5a-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/257",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/257",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb5a-20261023",
           "reviewed_head": "b99bab4ad26693db9126d492f444c06053d44ff7",
@@ -5372,7 +5372,7 @@
             "W09"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb6a-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/253",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/253",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb6a-20261023",
           "reviewed_head": "9343e319dead28c57add3b6a2f9329ad325e9aae",
@@ -5405,7 +5405,7 @@
             "W10"
           ],
           "branch_proposal": "workbuddy/bioagent-v35-wb6b-20261023",
-          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/260",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/Biomni/pull/260",
           "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
           "branch": "workbuddy/bioagent-v35-wb6b-20261023",
           "reviewed_head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",

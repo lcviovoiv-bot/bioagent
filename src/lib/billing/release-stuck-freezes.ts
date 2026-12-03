@@ -92,7 +92,7 @@ function isAgentRuntime(job: { adapter: string; externalId: string; workflowMeta
 
 function isSkuOrphan(job: { status: string; adapter: string; pipelineId: string; workflowMetaJson: string }): boolean {
   if (job.status !== "queued") return false;
-  if (job.adapter === "biogenius" || job.pipelineId === "biogenius-v1") return true;
+  if (job.adapter === "biomni" || job.pipelineId === "biomni-v1") return true;
   try {
     const meta = JSON.parse(job.workflowMetaJson || "{}") as { orchestration?: unknown };
     return meta.orchestration === true;
@@ -248,7 +248,7 @@ export async function planStuckFreezeRelease(options: { includeOrphaned?: boolea
 export function assertReleaseLedgerWritable(): void {
   if (walletAuthority() === "control") {
     throw new Error(
-      "release_stuck_freezes_refuses_control_ledger: this script moves the Prisma SQLite wallet only. Set BIOGENIUS_CONTROL_PROXY=0 and BIOGENIUS_LOCAL_WALLET=1 for the one-shot. It does not call the Go ledger.",
+      "release_stuck_freezes_refuses_control_ledger: this script moves the Prisma SQLite wallet only. Set BIOMNI_CONTROL_PROXY=0 and BIOMNI_LOCAL_WALLET=1 for the one-shot. It does not call the Go ledger.",
     );
   }
 }

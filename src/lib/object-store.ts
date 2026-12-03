@@ -38,14 +38,14 @@ function objectAbsPath(objectKey: string): string {
 export function uploadSecret() {
   const secret = (process.env.OBJECT_STORE_UPLOAD_SECRET || "").trim();
   if (secret) return secret;
-  if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") {
-    return "biogenius-test-upload-secret";
+  if (process.env.NODE_ENV === "test" || process.env.BIOMNI_TEST_MODE === "1") {
+    return "biomni-test-upload-secret";
   }
   throw new Error("OBJECT_STORE_UPLOAD_SECRET is required outside test mode");
 }
 
 export function publicApiBase(req?: Request) {
-  if (process.env.BIOGENIUS_PUBLIC_URL) return process.env.BIOGENIUS_PUBLIC_URL.replace(/\/$/, "");
+  if (process.env.BIOMNI_PUBLIC_URL) return process.env.BIOMNI_PUBLIC_URL.replace(/\/$/, "");
   if (req) {
     const url = new URL(req.url);
     return `${url.protocol}//${url.host}`;

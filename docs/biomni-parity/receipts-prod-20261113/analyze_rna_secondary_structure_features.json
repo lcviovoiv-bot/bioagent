@@ -1,0 +1,54 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "analyze_rna_secondary_structure_features",
+ "upstream": "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
+ "generatedAt": "2026-11-14T03:53:46.197359+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "b4ca1f938ae9c987cf7470eb7a936df10d167c95afb1ade86e221e669d0c87fa",
+   "seed": 1,
+   "outputSha256": "b4ca1f938ae9c987cf7470eb7a936df10d167c95afb1ade86e221e669d0c87fa"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "57bdff9afae8284960f6661a0fb20437621fbbe3201d444660f9e9957d78695b",
+   "seed": 1,
+   "outputSha256": "57bdff9afae8284960f6661a0fb20437621fbbe3201d444660f9e9957d78695b"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 2,
+  "passed": 2,
+  "failed": 0
+ },
+ "outputSha256": "86710330ea914b4aac118af4c1113d963d5acb63172b768caf8d2e8c2bcd81cb"
+}

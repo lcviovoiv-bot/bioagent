@@ -12,7 +12,7 @@ import { createNotificationMigrationFixture } from "./helpers/notification-migra
 
 // Explicit integration opt-in: ordinary unit runs must not spawn a Next server.
 test("real local Next HTTP member authorization, revocation and cache boundary", {
-  skip: process.env.BIOGENIUS_RUN_ORG_HTTP !== "1",
+  skip: process.env.BIOMNI_RUN_ORG_HTTP !== "1",
   timeout: 480_000,
 }, async (t) => {
   const workDeadline = Date.now() + 420_000; // leave at least 60s for cleanup
@@ -24,9 +24,9 @@ test("real local Next HTTP member authorization, revocation and cache boundary",
   }
   const signal = (limit: number) => AbortSignal.any([t.signal, AbortSignal.timeout(timeout(limit))]);
   const runFile = promisify(execFile);
-  const port = Number(process.env.BIOGENIUS_ORG_HTTP_PORT || 45183);
+  const port = Number(process.env.BIOMNI_ORG_HTTP_PORT || 45183);
   assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535);
-  const evidence = resolve(process.env.BIOGENIUS_ORG_HTTP_EVIDENCE || `outputs/organization-members-http-${Date.now()}`);
+  const evidence = resolve(process.env.BIOMNI_ORG_HTTP_EVIDENCE || `outputs/organization-members-http-${Date.now()}`);
   mkdirSync(evidence, { recursive: true });
   assert.equal(existsSync(join(evidence, "http-results.json")), false, "use a fresh evidence directory; never overwrite a failed attempt");
   // Next and Prisma can load dotenv files independently of the child env.
@@ -52,8 +52,8 @@ test("real local Next HTTP member authorization, revocation and cache boundary",
     if (process.env[key]) env[key] = process.env[key];
   Object.assign(env, {
     DATABASE_URL: databaseUrl, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1",
-    BIOGENIUS_TEST_MODE: "1", BIOGENIUS_CONTROL_PROXY: "0", BIOGENIUS_GATEWAY_TEST_MODE: "1",
-    BIOGENIUS_CONTROL_SERVICE_TOKEN: "", SESSION_SECRET: "synthetic-local-http-session-secret",
+    BIOMNI_TEST_MODE: "1", BIOMNI_CONTROL_PROXY: "0", BIOMNI_GATEWAY_TEST_MODE: "1",
+    BIOMNI_CONTROL_SERVICE_TOKEN: "", SESSION_SECRET: "synthetic-local-http-session-secret",
   });
   let child: ChildProcess | undefined;
   let db: import("@prisma/client").PrismaClient | undefined;

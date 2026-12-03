@@ -1296,11 +1296,11 @@
     "Hash": "927D71242B850F87BD4A5BA9E989469A4B9DDD5B162CC7D4E7B3119D67135929"
   },
   {
-    "Path": "src\\lib\\biogenius\\client.ts",
+    "Path": "src\\lib\\biomni\\client.ts",
     "Hash": "987CAB0BDCB0D7BAFADC2FB00F1DE3038D10FCC216A70EFFA065218783036DBC"
   },
   {
-    "Path": "src\\lib\\biogenius\\demo-plan.ts",
+    "Path": "src\\lib\\biomni\\demo-plan.ts",
     "Hash": "292D333C546CEEC0E39558F29475189A164EC6D1A0339EC391C6B44F74E12D5E"
   },
   {
@@ -1420,7 +1420,7 @@
     "Hash": "16BFD24EC0C7336E1E7EDCD17077E624BE4D3B400EDF76A1EFD24BD8E0CA8120"
   },
   {
-    "Path": "src\\lib\\hpc\\biogenius.ts",
+    "Path": "src\\lib\\hpc\\biomni.ts",
     "Hash": "983D1D72B1CB7A387097F08CDC83BB9D80DBED80166FE853FB2BA4F139A3D347"
   },
   {
@@ -2636,11 +2636,11 @@
     "Hash": "4A11D83E3FE9E0F250012E8AB0354ACBD3AEE8EAF5DD827192E425C25D07B206"
   },
   {
-    "Path": "tests\\biogenius-client.test.ts",
+    "Path": "tests\\biomni-client.test.ts",
     "Hash": "141FE939BBCA253D6E665BCF2D0D2941CA49FE6F5D3B1C00417C564D2CF1F6E9"
   },
   {
-    "Path": "tests\\biogenius-demo-flow.test.ts",
+    "Path": "tests\\biomni-demo-flow.test.ts",
     "Hash": "93B257F1C2AEB50E458B88ED81B77395A1580DCA947643C5FB56261BDD8A3D37"
   },
   {

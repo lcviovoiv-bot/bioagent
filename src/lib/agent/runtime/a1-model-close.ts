@@ -4,7 +4,7 @@ import { parseWorkflowMeta } from "@/lib/workflow/stages";
 
 /**
  * Controller-side close and reconciliation for the model ledger. Both are off
- * unless the deployment opts in: `BIOGENIUS_A1_MODEL_CLOSE=1` plus a broker
+ * unless the deployment opts in: `BIOMNI_A1_MODEL_CLOSE=1` plus a broker
  * base URL and the controller token the in-repo broker already understands.
  * A broker-metered usage bill waits for a closed snapshot. Other billing
  * authorities continue to record the snapshot for observation.
@@ -19,9 +19,9 @@ const DEFAULT_TIMEOUT_MS = 5_000;
 const TERMINAL_STATUSES = ["completed", "failed", "cancelled"] as const;
 
 export function modelCloseConfig(env: NodeJS.ProcessEnv = process.env): ModelCloseConfig | null {
-  if (env.BIOGENIUS_A1_MODEL_CLOSE?.trim() !== "1") return null;
-  const baseUrl = env.BIOGENIUS_A1_MODEL_BROKER_URL?.trim();
-  const controllerToken = env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN?.trim();
+  if (env.BIOMNI_A1_MODEL_CLOSE?.trim() !== "1") return null;
+  const baseUrl = env.BIOMNI_A1_MODEL_BROKER_URL?.trim();
+  const controllerToken = env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN?.trim();
   if (!baseUrl || !controllerToken || controllerToken.length < 32) return null;
   try {
     const parsed = new URL(baseUrl);

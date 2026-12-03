@@ -9,14 +9,14 @@ from http.server import ThreadingHTTPServer
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-BASE = Path('/opt/biogenius-acceptance-20261025')
+BASE = Path('/opt/biomni-acceptance-20261025')
 sys.path.insert(0, str(BASE / 'v48-code/services/biomni-worker'))
 import model_broker as mb
 import rpc_server as rpc
 
-state = Path('/var/lib/biogenius-acceptance-v46').resolve() / ('scientific-' + uuid.uuid4().hex)
+state = Path('/var/lib/biomni-acceptance-v46').resolve() / ('scientific-' + uuid.uuid4().hex)
 state.mkdir(mode=0o700)
-root = Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service')
+root = Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service')
 if os.getuid() != 63952 or root.stat().st_uid != os.getuid():
     raise SystemExit('unexpected acceptance identity')
 if (root / 'cgroup.procs').read_text().strip():
@@ -76,14 +76,14 @@ try:
         data = (BASE / 'v48-code/test-inputs' / name).read_bytes()
         identity = {**common, 'fileId': file_id, 'name': name, 'sizeBytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
         headers = {'Authorization': 'Bearer ' + cfg.token,
-                   'X-Biogenius-Input-Metadata': base64.b64encode(json.dumps(identity).encode()).decode()}
+                   'X-Biomni-Input-Metadata': base64.b64encode(json.dumps(identity).encode()).decode()}
         with urlopen(Request(endpoint + f'/v1/approved-runs/{run_id}/inputs/1/{file_id}', data=data, headers=headers), timeout=30) as response:
             receipt = json.load(response)
         identities.append(identity)
         receipts.append({'fileId': file_id, **receipt})
     body = {**{k: common[k] for k in ('runId', 'revision', 'inputHash')},
         'budget': {'cpuSeconds': 45, 'memoryMb': 512, 'maxToolCalls': 3, 'maxCostFen': 0},
-        'plan': {'planId': 'qc', 'pipelineId': 'biogenius-v1', 'params': {'execution': 'a1',
+        'plan': {'planId': 'qc', 'pipelineId': 'biomni-v1', 'params': {'execution': 'a1',
             'goal': 'Read approved counts and metadata; count genes, samples and paired cells. Write summary.json with observed QC only.',
             'inputFileIds': ['counts', 'metadata'], 'outputFiles': ['summary.json']}},
         'stagedInputs': {**common, 'inputs': identities}, 'inputReceipts': receipts}
@@ -101,7 +101,7 @@ try:
     descriptor = result['artifacts'][0]
     _, receipt_id, digest = descriptor['uri'].split(':')
     with urlopen(Request(endpoint + f'/v1/approved-runs/{run_id}/artifacts/1/{receipt_id}',
-                headers={'Authorization': 'Bearer ' + cfg.token, 'X-Biogenius-Artifact-Digest': digest}), timeout=10) as response:
+                headers={'Authorization': 'Bearer ' + cfg.token, 'X-Biomni-Artifact-Digest': digest}), timeout=10) as response:
         output = response.read()
     assert len(output) == descriptor['sizeBytes'] and hashlib.sha256(output).hexdigest() == descriptor['sha256']
     observed = json.loads(output)
@@ -112,7 +112,7 @@ try:
     assert terminal['status'] == 'completed' and terminal['requestDigest'] == rpc.canonical_digest(body)
     try:
         urlopen(Request(endpoint + f'/v1/approved-runs/{uuid.uuid4()}/artifacts/1/{receipt_id}',
-            headers={'Authorization': 'Bearer ' + cfg.token, 'X-Biogenius-Artifact-Digest': digest}), timeout=5)
+            headers={'Authorization': 'Bearer ' + cfg.token, 'X-Biomni-Artifact-Digest': digest}), timeout=5)
         raise AssertionError('cross-run artifact accepted')
     except HTTPError as error:
         assert error.code in (404, 409, 422)

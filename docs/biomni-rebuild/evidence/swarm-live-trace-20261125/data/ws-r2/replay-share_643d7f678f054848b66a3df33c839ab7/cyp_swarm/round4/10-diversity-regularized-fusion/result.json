@@ -1,0 +1,621 @@
+{
+  "idea_name": "10-diversity-regularized-fusion",
+  "round": "round4",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7195415057853899,
+  "macro_mae": 0.527404510305352,
+  "macro_r2": 0.39884524444513325,
+  "macro_spearman": 0.6223664266549024,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7981191168516948,
+      "mae": 0.5834111399735996,
+      "r2": 0.3604385681428083,
+      "spearman": 0.5839107557811963,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5802825798360461,
+      "mae": 0.4330120956230743,
+      "r2": 0.39788907679263696,
+      "spearman": 0.6411436749218138,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8370566300387261,
+      "mae": 0.5905521715874025,
+      "r2": 0.2279881644149745,
+      "spearman": 0.4897420836225771,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6627076964150924,
+      "mae": 0.5026426340373316,
+      "r2": 0.6090651684301132,
+      "spearman": 0.7746691922940222,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Diversity-regularized OOF fusion on the 5-member pool (chemprop D-MPNN, fingerprint stack, 2D/3D GBM, fine-tuned ChemBERTa-77M-MTR, Huber D-MPNN). Per-enzyme meta-learner fit on 5-fold OOF predictions (seed 42, train split only): plain non-negative ridge vs the same objective plus a diversity penalty (lam/2)*w'Cw with C the off-diagonal pairwise-correlation matrix of the OOF member columns (penalizes weights of correlated member pairs), solved by L-BFGS-B with w>=0. (alpha, lambda) tuned jointly by 5-fold CV on OOF rows only (alpha in {0.1,1,10,100,300}, lambda in {0,0.1,0.3,1,3,10,30}); no val usage in fitting or tuning. Applied to members' full-fit val predictions. Plain-ridge comparison macro_rmse=0.7195; diversity-regularized macro_rmse=0.7195 (OOF CV selected lambda per enzyme: [0.0, 0.0, 0.0, 0.0]); forced-lambda>0 ablation macro_rmse=0.7237; 4-member mean ablation=0.7291.",
+  "plain_ridge_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.7981191168516948,
+        "mae": 0.5834111399735996,
+        "r2": 0.3604385681428083,
+        "spearman": 0.5839107557811963,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.580282579836046,
+        "mae": 0.43301209562307413,
+        "r2": 0.3978890767926371,
+        "spearman": 0.6411436749218138,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.837056630038726,
+        "mae": 0.5905521715874025,
+        "r2": 0.22798816441497471,
+        "spearman": 0.4897420836225771,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6627076964150923,
+        "mae": 0.5026426340373316,
+        "r2": 0.6090651684301133,
+        "spearman": 0.7746691922940222,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7195415057853898,
+    "macro_mae": 0.527404510305352,
+    "macro_r2": 0.39884524444513336,
+    "macro_spearman": 0.6223664266549024
+  },
+  "diversity_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.7981191168516948,
+        "mae": 0.5834111399735996,
+        "r2": 0.3604385681428083,
+        "spearman": 0.5839107557811963,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5802825798360461,
+        "mae": 0.4330120956230743,
+        "r2": 0.39788907679263696,
+        "spearman": 0.6411436749218138,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8370566300387261,
+        "mae": 0.5905521715874025,
+        "r2": 0.2279881644149745,
+        "spearman": 0.4897420836225771,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6627076964150924,
+        "mae": 0.5026426340373316,
+        "r2": 0.6090651684301132,
+        "spearman": 0.7746691922940222,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7195415057853899,
+    "macro_mae": 0.527404510305352,
+    "macro_r2": 0.39884524444513325,
+    "macro_spearman": 0.6223664266549024
+  },
+  "forced_lambda_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8030301362590888,
+        "mae": 0.5870049713516421,
+        "r2": 0.35254360136191465,
+        "spearman": 0.5842245489166995,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5789771494156828,
+        "mae": 0.43206056001180493,
+        "r2": 0.4005951024991298,
+        "spearman": 0.6418448651217274,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8499223271418067,
+        "mae": 0.5918835205949253,
+        "r2": 0.2040738868767713,
+        "spearman": 0.4878398286211479,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6627093407687114,
+        "mae": 0.5031424555043446,
+        "r2": 0.6090632284016329,
+        "spearman": 0.7756747224374573,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7236597383963225,
+    "macro_mae": 0.5285228768656792,
+    "macro_r2": 0.39156895478486214,
+    "macro_spearman": 0.622395991274258
+  },
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8523846376093622,
+    "huber": 0.7411110903919902
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "plain": {
+        "alpha": 100.0,
+        "cv_rmse": 0.8821355371711734,
+        "coefs_standardized": {
+          "chemprop": 0.1173,
+          "fpstack": 0.0584,
+          "gbm3d": 0.2189,
+          "chemberta": 0.1144,
+          "huber": 0.1016
+        }
+      },
+      "diversity": {
+        "alpha": 100.0,
+        "lambda": 0.0,
+        "cv_rmse": 0.8821355371711734,
+        "coefs_standardized": {
+          "chemprop": 0.1173,
+          "fpstack": 0.0584,
+          "gbm3d": 0.2189,
+          "chemberta": 0.1144,
+          "huber": 0.1016
+        }
+      },
+      "forced_lambda": {
+        "alpha": 0.1,
+        "lambda": 0.1,
+        "cv_rmse": 0.8844,
+        "coefs_standardized": {
+          "chemprop": 0.1303,
+          "fpstack": 0.0163,
+          "gbm3d": 0.242,
+          "chemberta": 0.111,
+          "huber": 0.0704
+        }
+      },
+      "lambda_surface": {
+        "0.0": {
+          "alpha": 100.0,
+          "cv_rmse": 0.8821
+        },
+        "0.1": {
+          "alpha": 0.1,
+          "cv_rmse": 0.8844
+        },
+        "0.3": {
+          "alpha": 0.1,
+          "cv_rmse": 0.8872
+        },
+        "1.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.9009
+        },
+        "3.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.91
+        },
+        "10.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.91
+        },
+        "30.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.91
+        }
+      },
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "plain": {
+        "alpha": 1.0,
+        "cv_rmse": 0.5771500912721022,
+        "coefs_standardized": {
+          "chemprop": 0.1313,
+          "fpstack": 0.0,
+          "gbm3d": 0.1466,
+          "chemberta": 0.1505,
+          "huber": 0.1737
+        }
+      },
+      "diversity": {
+        "alpha": 1.0,
+        "lambda": 0.0,
+        "cv_rmse": 0.5771500912721022,
+        "coefs_standardized": {
+          "chemprop": 0.1313,
+          "fpstack": 0.0,
+          "gbm3d": 0.1466,
+          "chemberta": 0.1505,
+          "huber": 0.1737
+        }
+      },
+      "forced_lambda": {
+        "alpha": 0.1,
+        "lambda": 0.1,
+        "cv_rmse": 0.5946,
+        "coefs_standardized": {
+          "chemprop": 0.0933,
+          "fpstack": 0.0,
+          "gbm3d": 0.1314,
+          "chemberta": 0.1376,
+          "huber": 0.1847
+        }
+      },
+      "lambda_surface": {
+        "0.0": {
+          "alpha": 1.0,
+          "cv_rmse": 0.5772
+        },
+        "0.1": {
+          "alpha": 0.1,
+          "cv_rmse": 0.5946
+        },
+        "0.3": {
+          "alpha": 1.0,
+          "cv_rmse": 0.6066
+        },
+        "1.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.6318
+        },
+        "3.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.6318
+        },
+        "10.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.6318
+        },
+        "30.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.6318
+        }
+      },
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "plain": {
+        "alpha": 300.0,
+        "cv_rmse": 0.825291688153601,
+        "coefs_standardized": {
+          "chemprop": 0.1092,
+          "fpstack": 0.063,
+          "gbm3d": 0.0627,
+          "chemberta": 0.0748,
+          "huber": 0.1025
+        }
+      },
+      "diversity": {
+        "alpha": 300.0,
+        "lambda": 0.0,
+        "cv_rmse": 0.825291688153601,
+        "coefs_standardized": {
+          "chemprop": 0.1092,
+          "fpstack": 0.063,
+          "gbm3d": 0.0627,
+          "chemberta": 0.0748,
+          "huber": 0.1025
+        }
+      },
+      "forced_lambda": {
+        "alpha": 1.0,
+        "lambda": 0.1,
+        "cv_rmse": 0.8334,
+        "coefs_standardized": {
+          "chemprop": 0.081,
+          "fpstack": 0.0568,
+          "gbm3d": 0.0533,
+          "chemberta": 0.058,
+          "huber": 0.0775
+        }
+      },
+      "lambda_surface": {
+        "0.0": {
+          "alpha": 300.0,
+          "cv_rmse": 0.8253
+        },
+        "0.1": {
+          "alpha": 1.0,
+          "cv_rmse": 0.8334
+        },
+        "0.3": {
+          "alpha": 1.0,
+          "cv_rmse": 0.8374
+        },
+        "1.0": {
+          "alpha": 1.0,
+          "cv_rmse": 0.8494
+        },
+        "3.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.8634
+        },
+        "10.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.8634
+        },
+        "30.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.8634
+        }
+      },
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "plain": {
+        "alpha": 100.0,
+        "cv_rmse": 0.6663238626661994,
+        "coefs_standardized": {
+          "chemprop": 0.1868,
+          "fpstack": 0.1175,
+          "gbm3d": 0.1914,
+          "chemberta": 0.2305,
+          "huber": 0.1898
+        }
+      },
+      "diversity": {
+        "alpha": 100.0,
+        "lambda": 0.0,
+        "cv_rmse": 0.6663238626661994,
+        "coefs_standardized": {
+          "chemprop": 0.1868,
+          "fpstack": 0.1175,
+          "gbm3d": 0.1914,
+          "chemberta": 0.2305,
+          "huber": 0.1898
+        }
+      },
+      "forced_lambda": {
+        "alpha": 0.1,
+        "lambda": 0.1,
+        "cv_rmse": 0.6778,
+        "coefs_standardized": {
+          "chemprop": 0.1607,
+          "fpstack": 0.0524,
+          "gbm3d": 0.213,
+          "chemberta": 0.233,
+          "huber": 0.185
+        }
+      },
+      "lambda_surface": {
+        "0.0": {
+          "alpha": 100.0,
+          "cv_rmse": 0.6663
+        },
+        "0.1": {
+          "alpha": 0.1,
+          "cv_rmse": 0.6778
+        },
+        "0.3": {
+          "alpha": 1.0,
+          "cv_rmse": 0.7203
+        },
+        "1.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.7414
+        },
+        "3.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.7414
+        },
+        "10.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.7414
+        },
+        "30.0": {
+          "alpha": 0.1,
+          "cv_rmse": 0.7414
+        }
+      },
+      "n_oof": 1890
+    }
+  },
+  "oof_correlations": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "members": [
+        "chemprop",
+        "fpstack",
+        "gbm3d",
+        "chemberta",
+        "huber"
+      ],
+      "corr_matrix": [
+        [
+          1.0,
+          0.7378,
+          0.6938,
+          0.6498,
+          0.9613
+        ],
+        [
+          0.7378,
+          1.0,
+          0.8263,
+          0.6813,
+          0.7314
+        ],
+        [
+          0.6938,
+          0.8263,
+          1.0,
+          0.5891,
+          0.6909
+        ],
+        [
+          0.6498,
+          0.6813,
+          0.5891,
+          1.0,
+          0.6349
+        ],
+        [
+          0.9613,
+          0.7314,
+          0.6909,
+          0.6349,
+          1.0
+        ]
+      ]
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "members": [
+        "chemprop",
+        "fpstack",
+        "gbm3d",
+        "chemberta",
+        "huber"
+      ],
+      "corr_matrix": [
+        [
+          1.0,
+          0.7519,
+          0.7322,
+          0.7305,
+          0.9743
+        ],
+        [
+          0.7519,
+          1.0,
+          0.8809,
+          0.7524,
+          0.7634
+        ],
+        [
+          0.7322,
+          0.8809,
+          1.0,
+          0.6674,
+          0.7409
+        ],
+        [
+          0.7305,
+          0.7524,
+          0.6674,
+          1.0,
+          0.73
+        ],
+        [
+          0.9743,
+          0.7634,
+          0.7409,
+          0.73,
+          1.0
+        ]
+      ]
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "members": [
+        "chemprop",
+        "fpstack",
+        "gbm3d",
+        "chemberta",
+        "huber"
+      ],
+      "corr_matrix": [
+        [
+          1.0,
+          0.6857,
+          0.6086,
+          0.5528,
+          0.9241
+        ],
+        [
+          0.6857,
+          1.0,
+          0.7348,
+          0.6295,
+          0.6406
+        ],
+        [
+          0.6086,
+          0.7348,
+          1.0,
+          0.4873,
+          0.5591
+        ],
+        [
+          0.5528,
+          0.6295,
+          0.4873,
+          1.0,
+          0.5042
+        ],
+        [
+          0.9241,
+          0.6406,
+          0.5591,
+          0.5042,
+          1.0
+        ]
+      ]
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "members": [
+        "chemprop",
+        "fpstack",
+        "gbm3d",
+        "chemberta",
+        "huber"
+      ],
+      "corr_matrix": [
+        [
+          1.0,
+          0.8596,
+          0.8403,
+          0.8428,
+          0.9795
+        ],
+        [
+          0.8596,
+          1.0,
+          0.9423,
+          0.8718,
+          0.8647
+        ],
+        [
+          0.8403,
+          0.9423,
+          1.0,
+          0.8267,
+          0.8451
+        ],
+        [
+          0.8428,
+          0.8718,
+          0.8267,
+          1.0,
+          0.8401
+        ],
+        [
+          0.9795,
+          0.8647,
+          0.8451,
+          0.8401,
+          1.0
+        ]
+      ]
+    }
+  },
+  "mean4_macro_rmse": 0.729117977391792,
+  "predictions_file": "predictions_val.csv"
+}

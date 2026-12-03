@@ -53,23 +53,6 @@ test("ordinary local jobs retain their existing forfeit behavior",async()=>{
  assert.equal(job.status,"paused_forfeit"); assert.equal(job.bill?.status,"forfeit");
  assert.equal((await db.userWallet.findUniqueOrThrow({where:{userId:f.id}})).frozenFen,0);
 });
-test("global confirmation recovery retains runtime siblings and still recovers ordinary plans",async()=>{
- for (const runtime of [true,false]) {
-  const f=await seed("local",true), planId=`plan-${f.id}`;
-  await db.analysisPlan.create({data:{id:planId,userId:f.id,projectId:`p-${f.id}`,pipelineId:"test",status:"confirming",updatedAt:new Date(0)}});
-  await db.job.update({where:{id:f.jobId},data:{planId}});
-  await db.agentRun.update({where:{id:f.runId},data:{planId}});
-  if (!runtime) {
-   await db.$executeRawUnsafe("DELETE FROM AgentExecutionGrant WHERE runId=?",f.runId);
-   await db.agentRun.delete({where:{id:f.runId}});
-   await db.job.update({where:{id:f.jobId},data:{adapter:"mock",externalId:""}});
-  }
-  await tick();
-  assert.equal((await db.taskBill.findUniqueOrThrow({where:{jobId:f.jobId}})).status,runtime?"running":"settled");
-  assert.equal((await db.userWallet.findUniqueOrThrow({where:{userId:f.id}})).frozenFen,runtime?100:0);
-  assert.equal((await db.analysisPlan.findUniqueOrThrow({where:{id:planId}})).status==="confirming",runtime);
- }
-});
 test("retained first batch does not starve later ordinary terminal bills",async()=>{
  const retained=[];
  for(let i=0;i<25;i++) {

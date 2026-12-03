@@ -12,7 +12,7 @@
  *
  * Usage (from the app directory, `.env` is read automatically):
  *   npx tsx scripts/sms-preflight.ts
- *   npx tsx scripts/sms-preflight.ts --env /opt/biogenius/app/.env
+ *   npx tsx scripts/sms-preflight.ts --env /opt/biomni/app/.env
  *   npx tsx scripts/sms-preflight.ts --send 13800138000
  */
 import { createHash, createHmac, randomInt } from "node:crypto";

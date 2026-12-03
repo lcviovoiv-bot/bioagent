@@ -7,9 +7,9 @@ The four runners that already worked are unchanged:
 - `plot-agent-v1` (server SVG)
 - `bulk-rnaseq-v1` (server counts differential expression)
 - `bulk-rnaseq-fastq-v1` (Tianhe `HPC_ADAPTER=tianhe-yh`, `yhbatch`)
-- `biogenius-v1` (Python gateway)
+- `biomni-v1` (Python gateway)
 
-`BIOGENIUS_ALLOW_STUB_PRODUCTION` must stay unset or `0`. SKUs without a real runner fail closed with a coming-soon error and do not write placeholder tables.
+`BIOMNI_ALLOW_STUB_PRODUCTION` must stay unset or `0`. SKUs without a real runner fail closed with a coming-soon error and do not write placeholder tables.
 
 ## Reference data already in the repo
 
@@ -28,10 +28,10 @@ npx tsx scripts/generate-phase1-demos.ts
 Optional replacement of the gene-set library (operator-supplied GMT, tab-separated `id`, `description`, genes…):
 
 ```bash
-install -d /var/lib/biogenius/ref
+install -d /var/lib/biomni/ref
 # Point this at a GMT you are licensed to store. Do not copy KEGG.
-export BIOGENIUS_GENE_SET_GMT=/var/lib/biogenius/ref/human.gmt
-export BIOGENIUS_LR_PAIRS=/var/lib/biogenius/ref/pairs.tsv
+export BIOMNI_GENE_SET_GMT=/var/lib/biomni/ref/human.gmt
+export BIOMNI_LR_PAIRS=/var/lib/biomni/ref/pairs.tsv
 ```
 
 Restart the Next process after setting those variables.
@@ -40,13 +40,13 @@ Restart the Next process after setting those variables.
 
 SSH jobs (`adapter=tianhe-yh`) used to call `yhqueue` only when someone opened the job page. The server now polls them in the background.
 
-In production, when `HPC_ADAPTER=tianhe-yh`, `src/instrumentation.ts` starts a poller every 60 seconds (override with `BIOGENIUS_HPC_POLL_MS`, minimum 15000). Set `BIOGENIUS_HPC_POLLER=0` to disable it, or `BIOGENIUS_HPC_POLLER=1` to force it outside production.
+In production, when `HPC_ADAPTER=tianhe-yh`, `src/instrumentation.ts` starts a poller every 60 seconds (override with `BIOMNI_HPC_POLL_MS`, minimum 15000). Set `BIOMNI_HPC_POLLER=0` to disable it, or `BIOMNI_HPC_POLLER=1` to force it outside production.
 
 A cron is optional and uses the same `syncJob` path. A lock file in the temp directory keeps the cron and the in-process poller from overlapping:
 
 ```bash
-# /etc/cron.d/biogenius-tianhe
-* * * * * biogenius cd /opt/biogenius && /usr/bin/npx tsx scripts/poll-tianhe-jobs.ts >> /var/log/biogenius-tianhe-poll.log 2>&1
+# /etc/cron.d/biomni-tianhe
+* * * * * biomni cd /opt/biomni && /usr/bin/npx tsx scripts/poll-tianhe-jobs.ts >> /var/log/biomni-tianhe-poll.log 2>&1
 ```
 
 Each poll checks up to 20 open `tianhe-yh` jobs, oldest update first. Completion still settles through the existing freeze/settle path: pipeline price is added only when required outputs exist; a failed run does not bill the pipeline price.

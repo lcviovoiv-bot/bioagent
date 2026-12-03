@@ -55,12 +55,12 @@
       "sha256": "35807ccabb036f5bac401f5a6b23161da5e1b3e7053f7a0a508398b900390158"
     },
     {
-      "file": "biogenius-isolation-check-c0465ef9-netlink.service",
+      "file": "biomni-isolation-check-c0465ef9-netlink.service",
       "bytes": 1506,
       "sha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b"
     },
     {
-      "file": "biogenius-isolation-check-c0465ef9-r3.service",
+      "file": "biomni-isolation-check-c0465ef9-r3.service",
       "bytes": 1495,
       "sha256": "b329e34e3194e4651dd16383f0479b659ec88258e7d747a41e8e7662df3f4800"
     },
@@ -201,7 +201,7 @@
     "apply": "SUCCESS",
     "applyStatus": "netlink_unit_installed_not_started",
     "applied": true,
-    "unit": "biogenius-isolation-check-c0465ef9-netlink.service",
+    "unit": "biomni-isolation-check-c0465ef9-netlink.service",
     "restrictAddressFamilies": "AF_NETLINK AF_UNIX",
     "unitSha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
     "diff": "unit-r3-to-netlink.diff",

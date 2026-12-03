@@ -1,0 +1,33 @@
+{
+ "status": 200,
+ "bytes": 7735661,
+ "sha256": "e27bc163e54ba79b2f44f9a24bfc4d247ddfd0ff4ca002b2d0199187604fc74b",
+ "columns": [
+  "json_build_object"
+ ],
+ "rowCount": 1,
+ "topKeys": [
+  "disease",
+  "scoring_policy",
+  "scored_metric_count",
+  "diseases",
+  "metrics",
+  "rows",
+  "genetic_assessments",
+  "annotations",
+  "representative_assets",
+  "target_page_genes"
+ ],
+ "shape": {
+  "disease": "obj:22",
+  "scoring_policy": "obj:14",
+  "scored_metric_count": "number",
+  "diseases": "arr:22",
+  "metrics": "arr:344",
+  "rows": "arr:147",
+  "genetic_assessments": "arr:0",
+  "annotations": "arr:441",
+  "representative_assets": "arr:48",
+  "target_page_genes": "arr:2163"
+ }
+}

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Copy, Loader2, Plus, Search } from "lucide-react";
 import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
 import { categoryZh, skillDescZh, skillDisplayName, updatedZh } from "@/lib/biomni/skills-i18n";
 import { isSkillEnabled } from "@/lib/biomni/skill-preferences";
@@ -10,15 +10,31 @@ import { setSkillEnabled, useDisabledSkillIds } from "@/lib/biomni/use-skill-pre
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
-/* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格 */
+/* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格
+ * 数据来自 /api/skills（Skill 表），官方 101 条只读，mine 可复制/新建。 */
 
-const SOURCES = [
-  { id: "all", zh: "全部", en: "All", count: BIOAGENT_SKILLS.length },
-  { id: "mine", zh: "我的", en: "Mine", count: 0 },
-  { id: "lab", zh: "智生云算", en: "BioAgent Lab", count: BIOAGENT_SKILLS.length },
-  { id: "team", zh: "团队", en: "Team", count: 0 },
-  { id: "community", zh: "社区", en: "Community", count: 0 },
-];
+type SourceId = "all" | "official" | "mine" | "team" | "community";
+
+interface SkillItem {
+  id: string;
+  scope: string;
+  slug: string;
+  name: string;
+  category: string;
+  description: string;
+  tags: string[];
+  readOnly: boolean;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+interface Counts {
+  official: number;
+  mine: number;
+  team: number;
+  community: number;
+  all: number;
+}
 
 const FEATURED_ORDER = [
   "clinical-trial-design-simulation",
@@ -32,38 +48,112 @@ const FEATURED_ORDER = [
   "bulk-rnaseq-counts-to-de-deseq2",
 ];
 
+/** 官方静态清单按 slug 建索引：中文简介、Beta 与更新时间仍来自抓取数据。 */
+const CATALOG_BY_SLUG = new Map(
+  BIOAGENT_SKILLS.map((meta) => {
+    const slug = meta.id === "phylo-create-skill" ? "bioagent-create-skill" : meta.id;
+    return [slug, meta] as const;
+  }),
+);
+
 export function SkillsView() {
   const { locale } = useI18n();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
-  const [source, setSource] = useState("all");
+  const [source, setSource] = useState<SourceId>("all");
   const [category, setCategory] = useState("");
   const [catOpen, setCatOpen] = useState(false);
   const disabledSkillIds = useDisabledSkillIds();
 
+  const [skills, setSkills] = useState<SkillItem[]>([]);
+  const [counts, setCounts] = useState<Counts>({ official: 0, mine: 0, team: 0, community: 0, all: 0 });
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [notice, setNotice] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/skills?scope=all", { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { skills?: SkillItem[]; counts?: Counts };
+      setSkills(data.skills ?? []);
+      if (data.counts) setCounts(data.counts);
+      setState("ready");
+    } catch {
+      setState("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const copySkill = useCallback(
+    async (skill: SkillItem) => {
+      setBusyId(skill.id);
+      setNotice("");
+      try {
+        const res = await fetch(`/api/skills/${encodeURIComponent(skill.id)}/duplicate`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ locale }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; skill?: SkillItem };
+        if (!res.ok) {
+          setNotice(data.error ?? (locale === "en" ? "Copy failed." : "复制失败，请稍后重试。"));
+          return;
+        }
+        setNotice(locale === "en" ? "Copied to My skills." : "已复制到「我的」技能。");
+        await load();
+      } catch {
+        setNotice(locale === "en" ? "Copy failed." : "复制失败，请稍后重试。");
+      } finally {
+        setBusyId("");
+      }
+    },
+    [locale, load],
+  );
+
+  const SOURCES: { id: SourceId; zh: string; en: string; count: number }[] = [
+    { id: "all", zh: "全部", en: "All", count: counts.all },
+    { id: "mine", zh: "我的", en: "Mine", count: counts.mine },
+    { id: "official", zh: "智生云算", en: "BioAgent Lab", count: counts.official },
+    { id: "team", zh: "团队", en: "Team", count: counts.team },
+    { id: "community", zh: "社区", en: "Community", count: counts.community },
+  ];
+
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return BIOAGENT_SKILLS.filter((s) => {
-      if (source === "mine" || source === "team" || source === "community") return false;
-      if (category && s.category !== category) return false;
-      if (!k) return true;
-      return (
-        skillDisplayName(s.id, s.name).toLowerCase().includes(k) ||
-        s.id.toLowerCase().includes(k) ||
-        s.description.toLowerCase().includes(k) ||
-        skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
-        s.category.toLowerCase().includes(k) ||
-        categoryZh(s.category).includes(k)
-      );
-    }).sort((a, b) => {
-      const rank = (id: string) => {
-        const i = FEATURED_ORDER.indexOf(id);
-        return i === -1 ? FEATURED_ORDER.length : i;
-      };
-      return rank(a.id) - rank(b.id);
-    });
-  }, [category, q, source]);
+    const cat = category;
+    return skills
+      .filter((s) => {
+        if (source !== "all" && s.scope !== source) return false;
+        if (cat && s.category !== cat) return false;
+        if (!k) return true;
+        const meta = CATALOG_BY_SLUG.get(s.slug);
+        const hay = [
+          s.name,
+          s.slug,
+          s.description,
+          s.category,
+          meta ? skillDescZh(meta.id, meta.description) : "",
+          meta ? categoryZh(s.category) : "",
+          ...s.tags,
+        ]
+          .join("\n")
+          .toLowerCase();
+        return hay.includes(k);
+      })
+      .sort((a, b) => {
+        const rank = (s: SkillItem) => {
+          if (s.scope !== "official") return FEATURED_ORDER.length + 1;
+          const i = FEATURED_ORDER.indexOf(s.slug);
+          return i === -1 ? FEATURED_ORDER.length : i;
+        };
+        return rank(a) - rank(b);
+      });
+  }, [category, q, skills, source]);
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
@@ -99,12 +189,17 @@ export function SkillsView() {
                       {locale === "en" ? "New skill" : "新建技能"}
                     </summary>
                     <div className="absolute right-0 z-30 mt-1 w-64 max-w-[calc(100vw-2.5rem)] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                      <Link
+                        href="/skills/new"
+                        className="block rounded px-3 py-2 text-sm transition-colors hover:bg-muted"
+                      >
+                        {locale === "en" ? "Create manually" : "手动创建技能"}
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {locale === "en" ? "Name, description, tags, prompt" : "名称、描述、标签与提示词"}
+                        </span>
+                      </Link>
                       <div className="rounded px-3 py-2 text-sm text-muted-foreground">
                         <div>{locale === "en" ? "Upload skill" : "上传技能"}</div>
-                        <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
-                      </div>
-                      <div className="rounded px-3 py-2 text-sm text-muted-foreground">
-                        <div>{locale === "en" ? "Create with BioAgent Lab" : "使用 BioAgent Lab 创建"}</div>
                         <div className="mt-0.5 text-xs">{locale === "en" ? "Not available yet" : "暂不可用"}</div>
                       </div>
                     </div>
@@ -117,7 +212,7 @@ export function SkillsView() {
                   <input
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder={locale === "en" ? "Search all your skills…" : "搜索技能名称、描述或分类…"}
+                    placeholder={locale === "en" ? "Search all your skills…" : "搜索技能名称、描述、标签或分类…"}
                     aria-label={locale === "en" ? "Search skills" : "搜索技能"}
                     className="w-full rounded-full border border-border bg-background py-2.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground"
                   />
@@ -143,7 +238,7 @@ export function SkillsView() {
                               : "border-border text-muted-foreground hover:bg-muted",
                           )}
                         >
-                          {s[locale]}
+                          {locale === "en" ? s.en : s.zh}
                           <span
                             className={cn(
                               "text-xs tabular-nums",
@@ -200,19 +295,46 @@ export function SkillsView() {
                   </div>
                 </div>
 
+                {notice ? (
+                  <div role="status" className="mb-5 rounded-xl border border-border bg-muted px-4 py-2 text-sm">
+                    {notice}
+                  </div>
+                ) : null}
+
                 {/* 网格 */}
-                {list.length === 0 ? (
+                {state === "loading" ? (
+                  <div className="flex items-center gap-2 rounded-2xl border border-dashed border-border p-10 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {locale === "en" ? "Loading skills…" : "正在加载技能…"}
+                  </div>
+                ) : state === "error" ? (
                   <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                    {locale === "en" ? "No matching skills." : "没有匹配的技能。"}
+                    {locale === "en" ? "Skills failed to load." : "技能加载失败，请刷新重试。"}
+                  </div>
+                ) : list.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+                    {source === "mine"
+                      ? locale === "en"
+                        ? "No skills of your own yet. Copy one from BioAgent Lab or create a new skill."
+                        : "还没有自己的技能。可以从智生云算复制一份，或直接新建。"
+                      : locale === "en"
+                        ? "No matching skills."
+                        : "没有匹配的技能。"}
                   </div>
                 ) : (
                   <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))]">
                     <div className="contents">
                       <div className="col-span-full mb-[30px] mt-5 flex items-center gap-3 first:mt-0.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                          <span className="text-[11px] font-semibold">B</span>
+                          <span className="text-[11px] font-semibold">
+                            {source === "mine" ? "M" : "B"}
+                          </span>
                         </span>
-                        <span className="text-lg">{locale === "en" ? "From BioAgent Lab" : "来自智生云算"}</span>
+                        <span className="text-lg">
+                          {source === "mine"
+                            ? locale === "en" ? "From your workspace" : "来自我的工作区"
+                            : locale === "en" ? "From BioAgent Lab" : "来自智生云算"}
+                        </span>
                         <span className="text-[11px] text-muted-foreground">
                           {locale === "en" ? `${list.length} on` : `${list.length} 个`}
                         </span>
@@ -220,74 +342,130 @@ export function SkillsView() {
                       </div>
 
                       {list.map((s) => {
+                        const meta = CATALOG_BY_SLUG.get(s.slug);
                         const enabled = isSkillEnabled(s.id, s.enabled, disabledSkillIds);
+                        const href = s.scope === "official" ? `/skills/${s.slug}` : `/skills/${s.id}`;
+                        const title = meta ? skillDisplayName(meta.id, meta.name) : s.name;
                         return (
-                        <article
-                          key={s.id}
-                          className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <Link href={`/workbench/skills/${s.id}`}>
-                                <h3 className="truncate text-lg leading-7 hover:underline">
-                                  {skillDisplayName(s.id, s.name)}
-                                </h3>
-                              </Link>
-                              <div className="mt-1 flex items-center gap-2">
-                                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                                  {locale === "en" ? s.category : categoryZh(s.category)}
-                                </p>
-                                {s.beta ? <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#4868B2]">{locale === "en" ? "Beta" : "测试版"}</span> : null}
+                          <article
+                            key={s.id}
+                            className="group flex min-h-[220px] cursor-pointer flex-col rounded-[24px] border border-border bg-background p-5 text-left transition-all hover:border-primary/30"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <Link href={href}>
+                                  <h3 className="truncate text-lg leading-7 hover:underline">{title}</h3>
+                                </Link>
+                                <div className="mt-1 flex items-center gap-2">
+                                  <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                                    {locale === "en" ? s.category : categoryZh(s.category)}
+                                  </p>
+                                  {meta?.beta ? (
+                                    <span
+                                      title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change."
+                                      className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#4868B2]"
+                                    >
+                                      {locale === "en" ? "Beta" : "测试版"}
+                                    </span>
+                                  ) : null}
+                                  {s.scope !== "official" ? (
+                                    <span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-muted-foreground">
+                                      {locale === "en" ? "Mine" : "我的"}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <div className="flex shrink-0 flex-col items-end gap-1.5" />
+                            </div>
+
+                            <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
+                              {locale === "en"
+                                ? meta?.id === "phylo-create-skill"
+                                  ? s.description.replace("Phylo BioAgent skills", "BioAgent skills")
+                                  : s.description
+                                : meta
+                                  ? skillDescZh(meta.id, s.description)
+                                  : s.description}
+                            </p>
+
+                            {s.tags.length > 0 ? (
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {s.tags.slice(0, 4).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+
+                            <time className="mt-3 text-xs text-muted-foreground">
+                              {meta
+                                ? locale === "en"
+                                  ? meta.updated.replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/, "$1-$2-$3")
+                                  : updatedZh(meta.updated)
+                                : new Date(s.updatedAt).toLocaleDateString(locale === "en" ? "en-CA" : "zh-CN")}
+                            </time>
+
+                            <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                              <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                                <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-muted text-[9px] font-semibold">
+                                  {s.scope === "official" ? "B" : "M"}
+                                </span>
+                                <span className="truncate">
+                                  {s.scope === "official"
+                                    ? locale === "en" ? "BioAgent" : "智生云算"
+                                    : locale === "en" ? "Mine" : "我的"}
+                                </span>
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  aria-label={locale === "en" ? `Duplicate ${title}` : `复制技能 ${title}`}
+                                  onClick={() => void copySkill(s)}
+                                  disabled={busyId === s.id}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                                >
+                                  {busyId === s.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Copy className="h-3.5 w-3.5" />
+                                  )}
+                                  {locale === "en" ? "Copy" : "复制"}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    enabled
+                                      ? locale === "en" ? "Disable skill" : "停用技能"
+                                      : locale === "en" ? "Enable skill" : "启用技能"
+                                  }
+                                  aria-pressed={enabled}
+                                  onClick={() => setSkillEnabled(s.id, !enabled)}
+                                  className={cn(
+                                    "group/ctl inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                                    enabled
+                                      ? "border-primary/40 bg-primary/20"
+                                      : "border-border bg-background text-muted-foreground hover:bg-muted",
+                                  )}
+                                >
+                                  {enabled ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
+                                      <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
+                                      <span className="hidden text-muted-foreground group-hover/ctl:inline">
+                                        {locale === "en" ? "Disable" : "停用"}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    locale === "en" ? "Enable" : "启用"
+                                  )}
+                                </button>
                               </div>
                             </div>
-                            <div className="flex shrink-0 flex-col items-end gap-1.5" />
-                          </div>
-
-                          <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
-                            {locale === "en" ? (s.id === "phylo-create-skill" ? s.description.replace("Phylo BioAgent skills", "BioAgent skills") : s.description) : skillDescZh(s.id, s.description)}
-                          </p>
-
-                          <time className="mt-3 text-xs text-muted-foreground">
-                            {locale === "en" ? s.updated.replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/, "$1-$2-$3") : updatedZh(s.updated)}
-                          </time>
-
-                          <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                            <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                              <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-muted text-[9px] font-semibold">
-                                B
-                              </span>
-                              <span className="truncate">{locale === "en" ? "BioAgent" : "智生云算"}</span>
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={
-                                enabled
-                                  ? locale === "en" ? "Disable skill" : "停用技能"
-                                  : locale === "en" ? "Enable skill" : "启用技能"
-                              }
-                              aria-pressed={enabled}
-                              onClick={() => setSkillEnabled(s.id, !enabled)}
-                              className={cn(
-                                "group/ctl inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
-                                enabled
-                                  ? "border-primary/40 bg-primary/20"
-                                  : "border-border bg-background text-muted-foreground hover:bg-muted",
-                              )}
-                            >
-                              {enabled ? (
-                                <>
-                                  <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
-                                  <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
-                                  <span className="hidden text-muted-foreground group-hover/ctl:inline">
-                                    {locale === "en" ? "Disable" : "停用"}
-                                  </span>
-                                </>
-                              ) : (
-                                locale === "en" ? "Enable" : "启用"
-                              )}
-                            </button>
-                          </div>
-                        </article>
+                          </article>
                         );
                       })}
                     </div>

@@ -10,7 +10,7 @@
  * not start a billable turn for every operation, but creating a task, appending a
  * message or running a scientific review are the operations that would draw on
  * credits, so they are admitted only while the wallet is above the deployment
- * floor. This is the same floor as the Biomni gate (`BIOGENIUS_A1_MIN_WALLET_BALANCE_FEN`,
+ * floor. This is the same floor as the Biomni gate (`BIOMNI_A1_MIN_WALLET_BALANCE_FEN`,
  * default ¥1), read from `biomni-cost-guard.ts` so the two limits cannot drift.
  */
 import { biomniCostLimits } from "@/lib/agent/runtime/biomni-cost-guard";

@@ -49,18 +49,21 @@ describe("createA1WorkerExecutor over real HTTP", () => {
     // A trailing slash must not produce a double slash in the endpoint.
     const executor = executorFor(server, { baseUrl: `${server.baseUrl}/` });
 
+    // `#!CLI` is not a fourth interpreter. Upstream biomni (agent/a1.py) folds a
+    // CLI body into one bash command before the worker sees it, so the worker
+    // language is bash while the client still reports the author's runtime.
     const cases = [
-      { code: "print(1)", runtime: "python", body: "print(1)" },
-      { code: "#!R\nprint(2)", runtime: "r", body: "print(2)" },
-      { code: "#!BASH\necho hi", runtime: "bash", body: "echo hi" },
-      { code: "#!CLI\necho\n  hi", runtime: "cli", body: "echo hi" },
+      { code: "print(1)", runtime: "python", workerLanguage: "python", body: "print(1)" },
+      { code: "#!R\nprint(2)", runtime: "r", workerLanguage: "r", body: "print(2)" },
+      { code: "#!BASH\necho hi", runtime: "bash", workerLanguage: "bash", body: "echo hi" },
+      { code: "#!CLI\necho\n  hi", runtime: "cli", workerLanguage: "bash", body: "echo hi" },
     ] as const;
 
     for (const item of cases) {
       const outcome = await executor.execute(item.code);
       assert.equal(outcome.ok, true, `${item.runtime} should succeed`);
       assert.equal(outcome.runtime, item.runtime);
-      assert.equal(outcome.stdout, `ran ${item.runtime}`);
+      assert.equal(outcome.stdout, `ran ${item.workerLanguage}`);
       assert.equal(outcome.exitCode, 0);
       assert.equal(outcome.timedOut, false);
     }
@@ -72,9 +75,10 @@ describe("createA1WorkerExecutor over real HTTP", () => {
       assert.equal(request.authorization, `Bearer ${TOKEN}`);
       assert.match(request.contentType, /application\/json/);
       assert.equal(request.json?.sessionId, SESSION);
-      assert.equal(request.json?.language, cases[index].runtime);
+      assert.equal(request.json?.language, cases[index].workerLanguage);
       assert.equal(request.json?.code, cases[index].body);
-      assert.equal(request.json?.timeoutSeconds, 900, "default worker budget is forwarded");
+      // 默认预算跟随上游 BiomniConfig.timeout_seconds（600s），不再是本地另立的 900s。
+      assert.equal(request.json?.timeoutSeconds, 600, "default worker budget is forwarded");
     }
   });
 
@@ -166,8 +170,11 @@ describe("createA1WorkerExecutor over real HTTP", () => {
     assert.equal(outcome.errorCode, "request_timeout");
     assert.equal(outcome.timedOut, true);
     assert.ok(elapsed < 5_000, `timed out in ${elapsed}ms`);
-    assert.equal(server.requests.length, 1);
-    assert.equal(server.requests[0].json?.timeoutSeconds, 1, "sub-second budgets are clamped to 1s for the worker");
+    // The turn-end session DELETE is a second request by design; only the
+    // execution POST carries the clamped budget.
+    const execRequests = server.requests.filter((request) => request.method === "POST");
+    assert.equal(execRequests.length, 1);
+    assert.equal(execRequests[0].json?.timeoutSeconds, 1, "sub-second budgets are clamped to 1s for the worker");
   });
 
   it("maps a caller abort to request_aborted and does not claim a timeout", async () => {

@@ -37,7 +37,7 @@
 - 224 工具矩阵、40 audit、fail-closed
 - Python/Bash/R 持久会话与 bwrap 沙箱
 - 真实模型 provider、超时/取消/重试
-- 生产 flag：`BIOGENIUS_A1_KERNEL`、Tianhe R flags
+- 生产 flag：`BIOMNI_A1_KERNEL`、Tianhe R flags
 
 ### L1 契约层
 
@@ -148,7 +148,7 @@ api.route 155 / tool.matrix 224 / ui.control 998 / ui.page 110
 
 ### P0-2 A1 kernel 生产 flag → **已完成**
 
-- `BIOGENIUS_A1_KERNEL=upstream` 已开
+- `BIOMNI_A1_KERNEL=upstream` 已开
 - GCP 内核已接真实 DeepSeek
 - 执行走 worker `/v1/chat/a1/exec`，保留 bwrap 沙箱
 - 服务开机自启；真实 execute/observation/solution 实测通过

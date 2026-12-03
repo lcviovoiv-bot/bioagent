@@ -43,7 +43,7 @@ if [[ -d "$BIOMNI_SOURCE_DIR/.git" ]]; then
   fi
   git -C "$BIOMNI_SOURCE_DIR" checkout --detach "$BIOMNI_REF"
 else
-  echo "Using an upstream Biomni source snapshot supplied with BioGenius."
+  echo "Using an upstream Biomni source snapshot supplied with Biomni."
 fi
 
 cd "$BIOMNI_SOURCE_DIR/biomni_env"

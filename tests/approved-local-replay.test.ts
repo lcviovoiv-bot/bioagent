@@ -10,13 +10,13 @@ import { after, before, test } from "node:test";
 const root = mkdtempSync(join(tmpdir(), "approved-local-replay-"));
 const oldCwd = process.cwd();
 const oldDatabase = process.env.DATABASE_URL;
-const oldArtifactRoot = process.env.BIOGENIUS_ARTIFACT_ROOT;
+const oldArtifactRoot = process.env.BIOMNI_ARTIFACT_ROOT;
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(root, "artifact-store");
+process.env.BIOMNI_ARTIFACT_ROOT = join(root, "artifact-store");
 let prisma: typeof import("../src/lib/db").prisma;
 let replay: typeof import("../src/lib/pipelines/approved-local-replay").replayApprovedInputLocally;
-let hashPlan: typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
+let hashSpec: typeof import("../src/lib/agent/runtime/run-spec").hashRunSpecRecords;
 let capture: typeof import("../src/lib/agent/runtime/approved-input-evidence").captureApprovedInputEvidence;
 let stageArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
 let n = 0;
@@ -32,7 +32,7 @@ before(async () => {
   });
   ({ prisma } = await import("../src/lib/db"));
   ({ replayApprovedInputLocally: replay } = await import("../src/lib/pipelines/approved-local-replay"));
-  ({ hashPlanInputRecords: hashPlan } = await import("../src/lib/agent/runtime/store"));
+  ({ hashRunSpecRecords: hashSpec } = await import("../src/lib/agent/runtime/run-spec"));
   ({ captureApprovedInputEvidence: capture } = await import("../src/lib/agent/runtime/approved-input-evidence"));
   ({ stageRunArtifact: stageArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
   process.chdir(root);
@@ -43,8 +43,8 @@ after(async () => {
   process.chdir(oldCwd);
   if (oldDatabase === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = oldDatabase;
-  if (oldArtifactRoot === undefined) delete process.env.BIOGENIUS_ARTIFACT_ROOT;
-  else process.env.BIOGENIUS_ARTIFACT_ROOT = oldArtifactRoot;
+  if (oldArtifactRoot === undefined) delete process.env.BIOMNI_ARTIFACT_ROOT;
+  else process.env.BIOMNI_ARTIFACT_ROOT = oldArtifactRoot;
   await rm(root, { recursive: true, force: true });
 });
 
@@ -60,21 +60,22 @@ async function fixture(outputBytes = expectedBytes) {
   const file = await prisma.projectFile.create({ data: { id: fileId, projectId: project.id,
     kind: "table", name: "input.tsv", relPath, size: BigInt(bytes.length), sha256: hash(bytes) } });
   const params = { inputFileIds: [fileId] };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId: project.id, pipelineId: "fixture",
-    status: "locked", paramsJson: JSON.stringify(params), cpus: 1, memMb: 256, timeSec: 10, sampleCount: 2 } });
-  const inputHash = hashPlan(plan, [{ id: file.id, name: file.name, kind: file.kind,
-    relPath: file.relPath, size: file.size, sha256: file.sha256 }]);
   const runId = `run-${n}`;
   const revisionId = `revision-${n}`;
-  const planJson = JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params,
-    cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount });
-  await prisma.agentRun.create({ data: { id: runId, userId, projectId: project.id, planId: plan.id,
+  // The reviewed facts live on the run's own spec; there is no plan row.
+  const spec = { specId: `rs_fixture_${n}`, projectId: project.id, pipelineId: "fixture",
+    params, cpus: 1, memMb: 256, timeSec: 10, sampleCount: 2 };
+  const inputHash = hashSpec(spec, [{ id: file.id, name: file.name, kind: file.kind,
+    relPath: file.relPath, size: file.size, sha256: file.sha256 }]);
+  const planJson = JSON.stringify({ specId: spec.specId, pipelineId: spec.pipelineId, params,
+    cpus: spec.cpus, memMb: spec.memMb, timeSec: spec.timeSec, sampleCount: spec.sampleCount });
+  await prisma.agentRun.create({ data: { id: runId, userId, projectId: project.id,
     status: "completed", engineVersion: "fixture-v1", idempotencyKey: `fixture-${n}`, inputHash,
     approvedPlanRevisionId: revisionId } });
   await prisma.agentPlanRevision.create({ data: { id: revisionId, runId, revision: 1, status: "approved",
     planJson, inputHash, approvedByUserId: userId, approvedAt: new Date("2026-01-01T00:00:00Z") } });
   const stagedInputs = await prisma.$transaction((tx) => capture(tx, {
-    planId: plan.id, runId, revision: 1, ownerId: userId, projectId: project.id, inputHash,
+    spec, runId, revision: 1, ownerId: userId, projectId: project.id, inputHash,
   }));
   const payloadJson = JSON.stringify({ revision: 1, inputHash, approvedByUserId: userId, stagedInputs });
   const event = await prisma.agentRunEvent.create({ data: { runId, seq: 1, type: "approval_evidence", payloadJson } });
@@ -84,7 +85,7 @@ async function fixture(outputBytes = expectedBytes) {
     name: manifest.name, uri: manifest.uri, mediaType: manifest.mediaType, sizeBytes: BigInt(manifest.sizeBytes),
     sha256: manifest.sha256, metadataJson: JSON.stringify({ origin: manifest.origin }) } });
   const request = { userId, runId, fileId, outputArtifactId: artifact.id };
-  return { request, path, file, plan, runId, revisionId, event, payloadJson, project, artifact,
+  return { request, path, file, spec, runId, revisionId, event, payloadJson, project, artifact,
     artifactPath: join(root, "artifact-store", runId, artifact.sha256) };
 }
 

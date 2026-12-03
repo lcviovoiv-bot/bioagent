@@ -24,9 +24,9 @@ import { sessionTokenFromRequest } from "@/lib/control/proxy";
  * stay the only money authority.
  */
 
-export const TURN_COST_LIMIT_ENV = "BIOGENIUS_A1_TURN_COST_LIMIT_FEN";
-export const SESSION_COST_LIMIT_ENV = "BIOGENIUS_A1_SESSION_COST_LIMIT_FEN";
-export const MIN_WALLET_BALANCE_ENV = "BIOGENIUS_A1_MIN_WALLET_BALANCE_FEN";
+export const TURN_COST_LIMIT_ENV = "BIOMNI_A1_TURN_COST_LIMIT_FEN";
+export const SESSION_COST_LIMIT_ENV = "BIOMNI_A1_SESSION_COST_LIMIT_FEN";
+export const MIN_WALLET_BALANCE_ENV = "BIOMNI_A1_MIN_WALLET_BALANCE_FEN";
 
 /** 1 积分 = 100 fen (see src/lib/money.ts). */
 export const DEFAULT_TURN_COST_LIMIT_FEN = 20_000; // ¥200 / 回合

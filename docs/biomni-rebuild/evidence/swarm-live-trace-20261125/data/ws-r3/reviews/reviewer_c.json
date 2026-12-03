@@ -1,0 +1,374 @@
+{
+  "reviewer": "reviewer_c",
+  "assigned": ["E01", "E02", "E03", "E04"],
+  "reviews": [
+    {
+      "label": "E01",
+      "novelty": 0.6,
+      "correctness": 0.7,
+      "testability": 0.65,
+      "feasibility": 0.45,
+      "verdict": "missing_piece",
+      "assumptions": [
+        {
+          "assumption": "Lesion-private (discordant) AP loss is common enough across measured lesions to estimate an interaction term",
+          "plausibility": "uncertain",
+          "rationale": "PEACE melanoma found AP-loss events mostly clonal across lesions, and pan-cancer cataloguing (Martinez-Jimenez 2023 Nat Genet) shows escape alterations largely consistent between primary and metastatic sites, i.e. mostly pre-existing and truncal. Lesion-discordant AP status may be rare, starving the interaction term of power."
+        },
+        {
+          "assumption": "Peripheral clonal expansion (Wu 2020) or early ctDNA decline is a valid patient-level readout of 'productive systemic T-cell pressure' acting on individual lesions",
+          "plausibility": "plausible",
+          "rationale": "Wu 2020 (verified) shows expanded effector-like clonotypes detectable in blood mark anti-PD-L1 response, and Osorio 2019 showed lesion-level shrinkage tracks peripheral clonally directed immunity. But it is a patient-level average; pressure on a specific lesion is not directly measured."
+        },
+        {
+          "assumption": "Lesion-level RECIST data, lesion-level genotype, and TCR/ctDNA can be assembled on the same patients",
+          "plausibility": "uncertain",
+          "rationale": "The large lesion-level kinetic datasets (Kerioui 2023: 342 bladder patients; Dilley 2025: 55,220 lesions) lack lesion genotyping and TCR-seq; the genotyped cohorts (Ricciuti 2024, PEACE) lack lesion-level RECIST series. The joint dataset may effectively not exist outside autopsy programmes, and ctDNA clone attribution carries its own error (acknowledged by the generator)."
+        },
+        {
+          "assumption": "The four layers are separable enough in a nested NLME series that a pre-registered interaction can be attributed to biology rather than model misspecification",
+          "plausibility": "uncertain",
+          "rationale": "Layer 0 (measurement) and layer 2 (organ) are partially collinear with layer 3 (e.g. low ctDNA shedding from bone/brain correlates with both organ and detection); separating them requires assumptions about error structure that are hard to verify."
+        }
+      ],
+      "strongest_counter_evidence": "The largest lesion-level kinetic dataset (Dilley 2025, verified: 55,220 lesions, 6,087 patients, 20 trials) is dominated by chemotherapy and targeted-therapy trials, not ICI, so the claim that lesion-level kill/regrowth models exist for immunotherapy at scale rests mainly on the single 342-patient bladder cohort (Kerioui 2023). Meanwhile the genetic layer may be thin: pan-cancer analysis shows immune-escape alterations are mostly shared between primary and metastases (pre-existing), and in acquired-resistance NSCLC the recurrent event is phenotypic HLA-I protein loss, not lesion-private genetic AP loss (Ricciuti 2024), leaving few informative lesions for the AP-loss x systemic-expansion interaction.",
+      "discriminator_assessment": "The interaction sign/magnitude test genuinely discriminates the conditional model from pure clonal (main effect regardless of systemic response), pure niche (organ effect independent of genotype), and pure artifact (residual variance tracks lesion count/threshold proximity, not genotype) models. It is the sharpest of the four evolved hypotheses on paper. Weakness: it is an interaction-of-interactions test, so power is the binding constraint; a null result would be uninterpretable unless an equivalence margin is pre-specified.",
+      "sharper_discriminator": "Pre-register an equivalence test, not just a null: in non-expander patients, AP-loss lesions must have resistant fractions indistinguishable from AP-intact lesions within a pre-specified margin (e.g. Fx difference < 0.1), while in expanders the difference exceeds a pre-specified minimum. Additionally, use within-patient lesion pairs matched for organ (one progressing, one responding, same organ) where available, which removes the organ random effect entirely and doubles power for the interaction.",
+      "citation_issues": "Two minor issues. (1) The Dilley 2025 key_finding is accurate (verified: 55,220 lesions, 6,087 patients, 20 trials, kkill/kge/Fx, seed-soil interaction) but the mechanism text implies these are immunotherapy-relevant data; the curated trials are mostly chemotherapy and targeted therapy, which the hypothesis text does not state. (2) The Kerioui 2023 '21% and 28% of variance' figures could not be verified against the paywalled Biometrics abstract; the paper and cohort (342 metastatic bladder cancer patients, Bayesian multilevel joint model) are real and the companion JCO Precision Oncology paper supports increased inter-lesion variability on immunotherapy, but the specific percentages are unconfirmed. Other citations (Wu 2020, Gettinger 2017, Ricciuti 2024, Morinaga 2022) check out.",
+      "improvement_over_parents": "Genuine and substantial. H11 (kinetics), H12 (artifact), H15 (organ measurement bias) and H21 (conditional AP loss) are competing single-layer accounts; E01 makes them jointly estimable and mutually controlled, and adds the interaction as the novel, falsifiable content. This is the only parent set whose hypotheses could each be 'confirmed' as confounders of the others; E01 resolves that. The cost is feasibility: no existing dataset has all layers.",
+      "summary": "E01 converts four competing parent hypotheses into one nested variance-decomposition model with a pre-registered conditional interaction, which is the right way to reconcile them and is genuinely novel as a framework. The biological core (AP loss matters only under productive systemic pressure) is plausible and supported by lesion-level response tracking peripheral clonally directed immunity (Osorio 2019, Wu 2020). The main risks are data assembly (no existing cohort has lesion-level RECIST, lesion genotype, and TCR/ctDNA together) and thin lesion-discordant AP-loss prevalence given mostly pre-existing, truncal escape alterations. Verdict: missing_piece, but feasibility is the weak axis and the retrospective arm may be underpowered.",
+      "evidence": [
+        {
+          "claim": "Lesion-level kinetics in 342 metastatic bladder cancer patients on immunotherapy were modeled with a Bayesian multilevel joint model quantifying intra-individual heterogeneity",
+          "title": "Nonlinear multilevel joint model for individual lesion kinetics and survival to characterize intra-individual heterogeneity in patients with advanced cancer",
+          "doi": "10.1111/biom.13912",
+          "pmid": "37498050",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/37498050/",
+          "year": 2023,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "55,220 lesions from 6,087 patients across 20 phase III trials; lesion-level kkill/kge/Fx vary by site with strong seed-soil interaction - but the trials are mostly chemotherapy and targeted therapy, not ICI",
+          "title": "A Pan-Cancer Analysis of Lesion-Level Treatment Response to Extend the 'Seed and Soil' Paradigm",
+          "doi": "10.1101/2025.09.16.25335893",
+          "pmid": null,
+          "url": "https://doi.org/10.1101/2025.09.16.25335893",
+          "year": 2025,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "Peripheral expansion of effector-like T-cell clonotypes, detectable in blood, marks anti-PD-L1 responders (verified from abstract)",
+          "title": "Peripheral T cell expansion predicts tumour infiltration and clinical response",
+          "doi": "10.1038/s41586-020-2056-8",
+          "pmid": "32132693",
+          "url": "https://www.nature.com/articles/s41586-020-2056-8",
+          "year": 2020,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "Pan-cancer genetic immune escape alterations occur in ~1 in 4 tumors and are generally consistent between primary and metastatic tumors, i.e. mostly pre-existing rather than lesion-private",
+          "title": "Genetic immune escape landscape in primary and metastatic cancer",
+          "doi": "10.1038/s41588-023-01367-1",
+          "pmid": null,
+          "url": "https://doi.org/10.1038/s41588-023-01367-1",
+          "year": 2023,
+          "supports_or_contradicts": "contradicts"
+        },
+        {
+          "claim": "At acquired resistance to PD-(L)1 in NSCLC, HLA class I protein expression decreases significantly, but genetic AP-pathway alterations are uncommon - phenotypic loss dominates",
+          "title": "Genomic and Immunophenotypic Landscape of Acquired Resistance to PD-(L)1 Blockade in Non-Small-Cell Lung Cancer",
+          "doi": "10.1200/JCO.23.00580",
+          "pmid": null,
+          "url": "https://ascopubs.org/doi/10.1200/JCO.23.00580",
+          "year": 2024,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "Defective HLA class I antigen processing/presentation mediates acquired resistance to ICI in lung cancer",
+          "title": "Impaired HLA Class I Antigen Processing and Presentation as a Mechanism of Acquired Resistance to Immune Checkpoint Inhibitors in Lung Cancer",
+          "doi": "10.1158/2159-8290.CD-17-0593",
+          "pmid": null,
+          "url": "https://doi.org/10.1158/2159-8290.CD-17-0593",
+          "year": 2017,
+          "supports_or_contradicts": "supports"
+        }
+      ]
+    },
+    {
+      "label": "E02",
+      "novelty": 0.5,
+      "correctness": 0.55,
+      "testability": 0.7,
+      "feasibility": 0.6,
+      "verdict": "other_more_likely",
+      "assumptions": [
+        {
+          "assumption": "Mixed responders mount a productive systemic response, i.e. they resemble responders rather than uniform progressors on peripheral TCR expansion and early ctDNA decline",
+          "plausibility": "uncertain",
+          "rationale": "Directly in tension with prognosis data: mixed responders had poor overall survival in the 503-patient Morinaga 2022 cohort and worse survival than RECIST stable disease in the DART S1609 analysis (Chae 2026). A 'working immunity' phenotype should not carry a prognosis at or below uniform progression; the generator acknowledges the Morinaga finding but does not resolve the tension."
+        },
+        {
+          "assumption": "Progressing lesions in mixed responders are enriched for genetic AP defects (HLA LOH, B2M, JAK1/2) relative to progressing lesions of uniform progressors",
+          "plausibility": "uncertain",
+          "rationale": "HLA-I protein downregulation in progressing lesions is documented (Ladanyi 2022; Ricciuti 2024), but the genetic lesions named are uncommon at resistance; Ricciuti 2024 found phenotypic HLA-I loss largely without genetic AP alterations, and an ASCO paired-biopsy series found a genetic cause in only a minority of escape cases. Phenotypic downregulation can be reversible and microenvironment-driven, which would not support the clone-autonomous genetic-escape reading."
+        },
+        {
+          "assumption": "AP status is irrelevant in uniform progressors because their failure is global (low priming/exclusion)",
+          "plausibility": "plausible",
+          "rationale": "Consistent with the conditional-escape logic of H21 and with uniform progressors showing low systemic expansion; but uniform progressors also include patients with pre-existing clonal AP loss, which would blur the contrast."
+        },
+        {
+          "assumption": "Between-group comparison of biopsied progressing lesions (mixed vs uniform progressors) is interpretable",
+          "plausibility": "implausible",
+          "rationale": "Biopsy site, organ, and timing differ systematically between the groups (liver lesions progress more often and are under-biopsied; uniform progressors are often biopsied at different disease phases). Without within-patient or organ-matched controls, the 2x2 comparison is confounded by exactly the niche factors it tries to exclude."
+        }
+      ],
+      "strongest_counter_evidence": "Mixed response carries a poor prognosis, not a responder-like one: in DART SWOG S1609 (rare cancers, dual ICI), mixed response was significantly associated with worse survival even compared with RECIST stable disease (Chae 2026), and Morinaga 2022 (n=503) found poor survival for mixed responders. If mixed response were the footprint of a working systemic response pruning AP-competent lesions, one would expect intermediate-to-good prognosis. Additionally, the genetic AP alterations the hypothesis keys on are rare at acquired resistance; the recurrent finding is phenotypic HLA-I loss (Ricciuti 2024), which microenvironmental models explain as well.",
+      "discriminator_assessment": "The 2x2 (progressing lesions of mixed responders vs uniform progressors, by AP status) is a real discriminator against niche/kinetic accounts only if AP status is measured genetically and lesions are organ-matched; as proposed (retrospective DFCI-type cohorts, single biopsied progressing lesion per patient) it is confounded by organ and biopsy-timing differences the hypothesis itself lists as competitors. The second prediction (mixed responders resemble responders on systemic biomarkers) is cleaner and directly testable, but existing prognosis data already argue against it.",
+      "sharper_discriminator": "Make it within-patient: in mixed responders, compare AP status (allele-specific HLA-I IHC plus HLA LOH/B2M genotyping) between the progressing lesion and a responding lesion from the same patient, matched or adjusted for organ; the conditional-escape model predicts within-patient enrichment in progressors, while niche models predict the 'difference' disappears within organ-matched pairs. Also separate genetic from phenotypic HLA-I loss: only genetic, clone-autonomous loss (LOHHLA/DASH-detectable) supports this hypothesis; reversible downregulation supports niche/TME accounts.",
+      "citation_issues": "No misattributions found. Morinaga 2022 (verified: PMID 36923281, Cancer Res Commun 2(7):739-753) is correctly characterized, including the poor-prognosis finding the generator flags as counter-evidence. Sade-Feldman 2017, Gettinger 2017, Wu 2020 and Ricciuti 2024 all support the claims made. One omission: the hypothesis cites genetic AP defects as the escape lesion but its own key source (Ricciuti 2024) emphasizes phenotypic HLA-I loss without genetic correlates in most cases.",
+      "improvement_over_parents": "Moderate genuine improvement on H21. It converts a conditional mechanism into two cheaply falsifiable cohort-level predictions (systemic biomarker resemblance; AP enrichment in progressing lesions), which H21 alone did not spell out. But it inherits H21's central vulnerability and sharpens its exposure: the 'working immunity' framing is the part most directly contradicted by mixed-response prognosis data. E01's within-model version handles confounding better.",
+      "summary": "E02 is the clearest statement of the conditional-escape idea and its predictions are cheap to test in existing resistance-biopsy cohorts, which is a real advance over H21. However, its central reframing - mixed response as a sign of working systemic immunity - is in tension with consistently poor survival of mixed responders across cohorts, and the genetic AP defects it predicts are uncommon at resistance compared with phenotypic HLA-I loss. The between-group design is also confounded by organ and biopsy-timing differences. Verdict: other_more_likely; the within-patient paired-lesion version (E04) is the stronger form of the same idea.",
+      "evidence": [
+        {
+          "claim": "Mixed response in rare cancers treated with dual ICI is significantly associated with worse survival, even versus RECIST stable disease",
+          "title": "Evaluation of mixed response in tumor size and survival in patients with rare cancers treated with dual checkpoint inhibitor therapy (DART SWOG S1609)",
+          "doi": "10.1136/jitc-2025-013260",
+          "pmid": null,
+          "url": "https://doi.org/10.1136/jitc-2025-013260",
+          "year": 2026,
+          "supports_or_contradicts": "contradicts"
+        },
+        {
+          "claim": "Mixed responders to PD-1 blockade had poor prognosis (n=503); discordant lesions differed in tumour clonality and exhausted TIL clonotypes",
+          "title": "Mixed Response to Cancer Immunotherapy is Driven by Intratumor Heterogeneity and Differential Interlesion Immune Infiltration",
+          "doi": "10.1158/2767-9764.CRC-22-0050",
+          "pmid": "36923281",
+          "url": "https://aacrjournals.org/cancerrescommun/article/2/7/739/707275",
+          "year": 2022,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "Lesion-level response to PD-1 blockade is primarily driven by peripheral, clonally directed antitumor immunity, while progression is more heterogeneous",
+          "title": "Lesion-Level Response Dynamics to Programmed Cell Death Protein (PD-1) Blockade",
+          "doi": "10.1200/JCO.19.00709",
+          "pmid": null,
+          "url": "https://ascopubs.org/doi/10.1200/JCO.19.00709",
+          "year": 2019,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "HLA class I downregulation is observed in progressing metastases of melanoma patients treated with ipilimumab",
+          "title": "HLA Class I Downregulation in Progressing Metastases of Melanoma Patients Treated With Ipilimumab",
+          "doi": "10.3389/pore.2022.1610297",
+          "pmid": null,
+          "url": "https://www.por-journal.com/articles/10.3389/pore.2022.1610297/full",
+          "year": 2022,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "Significant decrease in HLA class I expression at acquired resistance in the ICI cohort, with limited genetic AP alterations - phenotypic loss dominates",
+          "title": "Genomic and Immunophenotypic Landscape of Acquired Resistance to PD-(L)1 Blockade in Non-Small-Cell Lung Cancer",
+          "doi": "10.1200/JCO.23.00580",
+          "pmid": null,
+          "url": "https://ascopubs.org/doi/10.1200/JCO.23.00580",
+          "year": 2024,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "B2M loss is a mechanism of resistance to CTLA4/PD-1 therapy in metastatic melanoma associated with poorer overall survival",
+          "title": "Resistance to checkpoint blockade therapy through inactivation of antigen presentation",
+          "doi": "10.1038/s41467-017-01062-w",
+          "pmid": null,
+          "url": "https://www.nature.com/articles/s41467-017-01062-w",
+          "year": 2017,
+          "supports_or_contradicts": "supports"
+        }
+      ]
+    },
+    {
+      "label": "E03",
+      "novelty": 0.6,
+      "correctness": 0.45,
+      "testability": 0.7,
+      "feasibility": 0.35,
+      "verdict": "other_more_likely",
+      "assumptions": [
+        {
+          "assumption": "Escape subclones arise de novo in one lesion during a few months of ICI and reseed other lesions fast enough to drive radiographic discordance on therapy timescales",
+          "plausibility": "implausible",
+          "rationale": "The generator's own key source shows the problem: in TRACERx/PEACE NSCLC, metastases seeded by other metastases were detected far later (median 745 vs 272 days from surgery), and seeding capacity tracked years-long duration in situ. ICI mixed response and oligoprogression occur over weeks to months; reseeding on that timescale, under therapy, is speculative."
+        },
+        {
+          "assumption": "The escape alteration (AP loss) is born on treatment rather than pre-existing",
+          "plausibility": "uncertain",
+          "rationale": "Pan-cancer and melanoma phylogenies show escape alterations are mostly pre-existing and shared (Martinez-Jimenez 2023; Spain 2023; PEACE melanoma AP loss mostly clonal, which the generator acknowledges). On-treatment emergence is documented for some cases (B2M/JAK loss at acquired resistance; Nielsen 2022; Zaretsky 2016) but appears to be a minority mechanism."
+        },
+        {
+          "assumption": "Rapid-autopsy multi-lesion WGS with archived baseline biopsies in ICI mixed responders can be accrued in sufficient numbers",
+          "plausibility": "implausible",
+          "rationale": "PEACE-type autopsies took years to accrue 24 NSCLC patients across an entire programme; restricting to mixed responders on ICI with archived baseline lesion biopsies and adequate multi-lesion sampling would yield single-digit patients per year even in specialized centres."
+        },
+        {
+          "assumption": "Migration-graph inference (MACHINA-style) can resolve whether an identical escape event maps to a single origin with onward seeding",
+          "plausibility": "plausible",
+          "rationale": "Methodologically sound - MACHINA and LOH-irreversibility validation were used successfully in Hessey 2026 - but requires extensive multi-region sampling that clinical autopsies rarely achieve."
+        }
+      ],
+      "strongest_counter_evidence": "Timing. The same TRACERx/PEACE data the hypothesis builds on show metastasis-to-metastasis seeding is a late, slow process: met-to-met seeded lesions were radiologically detected at a median of 745 days versus 272 days for primary-seeded lesions, seeding probability tracked duration in situ and lesion size, and the cohort is largely ICI-naive natural history. Escape alterations themselves are mostly pre-existing and shared across lesions (Martinez-Jimenez 2023 Nat Genet; Spain 2023 Cancer Discov; PEACE melanoma), so the 'escape clone born on treatment and spreading within months' scenario has no direct precedent in the phylogeny literature.",
+      "discriminator_assessment": "The discriminating prediction is genuinely sharp and phylogenetically well-posed: an identical breakpoint or HLA haplotype loss shared by non-sister progressing lesions distinguishes single-origin reseeding from lesion-private pre-existing clones (H13), independent convergent evolution (different breakpoints), and niche models (no shared genotype). This is the best-posed discriminator among the four evolved hypotheses. The problem is not logic but power and timing: the prediction requires the escape event to be recent and on-treatment, which is exactly what the timing evidence argues against.",
+      "sharper_discriminator": "Add dated phylodynamics: combine the shared-breakpoint test with a molecular-clock estimate of when the escape event arose, plus breakpoint-specific ddPCR on serial ctDNA to time the clone's expansion relative to ICI start. The reseeding model requires (i) single origin, (ii) post-ICI-initiation timing, and (iii) progression order following seeding edges; testing all three jointly separates it from a pre-existing clone that merely seeded lesions before therapy (which would share the breakpoint but fail ii). Also test for polyclonal recipient lesions containing multiple donor subclones, which niche and convergent models do not predict.",
+      "citation_issues": "No misattributions: Hessey 2026 (verified from full text: 24 patients, 501 samples, 60% (156/258) of metastases seeded by other metastases, duration in situ influences seeding), Gundem 2015 and TRACERx 2023 all say what the generator claims. One framing issue: the Hessey and Gundem cohorts are untreated or hormone/therapy-naive natural-history disease, so they establish that reseeding happens, not that it happens under ICI on treatment-relevant timescales; the generator's novelty_argument concedes this but the mechanism text reads as if ICI-phase reseeding is established.",
+      "improvement_over_parents": "A genuine conceptual extension of H21/H13: it imports metastasis-to-metastasis reseeding - well established outside ICI - into lesion discordance, and its phylogenetic discriminator is sharper than anything in the parents. But it does not so much improve on H13 as stake out the opposite timing claim (on-treatment vs pre-existing) with evidence that currently favors H13. As an evolved hypothesis it adds a testable network prediction; as a likely explanation of ICI mixed response it is weaker than its parents.",
+      "summary": "E03 makes the most original move of the four - importing metastasis-to-metastasis reseeding into ICI lesion discordance - and its shared-breakpoint discriminator is genuinely decisive in principle. But the timing arithmetic is unfavorable: the phylogeny literature shows reseeding operates over years, escape alterations are mostly pre-existing, and the source cohorts are ICI-naive. Feasibility is the weakest of any hypothesis reviewed here, since it requires rapid autopsies of ICI mixed responders with archived baseline lesion biopsies. Verdict: other_more_likely; valuable as a pre-registered alternative model within E01-style analyses rather than as a standalone bet.",
+      "evidence": [
+        {
+          "claim": "In 24 NSCLC patients (501 samples), 60% (156/258) of sampled metastases were seeded by other metastases, and duration in situ influenced seeding; met-to-met seeded lesions were detected far later (median 745 vs 272 days from surgery) (verified from full text)",
+          "title": "Evolutionary characterization of lung cancer metastasis",
+          "doi": "10.1038/s41586-026-10428-4",
+          "pmid": null,
+          "url": "https://www.nature.com/articles/s41586-026-10428-4",
+          "year": 2026,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "Polyclonal seeding and metastasis-to-metastasis spread are common in lethal prostate cancer (in the ADT context, not ICI)",
+          "title": "The evolutionary history of lethal metastatic prostate cancer",
+          "doi": "10.1038/nature14347",
+          "pmid": "26095257",
+          "url": "https://doi.org/10.1038/nature14347",
+          "year": 2015,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "Genetic immune escape alterations are generally consistent between primary and metastatic tumors, arguing escape is mostly pre-existing rather than born on treatment",
+          "title": "Genetic immune escape landscape in primary and metastatic cancer",
+          "doi": "10.1038/s41588-023-01367-1",
+          "pmid": null,
+          "url": "https://doi.org/10.1038/s41588-023-01367-1",
+          "year": 2023,
+          "supports_or_contradicts": "contradicts"
+        },
+        {
+          "claim": "Late-stage metastatic melanoma evades immunity through diverse evolutionary pathways; PEACE melanoma data show widespread LOH often involving antigen presentation machinery, mostly clonal",
+          "title": "Late-Stage Metastatic Melanoma Emerges through a Diversity of Evolutionary Pathways",
+          "doi": null,
+          "pmid": null,
+          "url": "https://aacrjournals.org/cancerdiscovery/article/13/6/1364/726956/Late-Stage-Metastatic-Melanoma-Emerges-through-a",
+          "year": 2023,
+          "supports_or_contradicts": "contradicts"
+        },
+        {
+          "claim": "B2M loss and loss of IFN-gamma signaling coexist at acquired resistance to post-PD-1 therapy; B2M loss may occur early during progression",
+          "title": "Coexisting Alterations of MHC Class I Antigen Presentation and IFNgamma Signaling Mediate Acquired Resistance of Melanoma to Post-PD-1 Immunotherapy",
+          "doi": null,
+          "pmid": null,
+          "url": "https://aacrjournals.org/cancerimmunolres/article/10/10/1254/709279/Coexisting-Alterations-of-MHC-Class-I-Antigen",
+          "year": 2022,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "Clonal selection and outgrowth of resistant tumors with JAK1/JAK2 and B2M alterations at acquired PD-1 resistance in melanoma",
+          "title": "Mutations Associated with Acquired Resistance to PD-1 Blockade in Melanoma",
+          "doi": "10.1056/NEJMoa1604958",
+          "pmid": "27433843",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/27433843/",
+          "year": 2016,
+          "supports_or_contradicts": "supports"
+        }
+      ]
+    },
+    {
+      "label": "E04",
+      "novelty": 0.45,
+      "correctness": 0.6,
+      "testability": 0.7,
+      "feasibility": 0.55,
+      "verdict": "missing_piece",
+      "assumptions": [
+        {
+          "assumption": "Registered SBRT-for-oligoprogression-on-ICI trials can host a translational sub-study with mandatory pre-SBRT biopsy of a progressing lesion and TCR/ctDNA sampling",
+          "plausibility": "plausible",
+          "rationale": "Verified NCT04974671 (phase 2, n=30, mRCC, recruiting, Yale) exists exactly for this population, and the CURB trial programme (Tsai 2024 Lancet; CURB2 phase III; CURB-Melanoma) provides standing infrastructure. However, the registered trials have no mandated biopsy or AP-loss correlative, so this requires new protocol sub-studies and sponsor cooperation, not just re-analysis."
+        },
+        {
+          "assumption": "Oligoprogression on ICI is a valid clinical proxy for mixed response",
+          "plausibility": "plausible",
+          "rationale": "Both are within-patient lesion discordance under continuing ICI; oligoprogression is the more common and better-trialled form. Differences (oligoprogression usually arises after initial control and is often defined by site count, not RECIST sum) are modest but should be stated."
+        },
+        {
+          "assumption": "A responding lesion can be biopsied in enough patients to support within-patient paired analysis",
+          "plausibility": "implausible",
+          "rationale": "The generator concedes this: biopsying a controlled lesion is rarely clinically justifiable, and the registered trials treat biopsy of metastases as 'preferred but not required'. Most patients will contribute only the progressing lesion, collapsing the within-patient design back toward the confounded between-patient comparison criticized in E02."
+        },
+        {
+          "assumption": "n~80 across 2-3 trials gives adequate power for an AP-status x expansion interaction in a logistic mixed model",
+          "plausibility": "uncertain",
+          "rationale": "With AP-defect prevalence at resistance likely 10-20% and expansion prevalence ~50%, the interaction cell counts will be very small; the trial accrual history (e.g. NCT04549428 terminated, acknowledged by the generator) makes even n=80 optimistic."
+        }
+      ],
+      "strongest_counter_evidence": "Feasibility, not biology. The anchor trial NCT04974671 (verified: phase 2, n=30, single-arm, mRCC, recruiting) has no biopsy requirement and no translational correlative; oligoprogression trials have historically enrolled slowly or terminated; and the paired-lesion biopsy that gives the design its within-patient power is rarely clinically justifiable. Separately, the ASCO paired-biopsy escape series found a clear genetic cause (e.g. B2M) in only a minority of escape cases, so the expected number of genetically AP-defective progressing lesions in n~80 may be under 15, underpowering the pre-registered interaction.",
+      "discriminator_assessment": "Inherits E02's discriminator but improves it by measuring AP status and expansion within patients, which removes patient-level confounding by organ-niche and burden explanations - the right move, and better than E02 as proposed. It remains vulnerable to the same gap: without the responding-lesion biopsy, the within-patient contrast is lost. The secondary endpoint (durable post-SBRT control of AP-defective lesions) is a genuinely independent functional readout that no competitor predicts, and is arguably the sharpest element of the design.",
+      "sharper_discriminator": "Elevate the SBRT functional readout to a co-primary discriminator: if AP loss is the reason the lesion progresses under T-cell pressure, then AP-defective oligoprogressive lesions (in expander patients) should relapse after SBRT later or less often than AP-intact oligoprogressive lesions in non-expanders, because SBRT bypasses antigen presentation. Add allele-specific HLA-I IHC on the pre-SBRT biopsy and post-SBRT serial ctDNA; a relapse clone retaining the AP defect with second-site escape would strengthen causality. Also pre-specify an organ-matched sensitivity analysis to protect against the niche confound.",
+      "citation_issues": "One framing issue: NCT04974671 is correctly described as a recruiting phase 2 trial (n=30) of SBRT for oligoprogression on ICI, but it is a treatment trial with no biopsy or correlative-translational requirement; the hypothesis presents the trial population as embeddable, which is true, but readers should not infer the trial already collects these assays. Other citations (Ricciuti 2024, Gettinger 2017, Wu 2020, ASCO 2022 paired-biopsy abstract) are accurately characterized.",
+      "improvement_over_parents": "Genuine and practical. H21 proposed a mechanism with no realistic route to testing; E04 identifies an existing, routinely treated clinical population (oligoprogression on ICI), named trials, named assays (DASH/LOHHLA, allele-specific HLA-I IHC, TCR-beta expansion index, tumour-informed ctDNA), and a pre-registered model. It is the only parent or evolved hypothesis in this family with a concrete 2-3-year path to data. It adds no new biology, hence the lower novelty, but it converts the family's core claim into an executable protocol.",
+      "summary": "E04 is the feasibility evolution of H21 and its real contribution is design: it locates the conditional AP-loss question inside an existing clinical workflow (SBRT for oligoprogression on ICI) with named trials and assays, and adds a within-patient logic plus a functional SBRT readout that competitors do not predict. The biology is inherited rather than new, and the design's power rests on paired biopsies that are rarely justifiable and on trials that have historically under-enrolled. Verdict: missing_piece - the most actionable test of the conditional-escape family, provided the correlative sub-study is negotiated into the trial protocols and the interaction is powered honestly.",
+      "evidence": [
+        {
+          "claim": "NCT04974671 is a recruiting phase 2 trial (n=30) of SBRT for oligoprogression (1-5 lesions) on ICI in metastatic RCC; biopsy of metastasis is preferred but not required and no AP-loss correlative is specified (verified from registry record)",
+          "title": "Trial Of Stereotactic Body Radiation Therapy (SBRT) for Oligoprogression on Immune Checkpoint Inhibitors (ICI) in Metastatic Renal Cell Carcinoma",
+          "doi": null,
+          "pmid": null,
+          "url": "https://clinicaltrials.gov/study/NCT04974671",
+          "year": 2026,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "SBRT for oligoprogression is testable in a randomised phase 2 design (CURB) in oligoprogressive breast cancer and NSCLC, establishing trial infrastructure for the oligoprogression population",
+          "title": "Standard-of-care systemic therapy with or without stereotactic body radiotherapy in patients with oligoprogressive breast cancer or non-small-cell lung cancer (CURB oligoprogression): an open-label, randomised, controlled, phase 2 study",
+          "doi": "10.1016/S0140-6736(23)01857-3",
+          "pmid": null,
+          "url": "https://linkinghub.elsevier.com/retrieve/pii/S0140673623018573",
+          "year": 2024,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "Feasibility precedent: matched pre/post-ICI biopsies with genomics, HLA-I IHC and multiplex IF in 82 NSCLC patients with acquired resistance",
+          "title": "Genomic and Immunophenotypic Landscape of Acquired Resistance to PD-(L)1 Blockade in Non-Small-Cell Lung Cancer",
+          "doi": "10.1200/JCO.23.00580",
+          "pmid": null,
+          "url": "https://ascopubs.org/doi/10.1200/JCO.23.00580",
+          "year": 2024,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "In sequential paired biopsies at acquired escape, a B2M mutation was found in one patient; in most cases the genetic cause was unclear - genetic AP defects are a minority mechanism",
+          "title": "Identifying mechanisms of acquired immune escape from sequential, paired biopsies",
+          "doi": "10.1200/JCO.2022.40.16_suppl.2519",
+          "pmid": null,
+          "url": "https://ascopubs.org/doi/10.1200/JCO.2022.40.16_suppl.2519",
+          "year": 2022,
+          "supports_or_contradicts": "qualifies"
+        },
+        {
+          "claim": "Peripheral clonal expansion is a blood-based systemic-response readout usable at baseline and early on-treatment timepoints",
+          "title": "Peripheral T cell expansion predicts tumour infiltration and clinical response",
+          "doi": "10.1038/s41586-020-2056-8",
+          "pmid": "32132693",
+          "url": "https://www.nature.com/articles/s41586-020-2056-8",
+          "year": 2020,
+          "supports_or_contradicts": "supports"
+        },
+        {
+          "claim": "cfDNA and blood biomarkers are feasible correlative endpoints in SABR-plus-ICI oligoprogression cohorts",
+          "title": "Clinical outcomes and blood-based biomarkers across two SABR-treated metastatic settings: oligoprogression under immune checkpoint inhibition and oligometastatic disease",
+          "doi": "10.1080/2162402X.2026.2739021",
+          "pmid": null,
+          "url": "https://doi.org/10.1080/2162402X.2026.2739021",
+          "year": 2026,
+          "supports_or_contradicts": "supports"
+        }
+      ]
+    }
+  ]
+}

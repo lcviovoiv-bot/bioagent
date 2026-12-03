@@ -1,0 +1,27 @@
+{
+ "Organ niche": {
+  "task_id": "sess_048ece7e5667",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_048ece7e5667",
+  "existing": false
+ },
+ "Tumor genetics": {
+  "task_id": "sess_e391bcddebc8",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_e391bcddebc8",
+  "existing": false
+ },
+ "Immune genetics": {
+  "task_id": "sess_3c16ed52aedc",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_3c16ed52aedc",
+  "existing": false
+ },
+ "Treatment history": {
+  "task_id": "sess_8037b4953210",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_8037b4953210",
+  "existing": false
+ },
+ "Timing measurement": {
+  "task_id": "sess_c7de9b6003c0",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_c7de9b6003c0",
+  "existing": false
+ }
+}

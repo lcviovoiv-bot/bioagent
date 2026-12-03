@@ -10,8 +10,8 @@ import {
   type TenantRuntimeSpec,
 } from "../src/lib/agent/a1/tenant-runtime";
 
-const BIOMNI = { BIOGENIUS_A1_GATE: "biomni" } satisfies NodeJS.ProcessEnv;
-const FROZEN = { BIOGENIUS_A1_GATE: "frozen" } satisfies NodeJS.ProcessEnv;
+const BIOMNI = { BIOMNI_A1_GATE: "biomni" } satisfies NodeJS.ProcessEnv;
+const FROZEN = { BIOMNI_A1_GATE: "frozen" } satisfies NodeJS.ProcessEnv;
 
 const INPUT = {
   organizationId: "org_acme-01",
@@ -73,7 +73,7 @@ describe("tenant runtime spec", () => {
       () => renderContainerArgs(baseSpec(), FROZEN),
       (error: unknown) => error instanceof TenantRuntimeError && error.code === "tenant_runtime_gate_mode_denied",
     );
-    assert.throws(() => assertTenantRuntimeGate({ BIOGENIUS_A1_GATE: "frozen" }), /tenant_runtime_gate_mode_denied/);
+    assert.throws(() => assertTenantRuntimeGate({ BIOMNI_A1_GATE: "frozen" }), /tenant_runtime_gate_mode_denied/);
     assert.doesNotThrow(() => assertTenantRuntimeGate(BIOMNI));
   });
 });

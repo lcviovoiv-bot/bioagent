@@ -30,5 +30,26 @@ CASES = [
     },
 ]
 
+UPSTREAM_CASES = [
+    {
+        "id": "pathology-bone-microct-skimage-fail-closed",
+        "module": "pathology",
+        "function": "analyze_bone_microct_morphometry",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "skimage",
+        "kwargs": {"input_file_path": "bone.tif"},
+    },
+    {
+        "id": "pathology-multiplexed-cells-skimage-fail-closed",
+        "module": "pathology",
+        "function": "segment_and_quantify_cells_in_multiplexed_images",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "skimage",
+        "kwargs": {"image_path": "mux.tif", "markers_list": ["DAPI", "CD3"]},
+    },
+]
+
 if __name__ == "__main__":
     oracle.main(CASES, "PathologyOracleTests")

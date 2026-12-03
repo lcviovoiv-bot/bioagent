@@ -89,10 +89,10 @@ git diff --stat origin/feat/biomni-a1-strict-20261105 HEAD
 
 `check-public-brand` 的 6 处命中均为**既有内容**，两条分支都红：
 
-1. `src/lib/i18n/text-en.ts:49,50` 的 `X @BioGeniusDaily` / `@BioGeniusDaily seed post`
+1. `src/lib/i18n/text-en.ts:49,50` 的 `X @BioAgentDaily` / `@BioAgentDaily seed post`
    —— 这是对既有 `public/llms.txt`、`src/lib/geo/facts.ts` 文案的英文翻译副本，现有
-   白名单只允许后两个路径出现 `BioGeniusDaily`。建议在 `allowed()` 中把
-   `src/lib/i18n/*` 文案表加入 `BioGeniusDaily` 允许路径。
+   白名单只允许后两个路径出现 `BioAgentDaily`。建议在 `allowed()` 中把
+   `src/lib/i18n/*` 文案表加入 `BioAgentDaily` 允许路径。
 2. `public/bioagent-apps/atlas/index-ClxJF_0i.js` 的 `mailto:support@phylo.bio`
    —— 捕获的第三方 app 快照（上游原始内容，不应改写）。建议把
    `public/bioagent-apps/**` 与 `vendor/`、`upstream/` 一样排除出扫描（或在

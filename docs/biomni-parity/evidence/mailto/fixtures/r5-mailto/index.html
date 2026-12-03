@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>r5-mailto</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  iframe { display: block; width: 100%; height: 900px; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="app"></iframe>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var locale = params.get("locale") || "zh";
+  var late = params.get("late") === "1";
+  var iframe = document.getElementById("app");
+
+  window.__report = { locale: locale, late: late, phase: "boot", callMs: null, ticks: 0 };
+
+  iframe.src = "child.html" + (late ? "?late=1" : "");
+
+  var iframeReady = false;
+  var scriptReady = false;
+  iframe.addEventListener("load", function () { iframeReady = true; maybeStart(); });
+
+  var script = document.createElement("script");
+  script.src = "bundle.js";
+  script.onload = function () { scriptReady = true; maybeStart(); };
+  script.onerror = function () { console.log("BUNDLE_ERROR " + script.src); };
+  document.head.appendChild(script);
+
+  function maybeStart() {
+    if (!iframeReady || !scriptReady) return;
+    window.__report.phase = "apply";
+    var t0 = performance.now();
+    try {
+      LF.applyFrameLocalization(iframe, locale);
+    } catch (err) {
+      console.log("APPLY_ERROR " + (err && err.message));
+    }
+    window.__report.callMs = Math.round((performance.now() - t0) * 100) / 100;
+    window.__report.phase = "applied";
+    setInterval(function () { window.__report.ticks += 1; }, 250);
+  }
+
+  // 供 CDP 读取：冻结时本函数无法返回，正是判据之一。
+  window.__probe = function () {
+    var win = iframe.contentWindow;
+    var doc = win.document;
+    var line = doc.querySelector(".dashboard-disclaimer-line");
+    var link = line ? line.querySelector("a") : null;
+    var cjkNodes = 0;
+    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      if (/[\u4e00-\u9fff]/.test(walker.currentNode.nodeValue || "")) cjkNodes += 1;
+    }
+    return {
+      report: window.__report,
+      themeInjected: !!doc.getElementById("bioagent-atlas-theme"),
+      mutations: win.__mutations ?? -1,
+      mutationBatches: win.__mutationBatches ?? -1,
+      cjkNodes: cjkNodes,
+      rows: doc.querySelectorAll("tbody tr").length,
+      hasLine: !!line,
+      sentence: line && line.firstChild ? (line.firstChild.nodeValue || "").trim() : null,
+      linkHref: link ? link.getAttribute("href") : null,
+      linkText: link ? (link.textContent || "").trim() : null,
+      tail: link && link.nextSibling ? (link.nextSibling.nodeValue || "") : null,
+      // 只统计链接元素本身：script 源码里的字面量不算泄露。
+      upstreamLeft: (function () {
+        var left = 0;
+        var links = doc.querySelectorAll("a");
+        for (var i = 0; i < links.length; i += 1) {
+          var href = links[i].getAttribute("href") || "";
+          var text = links[i].textContent || "";
+          if (/support@phylo\.bio/.test(href) || /support@phylo\.bio/.test(text)) left += 1;
+        }
+        return left;
+      })()
+    };
+  };
+})();
+</script>
+</body>
+</html>

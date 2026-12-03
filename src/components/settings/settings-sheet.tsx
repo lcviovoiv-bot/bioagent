@@ -1,9 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { T } from "@/lib/i18n";
 import { useTheme } from "next-themes";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Plug, Sun } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -14,6 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { ConnectorsMcpPanel } from "@/components/settings/ConnectorsMcpPanel";
 import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};
@@ -76,11 +77,14 @@ function AppearancePicker() {
   );
 }
 
+export type SettingsSheetTab = "appearance" | "connectors";
+
 export function SettingsButton({
   className,
   open,
   onOpenChange,
   hideTrigger,
+  initialTab = "appearance",
 }: {
   className?: string;
   /** Controlled open state. Omit for the default self-managed trigger behaviour. */
@@ -88,7 +92,10 @@ export function SettingsButton({
   onOpenChange?: (open: boolean) => void;
   /** Render without the inline "设置" trigger (when opened from elsewhere). */
   hideTrigger?: boolean;
+  initialTab?: SettingsSheetTab;
 }) {
+  const [tab, setTab] = useState<SettingsSheetTab>(initialTab);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {hideTrigger ? null : (
@@ -101,14 +108,54 @@ export function SettingsButton({
           <T>{"设置"}</T>
         </SheetTrigger>
       )}
-      <SheetContent side="right" className="w-full sm:max-w-sm">
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle><T>{"设置"}</T></SheetTitle>
-          <SheetDescription><T>{"本机界面偏好，不影响登录、积分或任务。"}</T></SheetDescription>
+          <SheetDescription><T>{"界面偏好与 MCP 连接器配置。"}</T></SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4">
+        <div className="px-4 pb-6">
           <Separator className="mb-4" />
-          <AppearancePicker />
+          <div role="tablist" className="mb-4 flex gap-1 rounded-lg bg-muted p-1 text-xs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "appearance"}
+              data-testid="settings-sheet-tab-appearance"
+              onClick={() => setTab("appearance")}
+              className={cn(
+                "flex-1 rounded-md px-3 py-1.5 font-medium transition-colors",
+                tab === "appearance"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <T>{"外观"}</T>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "connectors"}
+              data-testid="settings-sheet-tab-connectors"
+              onClick={() => setTab("connectors")}
+              className={cn(
+                "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors",
+                tab === "connectors"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Plug className="size-3.5" aria-hidden />
+              <T>{"MCP 连接器"}</T>
+            </button>
+          </div>
+
+          {tab === "appearance" ? (
+            <AppearancePicker />
+          ) : (
+            <div data-testid="settings-sheet-connectors-panel">
+              <ConnectorsMcpPanel enabled />
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>

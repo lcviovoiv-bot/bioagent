@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Reviewing a gene list
 
 > Send a gene list for a first-pass review, then hand what it flags to a scientist to check
@@ -20,24 +16,24 @@ resistance, and whether it could be a screen artifact. It returns a verdict of
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
-* `phylo_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
+* `bioagent_client.py` from [Building a Python client](/docs/api/recipes/wrapping-the-api-in-python),
   saved beside your script
 
 Install `requests`, then set your API key:
 
-```bash theme={null}
+```bash
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
-set the `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+The script uses `https://api.bioagent.cloud/v1`. If you're an Enterprise customer,
+set the `BIOAGENT_BASE_URL` environment variable to the API base URL shared by your
+BioAgent representative.
 
 By default, the script creates a project called "API demo". To use an existing
-project instead, set `PHYLO_PROJECT_ID` to its ID.
+project instead, set `BIOAGENT_PROJECT_ID` to its ID.
 
 ## How it works
 
@@ -45,15 +41,15 @@ project instead, set `PHYLO_PROJECT_ID` to its ID.
 finish, and downloads `review.json`. It then writes every flagged gene, with
 the agent's reasons and sources, to `scientist_checklist.md`.
 
-```python theme={null}
+```python
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title="Gene list review: vemurafenib resistance screen",
         initial_messages=[
@@ -62,9 +58,9 @@ def main():
         auto_mode=True,
     )
     print(f"Review task: {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
 
-    results_dir = phylo.download_results(task["id"], Path("gene-review") / task["id"])
+    results_dir = bioagent.download_results(task["id"], Path("gene-review") / task["id"])
     review = json.loads((results_dir / "review.json").read_text())
     flagged = [entry for entry in review if entry["verdict"] == "flag"]
 
@@ -79,7 +75,7 @@ def main():
 `write_checklist()` turns the flagged genes into a Markdown checklist with a
 link to the task:
 
-```python theme={null}
+```python
 def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
@@ -94,23 +90,24 @@ def write_checklist(path, task_url, flagged):
     path.write_text("\n".join(lines) + "\n")
 ```
 
-The link uses `https://biomni.phylo.bio`. If you're an Enterprise customer,
+The link uses `https://bioagent.cloud`. If you're an Enterprise customer,
 set `WEB_BASE` to your BioAgent URL.
 
 With Auto mode on, the task does not stop to wait for a person. BioAgent answers
 its own clarification questions and approves its own plan, and marks both in
 the task.
 
-![Gene list review task showing an auto-answered clarification and an auto-approved first-pass review plan](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-auto-mode.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=361defb4c1ec1a746d6007e9d74ed399)
+> [!NOTE]
+> **Interface overview:** Gene list review task showing an auto-answered clarification and an auto-approved first-pass review plan
 
 Auto mode in the review task: the clarification question was answered automatically and the plan was approved automatically.
 
 ## Run the script
 
 Save the [full script](#full-script) as `gene_list_review.py` beside
-`phylo_client.py`, then run:
+`bioagent_client.py`, then run:
 
-```bash theme={null}
+```bash
 python gene_list_review.py
 ```
 
@@ -130,16 +127,17 @@ KEAP1, PTEN, DUSP4) and flagged 5:
 | TTN | Only trace expression in A375, and below 1 TPM in every melanoma line measured. |
 | LINC00473 | Noncoding RNA: there is no protein-coding frame to knock out. |
 
-![Summary of the gene list review with 10 plausible genes and 5 flagged genes](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-summary.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=493a99cd59a184f0fef32829098c5430)
+> [!NOTE]
+> **Interface overview:** Summary of the gene list review with 10 plausible genes and 5 flagged genes
 
 The finished review: 10 genes plausible and 5 flagged, saved as review\.json.
 
 Each checklist entry includes the agent's full reasoning and sources:
 
-```markdown scientist_checklist.md theme={null}
+```markdown scientist_checklist.md
 # Gene list review: genes to check
 
-BioAgent's first-pass review: https://biomni.phylo.bio/projects/<project-id>/tasks/<task-id>
+BioAgent's first-pass review: https://bioagent.cloud/projects/<project-id>/tasks/<task-id>
 Reply in that task to ask BioAgent follow-up questions about any gene.
 
 - [ ] **SEPT2**: Not the current approved symbol: SEPT2 is a previous symbol of SEPTIN2 (HGNC:7729); ...
@@ -154,7 +152,7 @@ Reply in that task to ask BioAgent follow-up questions about any gene.
 
 ## Full script
 
-```python gene_list_review.py theme={null}
+```python gene_list_review.py
 """Gene list review: send a gene list for a first-pass review, then hand what
 it flags to a scientist to check."""
 
@@ -162,9 +160,9 @@ import json
 import os
 from pathlib import Path
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
-WEB_BASE = "https://biomni.phylo.bio"
+WEB_BASE = "https://bioagent.cloud"
 
 # Top positively selected genes from a genome-wide CRISPR knockout screen for
 # vemurafenib resistance in A375 melanoma cells.
@@ -193,7 +191,6 @@ Save raw JSON (no code fence) at /mnt/results/review.json, one entry per gene:
    "evidence": ["PMID or source", "..."]}}]
 """.strip()
 
-
 def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
@@ -207,15 +204,14 @@ def write_checklist(path, task_url, flagged):
         lines.extend(f"  - {source}" for source in entry["evidence"])
     path.write_text("\n".join(lines) + "\n")
 
-
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title="Gene list review: vemurafenib resistance screen",
         initial_messages=[
@@ -224,9 +220,9 @@ def main():
         auto_mode=True,
     )
     print(f"Review task: {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
 
-    results_dir = phylo.download_results(task["id"], Path("gene-review") / task["id"])
+    results_dir = bioagent.download_results(task["id"], Path("gene-review") / task["id"])
     review = json.loads((results_dir / "review.json").read_text())
     flagged = [entry for entry in review if entry["verdict"] == "flag"]
 
@@ -237,10 +233,6 @@ def main():
     print(f"Checklist: {checklist}")
     print(f"Task: {task_url}")
 
-
 if __name__ == "__main__":
     main()
 ```
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

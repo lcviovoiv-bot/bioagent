@@ -73,19 +73,19 @@ before(async () => {
 
 after(async () => {
   setFundingFixtureResolverForTests(undefined);
-  delete process.env.BIOGENIUS_A1_GATE;
+  delete process.env.BIOMNI_A1_GATE;
   if (db) await db.$disconnect();
   rmSync(dir, { recursive: true, force: true });
 });
 
 beforeEach(() => {
-  delete process.env.BIOGENIUS_A1_GATE;
+  delete process.env.BIOMNI_A1_GATE;
 });
 
 let seq = 0;
 
 type Seeded = {
-  userId: string; projectId: string; planId: string; runId: string; jobId: string; organizationId?: string;
+  userId: string; projectId: string; specId: string; runId: string; jobId: string; organizationId?: string;
 };
 
 async function seed(options: {
@@ -113,18 +113,13 @@ async function seed(options: {
     await db.organizationMember.create({ data: { organizationId, userId, role: "owner" } });
     await db.organizationEntitlement.create({ data: { organizationId, timezone: "Asia/Shanghai", dailyLimitFen: 100_000, maxConcurrent: 5 } });
   }
-  const plan = await db.analysisPlan.create({
-    data: {
-      userId, projectId, pipelineId: "biogenius-v1", status: "locked",
-      paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool", ...(organizationId ? { organizationId } : {}) }),
-      cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1, estimateFen: 0,
-    },
-  });
+  // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId, pipelineId: "biomni-v1", paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool", ...(organizationId ? { organizationId } : {}) }), cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1 };
   const createJob = !runtime || options.precreatedJob !== false;
   if (createJob) {
     await db.job.create({
       data: {
-        id: jobId, userId, projectId, planId: plan.id, pipelineId: "biogenius-v1",
+        id: jobId, userId, projectId, pipelineId: "biomni-v1",
         adapter: runtime ? "agent-runtime" : "mock", externalId: runtime ? `agent-runtime:${runId}` : "",
         status: "queued", cpus: 1, memMb: 512, timeSec: 1,
         workflowMetaJson: JSON.stringify(runtime ? { agentRuntimeRunId: runId, billingAuthority: "usage" } : {}),
@@ -134,16 +129,16 @@ async function seed(options: {
   if (runtime) {
     await db.agentRun.create({
       data: {
-        id: runId, userId, projectId, planId: plan.id,
+        id: runId, userId, projectId,
         status: options.runStatus ?? (options.precreatedJob === false ? "waiting_for_approval" : "approving"),
-        engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: runId, inputHash: "a".repeat(64),
+        engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: runId, inputHash: "a".repeat(64),
         billingJobId: options.precreatedJob === false ? null : jobId,
         cancelRequestedAt: options.cancelRequestedAt ?? null,
         budgetJson: JSON.stringify({ maxCostFen: 10_000 }),
       },
     });
   }
-  return { userId, projectId, planId: plan.id, runId, jobId, organizationId };
+  return { userId, projectId, specId: plan.id, runId, jobId, organizationId };
 }
 
 const inputOf = (f: Seeded) => ({ userId: f.userId, jobId: f.jobId, pipelinePriceFen: 100, cpus: 1, timeSec: 60 });
@@ -156,7 +151,7 @@ async function walletOf(userId: string) {
 
 test("biomni + runtime binding returns usage without any Go freeze or wallet movement", async () => {
   const f = await seed();
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   const before = await walletOf(f.userId);
   const oldFetch = globalThis.fetch;
   let calls = 0;
@@ -183,7 +178,7 @@ test("biomni + runtime binding returns usage without any Go freeze or wallet mov
 });
 
 test("biomni cannot convert historical or control-owned runtime jobs to usage", async () => {
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   for (const metadata of [{}, { billingAuthority: "local" }, { billingAuthority: "control" }, { billingAuthority: "usage", controlBillId: "prior-control" }]) {
     const f = await seed();
     await db.job.update({ where: { id: f.jobId }, data: { workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.runId, ...metadata }) } });
@@ -196,7 +191,7 @@ test("biomni cannot convert historical or control-owned runtime jobs to usage", 
 
 test("biomni refuses a cancelled run before creating a usage bill", async () => {
   const f = await seed({ cancelRequestedAt: new Date() });
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   const before = await walletOf(f.userId);
   await assert.rejects(
     planFreeze.freezeForPlanConfirm(inputOf(f), { request: req() }),
@@ -208,7 +203,7 @@ test("biomni refuses a cancelled run before creating a usage bill", async () => 
 
 test("biomni keeps the runtime close fence", async () => {
   const f = await seed();
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   await db.$executeRawUnsafe(
     "INSERT INTO RuntimeBillingCloseIntent(runId,jobId,billId,authority,controlBillId,mode,actualFen,reason,evidenceDigest,payloadDigest,state) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
     f.runId, f.jobId, "synthetic-bill", "local", "", "settle", 0, "synthetic-test", "a".repeat(64), "b".repeat(64), "prepared",
@@ -225,7 +220,7 @@ test("biomni keeps the runtime close fence", async () => {
 test("biomni refuses a run owned by another user", async () => {
   const f = await seed();
   const other = await seed();
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   await assert.rejects(
     planFreeze.freezeForPlanConfirm({ ...inputOf(f), userId: other.userId }, { request: req() }),
     /runtime_funding_binding_invalid/,
@@ -235,7 +230,7 @@ test("biomni refuses a run owned by another user", async () => {
 
 test("ordinary jobs keep the original freeze path under the biomni gate", async () => {
   const f = await seed({ runtime: false });
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   // Fixture wallet authority (test process): the ordinary path still performs a
   // local Prisma freeze, never a usage bill.
   const frozen = await planFreeze.freezeForPlanConfirm(inputOf(f), { request: req() });
@@ -249,10 +244,10 @@ test("ordinary jobs keep the original freeze path under the biomni gate", async 
 
 test("frozen mode still refuses runtime control funding before HTTP", async () => {
   const f = await seed();
-  const oldProxy = process.env.BIOGENIUS_CONTROL_PROXY;
-  const oldGate = process.env.BIOGENIUS_A1_GATE;
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_A1_GATE = "frozen";
+  const oldProxy = process.env.BIOMNI_CONTROL_PROXY;
+  const oldGate = process.env.BIOMNI_A1_GATE;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_A1_GATE = "frozen";
   const oldFetch = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; throw new Error("unexpected network"); };
@@ -264,10 +259,10 @@ test("frozen mode still refuses runtime control funding before HTTP", async () =
     assert.equal(calls, 0);
     assert.equal(await db.taskBill.count({ where: { jobId: f.jobId } }), 0);
   } finally {
-    if (oldProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-    else process.env.BIOGENIUS_CONTROL_PROXY = oldProxy;
-    if (oldGate === undefined) delete process.env.BIOGENIUS_A1_GATE;
-    else process.env.BIOGENIUS_A1_GATE = oldGate;
+    if (oldProxy === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+    else process.env.BIOMNI_CONTROL_PROXY = oldProxy;
+    if (oldGate === undefined) delete process.env.BIOMNI_A1_GATE;
+    else process.env.BIOMNI_A1_GATE = oldGate;
     globalThis.fetch = oldFetch;
   }
 });
@@ -296,15 +291,15 @@ test("fundApprovedRuntime funds a usage bill under control authority and closes 
   const f = await seed({ precreatedJob: false });
   // Production-like: wallet authority is control, biomni gate must not throw
   // `runtime_control_funding_adapter_required`.
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_A1_GATE = "biomni";
   const oldFetch = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; throw new Error("unexpected network"); };
   try {
     await seedFundingOrigin(f);
     const plan = {
-      id: f.planId, pipelineId: "biogenius-v1", projectId: f.projectId,
+      id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
       cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
       paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
     };
@@ -345,7 +340,7 @@ test("fundApprovedRuntime funds a usage bill under control authority and closes 
     assert.equal(await db.taskBill.count({ where: { jobId } }), 1);
     assert.equal(await db.walletLedger.count({ where: { userId: f.userId } }), 0);
   } finally {
-    delete process.env.BIOGENIUS_CONTROL_PROXY;
+    delete process.env.BIOMNI_CONTROL_PROXY;
     globalThis.fetch = oldFetch;
   }
 });
@@ -356,11 +351,11 @@ test("a usage bill whose only meter is the per-turn token accrual settles that a
   // still close from that accrual when consumedJson has no actualFen and no
   // broker meter is required.
   const f = await seed({ precreatedJob: false });
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   try {
     await seedFundingOrigin(f);
     const plan = {
-      id: f.planId, pipelineId: "biogenius-v1", projectId: f.projectId,
+      id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
       cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
       paramsJson: JSON.stringify({ execution: "strict-a1" }),
     };
@@ -381,16 +376,16 @@ test("a usage bill whose only meter is the per-turn token accrual settles that a
     assert.equal(bill.actualFen, 42);
     assert.equal(bill.billingAuthority, "usage");
   } finally {
-    delete process.env.BIOGENIUS_A1_GATE;
+    delete process.env.BIOMNI_A1_GATE;
   }
 });
 
 test("biomni keeps the daily organization quota and closes it by actual usage", async () => {
   const f = await seed({ organization: true, precreatedJob: false });
-  process.env.BIOGENIUS_A1_GATE = "biomni";
+  process.env.BIOMNI_A1_GATE = "biomni";
   await seedFundingOrigin(f);
   const plan = {
-    id: f.planId, pipelineId: "biogenius-v1", projectId: f.projectId,
+    id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
     cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
     paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool", organizationId: f.organizationId }),
   };
@@ -425,7 +420,7 @@ async function fundedUsageRun() {
   const f = await seed({ precreatedJob: false });
   await seedFundingOrigin(f);
   const plan = {
-    id: f.planId, pipelineId: "biogenius-v1", projectId: f.projectId,
+    id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
     cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
     paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
   };
@@ -441,8 +436,8 @@ async function fundedUsageRun() {
 }
 
 test("worker terminal settlement then closeRuntimeBilling preserves the bill meter once", async () => {
-  process.env.BIOGENIUS_A1_GATE = "biomni";
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  process.env.BIOMNI_A1_GATE = "biomni";
+  process.env.BIOMNI_CONTROL_PROXY = "1";
   try {
     const { f, jobId } = await fundedUsageRun();
     await db.agentRun.update({ where: { id: f.runId }, data: { consumedJson: "{}" } });
@@ -468,14 +463,14 @@ test("worker terminal settlement then closeRuntimeBilling preserves the bill met
     assert.equal(await db.walletLedger.count({ where: { userId: f.userId } }), 0);
     assert.equal((await walletOf(f.userId)).frozenFen, 0);
   } finally {
-    delete process.env.BIOGENIUS_CONTROL_PROXY;
-    delete process.env.BIOGENIUS_A1_GATE;
+    delete process.env.BIOMNI_CONTROL_PROXY;
+    delete process.env.BIOMNI_A1_GATE;
   }
 });
 
 test("closeRuntimeBilling first still converges the worker's terminal settlement", async () => {
-  process.env.BIOGENIUS_A1_GATE = "biomni";
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  process.env.BIOMNI_A1_GATE = "biomni";
+  process.env.BIOMNI_CONTROL_PROXY = "1";
   try {
     const { f, jobId } = await fundedUsageRun();
     // A measured aggregate supersedes component counters for the same usage.
@@ -491,7 +486,7 @@ test("closeRuntimeBilling first still converges the worker's terminal settlement
     assert.equal(await db.walletLedger.count({ where: { userId: f.userId } }), 0);
     assert.equal((await walletOf(f.userId)).frozenFen, 0);
   } finally {
-    delete process.env.BIOGENIUS_CONTROL_PROXY;
-    delete process.env.BIOGENIUS_A1_GATE;
+    delete process.env.BIOMNI_CONTROL_PROXY;
+    delete process.env.BIOMNI_A1_GATE;
   }
 });

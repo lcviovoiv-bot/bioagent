@@ -56,9 +56,9 @@ test("seed preflight failure with hostile external DB settings has no external w
     execFileSync(process.execPath, [seedScript], {
       env: {
         ...process.env,
-        BIOGENIUS_TEST_FIXTURE_ROOT: root,
+        BIOMNI_TEST_FIXTURE_ROOT: root,
         DATABASE_URL: `file:${join(outside, "external.db").replaceAll("\\", "/")}`,
-        BIOGENIUS_ARTIFACT_ROOT: join(outside, "external-artifacts"),
+        BIOMNI_ARTIFACT_ROOT: join(outside, "external-artifacts"),
       },
       stdio: "pipe",
     });

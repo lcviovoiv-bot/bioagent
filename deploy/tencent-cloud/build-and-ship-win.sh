@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # ============================================================
-# build-and-ship-win.sh —— Windows Git Bash 版「本地构建 + 产物直传」
+# build-and-ship-win.sh —— 【已弃用】Windows 本地构建 + 产物直传
 #
+# 2026-11-27 起构建机改为 GCP（biomni-a1，8 核 / 31G），发版走：
+#     bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>
+# 本脚本只应在 GCP 不可用的应急场景下使用，且不发源码树、不做 DB additive、
+# 不写 VERSION/BUILD_ID —— 它不是完整发版。
+#
+# 原说明（保留供排查）：
+# ============================================================
 # 为什么需要这个脚本（而不是 build-and-ship.sh）：
 #   1. 云端只有 2GB 内存，`next build` 峰值 1.5–2.5GB → OOM 杀掉，
 #      并留下半截 .next（页面 200 但 CSS chunk 500），甚至把整机拖到僵死 1 小时。
@@ -13,21 +20,21 @@
 #   4. 只测页面 200 不足以证明部署成功（server 端模块加载失败时页面照常 200），
 #      本脚本带**阻断式 API 冒烟**：任一校验失败即以非零码退出。
 #
-# 用法（在 D:\Bioserver\BioGenius 下，Git Bash）：
+# 用法（在 D:\Bioserver\Biomni 下，Git Bash）：
 #   bash deploy/tencent-cloud/build-and-ship-win.sh
 #
 # 可覆盖的环境变量：
-#   SSH_KEY   默认 ~/.ssh/biogenius-tencent.pem
+#   SSH_KEY   默认 ~/.ssh/biomni-tencent.pem
 #   SSH_HOST  默认 ubuntu@1.117.65.211
-#   APP_DIR   默认 /opt/biogenius/app
+#   APP_DIR   默认 /opt/biomni/app
 #   DOMAIN    默认 https://bioagent.cloud
 #   SKIP_BUILD=1   复用已有 .next（必须通过本地源码/构建清单核验）
 # ============================================================
 set -euo pipefail
 
-SSH_KEY="${SSH_KEY:-$HOME/.ssh/biogenius-tencent.pem}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/biomni-tencent.pem}"
 SSH_HOST="${SSH_HOST:-ubuntu@1.117.65.211}"
-APP_DIR="${APP_DIR:-/opt/biogenius/app}"
+APP_DIR="${APP_DIR:-/opt/biomni/app}"
 APP_ROOT="${APP_ROOT:-$(dirname "${APP_DIR}")}"
 DOMAIN="${DOMAIN:-https://bioagent.cloud}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -72,7 +79,7 @@ STAGE="$(mktemp -d)"
 STAGE_REMOTE=""
 cleanup() {
   rm -rf -- "${STAGE}"
-  if [[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]]; then
+  if [[ "${STAGE_REMOTE}" =~ ^/tmp/biomni-next\.[a-zA-Z0-9]{8}$ ]]; then
     "${SSH[@]}" "rm -rf -- '${STAGE_REMOTE}'" >/dev/null 2>&1 || true
   fi
 }
@@ -94,8 +101,8 @@ ok "payload $(du -sh "${STAGE}" 2>/dev/null | cut -f1)"
 
 # ---------- 4. 传输 ----------
 RELEASE_SHA="$(git rev-parse HEAD)"
-STAGE_REMOTE="$("${SSH[@]}" 'mktemp -d /tmp/biogenius-next.XXXXXXXX')"
-[[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]] || die "无效的远端暂存路径"
+STAGE_REMOTE="$("${SSH[@]}" 'mktemp -d /tmp/biomni-next.XXXXXXXX')"
+[[ "${STAGE_REMOTE}" =~ ^/tmp/biomni-next\.[a-zA-Z0-9]{8}$ ]] || die "无效的远端暂存路径"
 log "传输到 ${STAGE_REMOTE}（约 2–6 分钟）"
 node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}" || die "源码或暂存产物不匹配，已中止传输"
 tar czf - -C "${STAGE}" . | "${SSH[@]}" \
@@ -105,7 +112,7 @@ ok "传输完成"
 # ---------- 5. 落位 + 重启 ----------
 log "在远端验证产物、切换、重启并验收"
 printf -v deploy_command '%q ' sudo "APP_DIR=${APP_DIR}" "APP_ROOT=${APP_ROOT}" "SHIP_DOMAIN=${DOMAIN}" \
-  "BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" \
+  "BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY=${BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" \
   bash "${APP_ROOT}/release-candidates/${RELEASE_SHA}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
 "${SSH[@]}" "${deploy_command}" \
   || die "发版失败。请确认已准备隔离候选源码及依赖 ${RELEASE_SHA}。"

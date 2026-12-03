@@ -1,13 +1,13 @@
-1a45ba91877d8df56d78090b9580d6698b70d430663d5112251ed03678140fa6  /opt/biogenius-acceptance-20261025/v48-code/services/biomni-worker/rpc_server.py
-09d6707a57314e0e39cbe178ef6d060e62313990fdc74eb84ab4bbdc3604edc0  /opt/biogenius-acceptance-20261025/v48-code/services/biomni-worker/a1_control_main.py
-a9002898be88eeb41cf71c67cd7d43de5010271d459fa1a2aa037c3be8957910  /opt/biogenius-acceptance-20261025/v48-code/services/biomni-worker/a1_control_runner.py
-9468ba01cbd2d4058763495fa2f8378b8e35311bcb85d0a1d171de22848c71b0  /opt/biogenius-acceptance-20261025/v48-code/services/biomni-worker/a1_sandbox_session.py
-2e1082e794d1ba30afcef807bf8e540279d5e71886cee1289b4e72f5f9d5dabe  /opt/biogenius-acceptance-20261025/v48-code/services/biomni-worker/scientific_data.py
+1a45ba91877d8df56d78090b9580d6698b70d430663d5112251ed03678140fa6  /opt/biomni-acceptance-20261025/v48-code/services/biomni-worker/rpc_server.py
+09d6707a57314e0e39cbe178ef6d060e62313990fdc74eb84ab4bbdc3604edc0  /opt/biomni-acceptance-20261025/v48-code/services/biomni-worker/a1_control_main.py
+a9002898be88eeb41cf71c67cd7d43de5010271d459fa1a2aa037c3be8957910  /opt/biomni-acceptance-20261025/v48-code/services/biomni-worker/a1_control_runner.py
+9468ba01cbd2d4058763495fa2f8378b8e35311bcb85d0a1d171de22848c71b0  /opt/biomni-acceptance-20261025/v48-code/services/biomni-worker/a1_sandbox_session.py
+2e1082e794d1ba30afcef807bf8e540279d5e71886cee1289b4e72f5f9d5dabe  /opt/biomni-acceptance-20261025/v48-code/services/biomni-worker/scientific_data.py
 MainPID=1381052
 ActiveState=active
 ActiveState=inactive
-0:0 700 /opt/biogenius-acceptance-20261025/bin
-0:0 700 /opt/biogenius-acceptance-20261025/bin/bwrap
+0:0 700 /opt/biomni-acceptance-20261025/bin
+0:0 700 /opt/biomni-acceptance-20261025/bin/bwrap
 cgroup_removed
 0
 0

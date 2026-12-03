@@ -1,8 +1,8 @@
---- approved-r3/biogenius-isolation-check-c0465ef9.service
-+++ proposed-netlink/biogenius-isolation-check-c0465ef9.service
+--- approved-r3/biomni-isolation-check-c0465ef9.service
++++ proposed-netlink/biomni-isolation-check-c0465ef9.service
 @@ -39,7 +39,7 @@
  ProtectControlGroups=no
- ReadWritePaths=/sys/fs/cgroup/system.slice/biogenius-isolation-check-c0465ef9.service
+ ReadWritePaths=/sys/fs/cgroup/system.slice/biomni-isolation-check-c0465ef9.service
  RestrictNamespaces=user mnt pid net ipc uts
 -RestrictAddressFamilies=AF_UNIX
 +RestrictAddressFamilies=AF_UNIX AF_NETLINK

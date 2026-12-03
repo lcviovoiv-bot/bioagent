@@ -1,27 +1,22 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Download a result
 
 > Get a fresh download link for one of a task's result files.
 
 Returns a new `download_url` for one result file. The URLs returned by `GET /tasks/{task_id}/results` are short-lived; call this when one has expired.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}/results/{result_id}/download
+````yaml
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/results/{result_id}/download:
@@ -87,5 +82,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

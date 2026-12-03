@@ -42,7 +42,7 @@ cannot substitute for original integer counts.
 
 Read-only repository exploration covered the REA archive/INDEX/Round49 report,
 current production-plan next/T17 records, audit_20261029, relevant names in
-E:/BioGenius/docs-dump and polling-logs, and related Git paths/objects. It did
+E:/BioAgent/docs-dump and polling-logs, and related Git paths/objects. It did
 not exhaust all worktrees, external archive media or Tianhe remote contents.
 No credentials were exposed; no paid or remote scientific run was started.
 

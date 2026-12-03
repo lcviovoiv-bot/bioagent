@@ -71,7 +71,7 @@ class RecordingSession:
 
 def server_config():
     return SimpleNamespace(
-        cgroup_root=Path("/sys/fs/cgroup/biogenius"), source_root=Path("/src"),
+        cgroup_root=Path("/sys/fs/cgroup/biomni"), source_root=Path("/src"),
         source_lock=Path("/lock"), runtime_root=Path("/rt"),
         python_executable=Path("/rt/bin/python"), bwrap_executable=None,
         max_pids=32, rscript=None, r_runtime_root=None, cpu_seconds=60,

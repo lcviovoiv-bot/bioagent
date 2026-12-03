@@ -13,8 +13,8 @@
 | atac-bulk-v1 | ATAC-Seq (bulk) | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：peak×样本计数的差异可及性（Welch+BH）。不跑 MACS2 callpeak。 | S | P1 |
 | bacterial-genome-v1 | 细菌基因组 / 菌落定量 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 生长曲线倍增时间或菌落 Welch。基因组注释和 FASTQ 拒绝。 | S | P1 |
 | bioengineering-v1 | 生物工程 / CRISPR 编辑实验 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 只复用 crispr-edit 的短扩增子结局。钙成像、迁移、ODE 和其他模式拒绝。 | S | P1 |
-| biogenius-v1 | BioAgent 多智能体分析 | 1 | 生产机 Python 网关（已上线） | real | hybrid | REPORT.md, MANIFEST.tsv | 已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。 | S | P0 |
 | bioimaging-seg-v1 | 生物影像分割配准 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 仅 method=threshold 的不超过 64×64 数值强度表。没有 GPU 权重，或请求 nnU-Net / 配准时失败。即使设置了权重路径，本进程也不加载模型。不解析 NIfTI/DICOM。 | S | P1 |
+| biomni-v1 | BioAgent 自主分析 | 1 | 生产机 Python 网关（已上线） | real | hybrid | REPORT.md, MANIFEST.tsv | 已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。 | S | P0 |
 | bulk-bridge-v1 | Bulk → 单细胞 / 轨迹桥接 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
 | bulk-rnaseq-fastq-v1 | Bulk RNA-Seq 全流程 FASTQ | 1 | 天河 yhbatch / STAR（已上线） | real | local-fastq | counts.txt, task.log | STAR/fastp/featureCounts + ref/<species>/<build>/manifest.json。36 bp 读段 length_required=20。 | S | P0 |
 | bulk-rnaseq-v1 | Bulk RNA-Seq 标准分析 | 1 | 生产机轻量（已上线，不占天河） | real | demo | — | counts 表上的轻量差异分析，留在生产机。 | S | P0 |
@@ -76,8 +76,8 @@
 | tumor-mut-pack-v1 | 肿瘤突变解读套餐 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 已给出突变表的 class/gene/sample 计数。不呼叫变异，不给用药建议。已呼叫 VCF 请提交 wgs-v1 或 wes-v1。 | S | P1 |
 | wes-v1 | WES 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 同 wgs-v1，有靶区 BED 时传给呼叫器并计算 on-target。未点名且 GATK 缺失时胚系回退 bcftools，否则失败。 | S | P1 |
 | wgs-v1 | WGS 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 用 manifest 的 bwa 与 fasta 做 BWA-MEM（或 BWA-MEM2）、samtools 排序索引、GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名且 GATK 缺失时胚系回退 bcftools，否则失败，不返回占位位点。 | S | P1 |
-| protein-design-v1 | 蛋白设计 | 2 | 天河 GPU 分区（BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOGENIUS_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | stub | REPORT.md, MANIFEST.tsv | LigandMPNN、BindCraft 或 ProteinMPNN。需要 BIOGENIUS_GPU_PRESENT=1 与 BIOGENIUS_PROTEIN_DESIGN_WEIGHTS。本机不能加载 CUDA 时用 BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test。缺程序则拒绝，不返回设计序列。 | S | P2 |
-| sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河 GPU 分区（BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOGENIUS_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | hybrid | REPORT.md, MANIFEST.tsv | scGPT embed_data 或 BIOGENIUS_SC_FOUNDATION。需要 BIOGENIUS_GPU_PRESENT=1 与 BIOGENIUS_SC_FOUNDATION_WEIGHTS。本机不能加载 CUDA 时用 BIOGENIUS_TIANHE_GPU_QUEUE。缺程序则拒绝，不跑 Foundation-lite。 | S | P2 |
+| protein-design-v1 | 蛋白设计 | 2 | 天河 GPU 分区（BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOMNI_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | stub | REPORT.md, MANIFEST.tsv | LigandMPNN、BindCraft 或 ProteinMPNN。需要 BIOMNI_GPU_PRESENT=1 与 BIOMNI_PROTEIN_DESIGN_WEIGHTS。本机不能加载 CUDA 时用 BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test。缺程序则拒绝，不返回设计序列。 | S | P2 |
+| sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河 GPU 分区（BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOMNI_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | hybrid | REPORT.md, MANIFEST.tsv | scGPT embed_data 或 BIOMNI_SC_FOUNDATION。需要 BIOMNI_GPU_PRESENT=1 与 BIOMNI_SC_FOUNDATION_WEIGHTS。本机不能加载 CUDA 时用 BIOMNI_TIANHE_GPU_QUEUE。缺程序则拒绝，不跑 Foundation-lite。 | S | P2 |
 
 共 68 个 SKU。
 
@@ -85,7 +85,7 @@
 
 - 阶段 1：已经能出真实结果。轻量条目在生产机进程内；重矩阵走 `pipelines/tianhe/run_task.sh`。
 - 阶段 2：要比对、大参考、单细胞 FASTQ、空间或变异。Cell Ranger 不能在 aarch64 上跑。
-- 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。
+- 阶段 3：其余。生产环境 `BIOMNI_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。
 
 ## 仍未接通
 

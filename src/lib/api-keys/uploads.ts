@@ -339,12 +339,12 @@ let processUploadSecret: string | null = null;
 
 /**
  * Secret for the presigned-style part URL. Operators may pin it with
- * `BIOGENIUS_PUBLIC_API_UPLOAD_SECRET` (recommended for multi-instance / restarts);
+ * `BIOMNI_PUBLIC_API_UPLOAD_SECRET` (recommended for multi-instance / restarts);
  * otherwise a random per-process secret is used, so a token cannot outlive the
  * process that minted it.
  */
 export function uploadPartUrlSecret(env: NodeJS.ProcessEnv = process.env): string {
-  const configured = env.BIOGENIUS_PUBLIC_API_UPLOAD_SECRET?.trim();
+  const configured = env.BIOMNI_PUBLIC_API_UPLOAD_SECRET?.trim();
   if (configured && configured.length >= 16 && configured.length <= MAX_UPLOAD_SECRET_LENGTH) return configured;
   if (!processUploadSecret) processUploadSecret = randomBytes(32).toString("hex");
   return processUploadSecret;
@@ -373,7 +373,7 @@ export function verifyUploadPartToken(
 
 /** Absolute origin for minted part URLs: pinned public URL wins over the request. */
 export function publicUploadOrigin(req: Request, env: NodeJS.ProcessEnv = process.env): string {
-  const configured = env.BIOGENIUS_PUBLIC_URL?.trim().replace(/\/+$/, "");
+  const configured = env.BIOMNI_PUBLIC_URL?.trim().replace(/\/+$/, "");
   if (configured && /^https?:\/\/[^/\s]+$/i.test(configured)) return configured;
   try {
     return new URL(req.url).origin;

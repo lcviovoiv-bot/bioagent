@@ -2,7 +2,7 @@ DEPRECATED: The legacy builder is deprecated and will be removed in a future rel
             Install the buildx component to build images with BuildKit:
             https://docs.docker.com/go/buildx/
 
-Sending build context to Docker daemon  5.216MB
+Sending build context to Docker daemon  5.216MB
 Step 1/14 : FROM python:3.12-slim-bookworm
  ---> 935c3c5b1235
 Step 2/14 : USER root
@@ -614,4 +614,4 @@ Step 14/14 : CMD ["python", "-c", "import os; print('biomni cpu tools; PYTHONPAT
  ---> Removed intermediate container 83bb87f0b2aa
  ---> 76527c9f16eb
 Successfully built 76527c9f16eb
-Successfully tagged biogenius/biomni-tools:cpu-20261107
+Successfully tagged biomni/biomni-tools:cpu-20261107

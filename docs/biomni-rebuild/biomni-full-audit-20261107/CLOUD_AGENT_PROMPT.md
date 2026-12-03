@@ -1,8 +1,8 @@
 # CloudAgent follow-up for PR #488 (app audit)
 
 Target agent (if continuing): `bc-df037641-d4c7-5989-9520-2901242040d6`
-Repo: `lcviovoiv-bot/BioGenius`
-PR: https://github.com/lcviovoiv-bot/BioGenius/pull/488
+Repo: `lcviovoiv-bot/BioAgent`
+PR: https://github.com/lcviovoiv-bot/BioAgent/pull/488
 Branch (push only, **DO NOT merge to main**): `cursor/biomni-full-audit-20261107-40d6`
 
 ## Goal

@@ -25,7 +25,7 @@ import time
 sys.path.insert(0, '/opt/a1-guardian')
 from a1_guardian_ipc import call  # noqa: E402
 
-DB = 'file:/opt/biogenius/app/prisma/dev.db?mode=ro'
+DB = 'file:/opt/biomni/app/prisma/dev.db?mode=ro'
 CAPABILITY = '/run/a1-guardian/controller-capability.json'
 SOURCE = b'print(41+59)\n'
 MAX_RUNTIME_MS = 5000

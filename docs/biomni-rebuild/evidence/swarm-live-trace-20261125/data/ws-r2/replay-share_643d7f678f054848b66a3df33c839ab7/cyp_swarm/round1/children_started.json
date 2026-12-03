@@ -1,0 +1,52 @@
+{
+  "01-chemprop-multitask": {
+    "task_id": "sess_7c50e5b3d5e7",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_7c50e5b3d5e7",
+    "existing": false
+  },
+  "02-chemprop-desc-hybrid": {
+    "task_id": "sess_c75b5ed73468",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_c75b5ed73468",
+    "existing": false
+  },
+  "03-molformer-finetune": {
+    "task_id": "sess_560aa9ef8e21",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_560aa9ef8e21",
+    "existing": false
+  },
+  "04-ssl-graph-pretrain": {
+    "task_id": "sess_370dee932bcf",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_370dee932bcf",
+    "existing": false
+  },
+  "05-public-data-mixing": {
+    "task_id": "sess_ce17f5e8d624",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_ce17f5e8d624",
+    "existing": false
+  },
+  "06-multifidelity-singleconc": {
+    "task_id": "sess_1008d8ff94d2",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_1008d8ff94d2",
+    "existing": false
+  },
+  "07-imputation-model": {
+    "task_id": "sess_f0db7f8d8e74",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_f0db7f8d8e74",
+    "existing": false
+  },
+  "08-fingerprint-stack-ensemble": {
+    "task_id": "sess_df8e6ea91c7e",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_df8e6ea91c7e",
+    "existing": false
+  },
+  "09-heteroscedastic-noise-aware": {
+    "task_id": "sess_4c5b02e79b70",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_4c5b02e79b70",
+    "existing": false
+  },
+  "10-3d-conformer-features": {
+    "task_id": "sess_c2496e8f3e96",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_c2496e8f3e96",
+    "existing": false
+  }
+}

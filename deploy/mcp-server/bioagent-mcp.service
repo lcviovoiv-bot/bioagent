@@ -1,0 +1,62 @@
+# BioAgent standalone external MCP Server (OAuth 2.1 + Streamable HTTP)
+#
+# Install:
+#   install -m 644 deploy/mcp-server/bioagent-mcp.service /etc/systemd/system/bioagent-mcp.service
+#   install -m 600 -o biomni -g biomni deploy/mcp-server/mcp-server.env.example /opt/biomni/mcp-server.env
+#   # Fill real values (upstream token, RS256 signing key) in /opt/biomni/mcp-server.env
+#   systemctl daemon-reload && systemctl enable --now bioagent-mcp.service
+#   deploy/mcp-server/healthcheck-mcp.sh --skip-systemd
+
+[Unit]
+Description=BioAgent MCP Server (OAuth 2.1 + Streamable HTTP)
+Documentation=https://github.com/lcviovoiv-bot/bioagent
+After=network-online.target
+Wants=network-online.target
+# 5 failed starts within 5 minutes stops the unit instead of a tight crash loop.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=biomni
+Group=biomni
+WorkingDirectory=/opt/biomni/app
+EnvironmentFile=/opt/biomni/mcp-server.env
+
+Environment=NODE_ENV=production
+# Loopback only. These Environment= lines intentionally win over the env file so
+# the service is never exposed directly to the public internet (nginx terminates
+# TLS on https://mcp.bioagent.cloud and proxies to 127.0.0.1:43128).
+Environment=MCP_HOST=127.0.0.1
+Environment=MCP_PORT=43128
+ExecStart=/usr/bin/node /opt/biomni/app/node_modules/tsx/dist/cli.mjs /opt/biomni/app/services/mcp-server/index.ts
+
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Hardening — stateless HTTP/OAuth service; no host writes required.
+# tsx uses the private /tmp provided by PrivateTmp=yes.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=yes
+MemoryAccounting=yes
+MemoryMax=512M
+TasksMax=128
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=bioagent-mcp
+
+[Install]
+WantedBy=multi-user.target

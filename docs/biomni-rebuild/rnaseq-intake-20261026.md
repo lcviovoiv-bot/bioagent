@@ -10,7 +10,7 @@ Successor cards carry server-authored accumulated answers, including while the s
 
 ## Validation
 
-Base: `a719ad2e45be99dd2cd0945a20fbcae5e8eb24cd` from `biogenius-biomni-rebuild`. Changes live on `codex/rnaseq-clarification-20261026` in a separate worktree. No server, production data or service changes were made. Only installed Node/Prisma/tsx tools were used.
+Base: `a719ad2e45be99dd2cd0945a20fbcae5e8eb24cd` from `biomni-biomni-rebuild`. Changes live on `codex/rnaseq-clarification-20261026` in a separate worktree. No server, production data or service changes were made. Only installed Node/Prisma/tsx tools were used.
 
 71 checks passed with:
 

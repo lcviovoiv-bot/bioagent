@@ -9,7 +9,7 @@ import unittest
 import zlib
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parents[1] / "integrations" / "biogenius"
+HERE = Path(__file__).resolve().parents[1] / "integrations" / "biomni"
 sys.path.insert(0, str(HERE))
 
 from delivery import assemble_delivery  # noqa: E402
@@ -43,7 +43,7 @@ class FigurePublicationTest(unittest.TestCase):
             self.assertNotIn("智生".encode(), saved)
             self.assertIn(b"log2FC", saved)
             report = (work / "out" / "REPORT.md").read_text(encoding="utf-8")
-            self.assertIn("BioGenius", report)
+            self.assertIn("BioAgent", report)
 
 
 if __name__ == "__main__":

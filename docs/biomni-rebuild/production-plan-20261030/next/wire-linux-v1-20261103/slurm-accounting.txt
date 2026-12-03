@@ -1,3 +1,0 @@
-JobID|JobName|State|ExitCode|Elapsed|NodeList|ReqMem|Partition
-7283195|a1wirelinux|FAILED|1:0|00:00:14|cn6153|4G|ft_test
-7283195.batch|batch|FAILED|1:0|00:00:14|cn6153||

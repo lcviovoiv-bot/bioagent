@@ -14,11 +14,11 @@ connection is used. Existing production services and configuration stay untouche
 - Inspect systemd version and support for `DelegateSubgroup=supervisor`,
   `Delegate=cpu memory pids`, and the unit's hardening properties. Inspect
   cpu/memory/pids controller availability and `cgroup.kill` on this host.
-- Confirm `biogenius-isocheck` does not belong to an existing unrelated service.
+- Confirm `biomni-isocheck` does not belong to an existing unrelated service.
   The proposed account/group has no login and no privileged/supplementary groups.
   Obtain its actual numeric IDs after provisioning; none are hardcoded.
 - Verify the historical private Python tree still exists at
-  `/opt/biogenius-acceptance-20261025/runtime`, has no secret/user files, has
+  `/opt/biomni-acceptance-20261025/runtime`, has no secret/user files, has
   the pinned BioPython 1.88 dependencies, and is not mutable by the check user.
   Recheck its recorded source/package hashes. Do not use system Python as the
   child fallback or install new packages under this proposal.
@@ -35,18 +35,18 @@ Missing facts cause a blocked result, not removal of a guard or a broader bind.
 
 Approval would authorize **only** the following changes on the named instance:
 
-1. Create dedicated non-login system account/group `biogenius-isocheck` if absent
+1. Create dedicated non-login system account/group `biomni-isocheck` if absent
    and confirmed unrelated; give it no sudo, production file access, or API keys.
 2. Stage this reviewed bundle under
-   `/opt/biogenius-isolation-check-c0465ef9`, root-owned and read-only to the
+   `/opt/biomni-isolation-check-c0465ef9`, root-owned and read-only to the
    account. Create `bin/bwrap` there from the verified installed binary,
-   root:`biogenius-isocheck`, mode 0750, no setuid/setgid. Verify copied SHA256.
+   root:`biomni-isocheck`, mode 0750, no setuid/setgid. Verify copied SHA256.
 3. Install the proposed one-shot unit and a root-owned, mode-0600 env file at
-   `/etc/biogenius-isolation-check-c0465ef9.env`, containing only the actual
+   `/etc/biomni-isolation-check-c0465ef9.env`, containing only the actual
    machine ID, approved manifest SHA256, approved helper SHA256 and verified
    Python runtime path.
 4. Delegate cpu/memory/pids only below
-   `/sys/fs/cgroup/system.slice/biogenius-isolation-check-c0465ef9.service`.
+   `/sys/fs/cgroup/system.slice/biomni-isolation-check-c0465ef9.service`.
    systemd places the supervisor in its `supervisor` leaf; the bootstrap refuses
    a populated delegated root or unexpected membership/ownership.
 5. Start this unit once, with outer CPUQuota=100% (one core), MemoryMax=384M,
@@ -104,14 +104,14 @@ these commands are not permission to overwrite or repurpose it.
 
 ```sh
 set -eu
-if getent passwd biogenius-isocheck || getent group biogenius-isocheck; then
+if getent passwd biomni-isocheck || getent group biomni-isocheck; then
   echo 'Existing identity requires inspection; stopping.' >&2
   exit 1
 fi
-test ! -e /opt/biogenius-isolation-check-c0465ef9
-test ! -L /opt/biogenius-isolation-check-c0465ef9
-useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin biogenius-isocheck
-install -d -o root -g biogenius-isocheck -m 0750 /opt/biogenius-isolation-check-c0465ef9
+test ! -e /opt/biomni-isolation-check-c0465ef9
+test ! -L /opt/biomni-isolation-check-c0465ef9
+useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin biomni-isocheck
+install -d -o root -g biomni-isocheck -m 0750 /opt/biomni-isolation-check-c0465ef9
 ```
 
 Copy only the approved bundle into that new directory using the management
@@ -119,16 +119,16 @@ channel's file transfer, then apply ownership/modes only below that exact path:
 
 ```sh
 set -eu
-test "$(realpath -e /opt/biogenius-isolation-check-c0465ef9)" = /opt/biogenius-isolation-check-c0465ef9
-test -z "$(find /opt/biogenius-isolation-check-c0465ef9 -xdev -type l -print -quit)"
-chown -R root:biogenius-isocheck /opt/biogenius-isolation-check-c0465ef9
-find /opt/biogenius-isolation-check-c0465ef9 -xdev -type d -exec chmod 0750 {} +
-find /opt/biogenius-isolation-check-c0465ef9 -xdev -type f -exec chmod 0640 {} +
-install -d -o root -g biogenius-isocheck -m 0750 /opt/biogenius-isolation-check-c0465ef9/bin
-install -o root -g biogenius-isocheck -m 0750 /usr/bin/bwrap /opt/biogenius-isolation-check-c0465ef9/bin/bwrap
-sha256sum /usr/bin/bwrap /opt/biogenius-isolation-check-c0465ef9/bin/bwrap
-systemd-analyze verify /opt/biogenius-isolation-check-c0465ef9/biogenius-isolation-check-c0465ef9.service
-install -o root -g root -m 0644 /opt/biogenius-isolation-check-c0465ef9/biogenius-isolation-check-c0465ef9.service /etc/systemd/system/biogenius-isolation-check-c0465ef9.service
+test "$(realpath -e /opt/biomni-isolation-check-c0465ef9)" = /opt/biomni-isolation-check-c0465ef9
+test -z "$(find /opt/biomni-isolation-check-c0465ef9 -xdev -type l -print -quit)"
+chown -R root:biomni-isocheck /opt/biomni-isolation-check-c0465ef9
+find /opt/biomni-isolation-check-c0465ef9 -xdev -type d -exec chmod 0750 {} +
+find /opt/biomni-isolation-check-c0465ef9 -xdev -type f -exec chmod 0640 {} +
+install -d -o root -g biomni-isocheck -m 0750 /opt/biomni-isolation-check-c0465ef9/bin
+install -o root -g biomni-isocheck -m 0750 /usr/bin/bwrap /opt/biomni-isolation-check-c0465ef9/bin/bwrap
+sha256sum /usr/bin/bwrap /opt/biomni-isolation-check-c0465ef9/bin/bwrap
+systemd-analyze verify /opt/biomni-isolation-check-c0465ef9/biomni-isolation-check-c0465ef9.service
+install -o root -g root -m 0644 /opt/biomni-isolation-check-c0465ef9/biomni-isolation-check-c0465ef9.service /etc/systemd/system/biomni-isolation-check-c0465ef9.service
 ```
 
 An administrator must prepare and review the filled metadata env separately,
@@ -140,9 +140,9 @@ After the named approval and staging, the only start commands are:
 
 ```sh
 systemctl daemon-reload
-systemctl start biogenius-isolation-check-c0465ef9.service
-systemctl show biogenius-isolation-check-c0465ef9.service -p Result -p ExecMainStatus
-cat /var/lib/biogenius-isolation-check-c0465ef9/result.json
+systemctl start biomni-isolation-check-c0465ef9.service
+systemctl show biomni-isolation-check-c0465ef9.service -p Result -p ExecMainStatus
+cat /var/lib/biomni-isolation-check-c0465ef9/result.json
 ```
 
 Do not `enable` the unit; it deliberately has no Install section. A prior
@@ -158,7 +158,7 @@ OOM/timeout pressure, hostile descendants, live credential separation or a
 network attack test; those remain later acceptance work. No paid execution or
 production feature flag may be enabled on the basis of this result.
 
-If failed or interrupted, `systemctl stop biogenius-isolation-check-c0465ef9.service`
+If failed or interrupted, `systemctl stop biomni-isolation-check-c0465ef9.service`
 uses KillMode=control-group. Inspect its own cgroup until populated=0 and all
 run children are absent; do not remove a populated cgroup or touch another
 unit. Preserve `result.json`, unit result, source manifest and relevant journal
@@ -166,7 +166,7 @@ metadata before cleanup. Restore only this check's files/permissions:
 
 - Remove the installed one-shot unit and env file after stopping; run
   `systemctl daemon-reload` and
-  `systemctl reset-failed biogenius-isolation-check-c0465ef9.service`.
+  `systemctl reset-failed biomni-isolation-check-c0465ef9.service`.
 - If the approved exact-path AppArmor profile was loaded, unload **that profile
   only** with its reviewed file using the installed parser's documented removal
   command. Leave global AppArmor/userns settings unchanged.

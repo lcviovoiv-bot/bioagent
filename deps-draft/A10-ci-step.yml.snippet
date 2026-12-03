@@ -1,0 +1,28 @@
+# A10 — ci.yml 步骤草案（**不要直接改 .github/workflows/ci.yml**）
+#
+# 该文件不在本工作流写入白名单内（归发布/CI 负责人）。下面两步可直接粘进
+# `.github/workflows/ci.yml` 的 `jobs.<job>.steps` 里，位置建议紧跟在既有
+# 「Harness / read-surface」那组之后，保持 `--test-concurrency=1`。
+#
+# 为什么必须挂 PR 级步骤而不是"等 nightly"：`scripts/check-reviewed-ci-coverage.mjs`
+# 只承认被**启用的 workflow step** 真正执行到的测试文件；同时
+# `tests/reviewed-ci-coverage.test.ts` 会校验登记表与 ci.yml 是否一致。所以要么两步
+# 一起做（登记 REVIEWED_TESTS + 加 step），要么都不做——只登记不加 step 会让门禁变红。
+#
+# 下面假定执行者同时把这两个文件登记进 scripts/check-reviewed-ci-coverage.mjs 的
+# REVIEWED_TESTS（packages: ["A10-hpc"]、status: "merged"）：
+#   { file: "tests/hpc/hpc-tool-catalog.test.ts", packages: ["A10-hpc"], status: "merged" },
+#   { file: "tests/hpc/hpc-api-contracts.test.ts", packages: ["A10-hpc"], status: "merged" },
+
+      # A10：66 个 hpcToolId 与上游快照对称差必须为 0；配额 1/1/16 与双取消语义。
+      # 纯函数 + 内存 store，无 DB 无网络，可在任意 self-hosted runner 上跑。
+      - name: HPC tool catalog + scheduler contracts (66 canonical ids, quota, dual cancel)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/hpc/hpc-tool-catalog.test.ts tests/hpc/hpc-quota.test.ts tests/hpc/hpc-status.test.ts tests/hpc/hpc-results-path.test.ts
+
+      # A10：15 条 /hpc-* 端点的 handler 契约 + 路由面（含 /queue 双取消、/capabilities 不是常量）。
+      - name: HPC API surface (hpc-jobs, hpc-pipelines, hpc-limits, queue, catalog, capabilities)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/hpc/hpc-jobs-api.test.ts tests/hpc/hpc-pipelines-api.test.ts tests/hpc/hpc-queue-cancel.test.ts tests/hpc/hpc-route-surface.test.ts tests/hpc/hpc-capabilities.test.ts tests/hpc/hpc-pipeline-catalog.test.ts tests/hpc/hpc-scheduler.test.ts tests/hpc/hpc-prisma-mapping.test.ts
+
+      # A10：可选的验收冒烟（无 GPU、无网络，约 1s）。断言可读，失败时逐条打印。
+      - name: HPC scheduler mock acceptance (Batch-1 GPU tools end to end)
+        run: npx tsx services/hpc-scheduler/acceptance/mock-acceptance.ts

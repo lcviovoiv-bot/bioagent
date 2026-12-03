@@ -25,11 +25,11 @@ const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 (process.env as Record<string, string | undefined>).NODE_ENV = "development";
 process.env.HPC_ADAPTER = "mock";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.OBJECT_STORE = "local";
-process.env.OBJECT_STORE_UPLOAD_SECRET = "biogenius-admin-browser-evidence";
+process.env.OBJECT_STORE_UPLOAD_SECRET = "biomni-admin-browser-evidence";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 

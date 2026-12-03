@@ -1,3 +1,5 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+import { ownedDbDir, ownedDbFile, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -5,16 +7,23 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./literature-pdf.db";
-process.env.DATABASE_URL = dbUrl;
+// 绝对路径：Prisma 客户端按「生成 schema 所在的目录」解析相对 sqlite URL，而本工作树
+// 的 node_modules 是指向另一份 checkout 的 junction，相对路径会落到那边的 prisma/。
+// 结果就是 `db push` 刚建好的表在客户端眼里不存在（报 Project/ProjectFile 表缺失）。
+// 用仓库外的绝对路径保证 CLI 与客户端指同一个文件，且不在 checkout 里留库。
+const dbPath = ownedDbFile.replace(/\\/g, "/");
+const dbUrl = ownedDbUrl;
+// 复现草稿要封存 provenance 并读 funding epoch，两者都是 `db push` 表达不了的
+// 运行时约束：只有这三个开关同时成立，测试侧的合成 epoch 才会被认（fixture gate）。
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Rule replies only: the reproduction branch must work without any LLM key.
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 // Explicitly blank these names because Next's dotenv loader may repopulate a
 // deleted key from the local .env when the first app module is imported.
 process.env.DEEPSEEK_API_KEY = "";
 process.env.LLM_API_KEY = "";
 process.env.HPC_ADAPTER = "mock";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 /**
  * Byte-accurate minimal one-page PDF so the suite never depends on a fixture
@@ -65,17 +74,32 @@ const PAPER_PDF = buildMinimalPdf(
 );
 
 before(async () => {
-  await rm("prisma/literature-pdf.db", { force: true }).catch(() => undefined);
-  await rm("prisma/literature-pdf.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // `db push` 只能表达 Prisma 模型；运行时闸比的是 sqlite_master 里的 CHECK/触发器原文。
+  // 起草一条 A1 提案会在自己的事务里封存 provenance 并读 funding epoch，缺这套 canonical
+  // DDL 就直接 `provenance_schema_not_ready`，卡片根本出不来。
+  const { installCanonicalRuntimeSchema, runtimeFixtureVerifier } = await import("./fixtures/runtime-schema-setup");
+  const { DatabaseSync } = await import("node:sqlite");
+  const migrated = new DatabaseSync(dbPath);
+  try {
+    installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]);
+  } finally {
+    migrated.close();
+  }
+  const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+  setFundingFixtureResolverForTests(async identity => ({
+    epochId: `fixture-${identity.userId}`,
+    options: { testOnlyVerifier: runtimeFixtureVerifier },
+  }));
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/literature-pdf.db").catch(() => undefined);
+  const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+  setFundingFixtureResolverForTests(undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 function blobsRoot() {
@@ -214,7 +238,7 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
     assert.match(signals.methodsText, /Seurat/);
   });
 
-  it("maps scRNA evidence onto scrna-seq-v1 and generic work onto biogenius-v1", async () => {
+  it("maps scRNA evidence onto scrna-seq-v1 and generic work onto biomni-v1", async () => {
     const { mapPaperToPipeline } = await import("../src/lib/literature/reproduce");
     const sc = mapPaperToPipeline(
       { title: "t", doiList: [], geoAccessions: [], sraAccessions: [], software: ["Seurat"], methodsText: "single-cell RNA-seq clustering" },
@@ -230,7 +254,7 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
       { title: "t", doiList: [], geoAccessions: [], sraAccessions: [], software: [], methodsText: "" },
       "a clinical retrospective study",
     );
-    assert.equal(generic.pipelineId, "biogenius-v1");
+    assert.equal(generic.pipelineId, "biomni-v1");
   });
 
   it("detects reproduction and reading intents deterministically", async () => {
@@ -245,12 +269,11 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
   });
 });
 
-describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => {
-  it("drafts a plan from the uploaded PDF without freezing or submitting", async () => {
+describe("reproduction submit is provenance-bound and fails closed without A1 (DB)", () => {
+  it("refuses the reproduction before the first write when no A1 worker is configured", async () => {
     const prisma = new PrismaClient();
     const { ensureProject } = await import("../src/lib/hpc/jobs");
     const { draftPaperReproductionPlan } = await import("../src/lib/literature/reproduce");
-    const { getPipeline } = await import("../src/lib/pipelines/catalog");
     await prisma.user.create({
       data: {
         id: "u-lit-repro",
@@ -261,6 +284,10 @@ describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => 
       },
     });
     const project = await ensureProject("u-lit-repro");
+    // 合成 funding epoch：只写进这套测试自有的库，让起草能拿到 funding origin。
+    // 真实路径钉死 deploymentId/verificationRecordId，测试里拿不到。
+    const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup");
+    await insertRuntimeFundingEpoch(prisma, { userId: "u-lit-repro", projectId: project.id });
     const rel = join("u-lit-repro", project.id, "in", "tfeb_hcc_paper.pdf");
     const abs = join(blobsRoot(), rel);
     await mkdir(resolve(abs, ".."), { recursive: true });
@@ -283,32 +310,16 @@ describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => 
       pdf: { name: file.name, relPath: file.relPath, sha256: file.sha256, size: file.size },
       query: "复现这篇文献",
     });
-    assert.equal(result.ok, true, result.ok ? "" : result.error);
-    if (!result.ok) return;
-
-    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: result.draft.planId } });
-    assert.equal(plan.status, "draft");
-    assert.equal(plan.pipelineId, "scrna-seq-v1");
-    assert.ok(getPipeline(plan.pipelineId));
-    const params = JSON.parse(plan.paramsJson) as {
-      source?: string;
-      paper?: { doi?: string[]; geoAccessions?: string[]; sha256?: string; software?: string[] };
-      methodsSummary?: string;
-      mappingRationale?: string;
-    };
-    assert.equal(params.source, "paper-reproduction");
-    assert.deepEqual(params.paper?.doi, ["10.1038/nature15393"]);
-    assert.deepEqual(params.paper?.geoAccessions, ["GSE140228"]);
-    assert.equal(params.paper?.sha256, "lit-repro-sha");
-    assert.ok((params.paper?.software || []).includes("Seurat"));
-    assert.ok(params.methodsSummary && params.methodsSummary.length > 0);
-    assert.match(params.mappingRationale || "", /单细胞/);
-    // Confirm gate: no job, no freeze from drafting.
+    // 复现已经没有「起草 → 确认 → 预冻结」这一段：一次调用就要么派发，要么拒绝。
+    // 本套件不配置 A1 worker，所以必须在第一个写入之前拒绝 —— 留一个封存但永远
+    // 无法派发的 run，正是被删掉的审批卡掩盖的那种孤儿记录。
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error, "a1_adapter_unconfigured");
+    // 零副作用：没有 job、没有 run、没有冻结。
     assert.equal(await prisma.job.count({ where: { userId: "u-lit-repro" } }), 0);
+    assert.equal(await prisma.agentRun.count({ where: { userId: "u-lit-repro" } }), 0);
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: "u-lit-repro" } });
     assert.equal(wallet.frozenFen, 0);
-    assert.ok(result.draft.steps.length >= 3);
-    assert.equal(result.draft.llmSteps, false); // no key configured in this suite
     await rm(abs, { force: true }).catch(() => undefined);
     await prisma.$disconnect();
   });
@@ -350,7 +361,7 @@ describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => 
 });
 
 describe("engine reproduction branch (end to end, no LLM)", () => {
-  it("drafts a confirm-gated reproduction plan when the user says 复现这篇文献", async () => {
+  it("states the extracted signals instead of leaving an unsubmitted plan card", async () => {
     const prisma = new PrismaClient();
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const { ensureProject } = await import("../src/lib/hpc/jobs");
@@ -364,6 +375,9 @@ describe("engine reproduction branch (end to end, no LLM)", () => {
       },
     });
     const project = await ensureProject("u-lit-engine");
+    // 同 u-lit-repro：起草前先给这套自有库补一条 active 的合成 epoch。
+    const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup");
+    await insertRuntimeFundingEpoch(prisma, { userId: "u-lit-engine", projectId: project.id });
     const rel = join("u-lit-engine", project.id, "in", "tfeb_hcc_paper.pdf");
     const abs = join(blobsRoot(), rel);
     await mkdir(resolve(abs, ".."), { recursive: true });
@@ -381,19 +395,18 @@ describe("engine reproduction branch (end to end, no LLM)", () => {
     });
 
     const out = await runZhisheng({ query: "复现这篇文献", userId: "u-lit-engine" });
-    const planCard = out.cards.find((c) => c.kind === "plan");
-    assert.ok(planCard, "expected a plan card");
-    if (planCard?.kind !== "plan") return;
-    assert.equal(planCard.plan.status, "draft");
-    assert.equal(planCard.plan.pipelineId, "scrna-seq-v1");
-    assert.ok(planCard.plan.steps.length >= 3);
-    // Honest copy: draft only, confirm gate wording, no queue claims.
-    assert.match(out.reply, /复现计划|起草/);
-    assert.match(out.reply, /锁定|确认/);
+    // 复现不走「起草 → 审批 → 预冻结」：有模型就由 A1 直接执行，没有模型就只把
+    // 已抽取的信号说清楚。两种情况下都不该再出现计划卡。
+    assert.equal(out.cards.some((c) => c.kind === "plan"), false, "no plan card may come back");
+    assert.match(out.reply, /已读取《/);
+    assert.match(out.reply, /没有开始执行复现/);
+    const notice = out.cards.find((c) => c.kind === "notice");
+    assert.ok(notice, "the turn states why nothing ran");
     assert.doesNotMatch(out.reply, /已进入执行队列|正在提交分析网关|已扣费|已冻结/);
-    // No billing side effects from drafting.
+    // 没有模型就没有执行，也就没有账。
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: "u-lit-engine" } });
     assert.equal(wallet.frozenFen, 0);
+    assert.equal(await prisma.job.count({ where: { userId: "u-lit-engine" } }), 0);
     await rm(abs, { force: true }).catch(() => undefined);
     await prisma.$disconnect();
   });
@@ -425,7 +438,7 @@ describe("biomni literature tools (native, stubbed network)", () => {
     ({ ok: true, status: 200, json: async () => payload, text: async () => text }) as unknown as typeof fetch;
 
   it("queries PubMed through the injected fetch", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     let called = 0;
     const stub = (async (url: string | URL | Request) => {
       called++;
@@ -443,7 +456,7 @@ describe("biomni literature tools (native, stubbed network)", () => {
       }
       throw new Error("unexpected url " + u);
     }) as unknown as typeof fetch;
-    const out = await runBioAgentTool("query_pubmed", JSON.stringify({ query: "TFEB HCC", max_papers: 5 }), {
+    const out = await runBiomniTool("query_pubmed", JSON.stringify({ query: "TFEB HCC", max_papers: 5 }), {
       fetchImpl: stub,
     });
     assert.equal(called, 2);
@@ -453,26 +466,29 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("refuses a PubMed query without a term and touches no network", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     let called = false;
     const spy = (async () => {
       called = true;
       return jsonResponse({});
     }) as unknown as typeof fetch;
-    const out = await runBioAgentTool("query_pubmed", "{}", { fetchImpl: spy });
-    assert.match(out, /缺少 query/);
+    const out = await runBiomniTool("query_pubmed", "{}", { fetchImpl: spy });
+    // 校验的是「没有 query 就不许联网」，不是某个具体措辞：报错文案经历过一轮
+    // 改写（现为「请先补充有效的 query；工具尚未执行或创建 A1 计划」），措辞再
+    // 变也不该让这条护栏失效，所以只认「是错误」+「点名 query」。
+    assert.match(out, /^错误：.*query/);
     assert.equal(called, false);
   });
 
   it("parses arXiv Atom results", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     const atom = [
       '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">',
       '<entry><id>http://arxiv.org/abs/2601.01234v1</id><title>BioAgent benchmark</title>',
       "<name>A Author</name><summary>We benchmark biomedical agents.</summary></entry>",
       "</feed>",
     ].join("");
-    const out = await runBioAgentTool("query_arxiv", JSON.stringify({ query: "biomedical agent" }), {
+    const out = await runBiomniTool("query_arxiv", JSON.stringify({ query: "biomedical agent" }), {
       fetchImpl: (async () => jsonResponse(null, atom)) as unknown as typeof fetch,
     });
     assert.match(out, /BioAgent benchmark/);
@@ -480,11 +496,11 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("strips an HTML page down to readable text", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     const html =
       "<html><head><title>t</title></head><body><nav>menu</nav>" +
       "<main><h1>GEO access</h1><p>GSE140228 is available.</p><script>alert(1)</script></main></body></html>";
-    const out = await runBioAgentTool("extract_url_content", JSON.stringify({ url: "https://example.org/paper" }), {
+    const out = await runBiomniTool("extract_url_content", JSON.stringify({ url: "https://example.org/paper" }), {
       fetchImpl: (async () => jsonResponse(null, html)) as unknown as typeof fetch,
       resolveHost: publicResolver,
     });
@@ -493,9 +509,9 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("still blocks a public-looking hostname that resolves to a private address", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     let called = false;
-    const out = await runBioAgentTool("extract_url_content", JSON.stringify({ url: "https://rebind.example.org/x" }), {
+    const out = await runBiomniTool("extract_url_content", JSON.stringify({ url: "https://rebind.example.org/x" }), {
       fetchImpl: (async () => {
         called = true;
         return jsonResponse(null, "");
@@ -507,13 +523,13 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("blocks loopback and private URLs before calling fetch", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     let called = false;
     const spy = (async () => {
       called = true;
       return jsonResponse(null, "");
     }) as unknown as typeof fetch;
-    const out = await runBioAgentTool("extract_url_content", JSON.stringify({ url: "http://127.0.0.1/admin" }), {
+    const out = await runBiomniTool("extract_url_content", JSON.stringify({ url: "http://127.0.0.1/admin" }), {
       fetchImpl: spy,
     });
     assert.match(out, /不允许访问.*内网|特殊用途 IP/);
@@ -521,13 +537,13 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("blocks IPv4-mapped IPv6 loopback before calling fetch", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     let called = false;
     const spy = (async () => {
       called = true;
       return jsonResponse(null, "");
     }) as unknown as typeof fetch;
-    const out = await runBioAgentTool(
+    const out = await runBiomniTool(
       "extract_url_content",
       JSON.stringify({ url: "http://[::ffff:127.0.0.1]/admin" }),
       { fetchImpl: spy },
@@ -537,8 +553,8 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("extracts a remote PDF through the URL tool", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
-    const out = await runBioAgentTool(
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
+    const out = await runBiomniTool(
       "extract_pdf_content",
       JSON.stringify({ url: "https://example.org/paper.pdf" }),
       {
@@ -559,8 +575,8 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("says so when the page carries no PDF link", async () => {
-    const { runBioAgentTool } = await import("../src/lib/agent/biomni/registry");
-    const out = await runBioAgentTool("extract_pdf_content", JSON.stringify({ url: "https://example.org/landing" }), {
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
+    const out = await runBiomniTool("extract_pdf_content", JSON.stringify({ url: "https://example.org/landing" }), {
       fetchImpl: (async () => jsonResponse(null, "<html><body><p>no pdf here</p></body></html>")) as unknown as typeof fetch,
       resolveHost: publicResolver,
     });
@@ -568,13 +584,13 @@ describe("biomni literature tools (native, stubbed network)", () => {
   });
 
   it("never throws for any literature tool without network", async () => {
-    const { runBioAgentTool, biomniToolNames } = await import("../src/lib/agent/biomni/registry");
+    const { runBiomniTool, biomniToolNames } = await import("../src/lib/agent/biomni/registry");
     const literature = biomniToolNames().filter((n) =>
       ["query_pubmed", "query_arxiv", "extract_url_content", "extract_pdf_content"].includes(n),
     );
     assert.equal(literature.length, 4);
     for (const name of literature) {
-      const out = await runBioAgentTool(name, "{}", {
+      const out = await runBiomniTool(name, "{}", {
         fetchImpl: (async () => {
           throw new Error("no network in tests");
         }) as unknown as typeof fetch,

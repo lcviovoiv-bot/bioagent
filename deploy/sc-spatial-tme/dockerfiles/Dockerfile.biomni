@@ -20,7 +20,7 @@ RUN micromamba install -y -n base -c conda-forge \
 
 ENV PATH="/opt/conda/bin:${PATH}" \
     BIOMNI_STRICT=1 \
-    BIOGENIUS_BLOCK_HUMAN_WGS_WES=1
+    BIOMNI_BLOCK_HUMAN_WGS_WES=1
 WORKDIR /work
 # Stricter runtime (read_only, cap_drop) is enforced in docker-compose.yml
 CMD ["bash"]

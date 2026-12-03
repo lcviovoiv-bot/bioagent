@@ -1,6 +1,6 @@
 # BioAgent 生产发布记录（2026-11-10）
 
-目标：`https://bioagent.cloud`（腾讯云 `1.117.65.211`，`/opt/biogenius/app`），把线上从
+目标：`https://bioagent.cloud`（腾讯云 `1.117.65.211`，`/opt/biomni/app`），把线上从
 `3e3aab77`（2026-11-05）升到当时 `main` 的最新提交。
 
 ## 发布版本
@@ -32,27 +32,27 @@ Linux CI 没有暴露它（lossy 解码），但 Windows 发布构建必挂。�
 ## 步骤
 
 1. 备份（发布前）：
-   - 数据库 `/opt/biogenius/backups/pre-deploy-20261110-090253.db.gz`（673 KB）
-   - 旧构建 `/opt/biogenius/backups/next-before-20261110-090257.tgz`（4.7 MB）
+   - 数据库 `/opt/biomni/backups/pre-deploy-20261110-090253.db.gz`（673 KB）
+   - 旧构建 `/opt/biomni/backups/next-before-20261110-090257.tgz`（4.7 MB）
 2. 代码：`git fetch --tags --prune origin` → `git reset --hard d661d52c`（线上 `main`）。
    旧工作区因历史 Windows 检出带 9 千余个 CRLF 差异，重置后只剩 `docs/` 的换行差异和
    未跟踪的 `.env.bak-*`；`docs/` 不参与构建。
 3. 依赖：`npm ci --registry=https://mirrors.tencentyun.com/npm` → **912 packages / 48s**。
 4. Prisma：`npx prisma generate` 成功；以 `PrismaClient.scheduledTask.count()` 验证新
    schema 的模型在线上可查（返回 0）。
-5. 发布 `.next`：`rsync -a --delete --exclude '/cache/' ~/next-ship/ /opt/biogenius/app/.next/`，
-   `chown -R biogenius:biogenius`，`systemctl restart biogenius biogenius-gateway`。
+5. 发布 `.next`：`rsync -a --delete --exclude '/cache/' ~/next-ship/ /opt/biomni/app/.next/`，
+   `chown -R biomni:biomni`，`systemctl restart biomni biomni-gateway`。
 
 ## 数据库
 
-线上 `BIOGENIUS_SKIP_DB_PUSH=1`，本次**没有**执行 `prisma db push`。
+线上 `BIOMNI_SKIP_DB_PUSH=1`，本次**没有**执行 `prisma db push`。
 
 发布前把线上库（4.0 MB）拷回本机，用
 `prisma migrate diff --from-url <线上库副本> --to-schema-datamodel prisma/schema.prisma --script`
 核对：**没有任何 CREATE TABLE / ALTER TABLE ADD COLUMN**。差异只有两类，均未执行：
 
 - 22 张 `A1*` / `Runtime*FinancialClose*` 表的 `DROP TABLE`（这些表由评审 SQL 建立、不在
-  Prisma schema 里，正是 `BIOGENIUS_SKIP_DB_PUSH=1` 要保护的对象）；
+  Prisma schema 里，正是 `BIOMNI_SKIP_DB_PUSH=1` 要保护的对象）；
 - `AgentModelRegistrationReceipt` 的重建（Prisma 认为索引集合不同）。重建会丢 CHECK
   约束与触发器，因此不动。
 
@@ -70,16 +70,16 @@ Linux CI 没有暴露它（lossy 解码），但 Windows 发布构建必挂。�
 | `POST /api/auth/login`（演示号） | 200，返回 user |
 | `http://127.0.0.1:43128/health`（网关） | 200 |
 | `/workbench/settings/profile`、`/workbench/skills` | 200（不再是 404） |
-| `journalctl -u biogenius` | 2 分钟内 0 条 `Cannot find module` / `PrismaClientInitializationError`；启动日志 `✓ Ready in 255ms` |
-| `systemctl is-active biogenius biogenius-gateway` | active / active |
+| `journalctl -u biomni` | 2 分钟内 0 条 `Cannot find module` / `PrismaClientInitializationError`；启动日志 `✓ Ready in 255ms` |
+| `systemctl is-active biomni biomni-gateway` | active / active |
 
 ## 回滚
 
-1. 代码：`sudo -u biogenius git -C /opt/biogenius/app reset --hard 3e3aab77`，`npm ci`，
+1. 代码：`sudo -u biomni git -C /opt/biomni/app reset --hard 3e3aab77`，`npm ci`，
    `npx prisma generate`。
-2. 构建：`sudo tar xzf /opt/biogenius/backups/next-before-20261110-090257.tgz -C /opt/biogenius/app`
-   然后 `chown -R biogenius:biogenius /opt/biogenius/app/.next`。
-3. 数据库：`sudo systemctl stop biogenius`，`gunzip -c backups/pre-deploy-20261110-090253.db.gz > app/prisma/dev.db`，
+2. 构建：`sudo tar xzf /opt/biomni/backups/next-before-20261110-090257.tgz -C /opt/biomni/app`
+   然后 `chown -R biomni:biomni /opt/biomni/app/.next`。
+3. 数据库：`sudo systemctl stop biomni`，`gunzip -c backups/pre-deploy-20261110-090253.db.gz > app/prisma/dev.db`，
    再启动。
 4. 每次回滚后按上表重新冒烟。
 

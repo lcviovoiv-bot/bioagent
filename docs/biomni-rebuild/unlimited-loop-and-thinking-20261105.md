@@ -35,7 +35,7 @@ if (round === maxRounds) return { reply: `This turn reached its ${maxRounds}-rou
 `src/lib/agent/loop-budget.ts`
 
 - `DEFAULT_DIALOGUE_MAX_ROUNDS = Number.POSITIVE_INFINITY`。
-- `dialogueMaxRounds()` 默认返回无限；`BIOGENIUS_DIALOGUE_MAX_ROUNDS` 为正整数时才启用运维级上限，0/负数/非数字都表示无限。
+- `dialogueMaxRounds()` 默认返回无限；`BIOMNI_DIALOGUE_MAX_ROUNDS` 为正整数时才启用运维级上限，0/负数/非数字都表示无限。
 - `scientific-dialogue.ts` 改为真正的无限 `for (let round = 0; ; round++)`；只在运维显式设限时才会出现 “operator limit” 文案。
 - 真正的停止条件只剩：模型给出最终答案、请求 abort、provider 超时。
 
@@ -64,17 +64,17 @@ if (round === maxRounds) return { reply: `This turn reached its ${maxRounds}-rou
 - VERSION：`179b9f83eef57f5bd6cf263f8b999cfce1ceddde`
 - BUILD_ID：`Xsetjw8LIVqJQfEcn-4Fd`
 - 部署包：`next-0.2.5-chat.tgz`，62,722,788 字节，sha256 `282c6cae9700717c9b73a177dc8674813ecc4e94374f9fb5cf47dbbbddc68f29`
-- 回滚点：`/opt/biogenius/releases/pre-0.2.5-chat-20261105-174843`（458M）
-- 冒烟：`/`、`/login`、`/api/bioskills`、`/workbench` 均为 200；`biogenius`、`biogenius-gateway`、`nginx` 均 active。
+- 回滚点：`/opt/biomni/releases/pre-0.2.5-chat-20261105-174843`（458M）
+- 冒烟：`/`、`/login`、`/api/bioskills`、`/workbench` 均为 200；`biomni`、`biomni-gateway`、`nginx` 均 active。
 - 产物标记：客户端 chunk 含“思考过程”，服务端 chunk 含 `onThinking`，旧 `This turn reached its 100-round` 为 0。
 
-部署期间另一个会话在 `/opt/biogenius/app` 原地 `npm run build`，把服务停掉并反复覆盖 `.next`。我们终止该构建后重启服务器；重启清空了 `/run/secrets`，nginx 因 `broker-preprod` 引用 `broker-tls-chain.pem` 无法启动。已临时禁用 `broker-preprod`（备份 `/root/broker-preprod.sites-enabled.bak`），恢复 443；该 preprod 子域需要重新提供证书后才能重新启用。
+部署期间另一个会话在 `/opt/biomni/app` 原地 `npm run build`，把服务停掉并反复覆盖 `.next`。我们终止该构建后重启服务器；重启清空了 `/run/secrets`，nginx 因 `broker-preprod` 引用 `broker-tls-chain.pem` 无法启动。已临时禁用 `broker-preprod`（备份 `/root/broker-preprod.sites-enabled.bak`），恢复 443；该 preprod 子域需要重新提供证书后才能重新启用。
 
 ## 6. 线上验证要点
 
 部署后检查：
 
-1. `/opt/biogenius/app/VERSION` 为新提交。
+1. `/opt/biomni/app/VERSION` 为新提交。
 2. 产物中不再有 `This turn reached its 100-round limit` 字符串（运维显式设限时才会出现 operator limit）。
 3. 发起一次需要多轮工具调用的对话，前端“智生工作中”面板出现“思考过程 · N 步”，完成后 assistant 气泡内仍可展开。
 4. 刷新页面后思考过程仍在（payload 回放）。

@@ -7,7 +7,7 @@
 新增 `services/biomni-worker/ledgered_broker_http.py`，将既有持久化预留/供应商桥接接成独立的任务鉴权 HTTP 服务。它绑定 loopback，复用固定 DeepSeek HTTPS 目标及已有协议白名单。服务端按 run/revision 从 SQLite 恢复原审批，不信任请求携带的价格、预算或审批对象。
 
 1. 每个 run 使用独立 capability；错误 run、revision 或 capability 拒绝。供应商全局 token 不能替代任务 capability。
-2. 每次 POST 必须携带稳定 `X-Biogenius-Request-Id`；原 ID + 原字节返回持久化缓存，原 ID + 新字节冲突，未知结果拒绝重发。
+2. 每次 POST 必须携带稳定 `X-Biomni-Request-Id`；原 ID + 原字节返回持久化缓存，原 ID + 新字节冲突，未知结果拒绝重发。
 3. 以运维验证的完整模型输入窗口作为保守 prompt 上限，每次发送前持久化全额报价。服务没有内置“已验证”模型/价格配置；未配对或审批不能覆盖完整上界时拒绝。
 4. usage 总 token 若存在必须与 prompt + completion 相等；重复 JSON 字段、缺失/无效 usage 均不能结算为零。未知结果保留预留并阻止继续消费。
 5. 单个账本只允许一个 listener 持有 POSIX 排他锁。获得所有权之后才恢复 interrupted calls；第二个 listener 不得把在途请求改成 unknown。退出时等待 handler 排空后再释放锁。

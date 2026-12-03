@@ -1,0 +1,220 @@
+{
+ "captured_at": "2026-11-18T16:05+08:00",
+ "app": "target-atlas-v2",
+ "bundle": {
+  "index_js_bytes": 841544,
+  "entry": "dist/index.html",
+  "file_proxy": "GET /v2/files/apps/{slug}/files/{path}/preview?template_prefix=app-releases/..."
+ },
+ "session": "sess_5e006a2c9e85",
+ "routes": {
+  "dashboard": "/dashboards/ad.html",
+  "target_detail": "/targets/{GENE}.html?ind={disease}",
+  "two_by_two": "/dashboards/ad.html?view=2x2"
+ },
+ "query_contract": {
+  "method": "POST",
+  "url": "https://api.phylo.bio/v2/apps/target-atlas-v2/app-query",
+  "request_body_keys": [
+   "session_id",
+   "sql"
+  ],
+  "post_bytes": 13326,
+  "sql_chars": 13126,
+  "sql_sha256": "5bb427440211f6c83f63206b2ee8f3e97c44aaafda4998034d178857b0503e58",
+  "response_bytes_chars": 7729908,
+  "response_bytes_utf8": 7735661,
+  "response_sha256": "e27bc163e54ba79b2f44f9a24bfc4d247ddfd0ff4ca002b2d0199187604fc74b",
+  "response_columns": [
+   "json_build_object"
+  ],
+  "response_shape": {
+   "rows": 1,
+   "inner_keys": [
+    "disease",
+    "scoring_policy",
+    "scored_metric_count",
+    "diseases",
+    "metrics",
+    "rows",
+    "genetic_assessments",
+    "annotations",
+    "representative_assets",
+    "target_page_genes"
+   ],
+   "counts": {
+    "disease": "obj:22",
+    "scoring_policy": "obj:14",
+    "scored_metric_count": "number",
+    "diseases": "arr:22",
+    "metrics": "arr:344",
+    "rows": "arr:147",
+    "genetic_assessments": "arr:0",
+    "annotations": "arr:441",
+    "representative_assets": "arr:48",
+    "target_page_genes": "arr:2163"
+   }
+  }
+ },
+ "counts": {
+  "app_query_posts_whole_session": 1,
+  "network_requests_after_boot": 0,
+  "postmessage_ops": {
+   "phylo-app-request": 19,
+   "app-state": 3,
+   "app.query": 0
+  }
+ },
+ "target_detail_fingerprint": {
+  "sections": [
+   "summary",
+   "genetics",
+   "expression-baseline",
+   "reactome-pathways",
+   "ad-cellxgene",
+   "ad-published-atlas",
+   "competitive-landscape",
+   "safety",
+   "literature",
+   "gaps"
+  ],
+  "tables": 14,
+  "table_rows": 161,
+  "links": 465,
+  "svg": 2,
+  "img": 0,
+  "route": "/targets/APP.html?ind=ad",
+  "app_sections": [
+   "summary",
+   "genetics",
+   "expression-baseline",
+   "reactome-pathways",
+   "ad-cellxgene",
+   "ad-published-atlas",
+   "competitive-landscape",
+   "safety",
+   "literature",
+   "gaps"
+  ],
+  "app_counts": {
+   "tables": 14,
+   "table_rows": 161,
+   "links": 465
+  },
+  "apoe_sections": [
+   "summary",
+   "genetics",
+   "expression-baseline",
+   "rna-expression-atlas",
+   "reactome-pathways",
+   "ad-cellxgene",
+   "ad-published-atlas",
+   "competitive-landscape",
+   "safety",
+   "literature",
+   "gaps"
+  ],
+  "apoe_counts": {
+   "tables": 16,
+   "table_rows": 279,
+   "links": 878
+  },
+  "section_variance": "APOE 比 APP 多一节 rna-expression-atlas；表格 16 vs 14、行 279 vs 161、链接 878 vs 465"
+ },
+ "two_by_two_fingerprint": {
+  "route": "/dashboards/ad.html?view=2x2",
+  "selects": [
+   {
+    "label": "Disease",
+    "options": 22
+   },
+   {
+    "label": "Protein Class",
+    "options": 12
+   },
+   {
+    "label": "Choose the vertical axis",
+    "options": 32
+   },
+   {
+    "label": "Choose the horizontal axis",
+    "options": 32
+   }
+  ],
+  "scatter_points_svg": 77,
+  "canvas": 0
+ },
+ "vertical_axis_change": {
+  "from": "Score",
+  "to": "Surface Protein",
+  "new_requests": 0
+ },
+ "snapshot_file": {
+  "path": "public/bioagent-apps/atlas/app-query-data.json",
+  "bytes": 12016643,
+  "entries": [
+   {
+    "index": 0,
+    "sql_len": 13126,
+    "sql_sha256": "5bb427440211f6c83f63206b2ee8f3e97c44aaafda4998034d178857b0503e58",
+    "sql_equals_live_dashboard": true,
+    "disease_param": "'ad'",
+    "data_bytes": 7735661,
+    "data_sha256": "e27bc163e54ba79b2f44f9a24bfc4d247ddfd0ff4ca002b2d0199187604fc74b",
+    "data_matches_live": true
+   },
+   {
+    "index": 1,
+    "sql_len": 14422,
+    "sql_sha256": "6887885a4005d33a3c8041f2ad23c7581982434507ed16098b9968f099794638",
+    "sql_equals_live_dashboard": false,
+    "disease_param": "-- A target profile uses only the normalized scientific reco",
+    "data_bytes": 2485773,
+    "data_sha256": "d291e24985029982686a2f6d65c4d4954748a784a5c37f10e4152826a1040acb",
+    "data_matches_live": false
+   },
+   {
+    "index": 2,
+    "sql_len": 14418,
+    "sql_sha256": "78e9792f55d4c600cbfa5d87903ad9da4fcaff1ed3ae60c68c150cd8842ff14a",
+    "sql_equals_live_dashboard": false,
+    "disease_param": "-- A target profile uses only the normalized scientific reco",
+    "data_bytes": 1752656,
+    "data_sha256": "ca22cb9933a468d0bbb7631d0b6e13e45b8f2962b42b8c5400450898e79202ac",
+    "data_matches_live": false
+   }
+  ]
+ },
+ "conclusion": [
+  "上游一次 app 启动只发 1 条 app.query：POST /v2/apps/{slug}/app-query，body {session_id, sql}。",
+  "该 SQL 13,126 字符，返回 7,735,661 B JSON（rows:147 / metrics:344 / annotations:441 / target_page_genes:2,163 / representative_assets:48）。",
+  "target_detail 与 2×2 View 是同一份 payload 上的客户端路由：进详情、切 2×2、改坐标轴均 0 新请求（最后一次网络请求停在 15:56:56，之后 8 分钟内 0 请求）。",
+  "仓库内快照 [0] 的 SQL 与线上逐字相同，data 的 sha256 与线上响应完全一致 —— Atlas 数据层不是缺口。",
+  "快照 [1][2]（PSEN1/APP profile，各 ~14.4 KB SQL、合计 4.24 MB）在本次全部路径中从未被请求。",
+  "详情页各靶点结构不同（APP 10 节 / APOE 11 节），但都从同一 payload 渲染，不额外取数。",
+  "桥接有第四种态：请求超时 → \"Phylo app request timed out\" 错误页 → Retry 可恢复。"
+ ],
+ "bridge_error_state": {
+  "trigger": "进入 APOE 详情时前端路由请求超时",
+  "text": "This page could not be loaded / The request took too long. Try again. / Phylo app request timed out",
+  "controls": [
+   "Retry",
+   "Back to the dashboard"
+  ],
+  "recovery": "点 Retry → \"Loading target profile…\" → 6 s 内渲染完成（16 tables / 279 rows）",
+  "screenshot": "atlas-detail-3-timeout.png / atlas-detail-4-after-retry.png"
+ },
+ "file_proxy_contract": {
+  "url": "GET /v2/files/apps/{slug}/files/{path}/preview?template_prefix=app-releases/{slug}/{release}/files",
+  "response": "{\"download_url\": \"<S3 presigned>\"}",
+  "observed_paths": [
+   "dist/index.html",
+   "dist/assets/index-ClxJF_0i.js",
+   "dist/assets/style-DMVSIxvf.css",
+   "source/public/fonts/DieGrotesk-Regular.otf",
+   "source/public/fonts/inter-300.woff2",
+   "source/public/infographics/lowres/APP_alzheimers-rationale-20260929.webp"
+  ],
+  "note": "前端通过 postMessage app.getFileUrl 向宿主请求，宿主再用此 HTTP 端点换 presigned URL；我方 app-bridge.ts 已有 app.getFileUrl 分支（第 193 行）"
+ }
+}

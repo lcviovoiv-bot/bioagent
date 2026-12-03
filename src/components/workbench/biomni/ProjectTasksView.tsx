@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Share2 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -46,26 +46,41 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [project, setProject] = useState<{ name: string; role: string } | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
 
   useEffect(() => {
     let alive = true;
-    void (async () => {
+    let revision = 0;
+    async function load() {
+      const current = ++revision;
       try {
-        const response = await fetch("/api/conversations", { headers: authHeaders() });
+        const options = { headers: authHeaders(), cache: "no-store" as const };
+        const resource = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, options);
+        if (!resource.ok) throw new Error(resource.status === 404 ? (locale === "en" ? "Project not found or access revoked." : "项目不存在或访问权限已撤销。") : String(resource.status));
+        const access = await resource.json() as { project: { name: string }; role: string };
+        const response = await fetch(`/api/conversations?projectId=${encodeURIComponent(projectId)}`, options);
         if (!response.ok) throw new Error(String(response.status));
         const data = (await response.json()) as { tasks?: Task[] };
-        if (!alive) return;
-        setTasks((data.tasks || []).filter((task) => !projectId || task.projectId === projectId || projectId.startsWith("proj_")));
+        if (!alive || current !== revision) return;
+        setProject({ name: access.project.name, role: access.role });
+        setError("");
+        setTasks((data.tasks || []).filter((task) => task.projectId === projectId));
       } catch (cause) {
-        if (alive) setError(cause instanceof Error ? cause.message : "Unable to load tasks");
+        if (alive && current === revision) {
+          setTasks([]);
+          setProject(null);
+          setError(cause instanceof Error ? cause.message : "Unable to load tasks");
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive && current === revision) setLoading(false);
       }
-    })();
-    return () => { alive = false; };
-  }, [projectId]);
+    }
+    void load();
+    window.addEventListener("focus", load);
+    return () => { alive = false; window.removeEventListener("focus", load); };
+  }, [projectId, locale]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -79,7 +94,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-20 shrink-0 items-center border-b border-border px-5 text-sm font-medium">{locale === "en" ? "Quick Tasks" : "快捷任务"}</div>
+      <div className="flex h-20 shrink-0 items-center border-b border-border px-5 text-sm font-medium">{project?.name || (locale === "en" ? "Tasks" : "任务")}</div>
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[1500px] px-5 py-6">
           <div className="flex flex-wrap items-center gap-3">
@@ -101,9 +116,17 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
               <option value="idle">{locale === "en" ? "Idle" : "空闲"}</option>
               <option value="attention">{locale === "en" ? "Attention" : "需关注"}</option>
             </select>
-            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]">
+            {project && projectId !== "captured" ? (
+              <Link
+                href={`/projects/${encodeURIComponent(projectId)}/settings`}
+                className="ml-auto inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-accent"
+              >
+                <Share2 className="h-4 w-4" /> {locale === "en" ? "Share" : "分享"}
+              </Link>
+            ) : null}
+            {project?.role === "owner" && <Link href={"/projects/" + encodeURIComponent(projectId)} className={cn("inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]", (!projectId || projectId === "captured") && "ml-auto")}>
               <Plus className="h-4 w-4" /> {locale === "en" ? "Task" : "任务"}
-            </Link>
+            </Link>}
           </div>
 
           {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}

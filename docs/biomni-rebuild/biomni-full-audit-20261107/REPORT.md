@@ -106,7 +106,7 @@
 
 ## GitHub
 
-- 文档审计已在 [PR #488](https://github.com/lcviovoiv-bot/BioGenius/pull/488) / 分支 `cursor/biomni-full-audit-20261107-40d6`（**未合 main**）。
+- 文档审计已在 [PR #488](https://github.com/lcviovoiv-bot/BioAgent/pull/488) / 分支 `cursor/biomni-full-audit-20261107-40d6`（**未合 main**）。
 - 应用对比与更新后的 REPORT 见 `github-app-followup.zip` + `CLOUD_AGENT_PROMPT.md`，供 CloudAgent 同分支续推；**不要 merge main**。
 
 更新时间: 2026-11-07 23:05:55 Asia/Shanghai (UTC+8)

@@ -1,7 +1,7 @@
 {
   "target": "https://biomni.phylo.bio",
   "baseline": {
-    "source": "D:/Bioserver/BioGenius/_ui_capture/pages/ui__whats_new_3.html",
+    "source": "D:/Bioserver/Biomni/_ui_capture/pages/ui__whats_new_3.html",
     "captured_at_local": "2026-11-03T08:02+08:00",
     "initial_chunks": 43
   },

@@ -11,7 +11,7 @@ import {
 describe("user-runnable SKUs", () => {
   it("first-class hubs remain listed and billable", () => {
     assert.deepEqual([...USER_RUNNABLE_PIPELINE_IDS].sort(), [
-      "biogenius-v1",
+      "biomni-v1",
       "bulk-rnaseq-fastq-v1",
       "bulk-rnaseq-v1",
       "plot-agent-v1",
@@ -33,9 +33,9 @@ describe("user-runnable SKUs", () => {
   });
 
   it("catalog marks wired SKUs runnable without stub opt-in", () => {
-    const prev = process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
+    const prev = process.env.BIOMNI_ALLOW_STUB_PRODUCTION;
     try {
-      delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
+      delete process.env.BIOMNI_ALLOW_STUB_PRODUCTION;
       const items = catalogListItems();
       const plot = items.find((p) => p.id === "plot-agent-v1");
       const enrich = items.find((p) => p.id === "enrichment-v1");
@@ -45,8 +45,8 @@ describe("user-runnable SKUs", () => {
       assert.equal(enrich?.comingSoon, false);
       assert.ok(!(enrich?.priceCopy || "").includes("暂未开放"));
     } finally {
-      if (prev === undefined) delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
-      else process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION = prev;
+      if (prev === undefined) delete process.env.BIOMNI_ALLOW_STUB_PRODUCTION;
+      else process.env.BIOMNI_ALLOW_STUB_PRODUCTION = prev;
     }
   });
 });

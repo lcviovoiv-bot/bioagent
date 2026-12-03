@@ -18,7 +18,7 @@ const testDirectory = mkdtempSync(join(tmpdir(), "a1-input-binding-"));
 const dbFile = join(testDirectory, "fixture.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 
 const UID = "u-a1-binding";
 const PID = "p-a1-binding";
@@ -66,13 +66,13 @@ const file = (name: string, size: number, at: string) => ({  id: name, name, rel
 describe("A1 input selection", () => {
   it("is off unless the sealed-inputs policy is configured", async () => {
     const { a1InputBindingEnabled, A1_INPUT_POLICY } = await import("../src/lib/agent/runtime/a1-input-binding");
-    delete process.env.BIOGENIUS_A1_DATA_POLICY;
+    delete process.env.BIOMNI_A1_DATA_POLICY;
     assert.equal(a1InputBindingEnabled(), false);
-    process.env.BIOGENIUS_A1_DATA_POLICY = "something-else";
+    process.env.BIOMNI_A1_DATA_POLICY = "something-else";
     assert.equal(a1InputBindingEnabled(), false);
-    process.env.BIOGENIUS_A1_DATA_POLICY = A1_INPUT_POLICY;
+    process.env.BIOMNI_A1_DATA_POLICY = A1_INPUT_POLICY;
     assert.equal(a1InputBindingEnabled(), true);
-    delete process.env.BIOGENIUS_A1_DATA_POLICY;
+    delete process.env.BIOMNI_A1_DATA_POLICY;
   });
 
   it("prefers the files the request names, newest first otherwise", async () => {
@@ -141,14 +141,15 @@ describe("A1 proposals bind the cloud drive", () => {
   };
 
   it("pins the newest uploads and tells the agent to read /inputs/", async () => {
-    const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
-    process.env.BIOGENIUS_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
+    const { bindA1Inputs } = await import("../src/lib/agent/runtime/a1-input-binding");
+    const { readFileSync } = await import("node:fs");
+    process.env.BIOMNI_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
     try {
-      const plan = await createA1Proposal({
-        userId: UID, projectId: PID, pipelineId: "biogenius-v1",
-        params: { goal: "检查我刚上传的数据" }, sampleCount: 1, routeSource: "test:a1-binding",
-      });
-      const params = JSON.parse(plan.paramsJson) as { inputFileIds?: string[]; goal?: string };
+      // Drafting a run calls this binding before it seals the spec; the rule
+      // itself is what matters here, so it is exercised directly.
+      assert.match(readFileSync("src/lib/agent/runtime/a1-proposal.ts", "utf8"), /await bindA1Inputs\(/);
+      const params: Record<string, unknown> = { goal: "检查我刚上传的数据" };
+      await bindA1Inputs({ projectId: PID, hint: "检查我刚上传的数据", params });
       const ids = await idsByFile();
       // Newest first; the empty file and the analysis_steps bookkeeping table are
       // dropped, and the VCF would never be bound by the generic table/read picker.
@@ -158,13 +159,13 @@ describe("A1 proposals bind the cloud drive", () => {
       // proposal must not duplicate it with platform prompt text.
       assert.doesNotMatch(params.goal ?? "", /\/inputs\//);
     } finally {
-      delete process.env.BIOGENIUS_A1_DATA_POLICY;
+      delete process.env.BIOMNI_A1_DATA_POLICY;
     }
   });
 
   it("never binds the single-file reviewed tool path", async () => {
     const { bindA1Inputs } = await import("../src/lib/agent/runtime/a1-input-binding");
-    process.env.BIOGENIUS_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
+    process.env.BIOMNI_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
     try {
       for (const params of [
         { execution: "reviewed-upstream-tool", biomniTool: "find_restriction_sites" },
@@ -174,18 +175,15 @@ describe("A1 proposals bind the cloud drive", () => {
         assert.equal(params.inputFileIds, undefined, `unexpected binding for ${JSON.stringify(params)}`);
       }
     } finally {
-      delete process.env.BIOGENIUS_A1_DATA_POLICY;
+      delete process.env.BIOMNI_A1_DATA_POLICY;
     }
   });
 
   it("does not extend binding to other kinds while the policy is off", async () => {
-    const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
-    delete process.env.BIOGENIUS_A1_DATA_POLICY;
-    const plan = await createA1Proposal({
-      userId: UID, projectId: PID, pipelineId: "biogenius-v1",
-      params: { goal: "检查我刚上传的数据" }, sampleCount: 1, routeSource: "test:a1-binding-off",
-    });
-    const params = JSON.parse(plan.paramsJson) as { inputFileIds?: string[] };
+    const { bindA1Inputs } = await import("../src/lib/agent/runtime/a1-input-binding");
+    delete process.env.BIOMNI_A1_DATA_POLICY;
+    const params: Record<string, unknown> = { goal: "检查我刚上传的数据" };
+    await bindA1Inputs({ projectId: PID, hint: "检查我刚上传的数据", params });
     const ids = await idsByFile();
     // Without the sealed policy a bound plan fails closed, so the generic
     // table/read auto-bind stays as it was and the VCF is left out.

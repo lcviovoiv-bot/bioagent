@@ -81,7 +81,8 @@ export type ChatTurnBody = {
   query: string;
   conversationId?: string;
   mode?: string;
-  planId?: string;
+  /** The run this turn is focused on (a card id in the transcript). */
+  runId?: string;
   /**
    * Q1: project-file IDs of the uploads attached to THIS message. The kernel
    * stages exactly these files; the server rejects a non-string/oversized list.
@@ -90,13 +91,22 @@ export type ChatTurnBody = {
   /** Skill slugs attached in the composer; server resolves the bodies. */
   skills?: string[];
   clarification?: ClarificationSubmission;
-  /** WP7-e: Auto Mode for this turn; omitted means "server default". */
-  autoStart?: boolean;
   /**
    * WP7-a: requested model tier (standard/fast/max). Omitted means `standard`,
    * which the server treats as the unchanged default; an unknown value is a 400.
    */
   modelTier?: ModelTier;
+  /**
+   * 新会话的显式项目（用户选中的项目）。已有会话忽略该字段：线程归属只由
+   * `Conversation.projectId` 决定。缺省时服务端沿用旧行为（最早创建的项目）。
+   */
+  projectId?: string;
+  /** Optional Auto mode preference from composer run options. */
+  autoMode?: boolean;
+  auto_mode?: boolean;
+  /** Optional Swarm mode toggle from composer run options. */
+  agentSwarm?: boolean;
+  agent_swarm?: boolean;
 };
 
 /** Retryability per contract: only `processing` and `failed` may be retried. */

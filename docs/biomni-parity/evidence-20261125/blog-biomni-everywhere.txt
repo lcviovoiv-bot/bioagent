@@ -1,0 +1,77 @@
+
+            
+Announcing Biomni Everywhere | Phylo Blog
+  
+Use Cases
+Enterprise
+Research
+Blog
+Company
+About
+Careers
+Pricing
+Biomni Lab
+Biomni Lab
+Biomni Lab
+Use Cases
+Enterprise
+Research
+Blog
+Company
+About
+Careers
+Pricing
+Biomni Lab
+Biomni Lab
+Biomni Lab
+Announcing Biomni Everywhere
+By 
+Phylo
+Jun 25, 2026 · 1 min read
+Share
+On this page
+Overview
+Biomni MCP
+Biomni Desktop
+Biomni Mobile
+No matter when, where, or how you work, Biomni Everywhere has you covered
+Biology doesn’t happen in one place.
+Announcing Biomni Everywhere, a suite of new capabilities that brings Biomni Lab to your desktop, your phone, and your agent of choice, with Slack and Microsoft Teams coming next.
+Biomni MCP
+Available now. The Biomni MCP enables access to the Integrated Biology Environment from agents you already use, like Claude and Codex, or ones you&#x27;ve built yourself.
+Add the MCP server
+https://mcp.phylo.bio/mcp
+Biomni Desktop
+Coming soon on macOS. Biomni Desktop connects to your local environment, bringing your files into Biomni and writing results back to your machine.
+Sign up for the closed beta
+Biomni Mobile
+Coming soon on iOS. Biomni Mobile puts the power of the Biomni cloud in your pocket, so you can launch and steer research tasks from anywhere.
+Sign up for the closed beta
+No matter when, where, or how you work, Biomni Everywhere has you covered.
+← Previous post
+Phylo Brings the NVIDIA BioNeMo Ecosystem into Biomni Lab
+Next post →
+Phylo x Scale Labs: DrugDiscoveryBench proves LLMs are not all you need for drug discovery
+Collaborative agents designed for biologists to make more discoveries, faster.
+© 2026 Phylo, Inc. All rights reserved.
+About
+Use Cases
+Enterprise
+Research
+Blog
+Team
+Careers
+FAQ
+Legal
+Terms of Service
+Privacy Policy
+Acceptable Use Policy
+Trust Center
+Cookie Settings
+Connect
+X
+LinkedIn
+Email
+Slack
+© 2026 Phylo, Inc. All rights reserved.
+               

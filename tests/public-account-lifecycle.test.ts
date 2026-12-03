@@ -12,7 +12,7 @@ const root = mkdtempSync(join(tmpdir(), "public-account-flow-"));
 const dbFile = join(root, "account.db");
 Object.assign(process.env, {
   DATABASE_URL: `file:${dbFile.replaceAll("\\", "/")}`,
-  BIOGENIUS_CONTROL_PROXY: "0",
+  BIOMNI_CONTROL_PROXY: "0",
   SMS_SANDBOX: "0", SMS_PROVIDER: "webhook", SMS_REQUIRED: "1",
   SESSION_SECRET: "", AUTH_SECRET: "", VERCEL: "0", VERCEL_ENV: "",
 });

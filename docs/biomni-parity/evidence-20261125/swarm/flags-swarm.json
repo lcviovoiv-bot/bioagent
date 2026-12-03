@@ -1,0 +1,20 @@
+{
+  "note": "filtered from GET /v2/flags (29 keys total)",
+  "flags": {
+    "agent-swarm": {
+      "key": "agent-swarm",
+      "value": true,
+      "reason": "evaluated"
+    },
+    "enable-general-subagents": {
+      "key": "enable-general-subagents",
+      "value": true,
+      "reason": "evaluated"
+    },
+    "is_molecular_code_screen_enabled": {
+      "key": "is_molecular_code_screen_enabled",
+      "value": false,
+      "reason": "configured"
+    }
+  }
+}

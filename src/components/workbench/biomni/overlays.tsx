@@ -21,14 +21,15 @@ import {
   Settings,
   Settings2,
   Sparkles,
-  Share2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
+import { useProjects } from "@/lib/hooks/use-projects";
 import { useI18n, T } from "@/lib/i18n";
-import { MODEL_TIERS as TIER_KEYS, type ModelTier } from "@/lib/agent/biomni/model-tier";
+import type { ModelTier } from "@/lib/agent/biomni/model-tier";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
+import { WhatsNewView } from "@/components/workbench/biomni/WhatsNewView";
 
 export type AnchorRect = { top: number; left: number; width: number; height: number };
 
@@ -47,25 +48,124 @@ export function rectOf(el: HTMLElement | null): AnchorRect {
  * ------------------------------------------------------------------ */
 
 type SearchKind = "all" | "tasks" | "files" | "projects";
-type Hit = { id: string; title: string; sub: string; time: string; href: string };
+export type SearchHit = { id: string; title: string; sub: string; time: string; href: string };
+
+/**
+ * 文件命中直达预览：`previewFile` 用显示名（FilesView 的深链约定见
+ * `FilesView.tsx` 的 `?previewFile=<name>`），`relPath` 随链接带上，
+ * 同名文件也能看出命中的是哪一个。
+ */
+export function fileHitHref(file: { name: string; relPath?: string }): string {
+  const params = new URLSearchParams();
+  params.set("drive", "project-drive");
+  // FilesView 的深链按显示名匹配（`?previewFile=<name>`，见 FilesView 的
+  // URL→预览同步）；relPath 一并带上，同名文件也能区分是哪一个。
+  params.set("previewFile", file.name);
+  if (file.relPath) params.set("relPath", file.relPath);
+  return `/files?${params.toString()}`;
+}
+
+/** `GET /api/files/search` 的条目（字段见该路由的响应契约）。 */
+type ServerFileHit = {
+  fileId: string;
+  name: string;
+  path: string;
+  projectId: string;
+  projectName: string;
+  updatedAt: string;
+};
+
+/**
+ * 跨项目文件命中直达：带 `projectId` 让 FilesView 切到该项目的云盘，
+ * 再按 `path` 定位预览（FilesView 用 relPath 后缀匹配，项目相对路径同样成立）。
+ */
+export function serverFileHref(hit: { name: string; path: string; projectId: string }): string {
+  const params = new URLSearchParams();
+  params.set("drive", "project-drive");
+  params.set("projectId", hit.projectId);
+  params.set("previewFile", hit.name);
+  params.set("relPath", hit.path);
+  return `/files?${params.toString()}`;
+}
+
+/**
+ * 命令面板的命中列表。纯函数，便于直接验证「仅此项目」是否真的过滤、
+ * 文件命中是否带预览深链。
+ */
+export function buildSearchHits(args: {
+  kind: SearchKind;
+  query: string;
+  tasks: SidebarTask[];
+  files: ListedFile[];
+  onlyProject: boolean;
+  currentProjectId?: string;
+  labels: { task: string; file: string; project: string };
+  relTime?: (iso?: string) => string;
+}): SearchHit[] {
+  const { kind, tasks, files, onlyProject, currentProjectId, labels } = args;
+  const relTime = args.relTime ?? rel;
+  const kw = args.query.trim().toLowerCase();
+  const scoped = onlyProject && Boolean(currentProjectId);
+  const out: SearchHit[] = [];
+  if (kind === "all" || kind === "tasks") {
+    for (const t of tasks) {
+      if (scoped && t.projectId && t.projectId !== currentProjectId) continue;
+      if (kw && !t.title.toLowerCase().includes(kw)) continue;
+      out.push({
+        id: `t-${t.id}`,
+        title: t.title,
+        sub: labels.task,
+        time: relTime(t.createdAt),
+        href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
+      });
+    }
+  }
+  if (kind === "all" || kind === "files") {
+    for (const f of files) {
+      // 侧栏文件缺少 projectId（抓取回放）时按当前项目处理，不误删。
+      if (scoped && f.projectId && f.projectId !== currentProjectId) continue;
+      if (kw && !f.name.toLowerCase().includes(kw)) continue;
+      out.push({
+        id: `f-${f.id ?? f.name}`,
+        title: f.name,
+        sub: labels.file,
+        time: relTime(f.createdAt),
+        href: fileHitHref(f),
+      });
+    }
+  }
+  if (kind === "all" || kind === "projects") {
+    const projects = ["快速任务"];
+    for (const p of projects) {
+      if (kw && !p.toLowerCase().includes(kw)) continue;
+      out.push({ id: `p-${p}`, title: p, sub: labels.project, time: "", href: "/new" });
+    }
+  }
+  return out;
+}
 
 export function CommandPalette({
   open,
   onClose,
   tasks,
   files,
+  currentProjectId,
 }: {
   open: boolean;
   onClose: () => void;
   tasks: SidebarTask[];
   files: ListedFile[];
+  /** 「仅此项目」据此过滤任务与文件。 */
+  currentProjectId?: string;
 }) {
   const router = useRouter();
-  const { tx } = useI18n();
+  const { tx, t } = useI18n();
   const [kind, setKind] = useState<SearchKind>("all");
   const [onlyProject, setOnlyProject] = useState(false);
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(0);
+  /** 跨项目文件搜索（`GET /api/files/search`）的命中；本地侧栏只覆盖当前项目。 */
+  const [serverFiles, setServerFiles] = useState<SearchHit[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -77,42 +177,66 @@ export function CommandPalette({
     }
   }, [open]);
 
-  const hits = useMemo<Hit[]>(() => {
-    const kw = q.trim().toLowerCase();
-    const out: Hit[] = [];
-    if (kind === "all" || kind === "tasks") {
-      for (const t of tasks) {
-        if (kw && !t.title.toLowerCase().includes(kw)) continue;
-        out.push({
-          id: `t-${t.id}`,
-          title: t.title,
-          sub: tx("快速任务"),
-          time: rel(t.createdAt),
-          href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
-        });
-      }
+  /**
+   * 侧栏的 files 只有当前项目的云盘条目；输入关键词时再向服务端要一份
+   * 「自己可读的全部项目」里的文件命中，两条来源合并展示。空查询不请求，
+   * 缓 220ms 防抖，避免每敲一个字母打一次库。
+   */
+  useEffect(() => {
+    const term = q.trim();
+    if (!open || !term || (kind !== "all" && kind !== "files")) {
+      setServerFiles((prev) => (prev.length ? [] : prev));
+      return;
     }
-    if (kind === "all" || kind === "files") {
-      for (const f of files) {
-        if (kw && !f.name.toLowerCase().includes(kw)) continue;
-        out.push({
-          id: `f-${f.id ?? f.name}`,
-          title: f.name,
-          sub: tx("文件"),
-          time: rel(f.createdAt),
-          href: "/files",
-        });
-      }
-    }
-    if (kind === "all" || kind === "projects") {
-      const projects = ["快速任务"];
-      for (const p of projects) {
-        if (kw && !p.toLowerCase().includes(kw)) continue;
-        out.push({ id: `p-${p}`, title: p, sub: tx("项目"), time: "", href: "/new" });
-      }
-    }
-    return out;
-  }, [kind, q, tasks, files, tx]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({ q: term, limit: "10" });
+      if (onlyProject && currentProjectId) params.set("projectId", currentProjectId);
+      fetch(`/api/files/search?${params.toString()}`, {
+        headers: authHeaders(),
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body: { results?: ServerFileHit[] } | null) => {
+          if (!body?.results) return;
+          setServerFiles(
+            body.results.map((item) => ({
+              id: `f-${item.fileId}`,
+              title: item.name,
+              sub: `${tx("文件")} · ${item.projectName}`,
+              time: rel(item.updatedAt),
+              href: serverFileHref(item),
+            })),
+          );
+        })
+        .catch(() => undefined);
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [currentProjectId, kind, onlyProject, open, q, tx]);
+
+  const localHits = useMemo<SearchHit[]>(
+    () =>
+      buildSearchHits({
+        kind,
+        query: q,
+        tasks,
+        files,
+        onlyProject,
+        currentProjectId,
+        labels: { task: tx("快速任务"), file: tx("文件"), project: tx("项目") },
+      }),
+    [currentProjectId, files, kind, onlyProject, q, tasks, tx],
+  );
+
+  const hits = useMemo<SearchHit[]>(() => {
+    if (!serverFiles.length) return localHits;
+    // 同一文件可能既在本地侧栏、又在服务端结果里：按 fileId 去重，服务端优先。
+    const served = new Set(serverFiles.map((hit) => hit.id));
+    return [...serverFiles, ...localHits.filter((hit) => !served.has(hit.id))];
+  }, [localHits, serverFiles]);
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(hits.length - 1, 0)));
@@ -216,7 +340,9 @@ export function CommandPalette({
               <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground"><T>{"最近"}</T></div>
               <div role="group">
                 {hits.length === 0 && (
-                  <p className="px-2 py-6 text-center text-sm text-muted-foreground"><T>{"没有匹配结果"}</T></p>
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                    {kind === "files" && q.trim() ? t("files.searchEmpty") : tx("没有匹配结果")}
+                  </p>
                 )}
                 {hits.map((h, i) => (
                   <div
@@ -251,7 +377,11 @@ export function CommandPalette({
                 <Kbd>↵</Kbd> <T>{"打开"}</T></span>
               <span className="ml-auto flex items-center gap-1">
                 <Kbd>Ctrl+K</Kbd> <T>{"打开/关闭"}</T></span>
-              <span>{hits.length} <T>{"个结果"}</T></span>
+              <span>
+                {kind === "files" && q.trim()
+                  ? t("files.searchCount", { count: hits.length })
+                  : <>{hits.length} <T>{"个结果"}</T></>}
+              </span>
             </div>
           </div>
         </div>
@@ -267,13 +397,23 @@ export function CommandPalette({
 export function ProjectPicker({
   anchor,
   current,
+  currentProjectId,
   onClose,
 }: {
   anchor: AnchorRect;
   current: string;
+  /** 当前项目：任务列表入口据此落到「项目任务表」。 */
+  currentProjectId?: string;
   onClose: () => void;
 }) {
   const router = useRouter();
+  const { locale } = useI18n();
+  const { projects, defaultProjectId } = useProjects();
+  const english = locale === "en";
+  // 侧栏「查看全部 / 所有最近任务」都指向项目任务表；没有项目上下文时退回项目页。
+  const tasksHref = currentProjectId ? `/projects/${currentProjectId}/tasks` : "/workbench/projects";
+  const others = projects.filter((project) => project.id !== defaultProjectId);
+  const defaultName = projects.find((project) => project.id === defaultProjectId)?.name;
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -284,27 +424,47 @@ export function ProjectPicker({
         style={{ top: anchor.top + anchor.height + 4, left: anchor.left, width: 280 }}
       >
         <div className="flex h-full w-full flex-col overflow-hidden rounded-none bg-popover text-popover-foreground">
-          <div role="listbox" className="max-h-80 overflow-y-auto overflow-x-hidden pt-1">
-            <div
+          <div id="project-switcher-options" role="listbox" className="max-h-80 overflow-y-auto overflow-x-hidden pt-1">
+            <button type="button"
               role="option"
+              aria-selected={currentProjectId === defaultProjectId}
               onClick={() => {
                 onClose();
                 router.push("/new");
               }}
-              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+              className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
             >
               <span className="block max-w-[240px] truncate">
-                {current}
+                {defaultName === "默认项目" ? (english ? "Quick Tasks" : "快速任务") : defaultName || current}
                 <span className="ml-1 text-muted-foreground"><T>{"(默认)"}</T></span>
               </span>
-            </div>
+            </button>
+            {others.length ? (
+              <div className="mt-1 px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                {english ? "Projects" : "项目"}
+              </div>
+            ) : null}
+            {others.map((project) => (
+              <button type="button"
+                key={project.id}
+                role="option"
+                aria-selected={currentProjectId === project.id}
+                onClick={() => {
+                  onClose();
+                  router.push(`/projects/${encodeURIComponent(project.id)}/tasks`);
+                }}
+                className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+              >
+                <span className="block max-w-[240px] truncate">{project.name}</span>
+              </button>
+            ))}
           </div>
           <div className="sticky bottom-0 mt-1 border-t border-border bg-popover p-1">
             <div
               role="option"
               onClick={() => {
                 onClose();
-                router.push("/new");
+                router.push(tasksHref);
               }}
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
@@ -343,6 +503,9 @@ export function TaskMenu({
   onDelete,
   onDuplicate,
   onMoveToProject,
+  groups,
+  onMoveToGroup,
+  onCreateGroup,
 }: {
   anchor: AnchorRect;
   task: SidebarTask;
@@ -351,16 +514,25 @@ export function TaskMenu({
   onDelete: () => void;
   onDuplicate: () => void;
   onMoveToProject?: (projectId: string) => void;
+  /** 当前项目的任务分组（`/api/projects/{p}/groups`）；缺省＝还没有分组入口。 */
+  groups?: { id: string; name: string }[];
+  /** `groupId = ""` 表示移出分组。 */
+  onMoveToGroup?: (groupId: string) => void;
+  /** 新建分组并返回是否成功；成功后菜单自行刷新分组列表。 */
+  onCreateGroup?: (name: string) => Promise<boolean> | boolean;
 }) {
   const { t } = useI18n();
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [projectOpen, setProjectOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
+  const [groupDraft, setGroupDraft] = useState("");
+  const [groupBusy, setGroupBusy] = useState(false);
+  const [groupError, setGroupError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/api/projects", { headers: authHeaders(), cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/projects?scope=owned", { headers: authHeaders(), cache: "no-store", signal: controller.signal });
         if (!response.ok) return;
         const body = (await response.json()) as { projects?: unknown };
         if (!Array.isArray(body.projects)) return;
@@ -387,6 +559,17 @@ export function TaskMenu({
     { label: t("common.duplicate"), onClick: onDuplicate },
   ];
 
+  const menuWidth = 224;
+  const estimatedHeight = 220;
+  const viewportW = typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 1280;
+  const viewportH = typeof window !== "undefined" && window.innerHeight > 0 ? window.innerHeight : 800;
+  const rawTop = anchor.top + anchor.height + 2;
+  const top =
+    rawTop + estimatedHeight > viewportH - 8
+      ? Math.max(8, anchor.top - estimatedHeight - 2)
+      : Math.max(8, rawTop);
+  const left = Math.max(8, Math.min(anchor.left, viewportW - menuWidth - 8));
+
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -394,7 +577,7 @@ export function TaskMenu({
         data-state="open"
         onClick={(e) => e.stopPropagation()}
         className="z-50 w-56 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
-        style={{ position: "fixed", top: anchor.top + anchor.height + 2, left: anchor.left }}
+        style={{ position: "fixed", top, left }}
       >
         {items.map((it) => (
           <div
@@ -411,7 +594,76 @@ export function TaskMenu({
         ))}
         {groupOpen ? (
           <div role="menu" aria-label={t("common.moveToGroup")} className="mb-1 ml-3 border-l border-border pl-2">
-            <div className="px-2 py-1 text-xs text-muted-foreground">{t("common.noGroups")}</div>
+            {groups && groups.length > 0 ? (
+              groups.map((group) => (
+                <button
+                  key={group.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={task.groupId === group.id}
+                  onClick={() => {
+                    onMoveToGroup?.(group.id);
+                    onClose();
+                  }}
+                  className="flex w-full items-center rounded-sm px-2 py-1 text-left text-sm hover:bg-accent disabled:opacity-50"
+                >
+                  {group.name}
+                </button>
+              ))
+            ) : (
+              <div className="px-2 py-1 text-xs text-muted-foreground">{t("common.noGroups")}</div>
+            )}
+            {onMoveToGroup && task.groupId ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onMoveToGroup("");
+                  onClose();
+                }}
+                className="flex w-full items-center rounded-sm px-2 py-1 text-left text-sm hover:bg-accent"
+              >
+                {t("common.removeFromGroup")}
+              </button>
+            ) : null}
+            {onCreateGroup ? (
+              <form
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const name = groupDraft.trim();
+                  if (!name || groupBusy) return;
+                  setGroupBusy(true);
+                  setGroupError("");
+                  try {
+                    const ok = await onCreateGroup(name);
+                    if (!ok) {
+                      setGroupError(t("common.noGroups"));
+                      return;
+                    }
+                    setGroupDraft("");
+                  } finally {
+                    setGroupBusy(false);
+                  }
+                }}
+                className="mt-1 flex items-center gap-1 px-2 py-1"
+              >
+                <input
+                  value={groupDraft}
+                  onChange={(event) => setGroupDraft(event.target.value)}
+                  placeholder={t("common.newGroup")}
+                  className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-0.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+                <button
+                  type="submit"
+                  disabled={!groupDraft.trim() || groupBusy}
+                  aria-label={t("common.newGroup")}
+                  className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            ) : null}
+            {groupError ? <div className="px-2 py-0.5 text-[10px] text-destructive">{groupError}</div> : null}
           </div>
         ) : null}
         {projectOpen ? (
@@ -456,198 +708,7 @@ export function TaskMenu({
  * 分享会话
  * ------------------------------------------------------------------ */
 
-export function ShareDialog({
-  open,
-  onClose,
-  title,
-  conversationId,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  conversationId: string;
-}) {
-  const [access, setAccess] = useState<"anyone" | "invited">("anyone");
-  const [withFiles, setWithFiles] = useState(false);
-  const [link, setLink] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!open) {
-      setLink("");
-      setAccess("anyone");
-      setWithFiles(false);
-      setCopied(false);
-      setError("");
-      return;
-    }
-    if (!conversationId) return;
-    let alive = true;
-    fetch("/api/share?conversationId=" + encodeURIComponent(conversationId), { headers: authHeaders(), cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: { links?: { url: string; access: string; includeFiles: boolean }[] } | null) => {
-        const current = body?.links?.[0];
-        if (!alive || !current) return;
-        setLink(current.url);
-        setAccess(current.access === "invited" ? "invited" : "anyone");
-        setWithFiles(current.includeFiles);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [open, conversationId]);
-
-  async function createLink() {
-    if (!conversationId || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ conversationId, access, includeFiles: withFiles }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { link?: { url: string }; error?: string };
-      if (!res.ok || !body.link) throw new Error(body.error || "share_failed");
-      setLink(body.link.url);
-      setCopied(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "share_failed");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function revoke() {
-    if (!link || busy) return;
-    const token = link.split("/").pop() || "";
-    setBusy(true);
-    try {
-      await fetch("/api/share?token=" + encodeURIComponent(token), { method: "DELETE", headers: authHeaders() });
-      setLink("");
-      setCopied(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!open) return null;
-
-  return (
-    <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div
-        role="dialog"
-        data-state="open"
-        className="fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg"
-      >
-        <div className="flex min-w-0 flex-col space-y-1.5 text-left">
-          <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight">
-            <Share2 className="h-5 w-5" />
-            <T>{"分享会话"}</T></h2>
-          <p className="break-words text-sm text-muted-foreground">{title}</p>
-        </div>
-
-        <div className="min-w-0 space-y-4 py-4">
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              <T>{"创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。"}</T></p>
-            <div className="space-y-2">
-              <span className="text-sm font-medium"><T>{"访问权限"}</T></span>
-              <div className="space-y-1.5">
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="createShareMode"
-                    checked={access === "anyone"}
-                    onChange={() => setAccess("anyone")}
-                    className="h-3.5 w-3.5"
-                  />
-                  Anyone with the link
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="createShareMode"
-                    checked={access === "invited"}
-                    onChange={() => setAccess("invited")}
-                    className="h-3.5 w-3.5"
-                  />
-                  Only invited users
-                </label>
-              </div>
-            </div>
-
-            <label className="block cursor-pointer py-1">
-              <div className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={withFiles}
-                  onChange={(e) => setWithFiles(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-border"
-                />
-                <div className="space-y-1">
-                  <div className="text-sm font-medium"><T>{"包含BioAgent生成的文件"}</T></div>
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    <T>{"分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。"}</T></p>
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    <T>{"这仅适用于会话回放中BioAgent生成的文件。"}</T></p>
-                </div>
-              </div>
-            </label>
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void createLink()}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
-            >
-              <Link2 className="h-4 w-4" />
-              {busy ? "正在创建…" : link ? "重新创建分享链接" : "创建分享链接"}
-            </button>
-            {error ? <p className="text-xs text-destructive">{error === "conversation_not_found" ? "会话不存在或无权分享。" : "分享链接创建失败。"}</p> : null}
-            {link && (
-              <div className="space-y-2 rounded-md bg-muted/50 px-3 py-2">
-                <p className="break-all text-xs text-muted-foreground">{link}</p>
-                <div className="flex items-center gap-3 text-xs font-medium">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 text-foreground"
-                    onClick={() => {
-                      const copiedText = navigator.clipboard?.writeText(link);
-                      if (!copiedText) {
-                        setCopied(false);
-                        return;
-                      }
-                      void copiedText.then(() => setCopied(true)).catch(() => setCopied(false));
-                    }}
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-                    {copied ? "已复制" : "复制链接"}
-                  </button>
-                  <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => void revoke()}>
-                    <T>{"撤销"}</T></button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100"
-          aria-label="关闭"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
+export { ShareDialog } from "./SessionShareDialog";
 
 /* ------------------------------------------------------------------ *
  * 重命名会话
@@ -905,25 +966,93 @@ export function ReportBugPanel({
   );
 }
 
+export const WHATS_NEW_RETURN_KEY = "bioagent:whats-new:returnTo";
+
+/** 打开「最新动态」前记下原地址，关闭时据此回原页。 */
+export function recordWhatsNewReturn(
+  here: string,
+  storage?: Pick<Storage, "setItem">,
+): string {
+  try {
+    (storage ?? window.sessionStorage).setItem(WHATS_NEW_RETURN_KEY, here);
+  } catch {
+    /* 隐私模式下 sessionStorage 可能不可写：弹窗仍可关闭，只是不回跳。 */
+  }
+  return here;
+}
+
+/** 关闭后的跳转目标：只有记录值存在且不等于当前地址时才回跳，避免原地 push。 */
+export function whatsNewCloseHref(here: string, returnTo: string | null | undefined): string {
+  return returnTo && returnTo !== here ? returnTo : "";
+}
+
+/**
+ * 「最新动态」弹窗：就地覆盖当前页，不再走 `/workbench/whats-new`（该路由不存在）。
+ * 关闭时若地址已经变了，回到打开前记录的那一页。
+ */
+export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!open) return;
+    recordWhatsNewReturn(window.location.pathname + window.location.search);
+  }, [open]);
+
+  if (!open) return null;
+  const close = () => {
+    let returnTo: string | null = null;
+    try {
+      returnTo = window.sessionStorage.getItem(WHATS_NEW_RETURN_KEY);
+    } catch {
+      returnTo = null;
+    }
+    onClose();
+    const href = whatsNewCloseHref(window.location.pathname + window.location.search, returnTo);
+    if (href) router.push(href);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] overflow-y-auto" data-testid="whats-new-dialog">
+      <WhatsNewView onClose={close} />
+    </div>
+  );
+}
+
 export function HelpMenu({
   anchor,
   onClose,
   onReport,
+  onWhatsNew,
 }: {
   anchor: AnchorRect;
   onClose: () => void;
   onReport?: () => void;
+  /** 「最新动态」就地开弹窗，不再跳一个不存在的路由。 */
+  onWhatsNew?: () => void;
 }) {
   const [openUp, setOpenUp] = useState(false);
   const [left, setLeft] = useState(anchor.left + anchor.width + 8);
   const [bottom, setBottom] = useState(8);
-  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void; disabled?: boolean }[] = [
+  const items: {
+    label: string;
+    icon: React.ReactNode;
+    href?: string;
+    external?: boolean;
+    onClick?: () => void;
+    disabled?: boolean;
+    /** 不可用原因：读屏与 hover 都要能说出「为什么点不了」。 */
+    disabledReason?: string;
+  }[] = [
     { label: "支持", icon: <Mail className="h-4 w-4" />, onClick: openPylonChat },
-    { label: "加入Slack", icon: <SlackGlyph className="h-4 w-4" />, disabled: true },
+    {
+      label: "加入Slack",
+      icon: <SlackGlyph className="h-4 w-4" />,
+      disabled: true,
+      disabledReason: "暂未开放：Slack 工作区还在内测，开放后这里会变成邀请入口",
+    },
     { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
     { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
     { label: "观看教程", icon: <Play className="h-4 w-4" />, href: "/docs/quickstart" },
-    { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, href: "/workbench/whats-new" },
+    { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, onClick: () => onWhatsNew?.() },
   ];
 
   useEffect(() => {
@@ -962,7 +1091,8 @@ export function HelpMenu({
               key={it.label}
               role="menuitem"
               aria-disabled="true"
-              title="暂未开放"
+              aria-label={it.disabledReason ? `${it.label}（${it.disabledReason}）` : it.label}
+              title={it.disabledReason || "暂未开放"}
               className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-muted-foreground opacity-60"
             >
               <span className="flex h-4 w-4 items-center justify-center">{it.icon}</span>
@@ -1011,11 +1141,14 @@ export function ProjectMenu({
   anchor,
   onClose,
   onRename,
+  onShare,
   onDelete,
 }: {
   anchor: AnchorRect;
   onClose: () => void;
   onRename: () => void;
+  /** 分享项目（对齐上游项目菜单里的 Share project）。没有真实项目 id 时不渲染。 */
+  onShare?: () => void;
   onDelete: () => void;
 }) {
   const { t } = useI18n();
@@ -1032,10 +1165,19 @@ export function ProjectMenu({
           <Settings className="h-4 w-4" />
           {t("sidebar.projectSettings")}
         </div>
+        {onShare ? (
+          <div
+            role="menuitem"
+            onClick={onShare}
+            className="mt-0.5 cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+          >
+            {t("sidebar.shareProject")}
+          </div>
+        ) : null}
         <div
           role="menuitem"
           onClick={onRename}
-          className="mt-0.5 cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+          className={cn("cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent", !onShare && "mt-0.5")}
         >
           {t("sidebar.renameProject")}
         </div>
@@ -1064,6 +1206,8 @@ export function AccountMenu({
   onClose,
   onSettings,
   onSignOut,
+  onWhatsNew,
+  onUpgrade,
 }: {
   anchor: AnchorRect;
   initials: string;
@@ -1072,9 +1216,12 @@ export function AccountMenu({
   onClose: () => void;
   onSettings: () => void;
   onSignOut: () => void;
+  /** 「功能介绍」就地开弹窗（原来跳 /workbench/whats-new 是死链）。 */
+  onWhatsNew?: () => void;
+  /** 升级到 Pro 入口（路由经由 upgrade-entry.ts）。 */
+  onUpgrade?: () => void;
 }) {
   const { t, locale } = useI18n();
-  const router = useRouter();
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1112,13 +1259,28 @@ export function AccountMenu({
           role="menuitem"
           onClick={() => {
             onClose();
-            router.push("/workbench/whats-new");
+            onWhatsNew?.();
           }}
           className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-accent"
         >
           <BookOpen className="h-4 w-4 text-muted-foreground" />
           {locale === "en" ? "What's New" : "功能介绍"}
         </button>
+        {onUpgrade ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="account-menu-upgrade"
+            onClick={() => {
+              onClose();
+              onUpgrade();
+            }}
+            className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm font-medium text-primary outline-none transition-colors hover:bg-accent"
+          >
+            <Sparkles className="h-4 w-4 text-primary" />
+            {locale === "en" ? "Upgrade to Pro" : "升级到 Pro"}
+          </button>
+        ) : null}
         <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
         <button
           type="button"
@@ -1136,34 +1298,49 @@ export function AccountMenu({
 
 /* ------------------------------------------------------------------ *
  * 布局配置 —— 顶栏「布局」
- * 可切换的右侧分区（待办 / 结果 / 计算 / 笔记），每项带勾选。
+ * 可切换的右侧分区（待办 / 结果 / 计算 / 笔记 / 集群），每项带勾选。
  * 这里接真实的显隐状态。
+ *
+ * 「集群」（swarm）是唯一默认关闭的一项：它只在这个线程真的开过 swarm、或者用户
+ * 主动点了「按此计划开跑」之后才有内容，老任务与回放的像素因此完全不被动。
+ * 面板位置与其他四项一致（同一个堆叠、同一个开关），这样"过程 vs 结果"只有一套
+ * 布局语言，跟 Biomni Lab 的右侧分区栈对齐。
  * ------------------------------------------------------------------ */
 
-export type LayoutPanelKey = "todo" | "results" | "compute" | "notes";
+export type LayoutPanelKey = "todo" | "results" | "compute" | "notes" | "swarm";
 
 export const LAYOUT_PANELS: {
   key: LayoutPanelKey;
-  labelKey: "layout.todo" | "layout.results" | "layout.compute" | "layout.notes";
+  labelKey:
+    | "layout.todo"
+    | "layout.results"
+    | "layout.compute"
+    | "layout.notes"
+    | "layout.swarm";
 }[] = [
   { key: "todo", labelKey: "layout.todo" },
   { key: "results", labelKey: "layout.results" },
   { key: "compute", labelKey: "layout.compute" },
   { key: "notes", labelKey: "layout.notes" },
+  { key: "swarm", labelKey: "layout.swarm" },
 ];
 
 export function LayoutMenu({
   anchor,
   visible,
   onToggle,
+  onReset,
   onClose,
 }: {
   anchor: AnchorRect;
   visible: Record<LayoutPanelKey, boolean>;
   onToggle: (key: LayoutPanelKey) => void;
+  /** 四个分区被关光时用户只剩顶栏，必须有一个「一键恢复」的明确出口。 */
+  onReset?: () => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const allOn = LAYOUT_PANELS.every((p) => visible[p.key] !== false);
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1194,6 +1371,21 @@ export function LayoutMenu({
             </button>
           );
         })}
+        {onReset ? (
+          <>
+            <div className="my-1 h-px bg-border" />
+            <button
+              type="button"
+              role="menuitem"
+              disabled={allOn}
+              onClick={onReset}
+              data-layout-reset="1"
+              className="flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              {t("layout.reset")}
+            </button>
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -1206,6 +1398,9 @@ export function LayoutMenu({
  * WP7-a：菜单对齐上游三档 standard/fast/max（CreateTaskRequest.model 的
  * 同一枚举）；档位只是请求体里的 `modelTier`，实际模型由服务端按部署 env
  * 解析，前端不再自带两档假设。
+ * 20261128：上游枚举加了第 4 档 `adaptive`（按任务复杂度挑模型）。我们只在
+ * API 侧接收它 —— `resolveTierModel()` 会把它解析成部署 env 里的一个固定模型，
+ * 不做逐消息重选，所以菜单仍只给三档，理由见 MODEL_TIER_HINTS 的 `adaptive`。
  * ------------------------------------------------------------------ */
 
 export type { ModelTier };
@@ -1219,7 +1414,14 @@ const MODEL_TIER_HINTS: Readonly<Record<ModelTier, string>> = {
   standard: "日常任务，消耗额度最低",
   fast: "低延迟轻量模型，响应更快",
   max: "最强模型，额度最高",
+  // `adaptive` 只进 API 白名单。我们不做逐消息挑模型，`resolveTierModel()` 只把它
+  // 解析成部署 env 指定的一个固定模型 —— 摆进菜单就是「选了但行为不变」的假选项。
+  // 这里保留占位文案是为了让 Record 保持全覆盖：以后再加档位，编译期就必须显式决定。
+  adaptive: "按部署配置选择模型，本机不做逐消息挑选",
 };
+
+/** Composer 提供三档：Standard / Max / Adaptive（剔除历史 fast 档，对齐上游选择器）。 */
+const COMPOSER_TIER_KEYS: readonly ModelTier[] = ["standard", "max", "adaptive"];
 
 export function ModelPicker({
   anchor,
@@ -1234,9 +1436,14 @@ export function ModelPicker({
   onClose: () => void;
   onOpenSettings?: () => void;
 }) {
-  const { t } = useI18n();
   const label = (tier: ModelTier): string =>
-    tier === "standard" ? t("composer.modelStandard") : tier === "max" ? t("composer.modelMax") : "Fast";
+    tier === "standard"
+      ? "Standard"
+      : tier === "max"
+        ? "Max"
+        : tier === "adaptive"
+          ? "Adaptive"
+          : "Fast";
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1251,7 +1458,7 @@ export function ModelPicker({
         }}
       >
         <div role="group">
-          {TIER_KEYS.map((key) => {
+          {COMPOSER_TIER_KEYS.map((key) => {
             const checked = key === value;
             return (
               <div

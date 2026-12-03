@@ -27,7 +27,7 @@ async function binding(tx:GrantSql,runId:string):Promise<Binding> {
     FROM AgentRun r JOIN Job j ON j.id=r.billingJobId JOIN TaskBill b ON b.jobId=j.id
     JOIN RuntimeFundingOrigin o ON o.runId=r.id JOIN RuntimeFundingDecision d ON d.runId=r.id
     JOIN WalletLedger l ON l.id=d.freezeLedgerId
-    WHERE r.id=? AND j.userId=r.userId AND j.projectId=r.projectId AND j.planId IS r.planId
+    WHERE r.id=? AND j.userId=r.userId AND j.projectId=r.projectId
     AND j.adapter='agent-runtime' AND j.externalId=('agent-runtime:'||r.id)
     AND b.userId=r.userId AND b.billingAuthority='local' AND b.controlBillId=''
     AND o.jobId=j.id AND o.userId=r.userId AND o.projectId=r.projectId AND o.authority='local'

@@ -1,2 +1,0 @@
-COMMAND=python -B test_ledgered_model_broker.py -v
-EXIT=0

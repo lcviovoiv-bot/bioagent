@@ -193,7 +193,7 @@ class ToolBudgetValidationTests(unittest.TestCase):
             "revision": 1,
             "inputHash": "a" * 64,
             "budget": {"cpuSeconds": 60, "memoryMb": 2048, "maxToolCalls": 3},
-            "plan": {"planId": "plan-test", "pipelineId": "biogenius-v1", "params": {"goal": "inspect a test sequence"}},
+            "plan": {"planId": "plan-test", "pipelineId": "biomni-v1", "params": {"goal": "inspect a test sequence"}},
         }
 
     def tearDown(self) -> None:

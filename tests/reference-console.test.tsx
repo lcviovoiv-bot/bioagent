@@ -31,8 +31,11 @@ describe("reference admin navigation", () => {
   it("adds the /admin/resources entry without disturbing the 28 upstream catalog ids", () => {
     assert.ok(findAdminSection("resources"), "resources entry must resolve for /admin/resources to avoid 404");
     assert.equal(findAdminSection("resources")?.href, "/admin/resources");
-    // The frozen 28-entry upstream catalog is untouched; resources is additive.
-    assert.ok(ADMIN_SECTIONS.length >= 29, "resources must be appended, not replacing existing entries");
+    // 上游冻结的 28 条目录不变，导航是它的可见子集（blocked/planned 不进侧栏），
+    // resources 作为附加项挂在这个子集末尾，而不是替换任何一条。
+    assert.equal(ADMIN_SECTIONS.filter((entry) => entry.id !== "resources").length > 0, true);
+    assert.equal(ADMIN_SECTIONS.at(-1)?.id, "resources", "resources must be appended last");
+    assert.equal(ADMIN_SECTIONS.some((entry) => entry.id === "dashboard"), true, "upstream entries stay");
     assert.equal(REFERENCE_ADMIN_SECTION.group, "内容与产品");
   });
 

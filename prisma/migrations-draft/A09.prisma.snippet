@@ -1,0 +1,75 @@
+/// A09 —— Know-How 技能包的持久化草案（**本轮不落地**，`prisma/schema.prisma` 未改）。
+///
+/// 现状：技能包存在两个地方 —— 官方目录 `public/skill-files/<id>.json`（随镜像
+/// 只读，101 个）与覆盖层 `BIOMNI_KNOWHOW_STORE_DIR`（导入 / fork / 改状态后落
+/// 的单文件 JSON）。`src/lib/skills/know-how-store.ts` 把读写收在
+/// `loadSkill / listSkills / saveSkill / deleteSkill` 四个函数里，换成 Prisma
+/// 只需要替换这一层，路由与状态机不动。
+///
+/// 为什么不在本轮直接建表：
+/// 1. `Skill.filesJson` 的既有语义是「包节点数组」（技能树里的一层），把整包正文
+///    塞进去会让两套真值互相污染；宁可在新表里表达，而不是复用一张语义已占用的表。
+/// 2. 组织协作（`OrganizationEntitlement`、审核流）尚未落地，`org_visibility` 与
+///    审核人字段现在只能落在 env（`BIOMNI_KNOWHOW_REVIEWER_IDS`），建表也填不满。
+/// 3. 产线迁移是手工 sqlite3 且「先发版再跑迁移」，本轮不该多押一次迁移窗口。
+///
+/// 落地时按 `prisma/sql/YYYYMMDD_know_how_packages.sql`（`CREATE … IF NOT EXISTS`
+/// + FK 写进 CREATE TABLE）手工执行，并在 `prisma/schema.prisma` 追加下面三个 model。
+
+model KnowHowSkill {
+  /// 技能包 id（= 文件名 `<id>.json`，正则 `^[A-Za-z0-9][A-Za-z0-9._-]*$`）。
+  id            String   @id
+  /// 包内相对路径，必须命中 `KnowHowFile.path`。
+  entrypoint    String
+  /// 三态状态机：private ↔ pending_publication ↔ published。
+  status        String   @default("private")
+  /// `private` / `org` / `public`；与 status 正交（已发布但只开放给组织）。
+  orgVisibility String   @default("private")
+  /// 覆盖层所有者；官方包为空串（只读真值，想改先 fork）。
+  ownerId       String   @default("")
+  /// 汇总口径，便于列表端点不读正文（chars 是 UTF-16 长度，bytes 是 UTF-8）。
+  fileCount     Int      @default(0)
+  chars         Int      @default(0)
+  bytes         Int      @default(0)
+  /// fork 来源；官方包为 null。
+  forkedFrom    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  files      KnowHowFile[]
+  events     KnowHowStatusEvent[]
+
+  @@index([status, orgVisibility])
+  @@index([ownerId])
+}
+
+model KnowHowFile {
+  skillId String
+  /// 包内相对路径，`/` 分隔；目录由路径前缀算出，不单独建行。
+  path    String
+  /// 必须等于 text 的 UTF-16 长度（旧包 `chars` 就是这个口径）。
+  chars   Int
+  bytes   Int
+  text    String
+
+  skill KnowHowSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([skillId, path])
+}
+
+/// 状态迁移流水：状态机只有六个动作，每次落一行便于审计「谁在什么时候把它发布了」。
+model KnowHowStatusEvent {
+  id        String   @id @default(cuid())
+  skillId   String
+  fromState String
+  toState   String
+  /// `request_publication` / `cancel_publication_request` / `request_republication`
+  /// / `unpublish` / `make_private` / `approve_publication`
+  action    String
+  actorId   String
+  createdAt DateTime @default(now())
+
+  skill KnowHowSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([skillId, createdAt])
+}

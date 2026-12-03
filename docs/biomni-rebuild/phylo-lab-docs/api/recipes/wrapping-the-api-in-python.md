@@ -1,26 +1,22 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Building a Python client
 
 Until we have an official Python SDK, if you'd like to use a Python library
 rather than interacting directly with the API, you can use this recipe for a
-basic Python SDK for the Phylo API.
+basic Python SDK for the BioAgent API.
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:
 
-```bash theme={null}
+```bash
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-To use another API base URL, set the `PHYLO_BASE_URL` environment variable.
+To use another API base URL, set the `BIOAGENT_BASE_URL` environment variable.
 
 ## Functions in this recipe
 
@@ -38,9 +34,9 @@ To use another API base URL, set the `PHYLO_BASE_URL` environment variable.
 
 ## Create the client
 
-Copy this file and save it as `phylo_client.py`:
+Copy this file and save it as `bioagent_client.py`:
 
-```python phylo_client.py theme={null}
+```python bioagent_client.py
 import json
 import mimetypes
 import os
@@ -49,8 +45,7 @@ from pathlib import Path, PurePosixPath
 
 import requests
 
-
-PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://api.phylo.bio/v1")
+BIOAGENT_BASE_URL = os.getenv("BIOAGENT_BASE_URL", "https://api.bioagent.cloud/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60
@@ -58,13 +53,12 @@ TERMINAL_TASK_STATUSES = {"completed", "failed", "cancelled"}
 MESSAGE_PAGE_LIMIT = 500
 MAX_MESSAGE_PAGES = 1000
 
-
-class PhyloClient:
+class BioAgentClient:
     def __init__(self, api_key=None, api_base=None):
-        self.api_base = (api_base or PHYLO_BASE_URL).rstrip("/")
+        self.api_base = (api_base or BIOAGENT_BASE_URL).rstrip("/")
         self.session = requests.Session()
         self.session.headers["Authorization"] = (
-            f"Bearer {api_key or os.environ['PHYLO_API_KEY']}"
+            f"Bearer {api_key or os.environ['BIOAGENT_API_KEY']}"
         )
 
     def _request(self, method, path, **kwargs):
@@ -247,30 +241,26 @@ class PhyloClient:
 
         return output_directory
 
-
 if __name__ == "__main__":
-    print(json.dumps(PhyloClient().list_projects(), indent=2))
+    print(json.dumps(BioAgentClient().list_projects(), indent=2))
 ```
 
 Run it to verify your API key by listing your projects:
 
-```bash theme={null}
-python phylo_client.py
+```bash
+python bioagent_client.py
 ```
 
-To import it, place `phylo_client.py` beside your script:
+To import it, place `bioagent_client.py` beside your script:
 
-```python theme={null}
+```python
 # some-directory/
-# ├── phylo_client.py
-# └── analysis.py  # The file where you're importing phylo_client
+# ├── bioagent_client.py
+# └── analysis.py  # The file where you're importing bioagent_client
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
-phylo = PhyloClient()
-project = phylo.create_project(title="My API project")
+bioagent = BioAgentClient()
+project = bioagent.create_project(title="My API project")
 print(project["id"])
 ```
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

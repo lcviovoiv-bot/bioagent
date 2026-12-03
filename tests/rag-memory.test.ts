@@ -7,16 +7,19 @@
  * rather than throw.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+// The suite used to `rmSync` a repo-relative `prisma/rag-memory.db` at load time,
+// which (a) left the previous run's rows behind whenever the delete lost a race
+// and (b) tripped the platform's bulk-delete guard once a full sweep had already
+// racked up deletions in the same turn. A per-process temp file needs neither.
+import { ownedDbUrl } from "./support/owned-db-env";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
-import { rmSync } from "fs";
 
-const dbUrl = "file:./rag-memory.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 
-rmSync("prisma/rag-memory.db", { force: true });
-rmSync("prisma/rag-memory.db-journal", { force: true });
 execSync("npx prisma db push --skip-generate --accept-data-loss", {
   env: { ...process.env, DATABASE_URL: dbUrl },
   stdio: "inherit",
@@ -357,17 +360,17 @@ describe("hybrid retrieval behaviour", () => {
 
 describe("pubmed ingestion gating", () => {
   it("reports 'disabled' instead of reaching the network", async () => {
-    const before = process.env.BIOGENIUS_EXTERNAL_DBS;
-    delete process.env.BIOGENIUS_EXTERNAL_DBS;
+    const before = process.env.BIOMNI_EXTERNAL_DBS;
+    delete process.env.BIOMNI_EXTERNAL_DBS;
     try {
       const { ingest } = await dbModules();
       const store = createMemoryStore();
       const result = await ingest.ingestPubMed("rnaseq", store);
       assert.equal(result.reason, "disabled");
       assert.equal(result.indexed, 0);
-      assert.ok(result.detail?.includes("BIOGENIUS_EXTERNAL_DBS"));
+      assert.ok(result.detail?.includes("BIOMNI_EXTERNAL_DBS"));
     } finally {
-      if (before !== undefined) process.env.BIOGENIUS_EXTERNAL_DBS = before;
+      if (before !== undefined) process.env.BIOMNI_EXTERNAL_DBS = before;
     }
   });
 

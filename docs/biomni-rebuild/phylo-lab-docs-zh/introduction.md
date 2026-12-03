@@ -1,67 +1,98 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-# 产品介绍
+# 欢迎使用 BioAgent
 
-> 一个研究工作台：AI 智能体可以在这里分析数据、运行工具，并产出可核验的结果
+> 了解 BioAgent 的全部能力，快速找到最适合你的起点
 
-BioAgent 是面向生物医学与生命科学工作的 AI 研究工作台。你用自然语言描述目标；
-BioAgent 可以检查你的文件、检索科学来源、编写并运行代码、使用专用工具，并在同一个任务中返回结果。
+BioAgent 是面向生物医学与生命科学研究的 AI 智能体工作台。你只需用自然语言描述研究目标，BioAgent 即可检查数据文件、检索科学文献与数据库、编写并运行代码、调用专业生信工具，并在同一任务内返回可核验的完整结果。
+
+## 选择一条路径
+
+> [card] [快速开始](/docs/quickstart)
+>
+> 从首次登录到拿到第一份可核验结果。
+
+> [card] [导入你的数据](/docs/data/bring-in-your-data)
+>
+> 上传本地研究数据并附加到分析任务中。
+
+> [card] [查看与核验结果](/docs/tasks/review-results)
+>
+> 打开 BioAgent 生成的产物，核查引文出处与分析代码。
 
 ## 你可以做什么
 
-BioAgent 支持：
+* 带可追溯引文的文献检索与生物医学数据库调研
+* 统计分析与可直接用于汇报或发表的科研图表
+* 基因组、转录组、单细胞与多组学全流程分析
+* 蛋白质结构预测与小分子/抗体分子设计
+* 在沙箱内使用 Python、R 或 Shell 执行自定义分析
+* 调度多核 CPU、大内存、GPU 或 [Nextflow 流水线](/docs/features/pipelines) 算力
 
-* 带来源链接的文献与数据库研究；
-* 统计分析与可直接发表的图表；
-* 基因组学、转录组学、单细胞与多组学流程；
-* 蛋白质结构预测与分子设计；
-* 使用 Python、R 与 shell 的自定义分析；以及
-* 更大的 CPU、高内存、GPU 或流水线负载。
+当前工作区可用的资源、模型档位与外部集成取决于你的订阅方案与工作区配置。
 
-可用资源、模型与集成取决于你的套餐与工作区配置。
+## 按主题浏览
 
-## 工作如何组织
-
-> [card] [项目](https://bioagent.cloud/docs/features/projects-and-drive.md)
+> [card] [运行任务](/docs/tasks/run-a-task)
 >
-> 围绕一个研究问题或数据集，把相关任务与文件归在一起。
+> 运行任务与核验结果：发起任务、运行中纠偏并复核结论。
 
-> [card] 任务
+> [card] [导入你的数据](/docs/data/bring-in-your-data)
 >
-> 把一次分析或一条研究线索放在一个聚焦的对话里。
+> 数据与文件：上传本地文件或从外部云存储导入数据。
 
-> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [分子与化学结构](/docs/features/chemical-structures)
 >
-> 为请求附加可复用的、面向具体领域的工作流。
+> 查看科学数据：小分子结构、基因组轨道与病理影像。
 
-> [card] 结果
+> [card] [技能](/docs/features/skills-and-capabilities)
 >
-> 预览、下载生成的产物，并继续基于它们工作。
+> 技能、工具与资源：可复用的科研工作流、数据库与连接器。
 
-每个账户都从一个 **Quick Tasks** 项目开始，用于一次性工作。当你希望多个任务共享文件、上下文、指令或协作者时，再创建额外项目。
-
-## 发送请求之后会发生什么
-
-BioAgent 可以规划工作，在需要计算时启动隔离的云端工作区，并在任务推进过程中展示工具活动。生成的产物会出现在对话与「结果」面板中。长时间计算可以作为后台工作继续运行，并把结果回报到同一个任务。
-
-BioAgent 是助手，而不是权威。请核查原始材料、参数、生成文件与重要结论。对于高风险工作，请使用[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)并配合独立的专家复核。
-
-## 从这里开始
-
-> [card] [快速开始](https://bioagent.cloud/docs/quickstart.md)
+> [card] [流水线](/docs/features/pipelines)
 >
-> 跑通第一个任务，并处理它的产出。
+> 流水线与算力：运行 Nextflow 标准化流程并选择模型与算力。
 
-> [card] [如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)
+> [card] [项目与云盘](/docs/features/projects-and-drive)
 >
-> 给 BioAgent 提供它所需的上下文与约束。
+> 项目与协作：按课题管理任务和文件，并与同事安全共享。
 
-> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [管理账户与用量](/docs/account/manage-account)
 >
-> 从可复用的科学工作流开始。
+> 你的账户：偏好设置、额度消耗、研究记忆与计费账单。
 
-> [card] [模型与算力](https://bioagent.cloud/docs/features/models-and-compute.md)
+> [card] [常见问题](/docs/faq)
 >
-> 选择模型档位并了解执行方式。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+> 帮助与支持：高频问题解答、问题上报与联系支持团队。
+
+## 部署选项
+
+BioAgent 提供三种部署方式，查看[部署选项](/docs/deployment-options)了解详细对比。
+
+> [card] [BioAgent Cloud](/docs/deployment-options#bioagent-cloud)
+>
+> 面向个人研究者与小型团队的云端共享平台。
+
+> [card] [BioAgent Hosted](/docs/deployment-options#bioagent-hosted)
+>
+> 为机构单独隔离、由 BioAgent 全托管运维的专属环境。
+
+> [card] [Enterprise Hosted](/docs/deployment-options#enterprise-hosted)
+>
+> 部署在企业自有云账号与私有网络内的企业托管方案。
+
+## 相关指南
+
+> [card] [如何描述任务](/docs/how-to-prompt)
+>
+> 向 BioAgent 提供清晰的科学背景与分析约束。
+
+> [card] [模型与算力](/docs/features/models-and-compute)
+>
+> 选择合适的模型档位，了解计算任务的调度方式。
+
+> [card] [资源](/docs/features/resources)
+>
+> 查阅 BioAgent 内置的科学数据库、工具与软件包。
+
+> [card] [科学复核](/docs/features/scientific-review)
+>
+> 调用独立复核智能体对已完成的分析结论进行严谨审阅。

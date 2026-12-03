@@ -1,0 +1,969 @@
+{
+  "captured_at": "2026-11-24T12:55:15.182Z",
+  "target": "https://biomni.phylo.bio",
+  "api_base": "https://api.phylo.bio",
+  "account": {
+    "email": "iamliuchang@foxmail.com",
+    "org_type": "personal",
+    "org_role": "admin"
+  },
+  "note": "登录态取证。写入动作已获账号持有人授权，清单见报告 §7。截图未入包。",
+  "auth_me": {
+    "at": "2026-11-24T12:34:23.770Z",
+    "page": "https://biomni.phylo.bio/onboarding",
+    "state": "AUTH_OK",
+    "me": 200,
+    "body": {
+      "user_id": "1648d2a7-83c9-4d05-a46d-6c457eab129c",
+      "email": "iamliuchang@foxmail.com",
+      "workos_user_id": "user_01M86PPQJ08FXE54G7QA44PH6G",
+      "cognito_sub": null,
+      "google_sub": null,
+      "email_verified": true,
+      "auth_provider": "workos",
+      "system_role": "member",
+      "active_org": "f6fe39fc-478b-47b6-8fc2-dd56e1810a0f",
+      "orgs": {
+        "f6fe39fc-478b-47b6-8fc2-dd56e1810a0f": {
+          "role": "admin",
+          "permissions": [],
+          "joined_at": "2026-11-24T11:58:08.021000",
+          "status": "active"
+        }
+      },
+      "preferences": {
+        "theme": "light",
+        "notifications_enabled": true,
+        "default_org_id": "f6fe39fc-478b-47b6-8fc2-dd56e1810a0f",
+        "improve_experience_managed_by_workspace": false,
+        "improve_experience_can_edit": true,
+        "auto_review_enabled": false,
+        "swarm_mode_tried": false
+      },
+      "profile": {
+        "given_name": "",
+        "family_name": "",
+        "picture": null
+      },
+      "feature_flags": {
+        "enable_team_workspaces": true,
+        "enable_team_sharing": true,
+        "sandbox_egress_filter_enabled": false
+      },
+      "onboarding_completed": false,
+      "company": null,
+      "job_title": null,
+      "use_case": null,
+      "data_types": null,
+      "feedback_contact_ok": null,
+      "feedback_contact_method": null,
+      "user_origin": null,
+      "research_areas": null,
+      "preferred_language": null,
+      "output_format": null,
+      "scholar_url": null,
+      "website_url": null,
+      "orcid_id": null,
+      "enterprise_intake": null,
+      "timezone": "UTC",
+      "gpu_access": false,
+      "hpc_pipeline_access": true,
+      "tos": null,
+      "daily_limit_override": null,
+      "max_concurrent_sessions": null,
+      "kyc": null,
+      "created_at": "2026-11-24T11:58:08.021000",
+      "updated_at": "2026-11-24T12:34:20.232000",
+      "last_login_at": "2026-11-24T12:34:20.232000"
+    }
+  },
+  "endpoints": [
+    {
+      "count": 111,
+      "path": "/v2/agent/"
+    },
+    {
+      "count": 97,
+      "path": "/v2/projects/"
+    },
+    {
+      "count": 25,
+      "path": "/v2/know-how/skills/"
+    },
+    {
+      "count": 15,
+      "path": "/v2/projects"
+    },
+    {
+      "count": 15,
+      "path": "/v2/users/"
+    },
+    {
+      "count": 12,
+      "path": "/v2/organizations/"
+    },
+    {
+      "count": 12,
+      "path": "/v2/cloud-storage/imports/active"
+    },
+    {
+      "count": 12,
+      "path": "/v2/cloud-storage/"
+    },
+    {
+      "count": 10,
+      "path": "/v2/agent/sessions/create"
+    },
+    {
+      "count": 9,
+      "path": "/v2/product-analytics/delivery-failures"
+    },
+    {
+      "count": 9,
+      "path": "/v2/product-analytics/events"
+    },
+    {
+      "count": 9,
+      "path": "/v2/files/results/"
+    },
+    {
+      "count": 8,
+      "path": "/v2/public/replays/"
+    },
+    {
+      "count": 8,
+      "path": "/v2/files/"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/capabilities/"
+    },
+    {
+      "count": 6,
+      "path": "/v2/auth/workos/invitations/"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/apps/config"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/model-overrides/config"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/gpu-machine-limits/config"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/iteration-limits/config"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/team-profiles/config"
+    },
+    {
+      "count": 6,
+      "path": "/v2/admin/auto-onboarding/config"
+    },
+    {
+      "count": 5,
+      "path": "/v2/agent/projects/"
+    },
+    {
+      "count": 5,
+      "path": "/v2/agent/user/sessions/recent"
+    },
+    {
+      "count": 5,
+      "path": "/v2/users/me/preferences"
+    },
+    {
+      "count": 4,
+      "path": "/v2/shared/artifacts/"
+    },
+    {
+      "count": 4,
+      "path": "/v2/users/me/memory"
+    },
+    {
+      "count": 4,
+      "path": "/v2/users/me"
+    },
+    {
+      "count": 4,
+      "path": "/v2/cron-jobs/"
+    },
+    {
+      "count": 3,
+      "path": "/v2/capabilities"
+    },
+    {
+      "count": 3,
+      "path": "/v2/admin/capabilities"
+    },
+    {
+      "count": 3,
+      "path": "/v2/admin/capabilities/import-defaults"
+    },
+    {
+      "count": 3,
+      "path": "/v2/pipelines/catalog"
+    },
+    {
+      "count": 3,
+      "path": "/v2/users/me/default-org"
+    },
+    {
+      "count": 3,
+      "path": "/v2/organizations"
+    },
+    {
+      "count": 3,
+      "path": "/v2/users/organizations/"
+    },
+    {
+      "count": 3,
+      "path": "/v2/auth/workos/invitations"
+    },
+    {
+      "count": 3,
+      "path": "/v2/feedback/"
+    },
+    {
+      "count": 3,
+      "path": "/v2/cloud-storage/import"
+    },
+    {
+      "count": 3,
+      "path": "/v2/cloud-storage/import-by-link"
+    },
+    {
+      "count": 3,
+      "path": "/v2/cloud-storage/list-s3-bucket"
+    },
+    {
+      "count": 3,
+      "path": "/v2/cloud-storage/connections"
+    },
+    {
+      "count": 3,
+      "path": "/v2/users/me/avatar"
+    },
+    {
+      "count": 3,
+      "path": "/v2/auth/me"
+    },
+    {
+      "count": 3,
+      "path": "/v2/auth/logout"
+    },
+    {
+      "count": 3,
+      "path": "/v2/auth/session"
+    },
+    {
+      "count": 3,
+      "path": "/v2/users/me/external-api-keys"
+    },
+    {
+      "count": 3,
+      "path": "/v2/files/sessions/"
+    },
+    {
+      "count": 3,
+      "path": "/v2/auth/workos/authorize"
+    },
+    {
+      "count": 3,
+      "path": "/v2/apps/available"
+    },
+    {
+      "count": 3,
+      "path": "/v2/admin/model-routing/override-models"
+    },
+    {
+      "count": 3,
+      "path": "/v2/admin/changelogs/"
+    },
+    {
+      "count": 2,
+      "path": "/v2/artifact-shares"
+    },
+    {
+      "count": 2,
+      "path": "/v2/api-keys"
+    },
+    {
+      "count": 2,
+      "path": "/v2/files/folders"
+    },
+    {
+      "count": 2,
+      "path": "/v2/files/results/bulk-download"
+    },
+    {
+      "count": 2,
+      "path": "/v2/agent/model-profiles"
+    },
+    {
+      "count": 2,
+      "path": "/v2/sessions/"
+    },
+    {
+      "count": 2,
+      "path": "/v2/files/apps/"
+    },
+    {
+      "count": 2,
+      "path": "/v2/apps/"
+    },
+    {
+      "count": 2,
+      "path": "/v2/dictation/languages"
+    },
+    {
+      "count": 2,
+      "path": "/v2/admin/changelogs"
+    },
+    {
+      "count": 2,
+      "path": "/v2/admin/notifications"
+    },
+    {
+      "count": 2,
+      "path": "/v2/admin/notifications/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/feedback/experience"
+    },
+    {
+      "count": 1,
+      "path": "/v2/feedback"
+    },
+    {
+      "count": 1,
+      "path": "/v2/feedback/session/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/agent/sessions/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/surveys/product-nps"
+    },
+    {
+      "count": 1,
+      "path": "/v2/kyc/status"
+    },
+    {
+      "count": 1,
+      "path": "/v2/kyc/inquiries"
+    },
+    {
+      "count": 1,
+      "path": "/v2/auth/workos/invite"
+    },
+    {
+      "count": 1,
+      "path": "/v2/api-keys/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/external-api-keys/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/personalization"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/email/eligibility"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/email/change-request"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/email/change-confirm"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/onboarding-info"
+    },
+    {
+      "count": 1,
+      "path": "/v2/redoc"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/me/tos"
+    },
+    {
+      "count": 1,
+      "path": "/v2/queue/status"
+    },
+    {
+      "count": 1,
+      "path": "/v2/queue/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/flags"
+    },
+    {
+      "count": 1,
+      "path": "/v2/public-platform-notice"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/tree"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/folder-contents"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/move-to-path"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/upload/batch"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/multipart/part-urls"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/upload/complete"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/multipart/abort"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/results/bulk-delete"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/folders/rename"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/folders/download"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/folders/move/stream"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/bulk-download/stream"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/results"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/all"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/project-uploads"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/results/bulk-download/prepare"
+    },
+    {
+      "count": 1,
+      "path": "/v2/files/results/copy-to-uploads/stream"
+    },
+    {
+      "count": 1,
+      "path": "/v2/agent/tinker-checkpoints/validate"
+    },
+    {
+      "count": 1,
+      "path": "/v2/know-how/all-skills"
+    },
+    {
+      "count": 1,
+      "path": "/v2/know-how/imports/folder"
+    },
+    {
+      "count": 1,
+      "path": "/v2/know-how/imports/result-folder"
+    },
+    {
+      "count": 1,
+      "path": "/v2/dictation/sessions"
+    },
+    {
+      "count": 1,
+      "path": "/v2/mcp/servers"
+    },
+    {
+      "count": 1,
+      "path": "/v2/mcp/connections/preflight"
+    },
+    {
+      "count": 1,
+      "path": "/v2/integrations/buckets"
+    },
+    {
+      "count": 1,
+      "path": "/v2/analytics/enterprise-signal"
+    },
+    {
+      "count": 1,
+      "path": "/v2/analytics/single-tenant-docdb-signal"
+    },
+    {
+      "count": 1,
+      "path": "/v2/changelogs/latest"
+    },
+    {
+      "count": 1,
+      "path": "/v2/changelogs"
+    },
+    {
+      "count": 1,
+      "path": "/v2/changelogs/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/admin/changelog-imports"
+    },
+    {
+      "count": 1,
+      "path": "/v2/admin/changelog-imports/"
+    },
+    {
+      "count": 1,
+      "path": "/v2/admin/changelog-assets/upload-url"
+    },
+    {
+      "count": 1,
+      "path": "/v2/users/invitations"
+    },
+    {
+      "count": 1,
+      "path": "/v2/notifications"
+    },
+    {
+      "count": 1,
+      "path": "/v2/cron-jobs"
+    },
+    {
+      "count": 1,
+      "path": "/v2/agent/sessions/search"
+    },
+    {
+      "count": 1,
+      "path": "/v2/agent/files/uploads/search"
+    },
+    {
+      "count": 1,
+      "path": "/v2/agent/files/recent"
+    },
+    {
+      "count": 1,
+      "path": "/v2/agent/user/sessions/status"
+    },
+    {
+      "count": 1,
+      "path": "/v2/license/status"
+    },
+    {
+      "count": 1,
+      "path": "/v2/license/refresh"
+    },
+    {
+      "count": 1,
+      "path": "/v2/license/lease"
+    }
+  ],
+  "probes": {
+    "p1_files_all_401": {
+      "me": {
+        "url": "https://api.phylo.bio/v2/auth/me",
+        "status": 200,
+        "bytes": 1454,
+        "body": "{\"user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"email\":\"iamliuchang@foxmail.com\",\"workos_user_id\":\"user_01M86PPQJ08FXE54G7QA44PH6G\",\"cognito_sub\":null,\"google_sub\":null,\"email_verified\":true,\"auth_provider\":\"workos\",\"system_role\":\"member\",\"active_org\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"orgs\":{\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\":{\"role\":\"admin\",\"permissions\":[],\"joined_at\":\"2026-11-24T11:58:08.021000\",\"status\":\"active\"}},\"preferences\":{\"theme\":\"light\",\"notifications_enabled\":true,\"default_org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"improve_experience_managed_by_workspace\":false,\"improve_experience_can_edit\":true,\"auto_review_enabled\":false,\"swarm_mode_tried\":false},\"profile\":{\"given_name\":\"\",\"family_name\":\"\",\"picture\":null},\"feature_flags\":{\"enable_team_workspaces\":true,\"enable_team_sharing\":true,\"sandbox_egress_filter_enabled\":false},\"onboarding_completed\":false,\"company\":null,\"job_title\":null,\"use_case\":null,\"data_types\":null,\"feedback_contact_ok\":null,\"feedback_contact_method\":null,\"user_origin\":null,\"research_areas\":null,\"preferred_language\":null,\"output_format\":null,\"scholar_url\":null,\"website_url\":null,\"orcid_id\":null,\"enterprise_intake\":null,\"timezone\":\"UTC\",\"gpu_access\":false,\"hpc_pipeline_access\":true,\"tos\":null,\"daily_limit_override\":null,\"max_concurrent_sessions\":null,\"kyc\":null,\"created_at\":\"2026-11-24T11:58:08.021000\",\"updated_at\":\"2026-11-24T11:58:08.021000\",\"last_login_at\":\"2026-11-24T11:58:08.021000\"}"
+      },
+      "projects": {
+        "url": "https://api.phylo.bio/v2/projects",
+        "status": 200,
+        "bytes": 494,
+        "body": "{\"total\":1,\"projects\":[{\"project_id\":\"proj_206bc7f7e7\",\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"name\":\"Quick Tasks\",\"description\":\"\",\"custom_instructions\":[],\"preferred_skill_ids\":[],\"created_by_user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"is_default_project\":true,\"is_starred\":false,\"starred_at\":null,\"tags\":[],\"settings\":{},\"shared_results_enabled\":true,\"access_role\":\"admin\",\"is_shared\":false,\"created_at\":\"2026-11-24T11:58:08.234000\",\"updated_at\":\"2026-11-24T11:58:08.234000\"}]}"
+      },
+      "organizations": {
+        "url": "https://api.phylo.bio/v2/organizations",
+        "status": 200,
+        "bytes": 426,
+        "body": "{\"organizations\":[{\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"name\":\"iamliuchang@foxmail.com's Workspace\",\"type\":\"personal\",\"settings\":{},\"created_by_user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"owner_user_ids\":[\"1648d2a7-83c9-4d05-a46d-6c457eab129c\"],\"workos_org_id\":null,\"sso_provider\":null,\"allowed_email_domains\":[],\"created_at\":\"2026-11-24T11:58:08.021000\",\"updated_at\":\"2026-11-24T11:58:08.021000\"}],\"total\":1}"
+      },
+      "flags": {
+        "url": "https://api.phylo.bio/v2/flags",
+        "status": 401,
+        "bytes": 126,
+        "body": "{\"detail\":\"Session invalid or expired. Please sign in.\",\"status_code\":401,\"request_id\":\"b7cfbf56-e83f-44e5-b069-82d408b0190a\"}"
+      },
+      "sessions": {
+        "url": "https://api.phylo.bio/v2/sessions?limit=5",
+        "status": 404,
+        "bytes": 92,
+        "body": "{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"e66c1944-e36c-4d96-87b1-a71a50e930d1\"}"
+      },
+      "agent_sessions": {
+        "url": "https://api.phylo.bio/v2/agent/sessions?limit=5",
+        "status": 401,
+        "bytes": 123,
+        "body": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"18704517-f847-4b53-8ebc-5a7c603ad030\"}"
+      },
+      "files_all": {
+        "url": "https://api.phylo.bio/v2/files/all?limit=5",
+        "status": 401,
+        "bytes": 123,
+        "body": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"c46318fa-4db9-436c-9282-1bfc3bc64277\"}"
+      }
+    },
+    "p2_dataplane_200": {
+      "users_me": {
+        "url": "https://api.phylo.bio/v2/users/me",
+        "status": 200,
+        "bytes": 1659,
+        "body": "{\"user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"email\":\"iamliuchang@foxmail.com\",\"workos_user_id\":\"user_01M86PPQJ08FXE54G7QA44PH6G\",\"cognito_sub\":null,\"google_sub\":null,\"email_verified\":true,\"auth_provider\":\"workos\",\"system_role\":\"member\",\"active_org\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"orgs\":{\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\":{\"role\":\"admin\",\"permissions\":[],\"joined_at\":\"2026-11-24T11:58:08.021000\",\"status\":\"active\"}},\"preferences\":{\"theme\":\"light\",\"notifications_enabled\":true,\"default_org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"improve_experience_enabled\":true,\"improve_experience_changed_at\":null,\"improve_experience_managed_by_workspace\":false,\"improve_experience_can_edit\":true,\"auto_review_enabled\":false,\"swarm_mode_tried\":false,\"previous_session_results_enabled\":false,\"general_subagents_enabled\":false,\"agent_swarm_enabled\":false,\"ui_theme\":\"classic\"},\"profile\":{\"given_name\":\"\",\"family_name\":\"\",\"picture\":null},\"feature_flags\":{\"enable_team_workspaces\":true,\"enable_team_sharing\":true,\"sandbox_egress_filter_enabled\":false},\"onboarding_completed\":false,\"company\":null,\"job_title\":null,\"use_case\":null,\"data_types\":null,\"feedback_contact_ok\":null,\"feedback_contact_method\":null,\"user_origin\":null,\"research_areas\":null,\"preferred_language\":null,\"output_format\":null,\"scholar_url\":null,\"website_url\":null,\"orcid_id\":null,\"enterprise_intake\":null,\"timezone\":\"Asia/Shanghai\",\"gpu_access\":false,\"hpc_pipeline_access\":true,\"tos\":null,\"daily_limit_override\":null,\"max_concurrent_sessions\":null,\"kyc\":null,\"created_at\":\"2026-11-24T11:58:08.021000\",\"updated_at\":\"2026-11-24T12:34:20.232000\",\"last_login_at\":\"2026-11-24T12:34:20.232000\"}"
+      },
+      "onboarding_info": {
+        "url": "https://api.phylo.bio/v2/users/me/onboarding-info",
+        "status": 405,
+        "bytes": 101,
+        "body": "{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"ce4acde6-0ddb-4613-996c-ad9bb291becf\"}"
+      },
+      "projects": {
+        "url": "https://api.phylo.bio/v2/projects",
+        "status": 200,
+        "bytes": 494,
+        "body": "{\"total\":1,\"projects\":[{\"project_id\":\"proj_206bc7f7e7\",\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"name\":\"Quick Tasks\",\"description\":\"\",\"custom_instructions\":[],\"preferred_skill_ids\":[],\"created_by_user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"is_default_project\":true,\"is_starred\":false,\"starred_at\":null,\"tags\":[],\"settings\":{},\"shared_results_enabled\":true,\"access_role\":\"admin\",\"is_shared\":false,\"created_at\":\"2026-11-24T11:58:08.234000\",\"updated_at\":\"2026-11-24T11:58:08.234000\"}]}"
+      },
+      "project_files": {
+        "url": "https://api.phylo.bio/v2/projects/proj_206bc7f7e7/project-files?limit=5",
+        "status": 200,
+        "bytes": 31,
+        "body": "{\"files\":[],\"next_cursor\":null}"
+      },
+      "project_members": {
+        "url": "https://api.phylo.bio/v2/projects/proj_206bc7f7e7/members",
+        "status": 403,
+        "bytes": 132,
+        "body": "{\"detail\":\"Project sharing is not enabled for this workspace\",\"status_code\":403,\"request_id\":\"5ec04e95-7e1a-4b2c-8f07-79583096c2af\"}"
+      },
+      "workspace_access": {
+        "url": "https://api.phylo.bio/v2/projects/proj_206bc7f7e7/workspace-access",
+        "status": 403,
+        "bytes": 132,
+        "body": "{\"detail\":\"Project sharing is not enabled for this workspace\",\"status_code\":403,\"request_id\":\"7cc14433-4914-412e-b7b0-ad606b050d46\"}"
+      },
+      "artifact_shares": {
+        "url": "https://api.phylo.bio/v2/artifact-shares",
+        "status": 422,
+        "bytes": 245,
+        "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"kind\"],\"msg\":\"Field required\",\"input\":null},{\"type\":\"missing\",\"loc\":[\"query\",\"artifact_id\"],\"msg\":\"Field required\",\"input\":null}],\"status_code\":422,\"request_id\":\"77c5ee2b-64d0-4d00-957b-43caaf17bfb2\"}"
+      },
+      "files_all": {
+        "url": "https://api.phylo.bio/v2/files/all?limit=5",
+        "status": 200,
+        "bytes": 63,
+        "body": "{\"uploads\":[],\"results\":[],\"uploads_total\":0,\"results_total\":0}"
+      },
+      "files_tree": {
+        "url": "https://api.phylo.bio/v2/files/tree",
+        "status": 200,
+        "bytes": 153,
+        "body": "{\"base_prefix\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/uploads/default/\",\"path\":\"\",\"folders\":[],\"files\":[]}"
+      },
+      "sessions_recent": {
+        "url": "https://api.phylo.bio/v2/agent/user/sessions/recent",
+        "status": 200,
+        "bytes": 25,
+        "body": "{\"total\":0,\"sessions\":[]}"
+      },
+      "capabilities": {
+        "url": "https://api.phylo.bio/v2/capabilities",
+        "status": 200,
+        "bytes": 56008,
+        "body": "{\"capabilities\":[{\"id\":\"preclinical-literature-review\",\"name\":\"Preclinical-Literature-Review\",\"description\":\"Review preclinical literature and extract structured in-vitro / in-vivo findings.\",\"discipline\":\"Literature\",\"stages\":[\"target\"],\"stageLabels\":[\"Target\"],\"facets\":[\"Literature\"],\"status\":\"available\",\"isNew\":false,\"isEnterprise\":false,\"prompt\":\"Search for recent preclinical studies on CDK4/6 inhibition in triple-negative breast cancer and extract the in vitro and in vivo experiments from each paper. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.\",\"skillId\":\"literature-review\",\"skillName\":\"Literature Review\",\"skillBeta\":false,\"skillPreview\":false},{\"id\":\"clinical-trial-landscape\",\"name\":\"Clinical-trial landscape\",\"description\":\"Map the trial landscape for a disease by mechanism, phase, and sponsor.\",\"discipline\":\"Literature\",\"stages\":[\"clinical\"],\"stageLabels\":[\"Clinical\"],\"facets\":[\"Literature\"],\"status\":\"available\",\"isNew\":false,\"isEnterprise\":false,\"prompt\":\"Show me the current clinical trial landscape for IBD. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.\",\"skillId\":\"clinicaltrials-landscape\",\"skillName\":\"ClinicalTrials.gov Disease Landscape Scanner\",\"skillBeta\":false,\"skillPreview\":false},{\"id\":\"omics-dataset-retrieval\",\"name\":\"Omics dataset retrieval\",\"description\":\"Find, catalog, and relevance-audit public omics datasets across repositories.\",\"discipline\":\"General\",\"stages\":[\"build\"],\"stageLabels\":[\"Platform\"],\"facets\":[\"General\"],\"status\":\"available\",\"isNew\":false,\"isEnterprise\":false,\"prompt\":\"Find all publicly available omics datasets for my disease of interest. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.\",\"skillId\":\"omics-dataset-retrieval\",\"skillName\":\"Omics Dataset Retrieval\",\"skillBeta\":false,\"skillPreview\":false},{\"id\":\"target-disease-evidence\",\"name\":\"Target–disease evidence\",\"description\":\"Query Open Targets for target–disease associations and supporting evidence.\",\"discipline\":\"Drug Discovery\",\"stages\":[\"target\"],\"stageLabels\":[\"Target\"],\"facets\":[\"Drug Discovery\"],\"status\":\"available\",\"isNew\":false,\"isEnterprise\":false,\"prompt\":\"Query Open Targets to find target–disease associations and supporting evidence for inflammatory bowel disease. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.\",\"skillId\":\"open-targets\",\"skillName\":\"Open Targets Platform (GraphQL API)\",\"skillBeta\":false,\"skillPreview\":false},{\"id\":\"target-prioritization\",\"name\":\"Target prioritization (scRNA-seq)\",\"description\":\"End-to-end disease analysis with genetic evidence to prioritize targets.\",\"discipline\":\"Drug Discovery\",\"stages\":[\"target\"],\"stageLabels\":[\"Target\"],\"facets\":[\"Drug Discovery\"],\"status\":\"available\",\"isNew\":false,\"isEnterprise\":false,\"prompt\":\"Run an end-to-end scRN"
+      }
+    },
+    "p3_artifact_shares": {
+      "shares_session_result": {
+        "url": "https://api.phylo.bio/v2/artifact-shares?kind=session_result",
+        "status": 422,
+        "bytes": 167,
+        "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"artifact_id\"],\"msg\":\"Field required\",\"input\":null}],\"status_code\":422,\"request_id\":\"b3264619-da04-4b1d-8ad9-d25e2bd70810\"}"
+      },
+      "shares_project_file": {
+        "url": "https://api.phylo.bio/v2/artifact-shares?kind=project_file",
+        "status": 422,
+        "bytes": 167,
+        "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"artifact_id\"],\"msg\":\"Field required\",\"input\":null}],\"status_code\":422,\"request_id\":\"58b6916d-e1ca-4e35-a27f-eb72126096a6\"}"
+      },
+      "shares_project_upload": {
+        "url": "https://api.phylo.bio/v2/artifact-shares?kind=project_upload",
+        "status": 422,
+        "bytes": 167,
+        "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"artifact_id\"],\"msg\":\"Field required\",\"input\":null}],\"status_code\":422,\"request_id\":\"220dc50d-f041-4b62-bc09-3c9fc27b557d\"}"
+      },
+      "shares_bad_kind": {
+        "url": "https://api.phylo.bio/v2/artifact-shares?kind=bogus",
+        "status": 422,
+        "bytes": 373,
+        "body": "{\"detail\":[{\"type\":\"enum\",\"loc\":[\"query\",\"kind\"],\"msg\":\"Input should be 'session_result', 'project_file' or 'project_upload'\",\"input\":\"bogus\",\"ctx\":{\"expected\":\"'session_result', 'project_file' or 'project_upload'\"}},{\"type\":\"missing\",\"loc\":[\"query\",\"artifact_id\"],\"msg\":\"Field required\",\"input\":null}],\"status_code\":422,\"request_id\":\"58d4b657-09a8-423a-9a15-fbc70677be8b\"}"
+      },
+      "org_detail": {
+        "url": "https://api.phylo.bio/v2/organizations/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f",
+        "status": 200,
+        "bytes": 396,
+        "body": "{\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"name\":\"iamliuchang@foxmail.com's Workspace\",\"type\":\"personal\",\"settings\":{},\"created_by_user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"owner_user_ids\":[\"1648d2a7-83c9-4d05-a46d-6c457eab129c\"],\"workos_org_id\":null,\"sso_provider\":null,\"allowed_email_domains\":[],\"created_at\":\"2026-11-24T11:58:08.021000\",\"updated_at\":\"2026-11-24T11:58:08.021000\"}"
+      },
+      "org_settings": {
+        "url": "https://api.phylo.bio/v2/organizations/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/settings",
+        "status": 404,
+        "bytes": 92,
+        "body": "{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"a8dbad2e-382e-419a-bd0f-6aa61017616c\"}"
+      },
+      "org_members": {
+        "url": "https://api.phylo.bio/v2/organizations/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/members",
+        "status": 404,
+        "bytes": 92,
+        "body": "{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"7f50001a-d168-48a8-bd96-6e71f09cd812\"}"
+      },
+      "project_detail": {
+        "url": "https://api.phylo.bio/v2/projects/proj_206bc7f7e7",
+        "status": 200,
+        "bytes": 469,
+        "body": "{\"project_id\":\"proj_206bc7f7e7\",\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"name\":\"Quick Tasks\",\"description\":\"\",\"custom_instructions\":[],\"preferred_skill_ids\":[],\"created_by_user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"is_default_project\":true,\"is_starred\":false,\"starred_at\":null,\"tags\":[],\"settings\":{},\"shared_results_enabled\":true,\"access_role\":\"admin\",\"is_shared\":false,\"created_at\":\"2026-11-24T11:58:08.234000\",\"updated_at\":\"2026-11-24T11:58:08.234000\"}"
+      },
+      "files_tree_root": {
+        "url": "https://api.phylo.bio/v2/files/tree?project_id=proj_206bc7f7e7",
+        "status": 200,
+        "bytes": 170,
+        "body": "{\"base_prefix\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/uploads/projects/proj_206bc7f7e7/\",\"path\":\"\",\"folders\":[],\"files\":[]}"
+      },
+      "results_all": {
+        "url": "https://api.phylo.bio/v2/files/results?limit=5",
+        "status": 400,
+        "bytes": 127,
+        "body": "{\"detail\":\"Must specify either session_id or message_id\",\"status_code\":400,\"request_id\":\"9da05b5c-ef0c-449d-a55d-10cba5d5ed11\"}"
+      }
+    },
+    "p4_upload_artifact": {
+      "files_all": {
+        "status": 200,
+        "body": "{\"uploads\":[{\"file_id\":\"988353df-ffea-4dae-848b-d78c306b29c4\",\"name\":\"demo_degs.csv\",\"size\":62,\"mime_type\":\"text/csv\",\"project_id\":\"proj_206bc7f7e7\",\"s3_path\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/uploads/projects/proj_206bc7f7e7/demo_degs.csv\",\"created_at\":\"2026-11-24T12:44:01.665000\"}],\"results\":[],\"uploads_total\":1,\"results_total\":0}"
+      },
+      "project_files": {
+        "status": 200,
+        "body": "{\"files\":[],\"next_cursor\":null}"
+      },
+      "files_tree": {
+        "status": 200,
+        "body": "{\"base_prefix\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/uploads/projects/proj_206bc7f7e7/\",\"path\":\"\",\"folders\":[],\"files\":[{\"file_id\":\"988353df-ffea-4dae-848b-d78c306b29c4\",\"mime_type\":\"text/csv\",\"upload_status\":\"completed\",\"name\":\"demo_degs.csv\",\"key\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/uploads/projects/proj_206bc7f7e7/demo_degs.csv\",\"size\":62,\"last_modified\":\"2026-11-24T12:44:04Z\",\"etag\":\"7c002b505f68004a6e8faa1c3abb9b5d\"}]}"
+      },
+      "uploads_list": {
+        "status": 200,
+        "body": "{\"uploads\":[{\"file_id\":\"988353df-ffea-4dae-848b-d78c306b29c4\",\"name\":\"demo_degs.csv\",\"size\":62,\"mime_type\":\"text/csv\",\"project_id\":\"proj_206bc7f7e7\",\"s3_path\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/uploads/projects/proj_206bc7f7e7/demo_degs.csv\",\"created_at\":\"2026-11-24T12:44:01.665000\"}],\"total\":1}"
+      }
+    },
+    "p6_notes_sessions": {
+      "agent_notes": {
+        "status": 404,
+        "body": "{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"f6dc3031-d0d5-4b78-abd7-cf6f136875d7\"}"
+      },
+      "sessions_notes": {
+        "status": 200,
+        "body": "{\"content\":\"\",\"session_id\":\"sess_c130f406e64b\"}"
+      },
+      "agent_session": {
+        "status": 404,
+        "body": "{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"5012cb48-7e94-4023-b494-9d9386c35bb6\"}"
+      },
+      "agent_session_msgs": {
+        "status": 200,
+        "body": "{\"total\":2,\"messages\":[{\"message_id\":\"msg_d5d4b39870e4aa88\",\"type\":\"user\",\"message_index\":1,\"content\":\"I'm a researcher working in genomics. What can you help me with?\",\"attached_files\":null,\"attached_skills\":null,\"attached_resources\":null,\"referenced_tasks\":null,\"app_context\":null,\"tool_calls\":null,\"tool_call_id\":null,\"tool_name\":null,\"sandbox_metadata_id\":null,\"tokens_used\":null,\"raw_token_usage\":null,\"execution_time_ms\":null,\"trace_visibility\":null,\"error\":null,\"result_files\":null,\"clarification_questions\":null,\"plan_review\":null,\"created_skills\":null,\"skill_load_confirmation\":null,\"molecular_data_confirmation\":null,\"follow_up_questions\":null,\"clarification_response\":null,\"is_clarification_response\":null,\"message_kind\":\"user_prompt\",\"creation_context\":\"onboarding\",\"model_profile\":null,\""
+      },
+      "session_share_state": {
+        "status": 405,
+        "body": "{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"e6184ce5-1677-4394-8274-4121fea8f379\"}"
+      },
+      "session_files": {
+        "status": 200,
+        "body": "{\"total\":0,\"results\":[],\"limit\":10000,\"skip\":0}"
+      }
+    }
+  },
+  "session_detail": {
+    "sessions": [
+      {
+        "id": "sess_4da391343890",
+        "name": "Python Arithmetic Output File",
+        "status": "completed",
+        "at": "2026-11-24T12:45:28.094000"
+      },
+      {
+        "id": "sess_5309eedc5398",
+        "name": "Explore a GEO dataset",
+        "status": "completed",
+        "at": "2026-11-24T12:42:05.081000"
+      },
+      {
+        "id": "sess_704446cf4c02",
+        "name": "Analyze gene expression data",
+        "status": "completed",
+        "at": "2026-11-24T12:42:05.070000"
+      },
+      {
+        "id": "sess_c130f406e64b",
+        "name": "What can Biomni help me with?",
+        "status": "completed",
+        "at": "2026-11-24T12:42:04.261000"
+      }
+    ],
+    "sid": "sess_4da391343890",
+    "msgCount": 6,
+    "toolMsgs": [
+      {
+        "type": "assistant",
+        "kind": "unknown",
+        "tools": [
+          "Bash"
+        ]
+      },
+      {
+        "type": "assistant",
+        "kind": "unknown",
+        "tools": [
+          "Bash"
+        ]
+      }
+    ],
+    "resultFiles": [
+      {
+        "file_name": "answer.txt",
+        "s3_path": "orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/results/projects/proj_206bc7f7e7/sessions/sess_4da391343890/answer.txt",
+        "size": 4,
+        "mime_type": "text/plain"
+      }
+    ],
+    "notesLen": 0,
+    "notesHead": "",
+    "results": {
+      "total": 1,
+      "results": [
+        {
+          "result_id": "621f1b23-c0cd-41ce-97b6-e42114bbbe0e",
+          "org_id": "f6fe39fc-478b-47b6-8fc2-dd56e1810a0f",
+          "user_id": "1648d2a7-83c9-4d05-a46d-6c457eab129c",
+          "project_id": "proj_206bc7f7e7",
+          "session_id": "sess_4da391343890",
+          "name": "answer.txt",
+          "size": 4,
+          "mime_type": "text/plain",
+          "drive_type": "s3",
+          "storage_type": "directory",
+          "bucket_name": "files-prod-0",
+          "file_path": "orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/results/projects/proj_206bc7f7e7/sessions/sess_4da391343890/answer.txt",
+          "message_id": "msg_48b2361b89557be3",
+          "tags": [],
+          "metadata": {},
+          "created_at": "2026-11-24T12:45:40.401000",
+          "updated_at": "2026-11-24T12:45:40.401000"
+        }
+      ],
+      "limit": 10000,
+      "skip": 0
+    }
+  },
+  "notes_probe": {
+    "before": {
+      "status": 200,
+      "body": "{\"total\":1,\"results\":[{\"result_id\":\"621f1b23-c0cd-41ce-97b6-e42114bbbe0e\",\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"project_id\":\"proj_206bc7f7e7\",\"session_id\":\"sess_4da391343890\",\"name\":\"answer.txt\",\"size\":4,\"mime_type\":\"text/plain\",\"drive_type\":\"s3\",\"storage_type\":\"directory\",\"bucket_name\":\"files-prod-0\",\"file_path\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/results/projects/proj_206bc7f7e7/sessions/sess_4da391343890/answer.txt\",\"message_id\":\"msg_48b2361b89557be3\",\"tags\":[],\"metadata\":{},\"created_at\":\"2026-11-24T12:45:40.401000\",\"updated_at\":\"2026-11-24T12:45:40.401000\"}],\"limit\":10000,\"skip\":0}"
+    },
+    "w": {
+      "status": 200,
+      "body": "{\"content\":\"# trace probe\\n取证脚本写入，稍后清空。\",\"session_id\":\"sess_4da391343890\"}"
+    },
+    "afterWrite": {
+      "status": 200,
+      "body": "{\"total\":1,\"results\":[{\"result_id\":\"621f1b23-c0cd-41ce-97b6-e42114bbbe0e\",\"org_id\":\"f6fe39fc-478b-47b6-8fc2-dd56e1810a0f\",\"user_id\":\"1648d2a7-83c9-4d05-a46d-6c457eab129c\",\"project_id\":\"proj_206bc7f7e7\",\"session_id\":\"sess_4da391343890\",\"name\":\"answer.txt\",\"size\":4,\"mime_type\":\"text/plain\",\"drive_type\":\"s3\",\"storage_type\":\"directory\",\"bucket_name\":\"files-prod-0\",\"file_path\":\"orgs/f6fe39fc-478b-47b6-8fc2-dd56e1810a0f/users/1648d2a7-83c9-4d05-a46d-6c457eab129c/results/projects/proj_206bc7f7e7/sessions/sess_4da391343890/answer.txt\",\"message_id\":\"msg_48b2361b89557be3\",\"tags\":[],\"metadata\":{},\"created_at\":\"2026-11-24T12:45:40.401000\",\"updated_at\":\"2026-11-24T12:45:40.401000\"}],\"limit\":10000,\"skip\":0}"
+    },
+    "readBack": {
+      "status": 200,
+      "body": "{\"content\":\"# trace probe\\n取证脚本写入，稍后清空。\",\"session_id\":\"sess_4da391343890\"}"
+    },
+    "clear": {
+      "status": 200,
+      "body": "{\"content\":\"\",\"session_id\":\"sess_4da391343890\"}"
+    },
+    "afterClear": {
+      "status": 200,
+      "body": "{\"content\":\"\",\"session_id\":\"sess_4da391343890\"}"
+    }
+  },
+  "share_create": {
+    "after": {
+      "dialogText": "分享会话\nWhat can Biomni help me with?\nAnyone with the link\nOnly invited users\n任何拥有此链接的人都可以无需登录即可查看实时回放。\n分享到：\nX\nLinkedIn\n撤销\n复制链接\nClose",
+      "inputValues": [
+        "https://biomni.phylo.bio/replay/share_2d1605df03e94dc899d3b1e14180a54d",
+        "on",
+        "on"
+      ],
+      "links": []
+    },
+    "net": [
+      {
+        "m": "POST",
+        "u": "/v2/agent/sess_c130f406e64b/share",
+        "body": "{\"include_files\":true,\"preview_file_ids\":[],\"active_file_id\":null,\"share_mode\":\"public\",\"invited_emails\":[]}"
+      },
+      {
+        "m": "POST",
+        "u": "/v2/product-analytics/events",
+        "body": "{\"event_id\":\"2168c80f-8610-457e-8f42-a0a84b059c14\",\"event\":{\"event_name\":\"task_share_action_completed\",\"properties\":{\"session_id\":\"sess_c130f406e64b\",\"action\":\"create_link\"}}}"
+      }
+    ],
+    "resps": [
+      {
+        "status": 200,
+        "u": "/v2/agent/sess_c130f406e64b/share",
+        "body": "{\"share_token\":\"share_2d1605df03e94dc899d3b1e14180a54d\",\"shared_at\":\"2026-11-24T12:43:13.518005+00:00\",\"files_public\":true,\"shared_preview_file_ids\":[],\"shared_active_file_id\":null,\"share_mode\":\"public\",\"invited_emails\":[],\"message\":\"Share link created successfully\"}"
+      }
+    ]
+  },
+  "upload_net": [
+    {
+      "m": "POST",
+      "u": "/v2/surveys/product-nps/claim",
+      "body": "{\"tab_id\":\"tab_a83c62aa-1636-4882-a8a3-bc8b7148a67f\",\"test_mode\":false}"
+    },
+    {
+      "m": "POST",
+      "u": "/v2/files/upload/batch",
+      "body": "{\"files\":[{\"filename\":\"demo_degs.csv\",\"size\":62,\"mime_type\":\"text/csv\"}],\"project_id\":\"proj_206bc7f7e7\",\"base_path\":\"\",\"idempotency_key\":\"1f8102fc-43db-43cf-bd36-e2c3e814f959\"}"
+    },
+    {
+      "m": "POST",
+      "u": "/v2/files/upload/complete",
+      "body": "{\"file_id\":\"988353df-ffea-4dae-848b-d78c306b29c4\"}"
+    }
+  ]
+}

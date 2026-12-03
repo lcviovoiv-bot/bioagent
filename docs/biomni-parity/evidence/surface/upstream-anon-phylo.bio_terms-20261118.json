@@ -1,0 +1,252 @@
+{
+ "requested": "https://phylo.bio/terms",
+ "ts": "2026-11-18T08:34:38.026Z",
+ "docStatus": [
+  200,
+  200,
+  200
+ ],
+ "url": "https://phylo.bio/terms",
+ "title": "Terms of Service | Phylo",
+ "ready": "complete",
+ "htmlLen": 255307,
+ "bodyKids": 31,
+ "scripts": 51,
+ "chars": 63288,
+ "head": "Use Cases\nEnterprise\nResearch\nBlog\nCompany\nAbout\nCareers\nPricing\nBiomni Lab\n← Back to home\n\nPhylo, Inc.\n\nTerms of Service\n\nLast Modified: July 6, 2026\n\nPrevious version\n\nWelcome to PHYLO!\n\nThese Terms of Service (these “Terms”) describe the terms and conditions by which you may access and/or use the website(s), including www.phylo.bio, applicable application programming interface (“API”), and any and all related software, documentation, and online, mobile-enabled, and/or digital services (collectively, the “Service”) provided by Phylo, Inc., and “Biomni” (including its successors and assigns, “Phylo,” “we,” “our,” or “us”), except where your use of the Service is governed by an Enterprise Agreement (defined below). By accessing and/or using the Service, you’re agreeing to these Terms and a",
+ "ctrls": [
+  {
+   "tag": "button",
+   "role": "",
+   "text": "",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Company",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "About",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Pricing",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab",
+   "href": "/biomni",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "← Back to home",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Previous version",
+   "href": "/terms/terms-2026-06-12",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Team",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "FAQ",
+   "href": "/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Trust Center",
+   "href": "https://trust.phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie Settings",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "X",
+   "href": "https://x.com/phylo_bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "LinkedIn",
+   "href": "https://linkedin.com/company/phylo-bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Email",
+   "href": "mailto:contact@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Slack",
+   "href": "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Decline",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Accept All",
+   "href": "",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 29
+}

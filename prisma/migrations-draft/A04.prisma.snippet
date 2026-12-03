@@ -1,0 +1,42 @@
+// A04 —— swarm 只读数据面的列草案（**不**自动应用，等 INT 收口）
+//
+// 为什么需要这几列：`/api/agent/[id]/child-tree` 与 `/task-channel` 要吐
+// `session_status` / `review_status` / `awaiting_input` / `background_activity`
+// （INV-02 §1 E1-4、E1-7 的状态派生全部读这几个位）。当前 `Conversation` 没有它们，
+// 所以 `src/lib/agent/swarm/reads.ts` 暂时从 `Conversation.context`（JSON）里读
+// （见 `parseSessionContext` 的注释）。
+//
+// 本轮**不改** `prisma/schema.prisma`：它是共享冻结区，改它要重跑 `prisma generate`，
+// 会打断另外两棵并行工作树的 `node_modules`。所以只留草案，等 INT 统一排期。
+//
+// 迁移时把下面这块贴进 `Conversation` 模型，然后：
+//   prisma migrate dev --name a04_swarm_session_status
+//   prisma generate
+// 并把 `reads.ts` 的 `SessionContext` 读法从 `context` 切到列（那时可以把
+// `parseSessionContext` 的 JSON 分支保留为老数据的回落）。
+//
+// 默认值全部是"未知/未开始"，不是"正在跑"：一个刚建的会话被读成 running 会让轮询
+// 永不停止。
+
+model Conversation {
+  /// 会话自身状态（上游 `session_status`）：pending | queued | running | pausing |
+  /// paused | completed | error。空串 = 未开始，派生时按 `pending` 处理。
+  sessionStatus   String   @default("")
+  /// 科学评审状态（上游 `review_status`）：running 时显示 "Scientific review running"。
+  reviewStatus    String   @default("")
+  /// 会话在等用户输入（上游 `awaiting_input`）。优先级高于 `sessionStatus`：
+  /// 一个 awaiting 的会话其 session_status 仍是 running，见 `deriveDisplayStatus`。
+  awaitingInput   Boolean  @default(false)
+  /// 后台活动（上游 `background_activity`）：`hpc_jobs / hpc_pipelines / processes /
+  /// subagents / child_task_monitors`。JSON 而不是列，因为它是五类计数的集合，
+  /// 拆成五列会让"再加一类"变成一次迁移。
+  backgroundActivityJson String @default("{}")
+  /// 直接子会话里仍在动的个数（上游 `active_child_count`）。维护方是执行器，
+  /// 不是读路径；读路径只读不算（算一遍就是一次全树扫描）。
+  activeChildCount Int     @default(0)
+  /// 是否在等子智能体（上游 `waiting_on_agents`）。与 `activeChildCount` 一起构成
+  /// `hasActiveChildren`（E1-4）。
+  waitingOnAgents Boolean  @default(false)
+
+  @@index([sessionStatus])
+}

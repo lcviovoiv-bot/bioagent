@@ -31,7 +31,7 @@ import {
  *    `scheduled_task_consumed`, `scheduled_task_turn_failed` events on the
  *    carrier. A consumed/failed occurrence is never executed twice.
  *  - `budgetFen` is mapped onto the existing per-turn cost ceiling
- *    (`BIOGENIUS_A1_TURN_COST_LIMIT_FEN` in
+ *    (`BIOMNI_A1_TURN_COST_LIMIT_FEN` in
  *    `src/lib/agent/runtime/biomni-cost-guard.ts`), so the engine's own funding
  *    guard refuses an over-budget turn; no billing logic is duplicated here.
  *  - the scheduler process has no browser session, so it mints an ordinary
@@ -71,7 +71,7 @@ export type ScheduledTurnRunner = (input: ScheduledTurnInput) => Promise<Schedul
  * The effective per-turn ceiling for one occurrence.
  *
  * `0` keeps the documented "account default" meaning: no task-specific cap, the
- * deployment's `BIOGENIUS_A1_TURN_COST_LIMIT_FEN` applies. A positive budget can
+ * deployment's `BIOMNI_A1_TURN_COST_LIMIT_FEN` applies. A positive budget can
  * only tighten the deployment ceiling, never widen it.
  */
 export function scheduledTurnBudgetCap(budgetFen: number, env: NodeJS.ProcessEnv = process.env): number | null {
@@ -104,9 +104,13 @@ export async function withScheduledTurnBudgetCap<T>(
 }
 
 /**
- * Real turn: mint one user session, call the same engine entry as `/api/chat`
- * with `autoStart` (Biomni-style start) and the conversation from the carrier.
- * Funding, approval, deduction and settlement are the existing engine path.
+ * Real turn: mint one user session and call the same engine entry as `/api/chat`
+ * with the conversation from the carrier.
+ *
+ * There is no "drafted but not started" outcome to detect any more: the engine
+ * drives the A1 kernel in the turn itself, so a turn that returns is a turn that
+ * ran. `engineRunId` only appears when the run surfaces still create a ledger
+ * row; a scheduled turn is complete without one.
  */
 export const defaultScheduledTurnRunner: ScheduledTurnRunner = async (input) => {
   const token = await createUserSession(input.userId);
@@ -126,26 +130,11 @@ export const defaultScheduledTurnRunner: ScheduledTurnRunner = async (input) => 
       conversationId: input.conversationId,
       mode: "orchestrate",
       billingRequest: request,
-      autoStart: true,
     });
     const runCard = result.cards.find(
       (card) => typeof card === "object" && card !== null && (card as { kind?: string }).kind === "run",
     ) as { runId?: unknown } | undefined;
-    const planCards = result.cards.filter(
-      (card) => typeof card === "object" && card !== null && (card as { kind?: string }).kind === "plan",
-    ) as Array<{ plan?: { status?: unknown } }>;
     const engineRunId = runCard && typeof runCard.runId === "string" ? runCard.runId : null;
-    // `autoStart` reports a refused start (including an over-budget turn) inside
-    // the reply instead of throwing, so a drafted-but-never-started plan is a
-    // failed occurrence, not a consumed one.
-    if (!engineRunId && planCards.length > 0) {
-      const budgetRefused = /费用超出上限|积分不足|余额不足|payment_required/.test(result.reply);
-      return {
-        ok: false,
-        code: budgetRefused ? "scheduled_budget_exceeded" : "scheduled_turn_not_started",
-        message: result.reply.slice(-200),
-      };
-    }
     return {
       ok: true,
       conversationId: result.conversationId,
@@ -222,7 +211,6 @@ export async function findPendingScheduledTurns(input: {
   const carriers = await prisma.agentRun.findMany({
     where: {
       engineVersion: SCHEDULED_RUN_ENGINE_VERSION,
-      planId: null,
       OR: [
         { status: "waiting_for_approval" },
         { status: "running", workerLeaseUntil: { lt: now } },
@@ -417,8 +405,8 @@ async function consumeOne(input: {
 
 /**
  * One consumer tick. `enabled=false` is a dry run (reads only). It is only
- * wired when `BIOGENIUS_SCHEDULER_CONSUMER=engine` AND
- * `BIOGENIUS_SCHEDULER_ENABLED=1`.
+ * wired when `BIOMNI_SCHEDULER_CONSUMER=engine` AND
+ * `BIOMNI_SCHEDULER_ENABLED=1`.
  */
 export async function consumeScheduledChatTurns(input: {
   enabled: boolean;
@@ -447,7 +435,7 @@ export async function consumeScheduledChatTurns(input: {
     }
     // Claim the carrier: waiting_for_approval -> running.
     const claimed = await prisma.agentRun.updateMany({
-      where: { id: occurrence.carrierRunId, status: "waiting_for_approval", planId: null },
+      where: { id: occurrence.carrierRunId, status: "waiting_for_approval" },
       data: { status: "running", workerLeaseToken: leaseToken, workerLeaseUntil: new Date(now.getTime() + leaseMs) },
     });
     if (claimed.count !== 1) {

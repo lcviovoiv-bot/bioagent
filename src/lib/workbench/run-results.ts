@@ -28,12 +28,87 @@ export function apiFilesHref(userId: string, relPath: string): string | undefine
 export type ResultFile = {
   id: string;
   name: string;
+  /**
+   * 展示路径：结果面板剥掉了 <user>/<project> 与 out/<conv> 前缀，只用于渲染与分组。
+   * 它不等于存储路径，不能直接拿去请求 /api/files/archive。
+   */
   relPath: string;
   time: string;
   size?: number;
   /** 运行产物用 run 级下载地址；云盘文件留空。 */
   href?: string;
+  /**
+   * store 里的真实存储路径 <user>/<project>/out/<conv>/<name>，用于 /api/files/archive。
+   * 服务端按 ProjectFile.relPath 精确匹配，所以打包必须用它而不是展示用的 relPath。
+   */
+  archivePath?: string;
 };
+
+/**
+ * 打包 / 复制清单时提交的路径：优先真实存储路径 archivePath；
+ * 没有 archivePath 的历史数据回落到 relPath / name，保持原有行为。
+ */
+export function archivePathOf(
+  file: Pick<ResultFile, "archivePath" | "relPath" | "name">,
+): string {
+  return file.archivePath || file.relPath || file.name;
+}
+
+/**
+ * 结果面板的「目录下载」目标。面板里的 `relPath` 是剥过 `<user>/<project>` 与
+ * `out/<conv>/` 的展示路径，不能直接当 `?path=` 用；存储路径
+ * `<user>/<project>/<subpath>` 去掉末尾的展示目录段，才是服务端要的
+ * 「相对项目根」的目录前缀。
+ */
+export function folderArchiveTargetOf(
+  file: Pick<ResultFile, "archivePath" | "relPath" | "name">,
+): { projectId: string; path: string } | null {
+  const stored = archivePathOf(file).replace(/\\/g, "/").replace(/^\/+/, "");
+  const display = (file.relPath || file.name).replace(/\\/g, "/").replace(/^\/+/, "");
+  const storedParts = stored.split("/").filter(Boolean);
+  const displayParts = display.split("/").filter(Boolean);
+  if (storedParts.length < 3) return null;
+  const subpath = storedParts.slice(2);
+  const dirSegments = displayParts.slice(0, -1);
+  if (dirSegments.length >= subpath.length) return null;
+  return {
+    projectId: storedParts[1],
+    path: subpath.slice(0, subpath.length - dirSegments.length).join("/"),
+  };
+}
+
+/**
+ * 分栏视图的文件夹是「展示路径首段」分组，可能与项目真实目录不完全一一对应
+ * （`in/x/…` 与 `out/<conv>/x/…` 都会显示成 `x`）。只有组内每个文件都落在
+ * 同一个项目目录时，按前缀打包才等于用户看到的内容；否则不给入口，避免下错目录。
+ */
+export function sharedFolderArchiveTarget(
+  files: Pick<ResultFile, "archivePath" | "relPath" | "name">[],
+): { projectId: string; path: string } | null {
+  if (!files.length) return null;
+  let target: { projectId: string; path: string } | null = null;
+  for (const file of files) {
+    const next = folderArchiveTargetOf(file);
+    if (!next) return null;
+    if (!target) target = next;
+    else if (target.projectId !== next.projectId || target.path !== next.path) return null;
+  }
+  return target;
+}
+
+/** 面板内所有文件若同属一个项目，返回其 id（项目根目录下载用）。 */
+export function singleProjectIdOf(
+  files: Pick<ResultFile, "archivePath" | "relPath" | "name">[],
+): string | null {
+  let projectId: string | null = null;
+  for (const file of files) {
+    const stored = archivePathOf(file).replace(/\\/g, "/").split("/").filter(Boolean);
+    if (stored.length < 3) return null;
+    if (!projectId) projectId = stored[1];
+    else if (projectId !== stored[1]) return null;
+  }
+  return projectId;
+}
 
 export type RunArtifactRow = { id?: unknown; name?: unknown };
 

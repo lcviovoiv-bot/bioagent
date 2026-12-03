@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Run a scientific review
 
 > Check a completed task's analysis for scientific accuracy.
@@ -12,20 +8,19 @@ The review runs in the background. This call returns immediately with `status: "
 
 Calling this while a review is running returns the running state. Calling it after a review finishes starts a new one that replaces the previous result.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json POST /experimental/tasks/{task_id}/review
+````yaml
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/review:
@@ -86,5 +81,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

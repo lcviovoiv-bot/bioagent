@@ -23,7 +23,7 @@ function configuredAdapter(): AdapterName {
 
 function agentPipelines(): Set<string> {
   return new Set(
-    (process.env.BIOGENIUS_AGENT_PIPELINES || "")
+    (process.env.BIOMNI_AGENT_PIPELINES || "")
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
@@ -33,13 +33,13 @@ function agentPipelines(): Set<string> {
 /**
  * Compute target for an approved plan.
  *
- * Complex tracks stay on the Python BioGenius gateway sidecar (`biogenius`).
+ * Complex tracks stay on the Python BioAgent gateway sidecar (`biomni`).
  * Tianhe / YH HPC uses only the adapters already in this repo:
  * - `tianhe-yh` — SSH gateway, `yhbatch` via `src/lib/hpc/tianhe.ts`
  * - `hpc-agent` — pull agent that submits `yhbatch` on the login node
  *
  * `HPC_ADAPTER` selects which of those (or local/mock) receives the job.
- * When `HPC_ADAPTER=hpc-agent` and `BIOGENIUS_AGENT_PIPELINES` is non-empty,
+ * When `HPC_ADAPTER=hpc-agent` and `BIOMNI_AGENT_PIPELINES` is non-empty,
  * only allowlisted pipelines use the pull agent; other cluster SKUs fall back
  * to `tianhe-yh` so they still reach Tianhe instead of sitting unclaimed.
  * This function does not open a new cluster API.
@@ -48,7 +48,7 @@ export function resolveApproveAdapter(input: {
   pipelineId: string;
   chainOrchestration: boolean;
 }): AdapterName {
-  if (input.pipelineId === "biogenius-v1" || input.chainOrchestration) return "biogenius";
+  if (input.pipelineId === "biomni-v1" || input.chainOrchestration) return "biomni";
   const configured = configuredAdapter();
   // PubMed, UniProt/GEO/ClinVar, PDB/AlphaFold, and openFDA need the public
   // internet. Tianhe nodes do not have it, so production keeps these four on
@@ -79,7 +79,7 @@ export function resolveApproveAdapter(input: {
   ) {
     return "tianhe-yh";
   }
-  // Production (or BIOGENIUS_FORCE_TIANHE=1) does not keep catalogued-local
+  // Production (or BIOMNI_FORCE_TIANHE=1) does not keep catalogued-local
   // analyses on the web host, except the four public-API SKUs handled above.
   // mock and tianhe-stub stay put so tests never open SSH.
   if (productionOffHostCompute() && configured !== "mock" && configured !== "tianhe-stub") {

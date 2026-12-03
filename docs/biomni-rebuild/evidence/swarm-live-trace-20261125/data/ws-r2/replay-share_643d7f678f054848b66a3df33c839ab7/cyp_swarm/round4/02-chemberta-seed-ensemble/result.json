@@ -1,0 +1,150 @@
+{
+  "idea_name": "02-chemberta-seed-ensemble",
+  "round": "round4",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7208832311765754,
+  "macro_mae": 0.5305039346884157,
+  "macro_r2": 0.3959099817320396,
+  "macro_spearman": 0.6184174846038966,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7979823131312903,
+      "mae": 0.5841007169077541,
+      "r2": 0.3606578007933109,
+      "spearman": 0.5823640095598077,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5856444499987895,
+      "mae": 0.43811273606867446,
+      "r2": 0.38671053631416774,
+      "spearman": 0.630182674137188,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8379786336245251,
+      "mae": 0.593763795176202,
+      "r2": 0.22628651204970596,
+      "spearman": 0.4823592233924595,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6619275279516963,
+      "mae": 0.5060384906010322,
+      "r2": 0.6099850777709739,
+      "spearman": 0.7787640313261314,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Transformer seed diversity: fine-tuned DeepChem/ChemBERTa-77M-MTR (the accessible MTR variant; 'ChemBERTa-2-77M-MTR' does not exist on the HF Hub) with 3 seeds (42/43/44), identical architecture and hyperparameters to the round-3 member (RoBERTa hidden 384/3 layers, fresh 4-task head on <s>, masked-label multitask regression, per-enzyme z-scored labels, AdamW encoder lr 3e-5 / head lr 1e-3, batch 32, 50 epochs, max_len 128, warmup 10%). Per-seed full-train fits predict val; per-seed 5-fold CV (same seed) gives OOF predictions on train; the 4th fusion member is the per-seed average of both. Standalone seed-averaged macro_rmse=0.8425 (per-seed s42=0.8524, s43=0.8491, s44=0.8531). Fusion reuses the round-2 winner's OOF files and round-1 base-model val predictions unchanged (chemprop D-MPNN, fingerprint stack, 2D/3D LightGBM) and refits the per-enzyme non-negative ridge meta-learner on the 4 OOF columns with the identical protocol (OOF mu/sd standardization, alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only, positive coefficients). Ablations: 3-member mean ensemble macro_rmse=0.7315; fusion refit with single-seed-42 ChemBERTa macro_rmse=0.7214.",
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8425359705341782
+  },
+  "per_seed_standalone_macro_rmse": {
+    "42": 0.8523846326367884,
+    "43": 0.8490701063012766,
+    "44": 0.8530535245956234
+  },
+  "seedavg_standalone_macro_rmse": 0.8425359705341782,
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8814198557266749,
+      "coefs_standardized": {
+        "chemprop": 0.1866,
+        "fpstack": 0.0573,
+        "gbm3d": 0.2268,
+        "chemberta": 0.1346
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935,
+        5.0432
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316,
+        0.7914
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.5769202459257318,
+      "coefs_standardized": {
+        "chemprop": 0.2731,
+        "fpstack": 0.0,
+        "gbm3d": 0.1425,
+        "chemberta": 0.1806
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793,
+        4.6294
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577,
+        0.6632
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8255199522196215,
+      "coefs_standardized": {
+        "chemprop": 0.2018,
+        "fpstack": 0.0565,
+        "gbm3d": 0.0634,
+        "chemberta": 0.1007
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049,
+        4.8359
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255,
+        0.6816
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.6609881548891029,
+      "coefs_standardized": {
+        "chemprop": 0.326,
+        "fpstack": 0.0009,
+        "gbm3d": 0.2473,
+        "chemberta": 0.3553
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769,
+        4.177
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918,
+        0.9693
+      ],
+      "n_oof": 1890
+    }
+  },
+  "mean3_macro_rmse": 0.7315360952771547,
+  "fusion_single_seed42_macro_rmse": 0.7214152335578152,
+  "predictions_file": "predictions_val.csv"
+}

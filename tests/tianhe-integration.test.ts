@@ -15,7 +15,7 @@ const GENOME = { species: "human", build: "GRCh38", label: "Human GRCh38", sourc
 describe("Tianhe submission contract", () => {
   it("task.json written for the cluster carries seed and figure params, flat", async () => {
     const { writeGenomeBundle } = await import("../src/lib/genomes/stage");
-    const { figureTaskParams } = await import("../src/lib/plan/analysis-script");
+    const { figureTaskParams } = await import("../src/lib/execution/analysis-script");
     const dir = await mkdtemp(join(tmpdir(), "tianhe-task-"));
     try {
       const figure = figureTaskParams({ kind: "volcano", padjCutoff: "0.01", log2fcCutoff: 2, topN: "20" });
@@ -34,7 +34,7 @@ describe("Tianhe submission contract", () => {
 
   it("a requested normalization reaches task.json, and unknown ones are dropped", async () => {
     const { writeGenomeBundle } = await import("../src/lib/genomes/stage");
-    const { figureTaskParams } = await import("../src/lib/plan/analysis-script");
+    const { figureTaskParams } = await import("../src/lib/execution/analysis-script");
     for (const norm of ["log2", "cpm", "voom"]) {
       const dir = await mkdtemp(join(tmpdir(), "tianhe-norm-"));
       try {
@@ -51,7 +51,7 @@ describe("Tianhe submission contract", () => {
   });
 
   it("figure params accept both the plan and the template key names", async () => {
-    const { figureTaskParams } = await import("../src/lib/plan/analysis-script");
+    const { figureTaskParams } = await import("../src/lib/execution/analysis-script");
     const p = figureTaskParams({ kind: "volcano", padjCutoff: "0.001", log2fcCutoff: 2.5, topN: "30" });
     assert.deepEqual(p, { kind: "volcano", padj: 0.001, absLog2Fc: 2.5, topN: 30 });
     assert.deepEqual(figureTaskParams({ padj: 0.05, absLog2Fc: 1 }), { padj: 0.05, absLog2Fc: 1 });

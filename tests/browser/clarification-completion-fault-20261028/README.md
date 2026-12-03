@@ -3,9 +3,9 @@
 Run only in an isolated checkout containing the exact changes under review, with Node 22 or 24, `npm ci`, Chrome and `playwright-core`. The script rejects environment files, creates a private disposable SQLite database, starts an owned local Next server and uses synthetic accounts, real Chrome, real UI submissions and real authenticated HTTP. No production database, A1, network model, worker, or mocked API is used; external origins are blocked. Prisma generation mutates generated files in the checkout; do not run concurrently with edits or other tests.
 
 ```powershell
-$env:BIOGENIUS_PLAYWRIGHT_DIR='C:/path/to/node_modules'
-$env:BIOGENIUS_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
-$env:BIOGENIUS_EVIDENCE_DIR='E:/path/to/new/empty/evidence-directory'
+$env:BIOMNI_PLAYWRIGHT_DIR='C:/path/to/node_modules'
+$env:BIOMNI_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
+$env:BIOMNI_EVIDENCE_DIR='E:/path/to/new/empty/evidence-directory'
 node tests/browser/clarification-completion-fault-20261028/browser-completion-fault.mjs
 ```
 

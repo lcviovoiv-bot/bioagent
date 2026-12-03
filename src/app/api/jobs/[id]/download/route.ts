@@ -55,9 +55,9 @@ async function materializeSharedReferences(job: {
   }
   const references = Array.isArray(envelope.referenced) ? envelope.referenced : [];
   if (references.length === 0) return;
-  const root = process.env.BIOGENIUS_SHARED_ARTIFACT_ROOT?.trim();
+  const root = process.env.BIOMNI_SHARED_ARTIFACT_ROOT?.trim();
   if (!root) {
-    throw new Error("BIOGENIUS_SHARED_ARTIFACT_ROOT 未配置：share:// 引用产物无法物化，拒绝不完整的交付包");
+    throw new Error("BIOMNI_SHARED_ARTIFACT_ROOT 未配置：share:// 引用产物无法物化，拒绝不完整的交付包");
   }
   const dir = jobWorkDir(job.userId, job.projectId, job.id);
   for (const ref of references) {

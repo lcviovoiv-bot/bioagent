@@ -100,7 +100,7 @@ describe("deploy/sc-spatial-tme install freeze (P0)", () => {
           PHASE: "1",
           DRY_RUN: "1",
           CACHE_DIR: cache,
-          DEST: "/tmp/biogenius-phase1-dry-dest",
+          DEST: "/tmp/biomni-phase1-dry-dest",
         },
       },
     );

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 
-export const AGENT_ENGINE_VERSION = "biogenius-biomni-runtime-v1";
+export const AGENT_ENGINE_VERSION = "biomni-biomni-runtime-v1";
 export const RUN_TERMINAL = new Set(["completed", "failed", "cancelled"]);
 
 export function digest(value: unknown): string {

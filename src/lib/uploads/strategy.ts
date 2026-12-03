@@ -89,6 +89,7 @@ export function chooseUploadStrategy(sizeBytes: number): UploadStrategy {
 }
 
 export const OK_UPLOAD_EXTS = new Set([
+  ".smi",
   ".tsv",
   ".csv",
   ".txt",
@@ -117,4 +118,19 @@ export const OK_UPLOAD_EXTS = new Set([
   ".docx",
   ".xlsx",
   ".pptx",
+  // A03 化学结构与小分子文件白名单（见 deps-draft/A03.json 与 src/lib/chem/mol-format.ts）。
+  ".mol",
+  ".sdf",
+  ".mol2",
+  ".pdb",
+  ".cif",
+  ".mmcif",
+  ".pdbqt",
+  ".xyz",
+  ".smiles",
+  // 2026-12-01 巡检增量：Ketcher 原生化学结构/反应式格式（受 enableKetcherPreviews 门控预览）。
+  ".ket",
+  ".rxn",
+  ".cdxml",
+  ".cml",
 ]);

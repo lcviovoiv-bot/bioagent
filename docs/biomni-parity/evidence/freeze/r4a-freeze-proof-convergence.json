@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-11-18T09:35:03.540Z",
+  "method": "最小 DOM stub；nodeValue/textContent 的 setter 对同值写入也发 mutation 通知（与 DOM 规范一致）；观察器回调按微任务调度。旧版不设调度合并，直接递归。",
+  "limit": 50000,
+  "cases": [
+    {
+      "label": "old（含自映射，无条件写）",
+      "diverged": true,
+      "error": null,
+      "translateCalls": 50001,
+      "scheduledRuns": 0,
+      "treeWalks": 50000,
+      "rendered": [
+        "Target Atlas",
+        "列权重",
+        "Target Atlas",
+        "靶点档案",
+        "Target Atlas"
+      ]
+    },
+    {
+      "label": "new（无自映射 + 幂等 + 合并调度）",
+      "diverged": false,
+      "error": null,
+      "translateCalls": 2,
+      "scheduledRuns": 1,
+      "treeWalks": 2,
+      "rendered": [
+        "Target Atlas",
+        "列权重",
+        "Target Atlas",
+        "靶点档案",
+        "Target Atlas"
+      ]
+    }
+  ]
+}

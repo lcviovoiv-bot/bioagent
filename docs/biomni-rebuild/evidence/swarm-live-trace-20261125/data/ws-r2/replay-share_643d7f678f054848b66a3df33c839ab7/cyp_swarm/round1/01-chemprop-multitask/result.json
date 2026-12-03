@@ -1,0 +1,45 @@
+{
+  "idea_name": "01-chemprop-multitask",
+  "round": "round1",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.74246450955379,
+  "macro_mae": 0.5498538514889257,
+  "macro_r2": 0.3659808553934586,
+  "macro_spearman": 0.6155653412993733,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8398889287138329,
+      "mae": 0.6304568750033558,
+      "r2": 0.2917435267991887,
+      "spearman": 0.5553383490354602,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5859004526787132,
+      "mae": 0.44332215128315416,
+      "r2": 0.38617424484317,
+      "spearman": 0.6569350970836234,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8318965101699092,
+      "mae": 0.5897329363006535,
+      "r2": 0.23747711555811757,
+      "spearman": 0.5018747179546781,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7121721466527043,
+      "mae": 0.5359034433685393,
+      "r2": 0.5485285343733581,
+      "spearman": 0.7481132011237317,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Single multitask Chemprop D-MPNN (chemprop 2.2.4), 4 enzyme pIC50 regression outputs with NaN labels masked; default hyperparameters (hidden dim 300, depth 3, ffn 300x2, dropout 0.0, mean aggregation), 60 epochs, MSE loss, seed 42 (pytorch+data). Trained on train split only (n=3924); chemprop internal 80/10/10 random split for model selection (best epoch 41, internal val RMSE 0.740). CPU training, no external features, no auxiliary data.",
+  "epochs": 60,
+  "seed": 42,
+  "n_train": 3924,
+  "model_artifact": "model_0/best.pt"
+}

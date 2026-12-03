@@ -1,7 +1,7 @@
 """One remote entrypoint with bounded finally cleanup for the exact check."""
 import ast, hashlib, importlib.util, json, os, pathlib, signal, stat, subprocess, sys, time
 
-NAME='biogenius-isolation-check-c0465ef9'
+NAME='biomni-isolation-check-c0465ef9'
 UNIT=NAME+'.service'
 UNIT_CGROUP='/system.slice/'+UNIT
 MACHINE='REDACTED_MACHINE_ID_DIGEST'

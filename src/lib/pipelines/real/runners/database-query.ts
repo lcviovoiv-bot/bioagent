@@ -33,10 +33,10 @@ export function databaseQueryUrl(source: string, id: string): string {
   const clean = assertId(id);
   if (source === "uniprot") return `https://rest.uniprot.org/uniprotkb/${encodeURIComponent(clean)}.json`;
   if (source === "geo") {
-    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gds&id=${encodeURIComponent(clean)}&retmode=json&tool=biogenius&email=${encodeURIComponent(ncbiContactEmail())}`;
+    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gds&id=${encodeURIComponent(clean)}&retmode=json&tool=biomni&email=${encodeURIComponent(ncbiContactEmail())}`;
   }
   if (source === "clinvar") {
-    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=${encodeURIComponent(clean)}&retmode=json&tool=biogenius&email=${encodeURIComponent(ncbiContactEmail())}`;
+    return `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=${encodeURIComponent(clean)}&retmode=json&tool=biomni&email=${encodeURIComponent(ncbiContactEmail())}`;
   }
   throw new RunnerUserError(`${source} 不在白名单。只查询 UniProt、GEO、ClinVar。`);
 }
@@ -102,7 +102,7 @@ async function fetchWhitelisted(url: string, timeoutMs: number): Promise<{ statu
     const response = await fetch(url, {
       signal: controller.signal,
       redirect: "manual",
-      headers: { Accept: "application/json", "User-Agent": "biogenius-database-query/1" },
+      headers: { Accept: "application/json", "User-Agent": "biomni-database-query/1" },
     });
     const body = await response.text();
     return { status: response.status, body };

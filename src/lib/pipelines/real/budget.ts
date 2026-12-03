@@ -23,7 +23,7 @@ export function maxInputBytes(pipelineId: string): number {
 
 export function heavyInProcessRefusal(pipelineId: string, env: NodeJS.ProcessEnv = process.env): string | null {
   if (!isHeavyTianheRunner(pipelineId)) return null;
-  if (env.NODE_ENV === "production" && env.BIOGENIUS_ALLOW_SERVER_ANALYSIS !== "1") {
+  if (env.NODE_ENV === "production" && env.BIOMNI_ALLOW_SERVER_ANALYSIS !== "1") {
     return "该分析在真实数据上会超出生产机内存（约 2 核 / 1.9 GB）。请使用 HPC_ADAPTER=tianhe-yh 提交到天河计算节点。";
   }
   return null;

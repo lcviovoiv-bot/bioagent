@@ -20,19 +20,19 @@ SQLite state and synthetic capabilities live only in test-owned temporary
 directories and are removed by test teardown.
 
 Cloud source location:
-`/opt/biogenius-acceptance-20261026/v50-model-tests-20261026/`. The transferred ZIP
+`/opt/biomni-acceptance-20261026/v50-model-tests-20261026/`. The transferred ZIP
 contains only four worker modules, four test modules and the driver, not secrets
 or production application files. The actual execution command was:
 
 ```sh
 systemd-run --quiet --wait --collect --pipe \
-  --unit=biogenius-v50-ledger-tests-20261026 \
+  --unit=biomni-v50-ledger-tests-20261026 \
   --property=DynamicUser=yes --property=PrivateTmp=yes \
   --property=NoNewPrivileges=yes --property=ProtectSystem=strict \
   --property=ProtectHome=yes --property=MemoryMax=256M \
   --property=CPUQuota=50% --property=TasksMax=48 --property=RuntimeMaxSec=90 \
   /usr/bin/python3 -B \
-  /opt/biogenius-acceptance-20261026/v50-model-tests-20261026/_tmp/validate-v50-model.py
+  /opt/biomni-acceptance-20261026/v50-model-tests-20261026/_tmp/validate-v50-model.py
 ```
 
 Unit names are historical identifiers; choose a fresh name for a new authorized

@@ -25,7 +25,7 @@ export type PublicSku = {
  * and it still cannot include stage 2/3 or stub rows.
  */
 const BLURBS: Record<string, string> = {
-  "biogenius-v1": "用对话起草可确认的分析计划。确认后，计算作业调度到国家超算长沙（天河）执行。",
+  "biomni-v1": "用户给出研究目标，A1 自主规划并执行工具链；计算作业调度到国家超算长沙（天河）执行。",
   "bulk-bridge-v1": "把 bulk 表达结果接到单细胞或轨迹分析，在国家超算长沙（天河）执行。",
   "bulk-rnaseq-fastq-v1": "从 FASTQ 做质控、比对和定量，在国家超算长沙（天河）执行。",
   "bulk-rnaseq-v1": "在 counts 表上做差异分析，作业调度到国家超算长沙（天河）执行。",

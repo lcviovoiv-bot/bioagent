@@ -166,7 +166,7 @@ defaults=[{'package_id':w['id'],'state':'unclaimed','owner':None,'branch':None,'
 write('14_执行锁.json',{'schema_version':2,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'旧W包unclaimed不表示相关PR无人修改。当前WorkBuddy与已撤销Qclaw具名任务及文件锁唯一登记在15，当前配置以15的active_configuration为准；未确认回执不记running。每实例一个写入任务/独占工作树，禁止覆盖原PR。当前具名文件锁以15及active_configuration为准；Qclaw已取消。CI文件按主控显式转交WB6S，package/lock、schema/迁移与台账归主控。旧领取记录保留，不替代当前15精确文件所有权。','named_assignment_registry':'15_主控审查与派工.json','external_pr_owner_confirmation':'pending; GitHub author account cannot identify executor instance; acknowledgments required','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
 cards=[]
 for t in plan['tasks']:
-    prs=', '.join(f"[#{n}](https://github.com/lcviovoiv-bot/BioGenius/pull/{n})" for n in t['pull_requests']) or '尚无对应实施PR'
+    prs=', '.join(f"[#{n}](https://github.com/lcviovoiv-bot/BioAgent/pull/{n})" for n in t['pull_requests']) or '尚无对应实施PR'
     cards.extend([f"### {t['id']} {t['title']}\n",f"阶段 {t['phase']}；证据 {t['evidence_level']}；状态 `{t['status']}`；完整验收尚未关闭。\n",f"原依赖：{', '.join(t['depends_on']) or '无'}。负责人角色：{t['owner_role']}。关联验收：{', '.join(t['acceptance_groups'])}。\n",f"已有：{t['current_evidence']} PR：{prs}。\n",'剩余交付：\n'])
     cards.extend(f"- {x}" for x in t['next_actions'])
     cards.extend(['',f"原验收（不删减）：{'；'.join(t['acceptance'])}。\n",f"入口/文件范围：{'；'.join(t['entry_paths'])}。\n"])

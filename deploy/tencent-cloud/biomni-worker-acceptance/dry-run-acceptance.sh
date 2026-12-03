@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dry-run acceptance: rpc_server on loopback with BIOGENIUS_A1_ENABLED=0.
+# Dry-run acceptance: rpc_server on loopback with BIOMNI_A1_ENABLED=0.
 # Does not enable A1. No secrets committed; uses a disposable local token.
 set -euo pipefail
 
@@ -39,7 +39,7 @@ export BIOMNI_RPC_TOKEN="$TOKEN"
 export BIOMNI_RPC_HOST="$HOST"
 export BIOMNI_RPC_PORT="$PORT"
 export BIOMNI_RPC_DB="$DB"
-export BIOGENIUS_A1_ENABLED=0
+export BIOMNI_A1_ENABLED=0
 export BIOMNI_SOURCE_ROOT="${BIOMNI_SOURCE_ROOT:-$ROOT/upstream/biomni}"
 export BIOMNI_DATA_PATH="$TMP/data"
 # Leave sandbox policy empty so startup skips tool-sandbox preflight; A1 stays off.

@@ -54,7 +54,7 @@ Your database is now in sync with your Prisma schema. Done in 1.20s
   ✔ does not release anything while the execution state is not terminal (199.0646ms)
 prisma:error 
 Invalid `tx.userWallet.findUniqueOrThrow()` invocation in
-D:\Bioserver\biogenius-integration-20261023\src\lib\billing\wallet.ts:90:40
+D:\Bioserver\biomni-integration-20261023\src\lib\billing\wallet.ts:90:40
 
   87 if (!bill) throw new Error("bill missing");
   88 if (bill.status === "settled") return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };

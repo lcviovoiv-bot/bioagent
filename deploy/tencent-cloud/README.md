@@ -1,6 +1,12 @@
 # 腾讯云部署（1.117.65.211 / bioagent.cloud）
 
-构建机生成 Next 产物，`build-and-ship*.sh` 上传并触发远端验证和切换。远端须事先准备同一 SHA 的源码、脚本和依赖。发布事务先做生产预检、数据库备份和迁移，再切换 `.next` 并验证服务。直接运行 `deploy.sh` 时需要 `BUILD_MODE=skip`。
+**构建机是 GCP 的 `biomni-a1`（asia-east1-c，8 核 / 31G），不是本机、也不是产机。** 一键发版：
+
+```bash
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>      # GCP 构建 → 拉产物 → 算删除集 → 推产机 → DRY_RUN → APPLY → 冒烟
+```
+
+产机只有 2G 内存，`next build` 峰值 1.5–2.5G，**永不在产机构建**。远端须事先备好同一 SHA 的源码、脚本和依赖；发布事务先做生产预检、数据库备份和迁移，再切换 `.next` 并验证服务。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -10,104 +16,107 @@
 |---|---|
 | `deploy.sh` | 发布脚本（仓库版是唯一权威，见下方「软链」） |
 | `ensure-sqlite-additive.sh` | 给已有 SQLite 加 `AnalysisPlan.species` 等列，不重建表 |
-| `biogenius.service` | Next.js systemd unit（`/etc/systemd/system/`） |
-| `biogenius-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
+| `biomni.service` | Next.js systemd unit（`/etc/systemd/system/`） |
+| `biomni-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
 | `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
-| `build-and-ship.sh` | 异地构建、暂存上传和远端切换 |
+| `build-and-ship.sh` | 【旧路】异地构建、暂存上传和远端切换（`activate-release.sh` 那套） |
+| `gcp-build.sh` | **【构建机】在 GCP 上构建 Next 产物并打包**（`next-*.tgz` + `src-*-slim.tgz`） |
+| `release-gcp.sh` | **【一键发版】GCP 构建 → 拉产物 → 删除集 → 推产机 → DRY_RUN → APPLY → 冒烟** |
+| `build-and-ship-win.sh` | 【已弃用】Windows 本地构建直传，仅应急；不发源码树、不做迁移 |
 | `check-domain.sh` | 域名/证书检查 |
-| `biogenius.env.example` | **systemd EnvironmentFile 模板** |
-| `ssh-config.example` | `biogenius` 用户的 SSH 配置模板 |
+| `biomni.env.example` | **systemd EnvironmentFile 模板** |
+| `ssh-config.example` | `biomni` 用户的 SSH 配置模板 |
 
 ## 首次搭建（一次性）
 
 ### 1. Deploy key（GitHub，只读）
 
 ```bash
-sudo -u biogenius ssh-keygen -t ed25519 -f /opt/biogenius/.ssh/id_ed25519_deploy -N '' -C 'biogenius-cloud-deploy'
-PUB=$(sudo cat /opt/biogenius/.ssh/id_ed25519_deploy.pub)
+sudo -u biomni ssh-keygen -t ed25519 -f /opt/biomni/.ssh/id_ed25519_deploy -N '' -C 'biomni-cloud-deploy'
+PUB=$(sudo cat /opt/biomni/.ssh/id_ed25519_deploy.pub)
 # read_only 必须用 JSON body 传布尔，-f read_only=true 会被当字符串 → 实测拿到 false
-echo "{\"title\":\"biogenius-cloud-deploy\",\"key\":\"$PUB\",\"read_only\":true}" \
-  | gh api repos/lcviovoiv-bot/BioGenius/keys --input - --jq '.id, .read_only'
+echo "{\"title\":\"biomni-cloud-deploy\",\"key\":\"$PUB\",\"read_only\":true}" \
+  | gh api repos/lcviovoiv-bot/BioAgent/keys --input - --jq '.id, .read_only'
 ```
 
 ### 2. 把 app 目录变成 git 仓库
 
 ```bash
-cd /opt/biogenius/app
-sudo -u biogenius git init -q -b main
-sudo -u biogenius git remote add origin git@github.com:lcviovoiv-bot/BioGenius.git
-sudo -u biogenius git fetch origin
-sudo -u biogenius git checkout -f main && sudo -u biogenius git reset --hard origin/main
+cd /opt/biomni/app
+sudo -u biomni git init -q -b main
+sudo -u biomni git remote add origin git@github.com:lcviovoiv-bot/BioAgent.git
+sudo -u biomni git fetch origin
+sudo -u biomni git checkout -f main && sudo -u biomni git reset --hard origin/main
 ```
 
 两个必踩的坑：
 
 - **`Permission denied` 无法 unlink**：早期从 Windows 拷入的源码属主是 UID 197608，`git checkout -f` 替换不了。
-  `sudo find app -not -path '*/node_modules/*' -not -path '*/.next/*' -not -path '*/blobs/*' ! -user biogenius -exec chown biogenius:biogenius {} +`
+  `sudo find app -not -path '*/node_modules/*' -not -path '*/.next/*' -not -path '*/blobs/*' ! -user biomni -exec chown biomni:biomni {} +`
 - **`dubious ownership`**：脚本以 root 跑 `git -C $APP_DIR rev-parse` 会触发 git 安全检查，`set -e` 下直接中断、后续全不执行。
   脚本已改成 `sudo -u $APP_USER git ...`；另外给两个用户都加上：
-  `sudo git config --global --add safe.directory /opt/biogenius/app`
+  `sudo git config --global --add safe.directory /opt/biomni/app`
 
 ### 3. ln2 登录密钥（天河）
 
 云端**无法直连** `25.8.100.22:22`（永远 timeout），只能走 EasyConnect 的 SOCKS5 `127.0.0.1:1080`。
-不要复用 `/opt/tianhe-link/keys/id_ed25519` 的副本（biogenius 用它报
+不要复用 `/opt/tianhe-link/keys/id_ed25519` 的副本（biomni 用它报
 `identity_sign: contents do not match public`），直接新生成一把：
 
 ```bash
-sudo -u biogenius ssh-keygen -t ed25519 -f /opt/biogenius/.ssh/id_ed25519_ln2 -N '' -C 'biogenius-cloud-ln2'
-PUB=$(sudo cat /opt/biogenius/.ssh/id_ed25519_ln2.pub)
+sudo -u biomni ssh-keygen -t ed25519 -f /opt/biomni/.ssh/id_ed25519_ln2 -N '' -C 'biomni-cloud-ln2'
+PUB=$(sudo cat /opt/biomni/.ssh/id_ed25519_ln2.pub)
 # 用隧道现有的 root 密钥登录一次，把新公钥追加到 ln2（追加，不覆盖）
 sudo ssh -i /opt/tianhe-link/keys/id_ed25519 \
   -o ProxyCommand='nc -X 5 -x 127.0.0.1:1080 %h %p' \
   -o BatchMode=yes -o StrictHostKeyChecking=accept-new hnyy_lc@25.8.100.22 \
-  "grep -q biogenius-cloud-ln2 ~/.ssh/authorized_keys || printf '%s\n' '$PUB' >> ~/.ssh/authorized_keys"
+  "grep -q biomni-cloud-ln2 ~/.ssh/authorized_keys || printf '%s\n' '$PUB' >> ~/.ssh/authorized_keys"
 ```
 
 验证（必须能拿到 `ln2` 和 `hnyy_lc`）：
 
 ```bash
-sudo -u biogenius ssh -i /opt/biogenius/.ssh/id_ed25519_ln2 \
+sudo -u biomni ssh -i /opt/biomni/.ssh/id_ed25519_ln2 \
   -o ProxyCommand='nc -X 5 -x 127.0.0.1:1080 %h %p' -o BatchMode=yes hnyy_lc@25.8.100.22 'hostname; whoami'
 ```
 
 ### 4. 环境变量要**双写**
 
-systemd 读的是 `/opt/biogenius/biogenius.env`，**不是** `app/.env`。
+systemd 读的是 `/opt/biomni/biomni.env`，**不是** `app/.env`。
 只改 `app/.env` 不会生效（Next 还可能在构建期内联），`HPC_*` 这类运行时变量两份都要有。
 
 ```bash
-sudo install -o biogenius -g biogenius -m 600 biogenius.env.example /opt/biogenius/biogenius.env
-# 然后按实际值填写；同样的 HPC_* 也要写进 /opt/biogenius/app/.env
-# 网关 token、作业目录、短信和支付开关以 biogenius.env 为准（两个 systemd unit 都读它）
-sudo /opt/biogenius/preflight-env.sh /opt/biogenius/biogenius.env production
+sudo install -o biomni -g biomni -m 600 biomni.env.example /opt/biomni/biomni.env
+# 然后按实际值填写；同样的 HPC_* 也要写进 /opt/biomni/app/.env
+# 网关 token、作业目录、短信和支付开关以 biomni.env 为准（两个 systemd unit 都读它）
+sudo /opt/biomni/preflight-env.sh /opt/biomni/biomni.env production
 ```
 
 `DATABASE_URL` 用 `file:./dev.db`。Prisma 相对 `prisma/schema.prisma` 解析 SQLite 路径，不是相对进程的工作目录：
 
 | 取值 | 实际文件 |
 |---|---|
-| `file:./dev.db` | `/opt/biogenius/app/prisma/dev.db`（正确，`backup-db.sh` / `deploy.sh` 备份这一份） |
-| `file:./prisma/dev.db` | `/opt/biogenius/app/prisma/prisma/dev.db`（错误。`install.sh` 旧模板会生成这个） |
+| `file:./dev.db` | `/opt/biomni/app/prisma/dev.db`（正确，`backup-db.sh` / `deploy.sh` 备份这一份） |
+| `file:./prisma/dev.db` | `/opt/biomni/app/prisma/prisma/dev.db`（错误。`install.sh` 旧模板会生成这个） |
 
 如果机器上已经有 `prisma/prisma/dev.db` 而没有 `prisma/dev.db`，先把文件移过去再改 URL，否则 `db push` 会新建一个空库。
 
 ## Plan/Execute 网关
 
-`biogenius-v1` 和多步流水线要有本机网关（`scripts/biogenius-gateway.sh` → uvicorn）。`install.sh` 安装 `biogenius-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
+`biomni-v1` 和多步流水线要有本机网关（`scripts/biomni-gateway.sh` → uvicorn）。`install.sh` 安装 `biomni-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
 
-- 用户 `biogenius`，`EnvironmentFile=/opt/biogenius/biogenius.env`，`ReadWritePaths=/opt/biogenius`
-- unit 里的 `Environment=BIOGENIUS_GATEWAY_HOST=127.0.0.1` 覆盖 env 文件，不会绑到 `0.0.0.0`
-- `BIOGENIUS_GATEWAY_TOKEN` 写在 `biogenius.env`（两边进程都能看到）。空 token 时网关拒绝启动，`deploy.sh` 会在构建前失败
-- `BIOGENIUS_WORK_DIR_ROOTS=/opt/biogenius/app/blobs`。Windows 路径（`D:\...`）会让每个作业的 workDir 被 400 拒绝
-- 这台机器不跑 Go 控制面：`BIOGENIUS_CONTROL_PROXY=0`，不要为了网关去装 biogeniusd
+- 用户 `biomni`，`EnvironmentFile=/opt/biomni/biomni.env`，`ReadWritePaths=/opt/biomni`
+- unit 里的 `Environment=BIOMNI_GATEWAY_HOST=127.0.0.1` 覆盖 env 文件，不会绑到 `0.0.0.0`
+- `BIOMNI_GATEWAY_TOKEN` 写在 `biomni.env`（两边进程都能看到）。空 token 时网关拒绝启动，`deploy.sh` 会在构建前失败
+- `BIOMNI_WORK_DIR_ROOTS=/opt/biomni/app/blobs`。Windows 路径（`D:\...`）会让每个作业的 workDir 被 400 拒绝
+- 这台机器不跑 Go 控制面：`BIOMNI_CONTROL_PROXY=0`，不要为了网关去装 biomnid
 - 依赖：`python3-venv`（`install.sh` 会装）。首次启动要装 Python 依赖，健康检查最多等约 5 分钟
 
 ```bash
-systemctl status biogenius-gateway
+systemctl status biomni-gateway
 curl -sS http://127.0.0.1:43128/health
-journalctl -u biogenius-gateway -n 80
+journalctl -u biomni-gateway -n 80
 ```
 
 ## 生产短信与支付
@@ -116,18 +125,18 @@ journalctl -u biogenius-gateway -n 80
 
 | 配置 | 为什么不能留在生产 |
 |---|---|
-| `BIOGENIUS_WORK_DIR_ROOTS` 含 Windows 路径，或没有 `/opt/biogenius/app/blobs` | 所有 BioGenius 作业失败 |
-| `BIOGENIUS_ALLOW_STUB_PRODUCTION=1` | 未接线的 stub/hybrid 流水线可以计费提交（tme-immune） |
+| `BIOMNI_WORK_DIR_ROOTS` 含 Windows 路径，或没有 `/opt/biomni/app/blobs` | 所有 BioAgent 作业失败 |
+| `BIOMNI_ALLOW_STUB_PRODUCTION=1` | 未接线的 stub/hybrid 流水线可以计费提交（tme-immune） |
 | `SMS_SANDBOX` 不是 `0`，或 `SMS_PROVIDER` 不是 `tencent` | 沙箱把验证码放进 API 响应，找回密码即可接管账号 |
 | `PAYMENT_SANDBOX=1` | 用户可以给钱包充入虚假余额 |
 | `PAYMENT_NOTIFY_SECRET` 缺少专用值、与上传密钥相同，或配置使用种子默认值 | 预检拒绝发布。回调签名必须使用独立的生产密钥 |
 | 管理员口令仍是种子默认值 | 预检拒绝发布。后台管理员会话同样经过生产校验 |
 
 上线后，生产后台浏览器和 CLI 的旧格式会话需要重新登录。旧记录没有保存签发时的凭据状态，改掉默认口令后也无法判定旧令牌来源。
-| `BIOGENIUS_GATEWAY_HOST` 不是 `127.0.0.1` | 网关 token 没有 TLS |
+| `BIOMNI_GATEWAY_HOST` 不是 `127.0.0.1` | 网关 token 没有 TLS |
 | `DATABASE_URL=file:./prisma/dev.db` | 库文件落到 `prisma/prisma/dev.db` |
 
-短信目标：`npx tsx scripts/sms-preflight.ts` 退出码为 0 之后，`SMS_SANDBOX=0`、`SMS_PROVIDER=tencent`、`SMS_REQUIRED=1`，并填上真实腾讯云密钥、签名和三个模板 ID。密钥只放在服务器上的 `biogenius.env`，不要写进仓库。
+短信目标：`npx tsx scripts/sms-preflight.ts` 退出码为 0 之后，`SMS_SANDBOX=0`、`SMS_PROVIDER=tencent`、`SMS_REQUIRED=1`，并填上真实腾讯云密钥、签名和三个模板 ID。密钥只放在服务器上的 `biomni.env`，不要写进仓库。
 
 凭据还没有时的过渡（模板里的默认值）：`SMS_SANDBOX=0`、`SMS_PROVIDER=tencent`、`SMS_REQUIRED=0`。注册和重置密码返回 503，响应里没有验证码；已有账号仍可用密码登录。不要为了“先能注册”把 `SMS_SANDBOX` 改回 `1`。
 
@@ -135,40 +144,40 @@ journalctl -u biogenius-gateway -n 80
 
 ### 启用天河 pull-agent 派发
 
-生产默认：`HPC_ADAPTER=hpc-agent` + `BIOGENIUS_AGENT_PIPELINES=bulk-rnaseq-fastq-v1`
+生产默认：`HPC_ADAPTER=hpc-agent` + `BIOMNI_AGENT_PIPELINES=bulk-rnaseq-fastq-v1`
 （白名单走出站 Agent；其余集群 SKU 回落 `tianhe-yh` SSH）。凭证已在
 `app/.env` 里时，一键双写并重启：
 
 ```bash
 # 当前 main 可直接跑：白名单 → pull-agent，其余集群 SKU → tianhe-yh SSH
-sudo bash /opt/biogenius/app/deploy/tencent-cloud/enable-hpc-agent-dispatch.sh
+sudo bash /opt/biomni/app/deploy/tencent-cloud/enable-hpc-agent-dispatch.sh
 # 部署 approve-adapter 回落后，主路径改为 hpc-agent：
-sudo USE_HPC_AGENT=1 bash /opt/biogenius/app/deploy/tencent-cloud/enable-hpc-agent-dispatch.sh
+sudo USE_HPC_AGENT=1 bash /opt/biomni/app/deploy/tencent-cloud/enable-hpc-agent-dispatch.sh
 ```
 
-超算侧 Agent 须使用同一 `BIOGENIUS_AGENT_ID` / `BIOGENIUS_AGENT_TOKEN`，且
-`BIOGENIUS_CLOUD_URL=https://bioagent.cloud`。
+超算侧 Agent 须使用同一 `BIOMNI_AGENT_ID` / `BIOMNI_AGENT_TOKEN`，且
+`BIOMNI_CLOUD_URL=https://bioagent.cloud`。
 
 ## 让仓库版成为唯一权威（软链）
 
-服务器上历史遗留了两份脚本（`/opt/biogenius/deploy.sh` 与 `app/deploy/tencent-cloud/deploy.sh`），
+服务器上历史遗留了两份脚本（`/opt/biomni/deploy.sh` 与 `app/deploy/tencent-cloud/deploy.sh`），
 很容易改错一份。把运行那份指向仓库版本，拉码即同步：
 
 ```bash
-sudo ln -sf /opt/biogenius/app/deploy/tencent-cloud/deploy.sh /opt/biogenius/deploy.sh
-sudo bash -n /opt/biogenius/deploy.sh && echo ok
+sudo ln -sf /opt/biomni/app/deploy/tencent-cloud/deploy.sh /opt/biomni/deploy.sh
+sudo bash -n /opt/biomni/deploy.sh && echo ok
 ```
 
 ## 日常部署
 
 ```bash
-sudo SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh             # 依赖未变
-sudo BUILD_MODE=skip /opt/biogenius/deploy.sh                       # package.json 变了
+sudo SKIP_NPM=1 BUILD_MODE=skip /opt/biomni/deploy.sh             # 依赖未变
+sudo BUILD_MODE=skip /opt/biomni/deploy.sh                       # package.json 变了
 ```
 
-不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 `deploy/tencent-cloud/build-and-ship-win.sh` 在构建机生成。
+不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 GCP 构建机上的 `deploy/tencent-cloud/gcp-build.sh` 生成（一键入口 `release-gcp.sh`）。
 
-发布前确认 `biogenius.env` 里已有 `BIOGENIUS_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biogenius` 和 `biogenius-gateway`。
+发布前确认 `biomni.env` 里已有 `BIOMNI_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biomni` 和 `biomni-gateway`。
 
 ## 离线发布与 AnalysisPlan.species
 
@@ -176,12 +185,35 @@ sudo BUILD_MODE=skip /opt/biogenius/deploy.sh                       # package.js
 
 补列只用加列，不用 `prisma db push --accept-data-loss`。SQLite 对「常量默认值的 `ADD COLUMN`」不会重写已有行；旧行的 `species` 是空字符串，物种仍留在 `paramsJson`。同一次补上的还有 `AnalysisPlan.genomeBuild`、`Project.species`、`Project.genomeBuild`（当前客户端会把这四列一起读出来）。语句在 `prisma/sql/20261009_analysis_plan_species.sql`。
 
-> **自定义迁移库（当前生产）**：生产库里有一批由评审 SQL 建立、不在 Prisma schema 中的运行表（`A1*`、`Runtime*FinancialClose*` 等，A1 运行时/收尾用）。`prisma db push` 会把它们当成多余表并要求 `--accept-data-loss` 删除，因此生产用 `BIOGENIUS_SKIP_DB_PUSH=1` 跳过 db push：加列仍由 `ensure-sqlite-additive.sh` 完成，新表由 `prisma/sql/*.sql` 评审产物创建。不要用 `--accept-data-loss` 让 db push 删掉这些表。
+> **自定义迁移库（当前生产）**：生产库里有一批由评审 SQL 建立、不在 Prisma schema 中的运行表（`A1*`、`Runtime*FinancialClose*` 等，A1 运行时/收尾用）。`prisma db push` 会把它们当成多余表并要求 `--accept-data-loss` 删除，因此生产用 `BIOMNI_SKIP_DB_PUSH=1` 跳过 db push：加列仍由 `ensure-sqlite-additive.sh` 完成，新表由 `prisma/sql/*.sql` 评审产物创建。不要用 `--accept-data-loss` 让 db push 删掉这些表。
 >`deploy.sh` 在 `prisma db push` 之前跑 `ensure-sqlite-additive.sh`。`db push` 如果自己退出（它认为要删数据），脚本会停，不再自动加上 `--accept-data-loss`。
 
-### 异地构建（build-and-ship）
+### 发版（构建机 = GCP）
 
-两种异地构建脚本都要求远端提前准备同一 SHA 的 Git 工作树和已生成的 Prisma 客户端。上传的是 Next 产物。远端发布脚本负责验证、备份、迁移、切换、健康检查和失败恢复，流程见 [发布与回滚](ROLLBACK.md)。
+```bash
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>                # 全流程
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --build-only   # 只构建，不碰产机
+```
+
+| 阶段 | 在哪跑 | 做什么 |
+|---|---|---|
+| 0 | 运维机 | 读产机 `VERSION` 当 PREV、查产机磁盘、写 `apply-tip.txt` |
+| 1 | **GCP** `biomni-a1` | 复制 CI 检出树 → 消除 CRLF 假脏 → `prisma generate` → `release-provenance build` → `verify` → `stage` → 打两个 tgz |
+| 2 | 运维机 | 拉产物到 `$HOME/a1-gate/ship-<short>/` |
+| 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准） |
+| 4 | 产机 | 产物 + prune 脚本落到 `/tmp/bg-ship-<short>/` |
+| 5 | 产机 | `sudo env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
+| 6 | 产机 | `sudo bash prod-apply.sh`（additive，禁 `--accept-data-loss`） |
+| 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT` |
+
+前置：运维机需要 GCP 与产机两把私钥；`DEPLOY_SCRIPTS`（默认部署技能目录）里要有 `gen-prune.sh` / `prod-apply.sh` / `prod-smoke.sh`。
+
+两个已知坑（脚本已处理，排查时别重复踩）：
+
+- **CRLF 假脏**：`docs/biomni-rebuild/**` 有 229 个文件在索引里存的是 CRLF，而 `.gitattributes` 要求 `eol=lf`，任何检出都恒为 `M`，provenance 会报 `release_source_dirty`。`gcp-build.sh` 用 `.git/info/attributes` 局部覆盖（不动 tracked 文件）。
+- **浅克隆丢 lineage guard**：CI 检出树 `git rev-list --count HEAD` = 1，设 `BIOMNI_RELEASE_DEPLOYED_SHA` 必然误报 `release_lineage_diverged`。祖先关系要在完整历史端（运维机）验证后再决定是否加锚点。
+
+旧的 `build-and-ship-win.sh` 只换 `.next`：不发源码树、不写 `VERSION`/`BUILD_ID`、不做 additive。GCP 不可用时才用它应急。
 
 备份后先运行可加列脚本，再按环境配置执行 Prisma 迁移。可加列脚本依赖系统的 `sqlite3`。
 
@@ -190,33 +222,33 @@ sudo BUILD_MODE=skip /opt/biogenius/deploy.sh                       # package.js
 在生产机上先备份，再对正在使用的库执行（可重复跑；列已在就打印 `ok`）：
 
 ```bash
-sudo /opt/biogenius/backup-db.sh
+sudo /opt/biomni/backup-db.sh
 
-set -a; . /opt/biogenius/biogenius.env; set +a
-sudo -u biogenius env APP_DIR=/opt/biogenius/app DATABASE_URL="${DATABASE_URL}" \
-  bash /opt/biogenius/app/deploy/tencent-cloud/ensure-sqlite-additive.sh
+set -a; . /opt/biomni/biomni.env; set +a
+sudo -u biomni env APP_DIR=/opt/biomni/app DATABASE_URL="${DATABASE_URL}" \
+  bash /opt/biomni/app/deploy/tencent-cloud/ensure-sqlite-additive.sh
 ```
 
-`DATABASE_URL=file:./dev.db` 对应 `/opt/biogenius/app/prisma/dev.db`（相对 `prisma/schema.prisma`，不是进程工作目录）。也可以直接把文件路径当参数。
+`DATABASE_URL=file:./dev.db` 对应 `/opt/biomni/app/prisma/dev.db`（相对 `prisma/schema.prisma`，不是进程工作目录）。也可以直接把文件路径当参数。
 
 核对：
 
 ```bash
-sqlite3 /opt/biogenius/app/prisma/dev.db \
+sqlite3 /opt/biomni/app/prisma/dev.db \
   "SELECT COUNT(*) FROM pragma_table_info('AnalysisPlan') WHERE name='species';"
 # 期望 1
 
-sqlite3 /opt/biogenius/app/prisma/dev.db "SELECT COUNT(*) FROM AnalysisPlan;"
+sqlite3 /opt/biomni/app/prisma/dev.db "SELECT COUNT(*) FROM AnalysisPlan;"
 # 与备份前的行数一致
 ```
 
-没有 `AnalysisPlan` 表时脚本跳过该列（空库交给不带 `--accept-data-loss` 的 `prisma db push` 建表）。若漏跑脚本，Next 进程第一次访问数据库时会执行同一份加列语句（`src/lib/db.ts`）。测试里 `BIOGENIUS_TEST_MODE=1`，不会改测试库。
+没有 `AnalysisPlan` 表时脚本跳过该列（空库交给不带 `--accept-data-loss` 的 `prisma db push` 建表）。若漏跑脚本，Next 进程第一次访问数据库时会执行同一份加列语句（`src/lib/db.ts`）。测试里 `BIOMNI_TEST_MODE=1`，不会改测试库。
 
 `db push` 仍打印会丢数据的 diff 时，停下来看备份。不要补 `--accept-data-loss`。
 
 ## 本地构建与源码对应检查
 
-两个 `build-and-ship*.sh` 脚本都通过 `release-provenance.mjs build` 执行本地 Next 构建。
+`gcp-build.sh`（构建机）、`build-and-ship.sh` 与已弃用的 `build-and-ship-win.sh` 都通过 `release-provenance.mjs build` 执行 Next 构建。
 构建前要求 Git 工作区干净（含未忽略的新文件）；成功后确认完整提交 SHA 和工作树文件摘要没有变化，
 再原子写入 `.next/release-provenance.json`，记录源码摘要、`BUILD_ID` 及构建文件摘要。
 Linux 脚本在本地构建成功后才开始同步远端源码。
@@ -251,5 +283,5 @@ node deploy/tencent-cloud/release-provenance.mjs verify
 上一版 `.next`、git SHA 和产物摘要的记录，以及一条命令回滚，见 [`ROLLBACK.md`](ROLLBACK.md)。
 
 ```bash
-sudo bash /opt/biogenius/app/deploy/tencent-cloud/rollback-release.sh
+sudo bash /opt/biomni/app/deploy/tencent-cloud/rollback-release.sh
 ```

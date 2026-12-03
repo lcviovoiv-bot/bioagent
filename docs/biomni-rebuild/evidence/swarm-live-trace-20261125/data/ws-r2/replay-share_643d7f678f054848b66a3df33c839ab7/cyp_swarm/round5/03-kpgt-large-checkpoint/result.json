@@ -1,0 +1,165 @@
+{
+  "idea_name": "03-kpgt-large-checkpoint",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7047439686003452,
+  "macro_mae": 0.5203778409882939,
+  "macro_r2": 0.422679350636897,
+  "macro_spearman": 0.6392653375257911,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.769140493049247,
+      "mae": 0.5685629319446341,
+      "r2": 0.4060386411426621,
+      "spearman": 0.6159738844302601,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5678335861749436,
+      "mae": 0.42716656206481735,
+      "r2": 0.4234465266582229,
+      "spearman": 0.6625131231420394,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8319514495493855,
+      "mae": 0.5880799694308653,
+      "r2": 0.23737639649772824,
+      "spearman": 0.4904071608885986,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6500503456278043,
+      "mae": 0.49770190051285873,
+      "r2": 0.6238558382489746,
+      "spearman": 0.7881671816422661,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Round-5 fallback (no official LiGhT-large checkpoint exists: the KPGT release ships only the 'base' config in src/model_config.py and a single base.pth on Figshare). Fine-tuned KPGT LiGhT-base (111.8M params, guided-pretrained graph transformer) with a DEEPER predictor head on the concatenated [fp-virtual-node, md-virtual-node, mean-pooled triplet] representation: Linear(2304->256) - GELU - Linear(256->512) - GELU - Linear(512->256) - GELU - Linear(256->4), trained 80 epochs (vs R4's 2-layer 256->256->4 head, 50 epochs); all other hyperparameters follow the R4 recipe (AdamW lr 3e-5, wd 0, dropout 0, batch 32, polynomial decay with 10% warmup, grad clip 5, seed 42, per-enzyme z-scored labels, NaN-masked MSE). KPGT's exact featurization: LiGhT triplet graphs (path_length 5, 2 virtual nodes), RDKit topological fingerprint (paths 1-7, 512 bits), 200 RDKit2DNormalized descriptors; all 3,924 train + 981 val SMILES featurized valid. base.pth retrieved from a public GitLab mirror (BenchTox repo) after Figshare blocked direct downloads; verified identical architecture (111,755,936 params, module.-prefixed keys). DGL GPU ops replaced by the validated pure-torch shim from R4 (A10G GPU, ~15 s/epoch). Standalone val macro_rmse=0.7300 (per-enzyme 0.782/0.583/0.876/0.679) - identical to the R4 KPGT standalone, i.e. the deeper head + 60% more epochs did not improve generalization. OOF: 5-fold CV (KFold shuffle, seed 42) refitting the identical procedure per fold. Fusion: 6-member pool = R4 winning 5 members (chemprop D-MPNN, fpstack, gbm3d, ChemBERTa, R4-KPGT; OOF files and val predictions reused unchanged) + this deep-head KPGT; per-enzyme non-negative ridge meta-learner on the 6 OOF columns (OOF mu/sd standardization, alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only, positive coefficients). Fused macro_rmse=0.7047 vs 0.7060 for the reproduced R4 5-member pool (ablation) and 0.7128 for the 6-member simple mean; swapping R4-KPGT for the deep-head variant in a 5-member pool gives 0.7059. The deep-head member receives positive standardized weight on all 4 enzymes (1A2 0.244, 2C9 0.180, 2D6 0.136, 3A4 0.215) and the largest 1A2 weight in the pool.",
+  "standalone_val_macro_rmse": 0.73,
+  "fusion5_no_deep_macro_rmse": 0.705986121599048,
+  "fusion5_swap_macro_rmse": 0.7058572752119757,
+  "mean6_macro_rmse": 0.7127844562126284,
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.8677602521458365,
+      "coefs_standardized": {
+        "chemprop": 0.0934,
+        "fpstack": 0.0,
+        "gbm3d": 0.2265,
+        "chemberta": 0.0124,
+        "kpgt": 0.061,
+        "kpgt_deep": 0.2442
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935,
+        5.0407,
+        4.9425,
+        4.9468
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316,
+        0.8689,
+        0.685,
+        0.6743
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.5691191842787716,
+      "coefs_standardized": {
+        "chemprop": 0.1963,
+        "fpstack": 0.0,
+        "gbm3d": 0.1179,
+        "chemberta": 0.062,
+        "kpgt": 0.0494,
+        "kpgt_deep": 0.1799
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793,
+        4.6468,
+        4.5843,
+        4.5792
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577,
+        0.6851,
+        0.5836,
+        0.5752
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8211775391278456,
+      "coefs_standardized": {
+        "chemprop": 0.1625,
+        "fpstack": 0.0117,
+        "gbm3d": 0.0589,
+        "chemberta": 0.0333,
+        "kpgt": 0.0362,
+        "kpgt_deep": 0.1363
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049,
+        4.84,
+        4.7853,
+        4.8014
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255,
+        0.7424,
+        0.5464,
+        0.537
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.646836057530461,
+      "coefs_standardized": {
+        "chemprop": 0.1938,
+        "fpstack": 0.0301,
+        "gbm3d": 0.1546,
+        "chemberta": 0.1156,
+        "kpgt": 0.2163,
+        "kpgt_deep": 0.2153
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769,
+        4.1774,
+        4.0767,
+        4.0809
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918,
+        0.9973,
+        0.9075,
+        0.9078
+      ],
+      "n_oof": 1890
+    }
+  },
+  "predictions_file": "predictions_val_fused6.csv",
+  "checkpoint_source": "official KPGT base.pth (GitLab BenchTox mirror; Figshare WAF-blocked); no large checkpoint released"
+}

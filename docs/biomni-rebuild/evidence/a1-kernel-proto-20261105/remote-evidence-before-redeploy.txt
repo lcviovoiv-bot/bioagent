@@ -19,10 +19,10 @@ After=network.target
 Type=simple
 User=ubuntu
 Group=ubuntu
-WorkingDirectory=/opt/biogenius/a1-kernel-prototype/app
+WorkingDirectory=/opt/biomni/a1-kernel-prototype/app
 EnvironmentFile=/etc/biomni-worker/a1-kernel-proto.env
 UnsetEnvironment=PYTHONPATH PYTHONHOME
-ExecStart=/opt/biogenius/a1-kernel-prototype/venv/bin/python /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
+ExecStart=/opt/biomni/a1-kernel-prototype/venv/bin/python /opt/biomni/a1-kernel-prototype/app/a1_kernel_server.py
 Restart=on-failure
 RestartSec=2
 Delegate=cpu memory pids
@@ -33,10 +33,10 @@ AmbientCapabilities=
 [Install]
 WantedBy=multi-user.target
 === 3. env keys (values redacted) ===
-BIOGENIUS_A1_KERNEL=<redacted>
-BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT=<redacted>
-BIOGENIUS_A1_KERNEL_EXECUTOR=<redacted>
-BIOGENIUS_A1_KERNEL_RESPONSES_FILE=<redacted>
+BIOMNI_A1_KERNEL=<redacted>
+BIOMNI_A1_KERNEL_UPSTREAM_ROOT=<redacted>
+BIOMNI_A1_KERNEL_EXECUTOR=<redacted>
+BIOMNI_A1_KERNEL_RESPONSES_FILE=<redacted>
 BIOMNI_A1_KERNEL_TOKEN=<redacted>
 BIOMNI_A1_KERNEL_HOST=<redacted>
 BIOMNI_A1_KERNEL_PORT=<redacted>
@@ -55,7 +55,7 @@ LISTEN 0      511             [::]:8443          [::]:*
 none
 === 5. cgroup delegation ===
 Control group /system.slice/a1-kernel-proto.service:
-└─576922 /opt/biogenius/a1-kernel-prototype/venv/bin/python /opt/biogenius/a1-k…
+└─576922 /opt/biomni/a1-kernel-prototype/venv/bin/python /opt/biomni/a1-k…
 cpuset cpu io memory hugetlb pids rdma misc
 === 6. healthz ===
 {"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel"}
@@ -127,9 +127,9 @@ ActiveEnterTimestamp=Thu 2026-11-05 14:02:48 UTC
 --- a1-chat journal tail ---
 -- No entries --
 === 9. production flag must be absent ===
---- files containing BIOGENIUS_A1_KERNEL ---
+--- files containing BIOMNI_A1_KERNEL ---
 /etc/biomni-worker/a1-kernel-proto.env
---- systemd units containing BIOGENIUS_A1_KERNEL ---
+--- systemd units containing BIOMNI_A1_KERNEL ---
 none
 --- production app dir kernel files (must be none) ---
 none
@@ -146,16 +146,16 @@ disabled_exit_code=2
 --- record proto-history-1793891471094 ---
 {"turnId": "proto-history-1793891471094", "status": "completed", "rounds": 2, "mode": "biomni-a1-kernel", "historyItems": 3, "eventTypes": ["thinking", "execute", "observation", "thinking", "solution"], "reply": "The answer is 42.", "error": null}
 === 12. server file hashes (deployed == repo) ===
-a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_adapter.py
-8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_contract.py
-2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
-1cdb3ae13c2f18f48fc07a0d15ccac6fab3e97b5180118dc682a621474cc2609  /opt/biogenius/a1-kernel-prototype/responses.json
+a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01  /opt/biomni/a1-kernel-prototype/app/a1_kernel_adapter.py
+8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414  /opt/biomni/a1-kernel-prototype/app/a1_kernel_contract.py
+2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9  /opt/biomni/a1-kernel-prototype/app/a1_kernel_server.py
+1cdb3ae13c2f18f48fc07a0d15ccac6fab3e97b5180118dc682a621474cc2609  /opt/biomni/a1-kernel-prototype/responses.json
 === 13. venv provenance ===
 home = /home/ubuntu/miniconda3/envs/biomni_e1/bin
 include-system-site-packages = true
 version = 3.11.18
 executable = /home/ubuntu/miniconda3/envs/biomni_e1/bin/python3.11
-command = /home/ubuntu/miniconda3/envs/biomni_e1/bin/python3.11 -m venv --system-site-packages /opt/biogenius/a1-kernel-prototype/venv
+command = /home/ubuntu/miniconda3/envs/biomni_e1/bin/python3.11 -m venv --system-site-packages /opt/biomni/a1-kernel-prototype/venv
 3.11.18 (main, Oct 26 2026, 11:35:17) [GCC 15.3.0]
 === 14. unit not enabled at boot ===
 ls: cannot access '/etc/systemd/system/multi-user.target.wants/a1-kernel-proto.service': No such file or directory

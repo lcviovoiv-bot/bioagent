@@ -1,5 +1,5 @@
 /**
- * P3 strangler: Next keeps its Prisma handlers unless BIOGENIUS_CONTROL_PROXY=1.
+ * P3 strangler: Next keeps its Prisma handlers unless BIOMNI_CONTROL_PROXY=1.
  * Cookie name matches Go (`control/internal/auth/session.go` CookieName) and
  * Next (`src/lib/auth.ts` SESSION_COOKIE).
  */
@@ -10,7 +10,7 @@ export const DEFAULT_CONTROL_URL = "http://127.0.0.1:18080";
 /**
  * The env flag is the single source of truth.
  *
- * This used to hard-return false under NODE_ENV=test / BIOGENIUS_TEST_MODE=1.
+ * This used to hard-return false under NODE_ENV=test / BIOMNI_TEST_MODE=1.
  * That silently made the whole proxy branch unreachable from tests: the notify
  * route fell through to the Prisma-only `creditVerifiedNotify`, so the suite
  * asserting "Go holds the ledger, Prisma stays untouched" could never pass, and
@@ -21,16 +21,16 @@ export const DEFAULT_CONTROL_URL = "http://127.0.0.1:18080";
  * the suite, while a test that deliberately opts in still reaches the branch.
  */
 export function controlProxyEnabled(): boolean {
-  return (process.env.BIOGENIUS_CONTROL_PROXY ?? "").trim() === "1";
+  return (process.env.BIOMNI_CONTROL_PROXY ?? "").trim() === "1";
 }
 
-/** Shared secret for Next → biogeniusd wallet credit and ops adjust. Empty means those calls are refused. */
+/** Shared secret for Next → biomnid wallet credit and ops adjust. Empty means those calls are refused. */
 export function controlServiceToken(): string {
-  return (process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN ?? "").trim();
+  return (process.env.BIOMNI_CONTROL_SERVICE_TOKEN ?? "").trim();
 }
 
 /** Origin only (`http://host:port`). Trailing slashes are ignored. */
 export function controlBaseUrl(): string {
-  const raw = (process.env.BIOGENIUS_CONTROL_URL || DEFAULT_CONTROL_URL).trim();
+  const raw = (process.env.BIOMNI_CONTROL_URL || DEFAULT_CONTROL_URL).trim();
   return raw.replace(/\/+$/, "");
 }

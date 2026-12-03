@@ -1,16 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Pricing FAQ
 
 > Frequently asked questions about BioAgent pricing, plans, and billing
 
-## What does Phylo cost?
+## What does BioAgent cost?
 
-Phylo offers an Individual Free plan at no cost, an Individual Pro plan at \$100/month, and a Team plan at \$100/month per standard seat. Researchers at eligible academic or research institutions receive 50% off eligible paid plans, paying \$50/month for Individual Pro or \$50/month per academic Team seat.
+BioAgent offers an Individual Free plan at no cost, an Individual Pro plan at \$100/month, and a Team plan at \$100/month per standard seat. Researchers at eligible academic or research institutions receive 50% off eligible paid plans, paying \$50/month for Individual Pro or \$50/month per academic Team seat.
 
-Monthly and annual billing are both available for paid plans; annual plans are billed once per year.
+Paid plans are billed monthly in the app. If you need annual billing, contact [support@bioagent.cloud](mailto:support@bioagent.cloud).
 
 ## What counts as "usage" and what does "10x daily usage" mean?
 
@@ -47,7 +43,7 @@ Go to [Settings](https://bioagent.cloud/settings) and start the upgrade flow —
 
 ### My university or institution is not recognized. What should I do?
 
-Our list covers 10,000+ universities worldwide and should be comprehensive for most researchers. If your institution is not covered, please reach out to us at [billing@phylo.bio](mailto:billing@phylo.bio) and we will try to add new universities and institutions based on availability.
+Our list covers 10,000+ universities worldwide and should be comprehensive for most researchers. If your institution is not covered, please reach out to us at [billing@bioagent.cloud](mailto:billing@bioagent.cloud) and we will try to add new universities and institutions based on availability.
 
 ### How do I upgrade to Pro?
 
@@ -55,11 +51,11 @@ Go to [Settings](https://bioagent.cloud/settings), click "Upgrade to Pro," and e
 
 ### How do I update my payment method?
 
-Go to your [Settings](https://bioagent.cloud/settings) page → Billing tab → Payment method item, then click the View button. From there, you can click Update to update your credit card.
+Go to [Settings](https://bioagent.cloud/settings) → **Usage & Billing**, find **Payment method** and select **View**. Then select **Update** to change your card.
 
 ### How do I cancel my Pro subscription?
 
-You can downgrade from [Settings](https://bioagent.cloud/settings) at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
+Go to [Settings](https://bioagent.cloud/settings) → **Usage & Billing** and select **Cancel subscription**. You can cancel at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
 
 ### What happens when I hit my daily usage limit?
 
@@ -71,11 +67,11 @@ capacity becomes available. Queue limits may change over time.
 
 ### Can I get a refund if I cancel my Pro subscription?
 
-When you cancel, your Pro access continues until the end of the period you already paid for, and you will not be charged again. Mid-cycle cancellations are not automatically prorated. A full refund for the current billing period may be available if you request it within 3 days of payment on a monthly plan (14 days on an annual plan) and have made minimal use of BioAgent since the charge. See our [Refund Policy](https://bioagent.cloud/docs/support/refund-policy.md) for the full criteria and how to request a refund.
+When you cancel, your Pro access continues until the end of the period you already paid for, and you will not be charged again. Mid-cycle cancellations are not automatically prorated. A full refund for the current billing period may be available if you request it within 3 days of payment on a monthly plan (14 days on an annual plan) and have made minimal use of BioAgent since the charge. See our [Refund Policy](/docs/support/refund-policy) for the full criteria and how to request a refund.
 
 ### Is my payment information secure?
 
-Yes. Phylo does not store your card number. All payment processing is handled by Stripe, and your card details never touch our servers.
+Yes. BioAgent does not store your card number. All payment processing is handled by Stripe, and your card details never touch our servers.
 
 ## Team Plan
 
@@ -160,6 +156,3 @@ No. Changes apply to invoices issued from that point on — Stripe copies your d
 ### Can I change the email address invoices are sent to?
 
 Yes. The same **Update billing details** button lets you change the billing email, which is useful for sending invoices to accounts payable rather than to whoever signed up. This is separate from the email you log in with, and changing your login email will not overwrite it.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

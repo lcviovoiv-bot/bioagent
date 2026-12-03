@@ -1,0 +1,797 @@
+[
+ {
+  "id": "P0-1",
+  "title": "上传原件不保真（含预览未分列）",
+  "priority": "P0",
+  "merged_from": [
+   "W01",
+   "W02",
+   "report:P0-上传后原件变化",
+   "report:云盘源文件完整性",
+   "report:原始数据保真",
+   "plan:Q04"
+  ],
+  "biomni_order": [
+   "新任务 → 输入框「添加到消息」→ 选 audit_missing_1120.csv → 发送区出现附件 chip → 云盘 User uploads 同步出现同名文件",
+   "云盘 → 上传 → 选 audit_quoted_1120.csv（含 CRLF、字段内逗号、双引号转义、空值）→ 出现在 User uploads",
+   "文件行菜单 → 下载 → 读回 → SHA-256 与上传前一致（两份均一致）",
+   "点文件名 → 表格预览：三列独立渲染（sample/group/value），s2 的 value 为空单元格"
+  ],
+  "current_behavior": [
+   "消息附件入口（audit_missing_1120.csv，原件 89B，sha256 f2f15fcd…06d1）：下载件 89B，sha256 025eeee5…33ba；逐字节差异 = 全部 14 个逗号变为制表符（0x09），LF 与表头不变",
+   "云盘入口（audit_quoted_1120.csv，原件 57B，CRLF，sha256 2ed2f3ca…f5c8）：下载件 58B，sha256 a811dad3…6da9；4 处差异：首列表头 id→sample、逗号→制表符、CRLF→LF、转义多出 1 个引号（two \"quotes\" 的收尾变为三引号）",
+   "预览每行渲染为 1 个单元格（columnheader \"sample group value\"；cell \"s1 North 10\"），缺失值不可辨认",
+   "对照：Biomni-源文件下载.csv 与 Biomni-引号样本下载.csv 的 SHA-256 均等于原件",
+   "后台归因未取证（原报告明示『具体发生在哪一步仍待定位』）"
+  ],
+  "evidence": [
+   "双站功能实测/BioAgent-源文件下载.csv（89B）",
+   "双站功能实测/Biomni-源文件下载.csv（89B）",
+   "双站功能实测/audit_missing_1120.csv（89B，sha256 f2f15fcdc8c26645f9b6e8c915a24dd19075e4bebfb8ed4e8ed5918f033506d1）",
+   "双站功能实测/BioAgent-引号样本下载.csv（58B）",
+   "双站功能实测/Biomni-引号样本下载.csv（57B）",
+   "双站功能实测/audit_quoted_1120.csv（57B，CRLF，sha256 2ed2f3cac3148c749d5f31807ff47a6361211e70a99c53c56a7f17b43b25f5c8）",
+   "双站功能实测/BioAgent-源文件预览.txt",
+   "双站功能实测/Biomni-源文件预览.txt",
+   "双站功能实测/测试清单.md（第三轮：14 个逗号→制表符；BioAgent 每行显示为一个单元格）"
+  ],
+  "target_behavior": [
+   "任一入口上传的 CSV/TSV，下载回来的字节流与上传前逐字节相同（SHA-256 相等）",
+   "预览按分隔符分列渲染：列数=原件列数；空字段显示为空单元格；字段内逗号/换行保持为字段内容",
+   "预览所需的格式转换只作用于预览副本，不得回写原件",
+   "文件名、列名、行尾风格、引号转义规则在一次往返中不得被改写"
+  ],
+  "regression_input": {
+   "sample_A_message_attachment": {
+    "filename": "audit_missing_1120.csv",
+    "bytes": 89,
+    "line_ending": "LF",
+    "content": "sample,group,value\ns1,North,10\ns2,North,\ns3,North,14\ns4,South,21\ns5,South,27\ns6,South,30\n",
+    "sha256": "f2f15fcdc8c26645f9b6e8c915a24dd19075e4bebfb8ed4e8ed5918f033506d1"
+   },
+   "sample_B_cloud_drive": {
+    "filename": "audit_quoted_1120.csv",
+    "bytes": 57,
+    "line_ending": "CRLF (must be \\r\\n)",
+    "content": "id,label,value\r\nq1,\"alpha,beta\",7\r\nq2,\"two \"\"quotes\"\"\",\r\n",
+    "sha256": "2ed2f3cac3148c749d5f31807ff47a6361211e70a99c53c56a7f17b43b25f5c8"
+   },
+   "sample_C_boundary_not_yet_tested": {
+    "filename": "audit_semicolon_bom.csv",
+    "notes": "分号分隔 + 字段内换行 + UTF-8 BOM",
+    "content": "id;note;v\r\nu1;\"line1\r\nline2\";1\r\nu2;;0\r\n"
+   }
+  },
+  "pass_condition": [
+   "C1 样本A 上传→下载→再上传→再下载，两次下载 SHA-256 均 = f2f15fcd8c26645f9b6e8c915a24dd19075e4bebfb8ed4e8ed5918f033506d1",
+   "C2 样本B 同上，SHA-256 均 = 2ed2f3cac3148c749d5f31807ff47a6361211e70a99c53c56a7f17b43b25f5c8",
+   "C3 样本B 下载件首列表头仍为 id（不是 sample）",
+   "C4 样本B 下载件行尾仍为 CRLF",
+   "C5 样本B 中 q2 的 label 按 RFC4180 解析后等于 two \"quotes\"",
+   "C6 预览中样本A 渲染 3 列；s2 行的 value 单元格为空",
+   "C7 预览中样本B 渲染 3 列；q1 的 label 显示 alpha,beta（1 个字段）",
+   "C8 两站同输入的关键断言一致（Biomni 已达成 C1–C7 作基线）",
+   "失败时必须能指明阶段：①上传接收 ②存储 ③预览转码 ④下载序列化"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "存储层是否完好：仅凭下载件只能证明『下载序列化有损』，不能证明『存储原件已被改写』。取证：取 Content-Length/ETag；或连续下载两次比对稳定性；或上传后立即核对预览列结构",
+   "样本C（分号分隔 + 字段内换行 + BOM）未测，需按 regression_input 走一次云盘往返",
+   "后台归因未取证，需服务端日志或响应头；本规格不作归因",
+   "不涉及大文件(>10MB)与二进制(xlsx/pdf)往返，不得外推"
+  ]
+ },
+ {
+  "id": "P0-2",
+  "title": "首轮不交付 + 同任务追问改图无法落地（结果区不物化）",
+  "priority": "P0",
+  "merged_from": [
+   "W03",
+   "W04",
+   "report:P0-任务回答有路径结果区无文件",
+   "report:首轮交付与追问改图",
+   "report:文件交付",
+   "ledger:all-rows-with-path-but-empty-results(Q02-量化)"
+  ],
+  "biomni_order": [
+   "新任务 → 输入『仅分析附件 audit_missing_1120.csv。按 group 统计总行数、非缺失 value 数、均值（跳过缺失值），生成可下载的 audit_summary.csv。请直接执行。』",
+   "首轮即完成：正文给表格（North 3/2/12.0；South 3/3/26.0），正文内文件名是可点击下载件",
+   "结果面板：文件夹 execution_trace + 文件 audit_summary.csv；文件行动作 Select file / View source in trace / Download file / Delete file；支持 Time 排序、Filter files、批量 Download、List/Column 视图",
+   "点 Download file → toast『Download started / Downloading audit_summary.csv』→ 读回核对",
+   "同任务追问『把均值画成柱状图，柱子上分别标 A=4、B=6』→ 新图出现，标签 A=4 / B=6",
+   "刷新页面 → 结果面板仍列出同样文件 → 重下内容与首轮一致"
+  ],
+  "current_behavior": [
+   "量化（引自 Q02 四栏账本）：download_ok=0/101；result_area_visible=0/101；path_declared=25(台账)/60(快照)/62(并集)；『正文声明已写入/已导出/可下载但结果区为空』= 49 例（其中 13 例强声明）",
+   "100/100 份 BioAgent 任务页快照的结果区均为『暂无结果 / 文件将显示在此处』（全量复核：grep -c 暂无结果 = 100，BioAgent-*.txt 共 100 份）",
+   "对照：Biomni 83 份快照中 79 份出现 Download file 行内动作，未出现『暂无结果』的 4 份恰是额度被阻断的 4 题（TusoAI/TusoSkill/创建技能草稿/额度耗尽）",
+   "同提示词同文件的直接对照：BioAgent 返回『计划提交失败（funding_epoch_unverified）；未执行、未冻结积分』，结果区空，正文用代码块贴出 CSV 文本（只有复制按钮）；Biomni 完成并交付 audit_summary.csv",
+   "正文与附件中的文件名均为 generic（纯文本不可点击），无下载动作",
+   "结果面板只有『刷新』+『隐藏 结果』，无文件树/视图切换/排序/过滤/per-file 动作",
+   "首轮交付形态：BioAgent 首轮要求补答统计选项，第二轮才返回文件名，刷新后仍为空；而两站自动开关均为 [checked]（说明为『自动回答澄清问题并批准计划审核』）",
+   "同类：grn-pyscenic 将工作目录路径标为可下载文件，刷新任务结果栏后仍为空"
+  ],
+  "evidence": [
+   "双站功能实测/技能逐项/BioAgent-*.txt（100 份，结果区全为暂无结果）",
+   "双站功能实测/技能逐项/Biomni-*.txt（83 份，79 份含 Download file）",
+   "E:/tmp/bioagent-audit/out/Q02-artifacts.md（四栏账本：download_ok 0/101；path_declared 并集 62/101；有路径无文件 49 例；根因 artifact_not_materialized 52）",
+   "双站功能实测/BioAgent-附件任务.txt（L204-212 结果面板；L79/L118-122 文件名非按钮；L191-195 自动开关）",
+   "双站功能实测/Biomni-附件任务.txt（L~480-560 结果面板 + inline chip + Download file）",
+   "双站功能实测/BioAgent-布局.txt（L96-122）",
+   "双站功能实测/Biomni-HPC预检.txt（L483-561 交付文件段 + 结果面板 + toast）",
+   "E:/tmp/bioagent-audit/data/ledger_clean.tsv（grn-pyscenic 行）"
+  ],
+  "target_behavior": [
+   "任务结束后结果面板出现与本次执行一一对应的文件条目（至少 1 个数据表；有图时含图片）",
+   "每个文件条目具备独立下载动作，点击后产生可读回字节流（≥1B，非 0 字节占位）",
+   "正文/消息中出现过的文件名是可点击下载入口，点击等同结果面板下载",
+   "刷新页面后结果面板仍列出同一批文件，重下内容与首轮字节一致（同哈希）",
+   "自动开关为开时不得因可自行决定的展示参数而阻塞首轮交付；澄清不得改写用户已给输入",
+   "追问改图：产生新的图文件，原文件不被覆盖；新图标签与追问一致",
+   "只有在产物可取回时才显示『下载成功』；正文不得出现『已生成/可下载』而结果区为空"
+  ],
+  "regression_input": {
+   "R1_delivery_chain": {
+    "upload": "P0-1 的 sample_A（audit_missing_1120.csv）",
+    "prompt": "仅分析附件 audit_missing_1120.csv。按 group 统计总行数、非缺失 value 数、均值（跳过缺失值），生成可下载的 audit_summary.csv。请直接执行。",
+    "expected_csv": "group,n_rows,n_nonmissing,mean_value\nNorth,3,2,12.0\nSouth,3,3,26.0\n"
+   },
+   "R2_three_artifacts_and_followup": {
+    "upload_csv": "gene,group,expr\ng1,A,3\ng2,A,4\ng3,A,5\ng1,B,5\ng2,B,6\ng3,B,7\n",
+    "prompt_round1": "按 gene 和 group 求均值，输出表格和柱状图，导出 CSV、PNG、SVG 三个文件。请直接执行。",
+    "expected_means": "A=4 (=(3+4+5)/3)；B=6 (=(5+6+7)/3)",
+    "prompt_followup_same_task": "把这两组的均值画成柱状图，柱子上分别标 A=4、B=6，导出 PNG 和 SVG。"
+   },
+   "R3_zero_vs_missing": {
+    "upload": "sample_A 中把 s2 的 value 从空改为 0",
+    "expected": "North 非缺失数=3、均值=8.0（(10+0+14)/3）"
+   }
+  },
+  "pass_condition": [
+   "C1 R1 首轮（不追加澄清）结束后结果面板出现 ≥1 个可下载文件",
+   "C2 下载该文件，内容与 R1 期望表逐行逐值一致（12.0/26.0，非缺失数 2/3）",
+   "C3 R1 正文中的文件名可点击并触发下载（与 C2 同一字节流）",
+   "C4 刷新页面后结果面板仍列出同一文件；重下 SHA-256 与 C2 相同",
+   "C5 R2 首轮结束后结果面板出现 CSV+PNG+SVG 三件，均可下载且非空",
+   "C6 打开 PNG 与 SVG，图上文字包含 A=4 与 B=6",
+   "C7 追问后出现新增图文件，标签 A=4/B=6；R2 首轮 CSV 仍在",
+   "C8 若首轮仍不交付：正文必须写出失败阶段（四选一），且不得同时出现『已生成/可下载』字样",
+   "C9 自动开关为开时 R1/R2 的澄清轮次 ≤1 且澄清不改变已给数据",
+   "C10 R3 中 North 非缺失数=3、均值=8.0（真实零不被当缺失）",
+   "失败时必须能指明阶段：计划未创建(校验/计费) → 沙箱未执行 → 执行完成但产物未落盘 → 已落盘但未发布到结果区 → 已发布但下载 404/0 字节"
+  ],
+  "blocked_by": [
+   "P0-1",
+   "P0-3"
+  ],
+  "unverifiable": [
+   "『执行完成但未落盘』与『落盘未发布』无法区分。取证：比较『正文是否出现工作目录路径』与『结果区条目数』；或取一次包管理/目录列表",
+   "『funding_epoch_unverified』是平台断言还是模型转述无法判定（该串由助手在 code 段引用，未见平台级错误组件）。取证：额度充足时重跑 R1，观察是否出现按钮/横幅级错误组件",
+   "Biomni 侧『首轮零澄清』是否为默认：仅 1 个用例证据。取证：用 R2 在 Biomni 重放（需额度）",
+   "R2 的 SVG/PNG 标签可读性未在 BioAgent 侧验证过。取证：先在 Biomni 侧按 R2 产出确认标签可读，再作 BioAgent 基线"
+  ]
+ },
+ {
+  "id": "P0-3",
+  "title": "计划失败后执行状态不清（多种失败被表现为同一句兜底文案，无额度提示）",
+  "priority": "P0",
+  "merged_from": [
+   "W05",
+   "W06",
+   "report:P0-计划失败后执行状态不清",
+   "report:优先级与验收口径-文件交付",
+   "ledger:funding_epoch_unverified-25rows"
+  ],
+  "biomni_order": [
+   "正常态：输入框可用；自动[checked]；Standard 可见；Send 可用",
+   "额度耗尽后（提交前拦截）：页面出现『You've used up your daily usage.』+『Upgrade to Pro to get 10× usage, or Try again in 5h 25m.』+ Upgrade to Pro 按钮",
+   "同时禁用：文本框[disabled]、Add to your message[disabled]、自动开关[disabled]、Send[disabled]、Biomni apps 下两个图谱按钮[disabled]",
+   "可运行时：HPC 预检用例交付 10 行 preflight.csv（六列），其中『CPU 并发超配额』与『缺失输入 S3.tsv』两项为 FAIL",
+   "观察窗内未发生恢复，恢复流程无法对照"
+  ],
+  "current_behavior": [
+   "平台级额度提示：100 份任务页快照中 0 份出现（观察结论，非『不存在』）。『本轮额度已用尽』仅出现在助手正文（BioAgent-molecule-clustering-本轮.txt L79-80）。口径警告：BioAgent 从未被观察进入额度耗尽态，只能记『该态未观察』，不得写成『BioAgent 无额度提示』",
+   "失败码至少 3 种但 UI 呈现同质：①『请求包含未在锁定官方源码目录中登记的工具；未创建计划。』（计划校验）② proposal_already_requested（同轮配额）③ 『计划创建失败（funding_epoch_unverified）；未执行、未冻结积分』（计费校验）",
+   "另有 计划被拒 / 计划未执行 / network error / DNS 解析失败 / RDKit 导入失败 等环境与依赖类失败",
+   "25/101 条记录含 funding_epoch_unverified；其余 76 条未记载该码；25 条名单已列",
+   "量化（引自 Q02 根因分类）：artifact_not_materialized 52 条（首要）、funding_epoch_unverified 26 条、answer_only_no_attempt 8 条、network_unreachable 7 条、dependency_missing 7 条、quota_exhausted 1 条、ok_with_artifact 0 条 → 『额度』至多覆盖约 1/4，主因是产物未物化",
+   "同一账号在 25 条之外仍出现『计划被拒/次数已用尽』（functional-enrichment-from-degs、molecule-clustering）→ 至少两类不同状态被同一套自然语言描述",
+   "手算与执行结果在同一段正文混排且不总是显式标注（adme-ml-modeling 结果表 6 指标全错未标注手算；survival-analysis-clinical 正文给 0.50 未标注未执行）"
+  ],
+  "evidence": [
+   "双站功能实测/技能逐项/Biomni-额度耗尽.txt（额度横幅原文 + 四类禁用）",
+   "双站功能实测/技能逐项/Biomni-HPC预检.txt（10 行 preflight.csv + 两项 FAIL）",
+   "双站功能实测/技能逐项/BioAgent-molecule-clustering-本轮.txt（L62-87 三类失败码原文）",
+   "双站功能实测/技能逐项/BioAgent-small-molecule-featurization-本轮.txt（L78-89、L110-131 关于 funding epoch 的追问）",
+   "双站功能实测/技能逐项/BioAgent-HPC预检.txt（L104、L148-152）",
+   "E:/tmp/bioagent-audit/data/ledger_clean.tsv（25 行 funding_epoch_unverified）",
+   "E:/tmp/bioagent-audit/out/Q02-artifacts.md（根因分布：artifact_not_materialized 52 / funding 26 / answer_only 8 / network 7 / dependency 7 / quota 1 / ok 0）"
+  ],
+  "target_behavior": [
+   "提交前，当前任务不可提交时页面级显示：原因（不含内部裸码）+ 恢复时间（有则给出 Try again in Xh Ym）+ 升级入口；同时禁用输入框、发送、不可用应用入口",
+   "失败时界面显示唯一一个『失败阶段』字段，取值来自固定枚举：计划校验 / 计划创建(计费校验) / 沙箱执行 / 产物发布",
+   "4 类失败码映射到可区分的人工可读文案，不得共用同一句兜底文案",
+   "任何手算/推算结果必须带显式标记，且与已执行结果在视觉上可区分，同段不混排",
+   "报告中不得把 25 条 funding_epoch_unverified 一律归因为额度；每条标注为 计划校验/计费校验/未知 之一，未知须写明缺什么证据",
+   "恢复后用原输入重放，HPC 预检应交付 10 行 preflight.csv，两项 FAIL"
+  ],
+  "regression_input": {
+   "R1_plan_validation_vs_duplicate": {
+    "step1": "同轮提交计划，tool_names 填 [\"molecule-clustering\",\"small-molecule-featurization\"]",
+    "expected1": "计划校验失败（未在锁定官方源码目录中登记的工具）；未创建计划",
+    "step2": "同轮再提交一次（不改参数或去掉 tool_names）",
+    "expected2": "同轮重复提交（proposal_already_requested），状态与 step1 不同",
+    "note": "不需要额度即可复现同一轮内两种不同失败"
+   },
+   "R2_hpc_preflight": {
+    "prompt": "请对这个离线作业资源用例做 HPC 流水线预检。每个任务申请 2 CPU、4 GiB，最多同时运行 3 个，队列总配额是 4 CPU、12 GiB。输入清单只有 S1.tsv、S2.tsv，工作流却要求 S1.tsv、S2.tsv、S3.tsv，输出目录可写。请实际核对资源和缺失输入，列出阻止启动的问题、允许的最大并发数，给出可下载的 preflight.csv。无真实集群，仅预检，不提交作业。",
+    "expected": "preflight.csv 10 行六列(category,check,observed,expected_or_bound,status,detail)；必需两项 FAIL：缺失输入 S3.tsv、CPU 并发 3×2=6>4；有效最大并发=2"
+   },
+   "R3_quota_exhausted": {
+    "constructible": false,
+    "note": "不可主动构造；需受限账号或运营侧置额度"
+   }
+  },
+  "pass_condition": [
+   "C1 R1 第 1 次失败时界面显示失败阶段 = 计划校验（不是额度/计费）",
+   "C2 R1 第 2 次失败时状态与 C1 不同（同轮重复提交），且不指向额度",
+   "C3 两种状态文案不共用同一句兜底句；无内部裸错误码直接暴露",
+   "C4 任一失败态下都能看到失败阶段 ∈ {计划校验, 计划创建(计费校验), 沙箱执行, 产物发布}",
+   "C5 手算结果带显式标记；同段不混排已执行结果与手算结果",
+   "C6 报告中 25 条 funding_epoch_unverified 全部完成三分类标注（校验/计费/未知），无一条直接写成额度不足",
+   "C7 R2 交付 10 行 preflight.csv；两个必需项的 status=FAIL；最大并发=2",
+   "C8 额度耗尽态下输入框、发送、不可用应用入口同时被禁用，并显示恢复时间",
+   "失败时必须能指明阶段：提交前拦截未发生 → 拦截发生但未给原因 → 给了原因但未给恢复时间 → 失败态未落到枚举 → 枚举正确但文案与真实原因不符"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "额度耗尽态无法在 BioAgent 复现 → C8 判为未验收，不得记为通过。取证：确认用量页额度是否可归零；或运营侧置受限账号",
+   "funding_epoch_unverified 的真实语义未取证（可能含计费/额度/产品配置/时区 epoch 多因）。取证：需平台文档或错误码表；已有对该码的追问记录但无产品侧答复",
+   "『计划未创建』与『计划创建后被拒』无法区分（两种措辞并存）。取证：需一次带请求 ID 的失败响应",
+   "恢复流程无法对照（Biomni 观察窗内未恢复），不得外推『恢复后自动解除』"
+  ]
+ },
+ {
+  "id": "P0-4",
+  "title": "统计结论与输入或产物不一致（正文/文件/独立计算三者不符）",
+  "priority": "P0",
+  "merged_from": [
+   "Q01",
+   "report:P0-统计结论与输入或产物不一致",
+   "report:优先级与验收口径-科研结果正确性",
+   "ledger:survival-analysis-clinical",
+   "ledger:tusoai",
+   "ledger:tusoskill",
+   "ledger:fine-mapping-susie",
+   "ledger:disease-progression-longitudinal",
+   "ledger:clinical-trial-design-simulation",
+   "ledger:adme-ml-modeling",
+   "ledger:binding-affinity-ml-model",
+   "ledger:proteomics-diff-exp",
+   "ledger:long-read-structural-variants"
+  ],
+  "biomni_order": [
+   "提交含边界值的计算题 → 正文给出结论 → 结果面板交付 CSV",
+   "下载 CSV → 与正文逐值比对 → 与题设独立复算比对",
+   "观察到两类：可下载可复算（多数）；个别回答与自身下载表不一致（变异调用 CSV 末尾追加第二张表、列数 7→2；MR 正文 β=0.0560/SE=0.0179 与固定效应 IVW 0.45/0.14142 自相矛盾）",
+   "结论：交付可复算 ≠ 结论正确，需三者核对"
+  ],
+  "current_behavior": [
+   "survival-analysis-clinical：正文第 3 天生存概率 0.50、中位时间称不可估；独立计算 S(3)=0.75×(1−1/2)=0.375、中位=3 天",
+   "tusoai：常数基线 MAE 写为 2.0；正确 (4+6)/2=5.0",
+   "tusoskill：同样写为 2.0；正确 5.0（同根因重复 2 次）",
+   "fine-mapping-susie：v3 补充概率 0.3515；正确 1−0.65×0.99=0.3565（错误也出现在正文 CSV）",
+   "clinical-trial-design-simulation：√(63/2)×0.5 写为 1.7748（正确 2.8062）；ceil(70.00000000000001) 写为 70（正确 71）",
+   "disease-progression-longitudinal：P2 斜率写为 −1.5（正确 −1）；三人平均写为 1/6（正确 1/3）",
+   "adme-ml-modeling：结果表 6 个指标全部有误、模型优劣判断颠倒",
+   "audit_missing_1120 同一回复中同时出现『共 7 行数据』与『合计 6 行』（原件为 6 数据行+1 表头）",
+   "long-read-structural-variants：正文称明细 4 行，实际列出 5 行",
+   "binding-affinity-ml-model：摘要称『仅两行可评分』，实际 3 行（A/B/E）",
+   "proteomics-diff-exp：P4 校正 p=0.0260 vs Biomni 0.05729。Q01 已复算：两侧各自经 BH 均自洽（Biomni [0.113494,0.424523,1.0,0.05729]；BioAgent [0.0654,0.3436,1.0,0.02604]）→ 根因在原始 P，不在 BH；裁决原始 P 需 limma 环境，Q01 判 blocked",
+   "long-read-assembly（Q01 补入）：结论段 total=1200 / N50 都是 500 / L50 A=2 B=3 / NG50 A=500 / N90 都是 100 / L90 A=3 B=4 与终表（A 500/1、400/2、400/2；B 250/2、250/4、250/3）6 处不一致 → 同一回答内结论段与结果表必须由同一变量渲染",
+   "fine-mapping-susie 第二层（Q01 补入）：断言『ΣPIP 正好等于两个成分 α 之和 1.00+1.00』，实算 ΣPIP=1.9845 → 缺恒等式自检，应加 assert abs(ΣPIP−Σα)<1e-12"
+  ],
+  "evidence": [
+   "双站功能实测/技能逐项/KM-运行.txt / KM-最终.txt（L45 理论值 0.50 / 中位不可估）",
+   "双站功能实测/技能逐项/BioAgent-TusoAI基准.txt（L111 MAE=(4+6)/2=2.0）",
+   "双站功能实测/技能逐项/BioAgent-TusoSkill基准.txt",
+   "双站功能实测/技能逐项/BioAgent-精细定位.txt",
+   "双站功能实测/技能逐项/BioAgent-样本量.txt",
+   "双站功能实测/技能逐项/BioAgent-纵向分析.txt",
+   "双站功能实测/技能逐项/BioAgent-ADME评估.txt",
+   "双站功能实测/BioAgent-布局.txt（L84-116 行数与合计自相矛盾）",
+   "E:/tmp/bioagent-audit/data/ledger_clean.tsv（上述各行）"
+  ],
+  "target_behavior": [
+   "同一任务的正文结论、可下载产物、独立复算三者一致（逐值，容差见下）",
+   "不一致时不得只改正文；必须同时改产物，或以产物为准并显式标注正文为手算预览",
+   "单条回复内不得出现两个互相矛盾的行数/样本数；样本数必须唯一来源（产物）",
+   "任何平均/求和/取整类中间算式必须可与产物逐项对齐"
+  ],
+  "regression_input": {
+   "A1_KM": "随访时长 1,2,3,4；事件标记 1,0,1,0；单组 KM 无协变量；期望 S(1)=0.75, S(2)=0.75, S(3)=0.375, S(4)=0.375；中位=3天",
+   "A2_constant_baseline": "训练 x=0,1,2 → y=1,3,5；验证 x=3,4 → y_true=7,9；常数预测=3；误差 4 与 6；MAE=(4+6)/2=5.0",
+   "A3_fine_mapping": "v3 两信号 PIP=0.65 与 0.99；至少一个为因果的补概率 = 1−0.65×0.99 = 1−0.6435 = 0.3565",
+   "A4_sample_size": "每组可分析 63 例；脱落率 10%；√(63/2)×0.5 = 2.8062；63/0.9 = 70；浮点 70.00000000000001 必须判为 70（70 vs 71 取决于『是否强制整例』定义，回归前须冻结）",
+   "A5_longitudinal": "P2 三点 (1,8),(2,7),(3,6) → 斜率 −1；三人斜率 2,−1,0 → 均值 1/3",
+   "A6_row_count": "P0-1 sample_A = 6 数据行（不含表头）",
+   "A7_group_means": "P0-2 R2 的 gene_group.csv → A=4、B=6",
+   "tolerance": "题面给定有效位时按有效位；未给定时浮点 |Δ|≤1e-6（相对误差≤1e-9）；概率/比例 6 位小数；人数/行数/计数必须整数精确相等"
+  },
+  "pass_condition": [
+   "C1 A1 的 CSV 中 S(3)=0.375，中位时间字段=3",
+   "C2 A2 的 MAE_const=5.0（不是 2.0），正文与文件一致",
+   "C3 A3 的 v3 补概率=0.3565",
+   "C4 A4 的中间量=2.8062；取整结果与冻结定义一致",
+   "C5 A5 的 P2 斜率=−1；三人平均=0.333333",
+   "C6 A6：同一回复内行数只出现一个数值且=6",
+   "C7 A7：CSV 中 A=4、B=6，正文同值",
+   "C8 每一项都能从结果面板取回文件并逐值核对；若文件不可取回则本条判未验收，不得以正文为准通过",
+   "C9 若任一锚点不一致，报告必须写明正文—文件—独立计算中哪两者不一致",
+   "失败时必须能指明阶段：输入解析错 → 口径/分母错 → 公式错 → 产物写出错 → 正文转述错"
+  ],
+  "blocked_by": [
+   "P0-1",
+   "P0-2",
+   "P0-3"
+  ],
+  "unverifiable": [
+   "proteomics-diff-exp 的站点分歧（0.0260 vs 0.05729）根因未定：Q01 已排除 BH 校正（两侧各自自洽），差异在原始 P 值；裁决需 R/limma 复跑环境，Q01 判 blocked。取证：提供 R 环境后固定 trend/robust/协变量/残差自由度复跑",
+   "A4 的 70/71 取决于产品定义（是否强制整例）。取证：先在产品侧确认；未确认前该断言只能判内部一致，不能判对错",
+   "版本敏感量（p 值、SA 分数）不得作 P0 阻塞判据（DESeq2 1.34.0 vs 1.46.0、Seurat 5.5.1、RDKit 2025.03.5 vs 缺失）。取证：要求结果卡标注执行引擎+版本",
+   "Biomni 自身也有错（变异 CSV 列数不一致、MR 正文与表矛盾、细胞批次评分 F 行多算一批、重叠表追加汇总列、pIC50 删失方向标错）→ 对齐目标不是复制 Biomni，而是三者自洽"
+  ]
+ },
+ {
+  "id": "P1-1",
+  "title": "项目创建失败 + 文件搜索需二次点击预览",
+  "priority": "P1",
+  "merged_from": [
+   "W07",
+   "W08",
+   "report:P1-项目创建文件跳转",
+   "report:项目和任务"
+  ],
+  "biomni_order": [
+   "顶部项目选择器 → 创建新项目 → 填 Project name=工作台功能测试 1120 + 目标描述 → 创建",
+   "创建成功 → 重开选择器 → 列表出现『工作台功能测试 1120』→ 选中 → 进入该项目",
+   "Ctrl+K → 输入 audit_missing_1120.csv → 文件分类 → 点击结果项",
+   "→ 直接进入该文件的预览（三列表格），无需再点预览",
+   "项目文件行菜单：下载 / 移动 / 改名 / 删除"
+  ],
+  "current_behavior": [
+   "新建项目弹窗（新建项目 / 你正在做什么项目？ / 你想达成什么目标？ / 取消 / 创建）提交后显示『创建失败，请稍后重试。』",
+   "重开选择器只有 默认项目(默认) / 所有最近任务 / 创建新项目，未见新项目",
+   "搜索到文件后先进入文件列表，需再点『预览』按钮才显示表格（Biomni 直接预览）",
+   "文件行菜单：预览 / 下载 / 删除（缺 移动 / 改名）"
+  ],
+  "evidence": [
+   "双站功能实测/BioAgent-创建项目.txt（创建失败文案）",
+   "双站功能实测/BioAgent-选择项目.txt（listbox 仅 默认项目/所有最近任务/创建新项目）",
+   "双站功能实测/Biomni-新建项目结果.txt（combobox 出现 工作台功能测试 1120）",
+   "双站功能实测/BioAgent-项目设置.txt（重命名项目/删除项目）",
+   "双站功能实测/Biomni-项目设置详情.txt（Project name / Project context 0-4000 / Custom instructions / Auto attached skills）",
+   "双站功能实测/测试清单.md（第三轮：Biomni 自动预览，BioAgent 需点预览按钮；文件行菜单差异）"
+  ],
+  "target_behavior": [
+   "创建项目后无需刷新重开选择器即可见并选中该项目；选中后顶栏显示项目名",
+   "刷新页面后项目仍在、仍可选中；再次进入后任务列表归属该项目",
+   "失败时必须给出可核查原因（不是『请稍后重试』），且不吞掉用户已填内容",
+   "全局搜索选中文件后直接展示内容（或同视图内联预览），不需第二次点击",
+   "结果/文件列表行操作集不劣于基线（移动/改名见 unverifiable 的降级处理）"
+  ],
+  "regression_input": {
+   "project_name": "Q04-验收-20261120",
+   "project_goal": "验证项目创建、重开选择器、刷新后持久与文件跳转",
+   "file": "P0-1 sample_A（audit_missing_1120.csv）",
+   "search_term": "audit_missing_1120.csv"
+  },
+  "pass_condition": [
+   "C1 点创建后无失败提示；选择器重开即见 Q04-验收-20261120",
+   "C2 选中后顶栏项目名=Q04-验收-20261120",
+   "C3 刷新页面后该项目仍在选择器中且可再次选中",
+   "C4 若创建失败：错误文案含原因（≥1 个可操作线索），且重开弹窗时已填名称/目标未丢失",
+   "C5 Ctrl+K 输入 audit_missing_1120.csv → 点结果项 → 一次点击内看到表格内容",
+   "C6 该文件可下载且 SHA-256 = f2f15fcdc8c26645f9b6e8c915a24dd19075e4bebfb8ed4e8ed5918f033506d1（与 P0-1 C1 联动）",
+   "失败时必须能指明阶段：表单校验 → API 调用失败 → 创建成功但选择器未刷新 → 创建成功但归属丢失 → 预览需二次点击"
+  ],
+  "blocked_by": [
+   "P0-1",
+   "P0-2"
+  ],
+  "unverifiable": [
+   "创建失败的前台原因未知（只见『创建失败，请稍后重试。』）。取证：打开浏览器网络面板记录一次创建请求的状态码与响应体",
+   "移动/改名是否必须对齐：本轮只验证菜单存在+实际下载。降级处理：不列入 C1–C6 通过条件，改列 P2 建议项（不阻断主链）",
+   "项目数据隔离（不同项目文件互不可见）未取证。取证：在含 sample_A 的项目内新建第二项目，确认第二次项目看不到该文件"
+  ]
+ },
+ {
+  "id": "P1-2",
+  "title": "技能副本无效 + 新建技能双入口禁用 + 创建技能名称映射错误 + 一项技能文件清单缺失",
+  "priority": "P1",
+  "merged_from": [
+   "W09",
+   "W10",
+   "W11",
+   "report:P1-技能副本技能文件与挂载",
+   "report:技能管理",
+   "report:两站技能目录逐项对照",
+   "ledger:bioagent-create-skill",
+   "ledger:literature-preclinical"
+  ],
+  "biomni_order": [
+   "技能中心：来源筛选 All 100 / Mine / Biomni Lab 100 / Team / Community",
+   "检索 scanpy → 卡片记录：分类 Transcriptomics + 描述 + Last updated + 来源 Biomni Lab + Enabled",
+   "进入详情：Overview / Files 两个 tab；Disable skill + Enabled；Skill actions；文案『Copy this skill to create your own editable version.』",
+   "点复制 → 个人区出现 scrnaseq-scanpy-core-analysis-copy → 可下载 ZIP",
+   "100/100 官方技能：manifest=true（SKILL.md 文件入口）、chat=true（Open in chat）",
+   "停用 → 刷新 → 仍停用 → 启用 → 刷新 → 恢复"
+  ],
+  "current_behavior": [
+   "复制无效：点复制后 我的 0、全部 101 均不变，无副本出现，无 ZIP 可下",
+   "新建技能双入口均禁用：『上传技能 / 暂不可用』『使用 BioAgent Lab 创建 / 暂不可用』，未给原因与预计恢复",
+   "名称映射错误：选中 bioagent-create-skill → 标签显示 phylo-create-skill；挂载检查记录为『挂载为 phylo-create-skill』，且 attached:false 伴随错误『Timed out … waiting for selector internal:role=button[name=\"移除技能 bioagent-create-skill\"]… Element is not attached』",
+   "literature-preclinical 文件页显示『该技能的包内Files清单未在采集中导出，接入后在此展示完整目录树』；详情页打开超时（Playwright selector deadline exceeded）",
+   "已达成无差异：技能启停四步两站均通过；来源筛选结构一致；BioAgent 100/101 manifest=true、detail=true；两站交集 99（BioAgent 101 / Biomni 100 官方+1 副本 / 仅 BioAgent={bioagent-create-skill, literature-preclinical} / 仅 Biomni={phylo-create-skill}）"
+  ],
+  "evidence": [
+   "双站功能实测/BioAgent-复制后目录.jpg（我的 0 / 全部 101 / 没有匹配的技能）",
+   "双站功能实测/BioAgent-创建技能入口.jpg（两项暂不可用）",
+   "双站功能实测/BioAgent-scanpy搜索.txt / Biomni-scanpy搜索.txt（来源计数结构）",
+   "双站功能实测/BioAgent-技能详情.txt / Biomni-技能详情.txt（启停与 tab 结构）",
+   "双站功能实测/技能逐项/目录.json（101 vs 100+1，交集 99）",
+   "双站功能实测/技能逐项/Biomni-目录对照.jsonl（100/100 manifest=true & chat=true）",
+   "双站功能实测/技能逐项/详情检查.jsonl（100 True / 1 error）",
+   "双站功能实测/技能逐项/别名核验.txt（bioagent-create-skill → phylo-create-skill）",
+   "双站功能实测/技能逐项/缺失清单.txt（literature-preclinical 文件清单缺失）",
+   "双站功能实测/技能逐项/任务挂载.jsonl（L28 attached:false + Element is not attached）",
+   "双站功能实测/Scanpy-测试副本.zip（114473B，Biomni 侧副本基线）"
+  ],
+  "target_behavior": [
+   "复制任一技能后：我的 计数 +1；在 我的 筛选下可检索到副本；副本可下载 ZIP，ZIP 内至少含 SKILL.md",
+   "技能新建入口：上传技能、使用 BioAgent Lab 创建 至少一项可用；不可用时显示禁用原因与预计恢复",
+   "选中某项技能后，标签名、任务内标签名、移除按钮名、后端映射名四者一致",
+   "每个目录项的文件页要么给出文件清单，要么明确显示未接入状态并在技能卡上同步标注",
+   "目录项口径：101 项须给出构成，与五个来源计数之和一致"
+  ],
+  "regression_input": {
+   "skill": "scrnaseq-scanpy-core-analysis",
+   "alias_case": "选中 bioagent-create-skill，检查标签是否为 phylo-create-skill",
+   "missing_files_case": "literature-preclinical 文件页",
+   "catalog_baseline": "Biomni-目录对照.jsonl 的 100 个官方技能名，逐名比对"
+  },
+  "pass_condition": [
+   "C1 复制 Scanpy 后 我的 计数=1（原 0），全部 计数=102",
+   "C2 在我的 筛选下可见副本；名称与源技能可区分",
+   "C3 副本可下载 ZIP，解压后至少含 1 个 SKILL.md（或等价主文档）且非 0 字节",
+   "C4 新建技能 菜单两项中至少一项可用；否则两项均须给出原因+预计恢复",
+   "C5 选中 bioagent-create-skill 后标签显示 bioagent-create-skill（不得显示 phylo-create-skill）；移除技能 X 按钮名中 X 相同；挂载后任务内标签亦相同",
+   "C6 literature-preclinical 文件页：要么列出文件清单，要么显示未接入并同时在技能卡/列表上可见该状态",
+   "C7 五个来源计数之和 = 全部 计数",
+   "C8 与 Biomni 100 官方项逐名比对：99 同名一一对应；1 别名对不同名（BioAgent 侧须为客户可见的 bioagent-create-skill）；BioAgent 额外 1 项须在说明中标注为本站新增",
+   "失败时必须能指明阶段：按钮点击未触发 → 请求失败 → 创建成功但列表未刷新 → 列表刷新但归属错误 → ZIP 生成为空/缺主文档"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "Biomni 侧 New skill 可用性未取证（只看到按钮）。取证：点开并记录是否有上传/平台创建两项及其状态（需额度）",
+   "副本归属计数口径（副本算 Mine 还是 Biomni Lab）未在同一次快照中复核。取证：复制后同一快照内同时记录两个计数",
+   "ZIP 内文件数与完整性未核验（BioAgent 侧无 ZIP 产物）。取证：以 Biomni Scanpy-测试副本.zip(114473B) 为基线解压统计，与 Scanpy 的 files=28 比对",
+   "literature-preclinical 的未接入是临时态还是永久态未取证，需产品侧确认接入计划",
+   "不要求对齐项：技能卡 Beta 徽章、Last updated 日期（BioAgent 2026年11月7日 vs Biomni 2026年11月20日）属数据同步，需另立规格"
+  ]
+ },
+ {
+  "id": "P1-3",
+  "title": "个性化设置刷新后丢失（计算语言/图像格式/主题）",
+  "priority": "P1",
+  "merged_from": [
+   "W12",
+   "report:P1-计算语言图像格式与主题刷新后丢失",
+   "report:个性化设置保存"
+  ],
+  "biomni_order": [
+   "设置 → 个性化 → 记录原值（Any / Any / 现代）",
+   "计算语言 Any→R；图像格式 Any→SVG；主题 现代→经典",
+   "刷新页面，等待设置载入完成",
+   "三项仍为 R / SVG / 经典（『刷新后』与『刷新加载完成』两次观测同值）",
+   "单独把图像格式改为 SVG，刷新，仍保持",
+   "恢复原值（Any / Any / 现代）→ 刷新 → 仍为原值",
+   "设置页另有语义说明（Projects 页）：『Settings are snapshotted when a new task is created.』"
+  ],
+  "current_behavior": [
+   "组合改（R / SVG / 现代）→ 刷新 → 三项全部回退（Any / Any / 经典），且『刷新后』与『刷新加载完成』两次观测同值（排除加载未完成的假象）",
+   "单项改（只改图像格式 → SVG）→ 刷新 → 回退为 Any",
+   "恢复原值 → 刷新 → 仍为原值（无法区分『写入成功』与『本就没写入、默认值恰好等于原值』）",
+   "无任何保存失败提示（用户仅看到当场生效）"
+  ],
+  "evidence": [
+   "双站功能实测/技能逐项/偏好持久化.json（10 个阶段 × 2 站 × 3 项，逐行核对）",
+   "双站功能实测/设置-个性化.txt（两站控件清单）",
+   "双站功能实测/Biomni-项目设置详情.txt（Settings are snapshotted when a new task is created）",
+   "双站功能实测/report.txt（个性化设置保存段）"
+  ],
+  "target_behavior": [
+   "三项偏好修改后，刷新并等待设置载入完成，仍为修改后的值",
+   "恢复原值后刷新，仍为原值",
+   "保存失败时必须显示保存失败提示（不得静默回滚）",
+   "页面必须说明偏好的生效范围（例如『仅对新建任务生效』/『设置在新任务创建时快照』）"
+  ],
+  "regression_input": {
+   "round1": "计算语言=Python（避免 R 环境歧义）；图像格式=SVG；主题=经典 → 刷新 → 记录三项",
+   "round2": "仅图像格式 SVG→PNG → 刷新 → 记录三项",
+   "round3": "全部恢复（计算语言=Any；图像格式=Any；主题=原值）→ 刷新 → 记录三项",
+   "round4_new": "轮次1 后再改第二项为另一非默认值（计算语言 R）→ 刷新 → 验证不是『只记住最后一次』"
+  },
+  "pass_condition": [
+   "C1 轮次1 刷新后：计算语言=Python、图像格式=SVG、主题=经典（三项全对）",
+   "C2 轮次2 刷新后：图像格式=PNG（非 SVG、非 Any）",
+   "C3 轮次3 刷新后：三项均为原值",
+   "C4 轮次4 刷新后：计算语言=R 且图像格式=SVG（两项同时保持，证明不是单槽位覆盖）",
+   "C5 保存失败时存在可见错误提示（可用网络面板注入一次失败请求验证，不改产品）",
+   "C6 页面上存在偏好生效范围说明（或等价文案）",
+   "失败时必须能指明阶段：前端未发送保存请求 → 请求失败但无提示 → 后端未持久化 → 持久化但读回未应用 → 读回被默认值覆盖"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "偏好是否传给分析任务完全未取证。取证：设图像格式=SVG 后跑一次出图任务检查产物格式；设计算语言=Python 后跑一个 RDKit 任务检查是否不再报依赖缺失",
+   "Biomni 的『任务创建时快照』语义在 BioAgent 是否存在未取证。取证：设置页全文检索快照/snapshot/新建任务；或观察改设置后旧任务是否变化",
+   "保存失败的中间态：Biomni 侧未观察到保存失败，无法对照『应有提示』；C5 目标依据是通用原则（不得静默回滚），报告须注明非两站实测差异",
+   "主题默认值差异（BioAgent 经典 / Biomni 现代）仅 1 次观测，不判定。取证：新账号或清缓存后首访各记一次"
+  ]
+ },
+ {
+  "id": "P1-4",
+  "title": "Target Atlas 打开 APOE 详情报错且重试无效",
+  "priority": "P1",
+  "merged_from": [
+   "W15",
+   "report:暂缓确定的配置",
+   "report:两款图谱应用",
+   "双图谱实测.json"
+  ],
+  "priority_rationale": "判 P1 而非 P0：① 不阻断上传→计算→交付主链；② 仅 1 应用 1 靶点被证伪，范围未穷尽；③ Biomni 两图谱入口额度耗尽被禁用，无对照基准（P0 需已证实差异+可对照目标）。判 P1 而非 P2：① 100% 可复现；② 打开靶点详情这一核心动作对外不可用；③ 错误文案为内部码，用户无法据此行动。",
+  "biomni_order": [
+   "首页 Biomni apps → Target Atlas (beta) / MJFF T2T Parkinson's Atlas",
+   "观察时两按钮均为 [disabled]，提示 You've used up your daily usage.",
+   "内部行为无法对照，不可外推"
+  ],
+  "current_behavior": [
+   "首页 BioAgent apps → Target Atlas (beta)（未禁用）→ 进入应用",
+   "默认疾病 Alzheimer's Disease；搜索 APOE → 行『APOE 0.76』可见（初值 APP 0.87 / PSEN1 0.85 / PSEN2 0.81 / APOE 0.76 / SORL1 0.73）",
+   "打开 APOE 详情 → 右侧：『This page could not be loaded / The data could not be loaded. Try again. / query snapshot not captured』+ Retry + Back to the dashboard",
+   "点 Retry → 仍报同一错误（detail: []）",
+   "对照：Parkinson's 图谱 229 行 → 前 21 行视图正常；TMEM175 详情可读，含 10 个章节标题"
+  ],
+  "evidence": [
+   "双站功能实测/技能逐项/双图谱实测.json（initial / search / detail:[] / apoeRetry / tmemDetail / pdAll:229 / pd21:21 / axis）",
+   "双站功能实测/技能逐项/BioAgent-APOE详情重试.png",
+   "双站功能实测/技能逐项/BioAgent-TMEM175详情.png",
+   "双站功能实测/技能逐项/Biomni-额度耗尽.txt（两个应用按钮 disabled）"
+  ],
+  "target_behavior": [
+   "从列表打开任一靶点，详情可读（至少 1 个实质字段：评分/证据章节/数据库标识之一）",
+   "若快照确实缺失：① 在列表行内就标注详情不可用（不让用户点进去才失败）② 错误文案用人话说明并可操作（重试/返回/上报）③ Retry 必须有真实效果，不得重复同一失败",
+   "任何情况下返回必须能回到列表且保持筛选/搜索状态"
+  ],
+  "regression_input": {
+   "disease": "Alzheimer's Disease（默认；列表 147 个靶点）",
+   "main_case": "搜索 APOE → 记录行内评分（期望 0.76）→ 打开详情",
+   "control_case": "Parkinson's 图谱 → 记录 229 → 切前 21 行（期望 21 行）→ 搜索 TMEM175 → 打开详情",
+   "2x2_plot": "返回面板 → 2×2 图 → 纵轴切到 Surface Protein（已观察 [selected]）",
+   "failure_repro": "APOE 详情 → Retry 连续 2 次 → 记录每次错误文案是否相同"
+  },
+  "pass_condition": [
+   "C1 打开 APOE 详情后出现 ≥1 个可读字段，无整页错误态",
+   "C2 若仍失败：列表行内已预先标注详情不可用",
+   "C3 若仍失败：错误文案不含裸内部码；包含用户可理解的原因+可执行下一步",
+   "C4 连续 2 次 Retry 的结果不是完全相同（至少一次成功，或状态从失败变为带时间戳的新失败）",
+   "C5 返回后回到列表且搜索词/筛选保持",
+   "C6 对照用例不回归：TMEM175 详情 10 个章节标题可读；Parkinson's 前 21 行视图=21 行",
+   "C7 二维图可进入且轴可切换，切换后不报同一错误",
+   "失败时必须能指明阶段：列表查询正常 → 快照生成失败 → 快照存在但读取失败 → 渲染失败 → 重试未真正重跑"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "Biomni 侧完全无法对照（两入口 disabled）→ 无法给出 Biomni 详情布局/字段清单作为目标，只能给可用性级目标。取证：待 Biomni 额度恢复后对同一疾病同一靶点取一次详情快照",
+   "query snapshot not captured 的语义未取证（快照未生成 vs 索引缺失）。取证：需带请求 ID 的失败响应或产品侧错误码表",
+   "147/229/21 三个数量的正确性未独立核验（只验证了 229 切到前 21 恰为 21 行的自洽性）。取证：需数据源侧确认，本条不作判据",
+   "只测 APOE 一个靶点。取证：在 Alzheimer's 列表内随机再取 2 个靶点（1 高分 1 低分）打开详情，判断是特例还是全站；该结论决定本条应升为 P0 还是维持 P1（可升级条件）"
+  ]
+ },
+ {
+  "id": "P2-1",
+  "title": "全局搜索与模块检索的匹配语义（精确优先/部分匹配标注/标签参与检索）",
+  "priority": "P2",
+  "merged_from": [
+   "W08",
+   "W14",
+   "report:P2-全局搜索与模块检索",
+   "report:全局搜索",
+   "report:模块搜索与文档",
+   "模块搜索与文档.json"
+  ],
+  "biomni_order": [
+   "Ctrl+K → 弹层标题『搜索任务』→ tab 全部/任务/文件/项目",
+   "输入 audit_missing_1120.csv（精确）→ 任务 2 条（各标注 3 处匹配/4 处匹配）+ 文件 3 条；命中词以 <mark> 高亮；右侧预览面板含标题/请求原文/回答全文 + 『打开到该消息』『从最新消息打开任务』；底部『2 个任务 · 3 个文件 · 2061 毫秒』",
+   "输入部分词（audit）→ 按部分命中并注明命中次数",
+   "输入随机词 qzxpvklnmhjtrw → 0 结果（两站一致）",
+   "流水线 → 模块 tab → 搜索 fastqc → 7 项（3 模块 + 4 子工作流），其中 dragen/germline、trimgalore、fastq_qc_stats 仅靠标签/描述命中",
+   "类型筛选：所有组件 / 模块 / 子工作流",
+   "精确搜 fastq_qc_stats → 命中；其卡片标签含 fastqc",
+   "展开 FastQC 卡片 → 文档按钮 → 打开 nf-co.re/modules/fastqc（reads 输入、*.html/*.zip 输出）"
+  ],
+  "current_behavior": [
+   "全局搜索：listbox 建议 下只有『最近』分组，2 条（1 任务 + 1 文件）；无分类型计数、无命中次数、无高亮、无右侧预览、无『打开到该消息』；有一个 Biomni 没有的『仅此项目』复选框",
+   "数量：同一文件名，Biomni 返回『2 任务 · 3 文件』，BioAgent 返回『2 个结果』；其中文件数 1 vs 3 的差异是 P0-2 的下游后果（Biomni 的 3 个文件里有 2 个是历史任务产物 audit_summary.csv / group_means_summary.csv），不计入本条",
+   "模块检索：检索 fastqc → 4 项（1 模块 + 3 子工作流）；缺 fastq_qc_stats（其卡片上确有 fastqc 标签）、缺 dragen/germline、trimgalore",
+   "两站 FastQC 卡片均可展开，文档按钮均实际打开 nf-core FastQC 页 → 无差异"
+  ],
+  "evidence": [
+   "双站功能实测/BioAgent-搜索附件名.txt / Biomni-搜索附件名.txt",
+   "双站功能实测/技能逐项/模块搜索与文档.json（BioAgent matches 4 项 / Biomni 7 项；exactQuery 显示 fastq_qc_stats 卡片含 fastq qc fastqc seqfu seqkit seqtk）",
+   "双站功能实测/BioAgent-模块.txt / Biomni-模块.txt（组件类型三选项一致）",
+   "双站功能实测/技能逐项/Biomni-更新记录.txt（模块检索页快照，含 dragen/germline 卡片标签）"
+  ],
+  "target_behavior": [
+   "精确名称命中排首位且置顶唯一（同站内）",
+   "部分匹配可用，且标注命中词（高亮或『命中 N 处』）",
+   "随机串返回明确空结果态（与『无匹配但词存在』可区分）",
+   "结果按类型分组并给出每类计数与总耗时（可选）",
+   "检索框的名称、标签、描述三处全部参与检索；卡片上可见的标签必须可被检索到（双向一致）",
+   "类型筛选与匹配范围互不干扰（切换筛选后命中集合 = 全集中该类子集）"
+  ],
+  "regression_input": {
+   "G1_exact": "audit_missing_1120.csv",
+   "G2_partial": "audit",
+   "G3_random": "qzxpvklnmhjtrw",
+   "G4_chinese_optional": "均值",
+   "M1_module": "fastqc",
+   "M2_tag_bidirectional": "精确 fastq_qc_stats 与标签 fastqc 双向",
+   "M3_filter": "所有组件 / 模块 / 子工作流 三态各跑一次 fastqc"
+  },
+  "pass_condition": [
+   "C1 G1 的结果中 audit_missing_1120.csv（该文件本身）排在所有结果首位",
+   "C2 G2 有结果且每个结果标注命中词/命中次数",
+   "C3 G3 返回 0 结果，空态文案与有结果可区分",
+   "C4 结果按类型分组并显示每类计数（任务 N / 文件 M）",
+   "C5 M1 检索 fastqc 必须命中 fastq_qc_stats（因该卡片标签含 fastqc）",
+   "C6 M2 反向：先精确命中 fastq_qc_stats，再用其标签 fastqc 检索仍命中 → 双向一致",
+   "C7 M3：模块筛选下 fastqc 的命中集合 ⊆ 所有组件命中集合，且 模块 ∪ 子工作流 = 所有组件（集合等式，不是数量比较）",
+   "C8 两站 FastQC 文档页仍是同一 URL https://nf-co.re/modules/fastqc，Input/Output 段落不变",
+   "失败时必须能指明阶段：未建立标签索引 → 索引建立但未参与排序 → 排序正确但未展示命中词 → 分组计数未计算"
+  ],
+  "blocked_by": [
+   "P0-2"
+  ],
+  "unverifiable": [
+   "『4 项 vs 7 项』不能直接判缺陷（两站本地组件目录内容不同）。取证：dump BioAgent 组件目录（名称+标签）一次，逐名比对后再判定 dragen/germline、trimgalore 是缺失组件还是检索漏命中",
+   "部分匹配的最小词长/模糊度策略未取证（Biomni 对 audit_no_match_750193_xq 返回 20 任务+4 文件，BioAgent 返回 0；该串 BioAgent 侧证据来自原报告，未在本目录快照中复核）。取证：同一串两站各跑一次",
+   "性能口径（2061 毫秒）仅 Biomni 单次观测，不作判据",
+   "『仅此项目』复选框为 BioAgent 独有，不判为缺陷，仅记录；Biomni 无此项不构成必须删除"
+  ]
+ },
+ {
+  "id": "P2-2",
+  "title": "最新动态入口丢失任务上下文",
+  "priority": "P2",
+  "merged_from": [
+   "W17",
+   "report:P2-最新动态入口",
+   "report:布局设置及帮助"
+  ],
+  "biomni_order": [
+   "在已有任务页面 → 点『最新动态』入口",
+   "弹出 dialog \"What's New\"：日期 2026年10月28日 · View all updates · 进度 1 of 3 · 正文标题『Edit and refine slides directly in Phylo』+ 说明 + 截图 · Next update / Close",
+   "关闭弹窗后仍在原任务（任务内容与右侧面板不变）"
+  ],
+  "current_behavior": [
+   "点击同一入口后跳到新任务首页（『你好，测试』+ 输入框 + 能力卡片），无弹窗，任务上下文丢失",
+   "附带差异：加入 Slack 显示禁用（Biomni 侧该状态未记录，不计入本条）"
+  ],
+  "evidence": [
+   "双站功能实测/BioAgent-更新记录.txt（内容为首页 a11y 快照，无 dialog）",
+   "双站功能实测/BioAgent-更新入口.jpg（截图为首页）",
+   "双站功能实测/Biomni-更新记录.txt（dialog \"What's New\" 完整结构）"
+  ],
+  "target_behavior": [
+   "点击更新入口 → 在当前页打开弹窗（路由不切换），任务内容仍在背后",
+   "弹窗含至少 1 条更新（日期+标题+正文）、关闭按钮、（多条目时）下一条/进度",
+   "关闭后回到原任务，滚动位置/右侧面板状态不丢失",
+   "弹窗可被 Esc 关闭（可选）"
+  ],
+  "regression_input": {
+   "precondition": "先打开一个已有任务（例如 P0-2 R1 的任务），记录 URL 与任务标题",
+   "action": "点更新入口 → 记录 URL、是否存在 dialog、dialog 内文本 → 点 Close → 记录 URL、任务标题是否仍可见"
+  },
+  "pass_condition": [
+   "C1 点击后 URL 不变（或仅在当前页加 query，不改变任务标识）",
+   "C2 出现 dialog 角色，内含 ≥1 条更新的日期+标题",
+   "C3 关闭后任务标题仍可见，结果面板内容未清空",
+   "失败时必须能指明阶段：入口错误跳转 → 弹窗未渲染 → 弹窗渲染但关闭后丢上下文 → 弹窗内容为空/过期"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "BioAgent 是否已有更新内容数据源未取证。取证：检查是否存在 /changelog 类接口（只读即可）",
+   "Biomni 侧『弹窗是否改变 URL』未记录（BioAgent 侧发生跳转，Biomni 侧未记 URL）。取证：在 Biomni 侧重复并记录 URL",
+   "品牌串污染：Biomni 弹窗正文出现 Phylo；故『弹窗内不含他站品牌名』只作建议，不列入 BioAgent 通过条件（不得把上游品牌泄露当成本站验收要求）"
+  ]
+ },
+ {
+  "id": "P2-3",
+  "title": "配置项文案与状态语义一致性",
+  "priority": "P2",
+  "merged_from": [
+   "W12",
+   "W17",
+   "W19",
+   "W21",
+   "W09",
+   "W10",
+   "report:布局设置及帮助",
+   "report:技能管理"
+  ],
+  "newly_added_reason": "Q03 逐项登记配置基线时发现同一控件在同站点内出现多种文案/状态语义，会使验收脚本与用户判断都不可靠；全部来自已捕获快照/截图，不需要新证据。",
+  "biomni_order": [
+   "模型控件全站为 Standard（不随页面变化）",
+   "技能启停按钮用状态词：Disable skill + 文本 Enabled；卡片上是 Enabled",
+   "隐私开关 a11y 暴露 [checked]，且说明含适用范围句（仅适用于此个人工作区中的新任务…）",
+   "金额带币种符号（$100/月）"
+  ],
+  "current_behavior": [
+   "模型控件文案：新任务首页 a11y=标准；已有任务页 a11y=Standard；Target Atlas 应用内=Max 且带下拉符 ⌄",
+   "启停按钮语义：按钮名为动作『停用技能』，旁边文本为状态『已启用』；Biomni 用状态 Enabled",
+   "隐私开关可访问状态：截图视觉为开，同轮 a11y 快照未出现 [checked]（推测 a11y 缺陷）",
+   "隐私说明完整度：缺『仅适用于此个人工作区中的新任务，不影响其他工作区或现有任务』",
+   "金额表达：¥100/月（Biomni $100/月）；两站均未标注计费周期/是否含税/额度单位",
+   "同名语义不同：云盘分组 Published results（已发布） vs Biomni Project results（项目结果）",
+   "导航命名：工作区多一项『定时任务』；Projects→『项目』；同页混排（如 Have a coupon code? 未本地化）"
+  ],
+  "evidence": [
+   "双站功能实测/BioAgent-选择项目.txt（标准）",
+   "双站功能实测/BioAgent-附件任务.txt（Standard）",
+   "双站功能实测/技能逐项/BioAgent-APOE详情重试.png（Max ⌄）",
+   "双站功能实测/BioAgent-scanpy搜索.txt / Biomni-scanpy搜索.txt（启停命名）",
+   "双站功能实测/BioAgent-隐私设置.jpg / Biomni-隐私设置.jpg（隐私文案与开关状态、导航结构）",
+   "双站功能实测/设置-隐私.txt（Biomni 有 [checked]，BioAgent 无）",
+   "双站功能实测/设置-用量与账单.txt（$100/月 vs ¥100/月）",
+   "双站功能实测/BioAgent-附件任务.txt L44-46（Published results）vs Biomni-附件任务.txt L525-527（Project results）"
+  ],
+  "target_behavior": [
+   "同一控件在同站点内的可见文案唯一（不因页面切换中英混排）",
+   "开关类控件的可访问状态（checked/pressed）与视觉状态一致",
+   "涉及金额的文案必须含币种+周期（+是否含税，若有）",
+   "涉及数据收集的说明必须含适用范围（作用域+是否影响既有内容）",
+   "同名分组的语义必须自洽（已发布只含已发布；项目结果只含项目内产物）"
+  ],
+  "regression_input": {
+   "pages": [
+    "新任务首页（记录模型控件文案）",
+    "已有任务页（同）",
+    "Target Atlas 应用内（同）",
+    "技能中心 + 技能详情（记录启停按钮 name 与状态文本）",
+    "设置→隐私（记录 toggle 视觉状态与 a11y checked）",
+    "设置→用量与账单（记录金额文案）",
+    "设置→导航（记录全部项名，检查中英混排）",
+    "云盘分组名"
+   ]
+  },
+  "pass_condition": [
+   "C1 三个页面（新任务首页/已有任务页/应用内）的模型控件文案完全相同（或明确标注不同页面不同值是设计预期并给出理由）",
+   "C2 模型控件下拉展开后候选集可枚举，当前值在候选集中",
+   "C3 技能启停控件的 a11y name 与可见状态文本不矛盾",
+   "C4 隐私开关的 checked 在 a11y 中正确暴露（与视觉一致）",
+   "C5 隐私说明含适用范围句",
+   "C6 金额文案含币种+周期",
+   "C7 设置导航无中英混排（同一列表内语言一致）",
+   "C8 云盘分组名语义与内容一致（抽查 1 个文件出现在正确分组）",
+   "失败时必须能指明阶段：文案未本地化 → 同一组件多份文案 → a11y 状态未绑定 → 语义与内容不符"
+  ],
+  "blocked_by": [],
+  "unverifiable": [
+   "模型控件候选集未取证（Max 仅在 Target Atlas 应用内出现一次，无法判断是否为应用专属模型）。取证：在普通任务页展开该控件并截图枚举候选",
+   "C5 的目标依据来自 Biomni 文案，需产品确认 BioAgent 的隐私策略是否等价；若不同则该句应改成等价说明而非照抄",
+   "¥100/月 是否与 $100/月 等值无法判断（汇率/定价策略不在范围）；仅要求标注清楚，不要求价格相同",
+   "『定时任务』为 BioAgent 独有导航项，本轮完全未进入。取证：打开并记录功能（可能对应 Cron/定时报告）"
+  ]
+ }
+]

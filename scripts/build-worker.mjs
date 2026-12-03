@@ -2,11 +2,11 @@
 /**
  * Package the out-of-Next worker release tree.
  *
- * Why: `biogenius-agent-worker` ran `tsx scripts/agent-run-worker.ts` and
- * `biogenius-broker` ran `python3 services/biomni-worker/ledgered_broker_http.py`
+ * Why: `biomni-agent-worker` ran `tsx scripts/agent-run-worker.ts` and
+ * `biomni-broker` ran `python3 services/biomni-worker/ledgered_broker_http.py`
  * straight out of the mutable git worktree, so their code version drifted from the
- * `.next` artifact that `biogenius` serves. This produces a self-contained tree
- * pinned to one commit; units point at `/opt/biogenius/worker` (a symlink to a
+ * `.next` artifact that `biomni` serves. This produces a self-contained tree
+ * pinned to one commit; units point at `/opt/biomni/worker` (a symlink to a
  * release directory), never at the working tree.
  *
  * Only files tracked by git at HEAD are copied, so an untracked file on the build
@@ -49,7 +49,7 @@ for (const rel of tracked) {
 }
 
 const manifest = {
-  kind: "biogenius-worker-tree",
+  kind: "biomni-worker-tree",
   sourceSha,
   packagedAt: new Date().toISOString(),
   entry: "scripts/agent-run-worker.ts",

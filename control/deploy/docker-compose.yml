@@ -1,17 +1,17 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: biogenius-pg
+    container_name: biomni-pg
     environment:
-      POSTGRES_USER: biogenius
-      POSTGRES_PASSWORD: biogenius
-      POSTGRES_DB: biogenius
+      POSTGRES_USER: biomni
+      POSTGRES_PASSWORD: biomni
+      POSTGRES_DB: biomni
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U biogenius"]
+      test: ["CMD-SHELL", "pg_isready -U biomni"]
       interval: 5s
       timeout: 3s
       retries: 10

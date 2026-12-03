@@ -41,13 +41,13 @@
 
 ## 2. 证据
 
-### 2.1 runner 清单（`GET /repos/lcviovoiv-bot/BioGenius/actions/runners`）
+### 2.1 runner 清单（`GET /repos/lcviovoiv-bot/BioAgent/actions/runners`）
 
 | id | name | OS | status | labels |
 |---|---|---|---|---|
-| 47 | biogenius-win-runner | Windows | **offline** | `self-hosted`, `Windows`, `X64` |
-| 40 | biogenius-win-runner-7 | Windows | **offline** | `self-hosted`, `Windows`, `X64` |
-| 41 | biogenius-win-runner-8 | Windows | **offline** | `self-hosted`, `Windows`, `X64` |
+| 47 | biomni-win-runner | Windows | **offline** | `self-hosted`, `Windows`, `X64` |
+| 40 | biomni-win-runner-7 | Windows | **offline** | `self-hosted`, `Windows`, `X64` |
+| 41 | biomni-win-runner-8 | Windows | **offline** | `self-hosted`, `Windows`, `X64` |
 | 46 | biomni-a1 | Linux | **online** | `self-hosted`, `X64`, `Linux`, `gcp-build` |
 
 结论：仓库内**没有任何在线 runner 带 `Windows` 标签**；唯一在线的是 Linux/GCP 的
@@ -107,15 +107,15 @@ corresponding type declarations.
 
 | name | value |
 |---|---|
-| `BIOGENIUS_CI_PG_BIN` | `C:\Program Files\PostgreSQL\17\bin` |
-| `BIOGENIUS_CI_SQLITE_BIN` | `E:\ResDomain\_tools\sqlite` |
+| `BIOMNI_CI_PG_BIN` | `C:\Program Files\PostgreSQL\17\bin` |
+| `BIOMNI_CI_SQLITE_BIN` | `E:\ResDomain\_tools\sqlite` |
 
 两者都是 Windows 路径，在 biomni-a1 上无效。好消息是回退链是 fail-closed 且可用：
 
 - `scripts/ci-owned-postgres.py::_pg_bin_dir` 只有在候选目录**确实包含**
   `initdb/pg_ctl/createdb` 时才采用，否则回退 `pg_config --bindir`（Linux 主机有
   PostgreSQL 16，`pg_config` 在 PATH 上）；
-- agent-guards 的新 bash 步骤在 `BIOGENIUS_CI_SQLITE_BIN` 无效时回退 PATH 上的
+- agent-guards 的新 bash 步骤在 `BIOMNI_CI_SQLITE_BIN` 无效时回退 PATH 上的
   `sqlite3`，只有 `sudo -n` 可用时才 `apt-get install`（不做交互式提权）。
 
 但仍建议用户把这两个变量改成 GCP 路径或删除（§4.2 U5）。
@@ -208,7 +208,7 @@ Prisma P1012（sliced schema 仍引用 `User`）。这些是既有代码缺口�
 | U2 | 决定 3 台 Windows runner 的去向：重新上线，或正式退役 | 不上线就不能再写 `Windows` 标签；若退役，建议同步删除 runner 或保留 `workflow_dispatch` 的 Windows 备用 workflow |
 | U3 | 对 `.github/workflows/` 变更做**独立安全审查**（不得自批），重点：`pull_request` 工作负载从 GitHub-hosted 迁到常驻 self-hosted 主机的风险（见 §6） | 仓库规则要求；PR #486 自身安全清单未勾选 |
 | U4 | 合并决策：合并 PR #486（需补 `0475edbd`）或合并本分支 patch；合并后对 main 触发 `workflow_dispatch` 重跑 7 个 workflow 以取得验收证据 | agent 禁止 push/PR/merge |
-| U5 | 更新或删除 Actions variables `BIOGENIUS_CI_PG_BIN`、`BIOGENIUS_CI_SQLITE_BIN`（当前是 `C:\...`、`E:\...` 的 Windows 路径） | 在 biomni-a1 上无效；不删也能靠 fallback 跑，但会掩盖真实工具链问题 |
+| U5 | 更新或删除 Actions variables `BIOMNI_CI_PG_BIN`、`BIOMNI_CI_SQLITE_BIN`（当前是 `C:\...`、`E:\...` 的 Windows 路径） | 在 biomni-a1 上无效；不删也能靠 fallback 跑，但会掩盖真实工具链问题 |
 | U6 | 决定 §5.2 的 3 类既有红检查的 owner（main tsc / public-brand / public-brand-jsx） | 这不是 CI 设施问题，需代码 owner 修，否则 7×green 无解 |
 | U7 | （建议）biomni-a1 若继续承担全部 gate，考虑增加第二台 self-hosted Linux runner 或分流 runner group | 单 runner 串行，11 个 job 会排长队（R4） |
 
@@ -257,11 +257,11 @@ head `3cd4f070` 的 11 个 check 全部真实执行（§2.6），没有 queued�
 取证命令（只读）：
 
 ```bash
-gh run list -R lcviovoiv-bot/BioGenius -b main -L 20 \
+gh run list -R lcviovoiv-bot/BioAgent -b main -L 20 \
   --json databaseId,name,status,conclusion,headSha,createdAt,url
 
 # 逐个确认某次 run 的 job 未 queued 且全部 success
-gh api repos/lcviovoiv-bot/BioGenius/actions/runs/<RUN_ID>/jobs \
+gh api repos/lcviovoiv-bot/BioAgent/actions/runs/<RUN_ID>/jobs \
   --jq '.jobs[] | {name, status, conclusion, labels, runner_name}'
 ```
 

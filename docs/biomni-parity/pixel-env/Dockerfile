@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1.7
 # ─────────────────────────────────────────────────────────────────────────────
-# BioGenius × Biomni 1:1 parity —— 像素对比捕获环境
+# Biomni × Biomni 1:1 parity —— 像素对比捕获环境
 #
 # 构建（上下文必须是仓库根目录）：
-#   docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biogenius-pixel-env:2026-11-09 .
+#   docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biomni-pixel-env:2026-11-09 .
 #
 # 为什么需要这个镜像（手册 §4.3）：Windows 本机字体渲染与 Linux 容器不同，
 # 不能作为验收环境。基线与当前截图必须在同一镜像里抓，像素比较才有意义。
@@ -28,10 +28,10 @@ ARG PLAYWRIGHT_VERSION=1.49.1
 ARG PIXEL_ENV_VERSION=2026-11-09
 ARG DEBIAN_FRONTEND=noninteractive
 
-LABEL org.opencontainers.image.title="biogenius-pixel-env"
-LABEL org.opencontainers.image.description="Fixed Chromium + Noto CJK fonts + Asia/Shanghai capture environment for BioGenius/Biomni pixel parity"
+LABEL org.opencontainers.image.title="biomni-pixel-env"
+LABEL org.opencontainers.image.description="Fixed Chromium + Noto CJK fonts + Asia/Shanghai capture environment for Biomni/Biomni pixel parity"
 LABEL org.opencontainers.image.version="${PIXEL_ENV_VERSION}"
-LABEL org.opencontainers.image.source="https://github.com/lcviovoiv-bot/BioGenius"
+LABEL org.opencontainers.image.source="https://github.com/lcviovoiv-bot/Biomni"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -67,7 +67,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # 固定字体的匹配顺序与渲染参数（fontconfig 层面去 hinting、灰度抗锯齿）。
-COPY docs/biomni-parity/pixel-env/fonts.conf /etc/fonts/conf.d/99-biogenius-pixel.conf
+COPY docs/biomni-parity/pixel-env/fonts.conf /etc/fonts/conf.d/99-biomni-pixel.conf
 
 # 安装固定版本 Playwright，并只下载它锁定的 Chromium（不装 firefox/webkit）。
 RUN mkdir -p /opt/pixel-env /opt/ms-playwright \
@@ -101,6 +101,6 @@ USER node
 WORKDIR /opt/pixel-diff
 
 # 默认只做环境自检，不会真的抓图。
-# 抓图：docker run --rm -v ... biogenius-pixel-env:2026-11-09 capture --plan /work/plan.json --out /work/out
+# 抓图：docker run --rm -v ... biomni-pixel-env:2026-11-09 capture --plan /work/plan.json --out /work/out
 ENTRYPOINT ["/usr/local/bin/pixel-entrypoint"]
 CMD ["check-env"]

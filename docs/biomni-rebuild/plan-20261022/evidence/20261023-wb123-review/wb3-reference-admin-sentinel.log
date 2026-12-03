@@ -1,6 +1,6 @@
 prisma:error 
 Invalid `prisma.adminSession.create()` invocation in
-D:\Bioserver\biogenius-wb123-review-20261023\src\lib\auth.ts:179:29
+D:\Bioserver\biomni-wb123-review-20261023\src\lib\auth.ts:179:29
 
   176 export async function createAdminSession(adminUserId: string): Promise<string> {
   177   const token = newOpaqueToken();
@@ -94,17 +94,17 @@ test at tests\reference-admin-api.test.ts:2:5987
 ✖ reference admin API security projection (7183.8773ms)
   PrismaClientKnownRequestError: 
   Invalid `prisma.adminSession.create()` invocation in
-  D:\Bioserver\biogenius-wb123-review-20261023\src\lib\auth.ts:179:29
+  D:\Bioserver\biomni-wb123-review-20261023\src\lib\auth.ts:179:29
   
     176 export async function createAdminSession(adminUserId: string): Promise<string> {
     177   const token = newOpaqueToken();
     178   const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_SEC * 1000);
   → 179   await prisma.adminSession.create(
   Foreign key constraint violated: `foreign key`
-      at $n.handleRequestError (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:121:7315)
-      at $n.handleAndLogRequestError (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:121:6623)
-      at $n.request (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:121:6307)
-      at async l (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:130:9633)
-      at async createAdminSession (D:\Bioserver\biogenius-wb123-review-20261023\src\lib\auth.ts:179:3)
-      at async TestContext.<anonymous> (D:\Bioserver\biogenius-wb123-review-20261023\tests\reference-admin-api.test.ts:91:16)
+      at $n.handleRequestError (D:\Bioserver\biomni-admin-console\node_modules\@prisma\client\runtime\library.js:121:7315)
+      at $n.handleAndLogRequestError (D:\Bioserver\biomni-admin-console\node_modules\@prisma\client\runtime\library.js:121:6623)
+      at $n.request (D:\Bioserver\biomni-admin-console\node_modules\@prisma\client\runtime\library.js:121:6307)
+      at async l (D:\Bioserver\biomni-admin-console\node_modules\@prisma\client\runtime\library.js:130:9633)
+      at async createAdminSession (D:\Bioserver\biomni-wb123-review-20261023\src\lib\auth.ts:179:3)
+      at async TestContext.<anonymous> (D:\Bioserver\biomni-wb123-review-20261023\tests\reference-admin-api.test.ts:91:16)
       at async TestHook.run (node:internal/test_runner/test:1208:7)

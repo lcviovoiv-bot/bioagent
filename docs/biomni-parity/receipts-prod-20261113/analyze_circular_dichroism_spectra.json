@@ -1,0 +1,54 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "analyze_circular_dichroism_spectra",
+ "upstream": "biomni.tool.biochemistry.analyze_circular_dichroism_spectra",
+ "generatedAt": "2026-11-14T03:53:45.609365+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "f38412e2f0b530a483815d6ce97f8add774c1af25b91cca7153aa4db19be766b",
+   "seed": 1,
+   "outputSha256": "f38412e2f0b530a483815d6ce97f8add774c1af25b91cca7153aa4db19be766b"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "a8cc35f765a8786ac52ff64f48604ba1849e7bca1c0e7a3d0ffddfc0bde05e9d",
+   "seed": 1,
+   "outputSha256": "a8cc35f765a8786ac52ff64f48604ba1849e7bca1c0e7a3d0ffddfc0bde05e9d"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 2,
+  "passed": 2,
+  "failed": 0
+ },
+ "outputSha256": "2d7b43a751d6da2a93ebdb994cba30ae57a2d28d9abaef3fa8cce503461fb9d7"
+}

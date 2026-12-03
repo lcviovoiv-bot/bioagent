@@ -6,13 +6,21 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-workbench-tasks-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-workbench-tasks-"));
 const dbFile = join(dbDir, "workbench-tasks.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+// Drafting a run needs the funding-epoch fixture authority, exactly like the
+// direct-submission suite: production still rejects a missing policy.
+process.env.NODE_ENV = "test";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 
@@ -40,6 +48,16 @@ async function chat(query: string, conversationId?: string) {
   return (await res.json()) as { conversationId: string };
 }
 
+/** The project has to hold a funding epoch before anything can be drafted. */
+async function seedFundingEpoch(userId: string, projectId: string) {
+  const scopeJson = JSON.stringify({ projectId, userId, version: 1 });
+  const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
+  const epoch = { epochId: `fixture-${userId}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+  const prisma = new PrismaClient();
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
+  await prisma.$disconnect();
+}
+
 async function tasks() {
   const { GET } = await import("../src/app/api/conversations/route");
   const res = await call(GET, "http://localhost/api/conversations");
@@ -47,12 +65,31 @@ async function tasks() {
   return ((await res.json()) as { tasks: Record<string, string>[] }).tasks;
 }
 
+/** Authorizes only the synthetic epochs this fixture database creates. */
+const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
+
 before(async () => {
   new DatabaseSync(dbFile).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // Prisma cannot express the guarded funding/provenance tables' CHECK
+  // constraints, so they come from the SQL the runtime re-reads at startup.
+  const migrated = new DatabaseSync(dbFile);
+  try {
+    migrated.exec("BEGIN IMMEDIATE");
+    for (const table of ["AgentExecutionGrant", "RuntimeBillingCloseEvidence", "RuntimeBillingCloseIntent", "RuntimeExecutionProvenance", "RuntimeNeverStartedCancelProof", "RuntimeFundingDecision", "RuntimeFundingOrigin", "RuntimeFundingEpoch"]) {
+      const count = migrated.prepare(`SELECT count(*) AS n FROM "${table}"`).get();
+      assert.equal(Number(count?.n), 0, `refusing to replace nonempty ${table}`);
+      migrated.exec(`DROP TABLE "${table}"`);
+    }
+    for (const file of ["20261102_a1_execution_grant.sql", "20261102_a1_closing_seal.sql", "20261102_runtime_billing_close_intent.sql", "20261102_runtime_execution_provenance.sql", "20261102_runtime_never_started_cancel.sql", "20261102_runtime_funding_origin.sql"]) {
+      migrated.exec(readFileSync(resolve("prisma/sql", file), "utf8"));
+    }
+    migrated.exec("COMMIT");
+  } catch (error) { migrated.exec("ROLLBACK"); throw error; } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
 
   const prisma = new PrismaClient();
   await prisma.user.create({
@@ -71,6 +108,7 @@ before(async () => {
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
   const { prisma } = await import("../src/lib/db");
   await prisma.$disconnect();
   await rm(dbDir, { recursive: true, force: true });
@@ -101,36 +139,56 @@ describe("workbench task list keeps finished analyses", () => {
     assert.equal(row.status, "chat");
   });
 
-  it("pairs a drafted plan with the thread that asked for it", async () => {
+  it("shows the newest run a thread drafted, with the run's own state", async () => {
     const created = await chat("用 bulk RNA-seq 流程做个草案");
-    const { POST } = await import("../src/app/api/plans/route");
-    const res = await call(POST, "http://localhost/api/plans", {
+    const prisma = new PrismaClient();
+    const project = await prisma.project.findFirst({ where: { userId: U } });
+    assert.ok(project);
+    await prisma.$disconnect();
+    await seedFundingEpoch(U, project.id);
+
+    // The rail only needs a real run row to point at, so this uses the fixture
+    // that seals without dispatching: there is no plan row, and a card's id is
+    // its run. Dispatch itself is covered by the submission suites.
+    const { createParkedRun : POST} = await import("./support/park-run");
+    const res = await call(POST, "http://localhost/api/runs", {
       method: "POST",
-      body: { pipelineId: "biogenius-v1", conversationId: created.conversationId, params: { execution: "a1" } },
+      body: {
+        pipelineId: "biomni-v1",
+        conversationId: created.conversationId,
+        cpus: 1,
+        memMb: 1280,
+        timeSec: 600,
+        params: { execution: "a1", goal: "draft", inputFileIds: [] },
+      },
     });
-    assert.equal(res.status, 200);
-    const plan = ((await res.json()) as { plan: { id: string } }).plan;
+    assert.equal(res.status, 201, await res.clone().text());
+    const run = ((await res.json()) as { run: { id: string; status: string } }).run;
 
     const list = await tasks();
     const row = list.find((t) => t.conversationId === created.conversationId);
     assert.ok(row);
-    assert.equal(row.planId, plan.id);
-    assert.equal(row.status, "draft");
+    assert.equal(row.runId, run.id, "the rail points at the run, not a plan");
+    assert.equal(row.status, run.status);
   });
 
-  it("keeps legacy plans with no thread visible in the rail", async () => {
+  it("does not list a swarm member session as a task of its own", async () => {
+    const root = await chat("按基因分组跑一轮 swarm");
     const prisma = new PrismaClient();
-    const project = await prisma.project.findFirst({ where: { userId: U } });
-    assert.ok(project);
-    const legacy = await prisma.analysisPlan.create({
-      data: { userId: U, projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1", status: "draft" },
+    const child = await prisma.conversation.create({
+      data: {
+        userId: U,
+        title: "screen · COL1A1",
+        // S2.1 makes a member a real session hung under the run's root session.
+        parentSessionId: root.conversationId,
+        rootSessionId: root.conversationId,
+      },
     });
     await prisma.$disconnect();
 
     const list = await tasks();
-    const row = list.find((t) => t.id === `plan:${legacy.id}`);
-    assert.ok(row, "a plan drafted before thread pairing must still appear");
-    assert.equal(row.conversationId, "");
-    assert.equal(row.planId, legacy.id);
+    const ids = list.map((t) => t.conversationId);
+    assert.ok(ids.includes(root.conversationId), "the thread that owns the tree stays listed");
+    assert.equal(ids.includes(child.id), false, "a 60-member run must not push 60 rows into the rail");
   });
 });

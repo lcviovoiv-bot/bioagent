@@ -6,23 +6,23 @@
   "inspection": {
     "installedUnits": {
       "exit": 0,
-      "output": "biogenius-gateway.service enabled enabled\nbiogenius.service         enabled enabled"
+      "output": "biomni-gateway.service enabled enabled\nbiomni.service         enabled enabled"
     },
     "isolationProperties": {
       "exit": 0,
-      "output": "ControlGroup=\nDelegate=no\nMemoryMax=infinity\nTasksMax=2263\nUser=\nDynamicUser=no\nReadWritePaths=\nProtectControlGroups=no\nNoNewPrivileges=no\nRestrictNamespaces=no\nId=biomni-worker.service\nLoadState=not-found\nActiveState=inactive\n\nControlGroup=\nDelegate=no\nMemoryMax=infinity\nTasksMax=2263\nUser=\nDynamicUser=no\nReadWritePaths=\nProtectControlGroups=no\nNoNewPrivileges=no\nRestrictNamespaces=no\nId=biogenius-sandbox-acceptance-v46.service\nLoadState=not-found\nActiveState=inactive\n\nControlGroup=/system.slice/biogenius.service\nDelegate=no\nMemoryMax=infinity\nTasksMax=2263\nUser=biogenius\nDynamicUser=no\nReadWritePaths=/opt/biogenius\nProtectControlGroups=no\nNoNewPrivileges=yes\nRestrictNamespaces=no\nId=biogenius.service\nLoadState=loaded\nActiveState=active"
+      "output": "ControlGroup=\nDelegate=no\nMemoryMax=infinity\nTasksMax=2263\nUser=\nDynamicUser=no\nReadWritePaths=\nProtectControlGroups=no\nNoNewPrivileges=no\nRestrictNamespaces=no\nId=biomni-worker.service\nLoadState=not-found\nActiveState=inactive\n\nControlGroup=\nDelegate=no\nMemoryMax=infinity\nTasksMax=2263\nUser=\nDynamicUser=no\nReadWritePaths=\nProtectControlGroups=no\nNoNewPrivileges=no\nRestrictNamespaces=no\nId=biomni-sandbox-acceptance-v46.service\nLoadState=not-found\nActiveState=inactive\n\nControlGroup=/system.slice/biomni.service\nDelegate=no\nMemoryMax=infinity\nTasksMax=2263\nUser=biomni\nDynamicUser=no\nReadWritePaths=/opt/biomni\nProtectControlGroups=no\nNoNewPrivileges=yes\nRestrictNamespaces=no\nId=biomni.service\nLoadState=loaded\nActiveState=active"
     },
     "runtimePaths": {
-      "/opt/biogenius-acceptance-20261025/runtime/bin/python": {
+      "/opt/biomni-acceptance-20261025/runtime/bin/python": {
         "exists": true,
         "ownerUid": 0,
         "mode": "0o755",
         "readable": true
       },
-      "/opt/biogenius-acceptance-20261025/bin/bwrap": {
+      "/opt/biomni-acceptance-20261025/bin/bwrap": {
         "errorType": "PermissionError"
       },
-      "/opt/biogenius-acceptance-20261026/r-runtime/bin/Rscript": {
+      "/opt/biomni-acceptance-20261026/r-runtime/bin/Rscript": {
         "exists": true,
         "ownerUid": 0,
         "mode": "0o755",
@@ -36,11 +36,11 @@
       }
     },
     "productionFlags": {
-      "BIOGENIUS_A1_ENABLED": "unset",
-      "BIOGENIUS_A1_BROKER_ENABLED": "unset",
-      "BIOGENIUS_A1_DATA_ENABLED": "unset",
-      "BIOGENIUS_BIOMNI_ENABLED": "unset",
-      "BIOGENIUS_ALLOW_STUB_PRODUCTION": "0"
+      "BIOMNI_A1_ENABLED": "unset",
+      "BIOMNI_A1_BROKER_ENABLED": "unset",
+      "BIOMNI_A1_DATA_ENABLED": "unset",
+      "BIOMNI_BIOMNI_ENABLED": "unset",
+      "BIOMNI_ALLOW_STUB_PRODUCTION": "0"
     },
     "schemaTables": {
       "AgentRun": true,

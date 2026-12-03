@@ -53,7 +53,7 @@ export type DbProtocol = {
   authRequired: boolean;
   /**
    * Whether upstream ships a `schema_db/<id>.pkl` cache for this protocol.
-   * Defaults to `true`; `alphafold` is `false` because it is a BioGenius native
+   * Defaults to `true`; `alphafold` is `false` because it is a Biomni native
    * tool with a public REST API but no upstream pickle cache. `auditDbProtocols`
    * only audits the `true` set, so adding a native-only protocol can never be
    * mistaken for pkl drift.
@@ -106,7 +106,7 @@ export const DB_PROTOCOLS: Readonly<DbProtocol[]> = [
   // ---- structure ----
   { id: "pdb", name: "RCSB PDB", apiBase: "https://data.rcsb.org/rest/v1", domain: "structure", category: "reference", summary: "蛋白质三维结构。", authRequired: false },
   { id: "emdb", name: "EMDB", apiBase: "https://www.ebi.ac.uk/emdb/api", domain: "structure", category: "experimental", summary: "电子显微镜结构图谱。", authRequired: false },
-  // No upstream <id>.pkl: AlphaFold is a BioGenius native tool over a public
+  // No upstream <id>.pkl: AlphaFold is a Biomni native tool over a public
   // REST API. It was registered in `registry.ts` but missing here, which the
   // tool↔protocol audit reported as `unmappedTool: ["query_alphafold"]`.
   { id: "alphafold", name: "AlphaFold DB", apiBase: "https://alphafold.ebi.ac.uk/api", domain: "structure", category: "reference", summary: "蛋白质结构预测与 pLDDT 平均置信度。", authRequired: false, pklBacked: false },
@@ -247,7 +247,7 @@ export function dbToolSpecByToolName(toolName: string): DbToolSpec | undefined {
  *                        (drift: the table points at something that no longer
  *                        exists in the registry / protocol table).
  *
- * The other 24 upstream databases have no BioGenius native tool by design, so
+ * The other 24 upstream databases have no Biomni native tool by design, so
  * they are *not* drift and are not reported here; `auditDbProtocols` owns the
  * pkl-table contract separately.
  */

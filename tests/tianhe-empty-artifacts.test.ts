@@ -3,6 +3,10 @@
  * not retry forever. A few polls still allow a late flush; the next one fails
  * the job closed and settles it as a failure.
  */
+// Must stay the first import: it pins DATABASE_URL before any module that
+// evaluates `src/lib/db` is loaded. A relative `file:./…` URL here resolved into
+// the checkout, and the leftovers made the next run collide on a primary key.
+import { ownedDbFile, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
@@ -13,12 +17,11 @@ import { jobWorkDir } from "../src/lib/files";
 import { setTianheGatewayFactory, type TianheGatewayClient } from "../src/lib/hpc/gateway";
 import { parseWorkflowMeta } from "../src/lib/workflow/stages";
 
-const dbUrl = "file:./tianhe-empty-artifacts.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 process.env.TIANHE_EMPTY_ARTIFACT_POLLS = "2";
 process.env.HPC_ADAPTER = "tianhe-yh";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 function setHisEnv() {
   process.env.HPC_GATEWAY_HOST = "25.8.100.22";
@@ -51,8 +54,7 @@ function completedEmptyClient(): TianheGatewayClient {
 }
 
 before(async () => {
-  await rm("prisma/tianhe-empty-artifacts.db", { force: true }).catch(() => undefined);
-  await rm("prisma/tianhe-empty-artifacts.db-journal", { force: true }).catch(() => undefined);
+  assert.ok(ownedDbFile.endsWith(".db"));
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -66,7 +68,6 @@ after(async () => {
   clearHisEnv();
   const { prisma } = await import("../src/lib/db");
   await prisma.$disconnect().catch(() => undefined);
-  await rm("prisma/tianhe-empty-artifacts.db", { force: true }).catch(() => undefined);
   await rm("blobs/u-empty-fail", { recursive: true, force: true }).catch(() => undefined);
   await rm("blobs/u-empty-late", { recursive: true, force: true }).catch(() => undefined);
 });

@@ -1,0 +1,156 @@
+{
+  "idea_name": "03-molformer-retry-meanpool",
+  "round": "round4",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7200424043747522,
+  "macro_mae": 0.5299616969564516,
+  "macro_r2": 0.3981316730625485,
+  "macro_spearman": 0.620680291806722,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7982039088473896,
+      "mae": 0.5871111111569681,
+      "r2": 0.3603026671984342,
+      "spearman": 0.5837230240498406,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5774212433355378,
+      "mae": 0.4326440187960575,
+      "r2": 0.4038123783342237,
+      "spearman": 0.6470604161831826,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8415390562333657,
+      "mae": 0.5957760410165986,
+      "r2": 0.21969780178855403,
+      "spearman": 0.4772907315326409,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6630054090827155,
+      "mae": 0.5043156168561821,
+      "r2": 0.608713844928982,
+      "spearman": 0.7746469954612243,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "MoLFormer-XL retry (round-1 CLS-pooled version scored 0.832): fine-tuned ibm-research/MoLFormer-XL-both-10pct (44.4M params, hidden 768, rotary attention) with mean pooling over token embeddings (attention-mask weighted) instead of CLS, and a single linear head (Linear(768,4)). Masked-label multitask regression: per-enzyme z-scored labels (train stats), NaN-masked MSE, AdamW lr 2e-5 uniform, wd 0.01, batch 32, max_len 128, max 30 epochs, linear warmup 10% + decay, grad clip 5, seed 42. Early stopping (patience 5) on an internal held-out validation loss: 10% of train rows for the full fit, 10% of fold-train rows for each OOF fold (OOF stays honest). Full-train fit predicts val (standalone macro_rmse=0.7807); 5-fold CV (seed 42) gives OOF predictions on train. Fusion adds MoLFormer as a 5th member to the round-3 winning 4-member pool, reusing all prior OOF files and val predictions unchanged, and refits the per-enzyme non-negative ridge meta-learner with the identical protocol (OOF mu/sd standardization, alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only, positive coefficients). 4-member ablation without MoLFormer macro_rmse=0.7214.",
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8523846376093622,
+    "molformer": 0.7807488815716344
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 1.0,
+      "cv_rmse": 0.8821669119654022,
+      "coefs_standardized": {
+        "chemprop": 0.2143,
+        "fpstack": 0.021,
+        "gbm3d": 0.2678,
+        "chemberta": 0.1221,
+        "molformer": 0.0
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935,
+        5.0407,
+        4.9799
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316,
+        0.8689,
+        0.5826
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.5784671547551438,
+      "coefs_standardized": {
+        "chemprop": 0.2618,
+        "fpstack": 0.0,
+        "gbm3d": 0.1363,
+        "chemberta": 0.1425,
+        "molformer": 0.0621
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793,
+        4.6468,
+        4.5572
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577,
+        0.6851,
+        0.5308
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8262342664511089,
+      "coefs_standardized": {
+        "chemprop": 0.1884,
+        "fpstack": 0.0552,
+        "gbm3d": 0.0594,
+        "chemberta": 0.0733,
+        "molformer": 0.0542
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049,
+        4.84,
+        4.865
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255,
+        0.7424,
+        0.453
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.6669732723372019,
+      "coefs_standardized": {
+        "chemprop": 0.2937,
+        "fpstack": 0.1116,
+        "gbm3d": 0.1743,
+        "chemberta": 0.2251,
+        "molformer": 0.1134
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769,
+        4.1774,
+        4.0892
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918,
+        0.9973,
+        0.8848
+      ],
+      "n_oof": 1890
+    }
+  },
+  "ablation4_macro_rmse": 0.7214152334050032,
+  "predictions_file": "predictions_val_fused5.csv"
+}

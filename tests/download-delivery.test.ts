@@ -1,3 +1,5 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -7,14 +9,11 @@ import { mkdir, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { hashSessionToken } from "../src/lib/auth";
 
-const dbUrl = "file:./download-delivery-test.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 const blobsRoot = join(process.cwd(), "blobs", "u-dl");
 
 before(async () => {
-  await rm("prisma/download-delivery-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/download-delivery-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -22,7 +21,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm("prisma/download-delivery-test.db", { force: true }).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
   await rm(blobsRoot, { recursive: true, force: true }).catch(() => undefined);
 });
 

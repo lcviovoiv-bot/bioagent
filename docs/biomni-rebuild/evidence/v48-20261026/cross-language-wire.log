@@ -1,5 +1,5 @@
 Command (PowerShell, from repository root):
-  $env:BIOGENIUS_LIVE_SCIENTIFIC_WIRE_ACCEPTANCE='1'; node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/live-scientific-wire.acceptance.ts
+  $env:BIOMNI_LIVE_SCIENTIFIC_WIRE_ACCEPTANCE='1'; node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/live-scientific-wire.acceptance.ts
 
 Result: PASS, 1 test, 0 failed, 0 skipped; test duration 14559.4937 ms, total 18194.9787 ms.
 

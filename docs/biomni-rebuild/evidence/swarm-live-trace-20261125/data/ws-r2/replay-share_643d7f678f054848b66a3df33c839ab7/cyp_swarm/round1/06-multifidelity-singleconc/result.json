@@ -1,0 +1,46 @@
+{
+  "idea_name": "06-multifidelity-singleconc",
+  "round": 1,
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.8122723549520823,
+  "macro_mae": 0.6253880947480172,
+  "macro_r2": 0.2289300539749505,
+  "macro_spearman": 0.5599100576236917,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8498729473840387,
+      "mae": 0.6651524720436242,
+      "r2": 0.27480491825595843,
+      "spearman": 0.5436282421984202,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6345755723141392,
+      "mae": 0.4918324387598567,
+      "r2": 0.2799475375514302,
+      "spearman": 0.5900916133452685,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 1.0190360700297139,
+      "mae": 0.769716520862745,
+      "r2": -0.14417746656256036,
+      "spearman": 0.37063336254563767,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7456048300804372,
+      "mae": 0.5748509473258426,
+      "r2": 0.5051452266549737,
+      "spearman": 0.7352870124054404,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Two-stage multi-fidelity transfer: MLP (200 RDKit descriptors + 1024-bit Morgan FP) pretrained multitask on single-concentration log2fc (train-split compounds only, 13,996 rows), then fine-tuned on pIC50 (body lr 1e-4, head lr 5e-4, seed 42, masked MSE, early stop on internal train holdout). Predictions clipped to train label range. Same-architecture pIC50-only baseline: 0.855; joint-multitask variant: 0.864; round-0 LightGBM reference: 0.784. Transfer helps within architecture but the NN backbone trails the LightGBM baseline overall.",
+  "baseline_same_arch_pic50_only_macro_rmse": 0.8548198120061252,
+  "joint_multitask_variant_macro_rmse": 0.8644,
+  "round0_lgbm_reference_macro_rmse": 0.7838,
+  "stage1_log2fc_internal_val_mse": 0.599,
+  "internal_holdout_bias_note": "internal holdout seen in stage 1 via log2fc; val used as honest comparison"
+}

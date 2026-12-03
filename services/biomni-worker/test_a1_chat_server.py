@@ -115,7 +115,7 @@ class ChatHttpTest(unittest.TestCase):
 
     def test_provider_turn_closes_worker_session_on_every_exit(self) -> None:
         factory = HttpExecutorFactory({
-            "BIOGENIUS_A1_KERNEL_HTTP_URL": f"http://{self.host}:{self.port}",
+            "BIOMNI_A1_KERNEL_HTTP_URL": f"http://{self.host}:{self.port}",
             "BIOMNI_CHAT_A1_TOKEN": TOKEN,
         })
         runner = ProviderKernelRunner(None, factory)
@@ -144,7 +144,7 @@ class ChatHttpTest(unittest.TestCase):
 
     def test_provider_turn_reports_unconfirmed_cleanup_without_replacing_error(self) -> None:
         factory = HttpExecutorFactory({
-            "BIOGENIUS_A1_KERNEL_HTTP_URL": f"http://{self.host}:{self.port}",
+            "BIOMNI_A1_KERNEL_HTTP_URL": f"http://{self.host}:{self.port}",
             "BIOMNI_CHAT_A1_TOKEN": TOKEN,
         })
         runner = ProviderKernelRunner(None, factory)

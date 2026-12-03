@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) BioGenius / BioAgent. Additive acceptance tooling.
+# Copyright (c) Biomni / BioAgent. Additive acceptance tooling.
 """Airway combined acceptance: compare A1 end-to-end output vs the R baseline.
 
 WB7S step 2 (combined acceptance). The R baseline (DESeq2 + apeglm) is the

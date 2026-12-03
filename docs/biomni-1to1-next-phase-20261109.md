@@ -27,7 +27,7 @@
 | 事实 | 证据 |
 |---|---|
 | 7 个 workflow 已全部改为 `runs-on: [self-hosted, Linux, X64, gcp-build]` | PR #499 |
-| 能接这些任务的 runner 只有 1 台：`biomni-a1`（online，busy）。3 台 Windows runner 仍 offline，但已不再被引用 | `gh api repos/lcviovoiv-bot/BioGenius/actions/runners` |
+| 能接这些任务的 runner 只有 1 台：`biomni-a1`（online，busy）。3 台 Windows runner 仍 offline，但已不再被引用 | `gh api repos/lcviovoiv-bot/BioAgent/actions/runners` |
 | #496 之后 `main` 上约 100 次运行：**0 次 success，0 次 failure**，其余全是 cancelled 或仍在排队 | `gh run list --branch main --limit 100` |
 | 抽查已合并的 PR #528、#532、#535、#538、#539：合并时 11 项检查全部是 QUEUED | `gh pr view <n> --json statusCheckRollup` |
 | 最新一次 `ci-gcp`（run `42632756126`）在 14:22Z 进入队列，1.5 小时后仍未开始 | `gh run view 42632756126 --json jobs` |
@@ -131,7 +131,7 @@ A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
 
 1. 在 Linux 机器（GCP 上与 runner 同镜像最好）上全新克隆：
    ```bash
-   git clone https://github.com/lcviovoiv-bot/biogenius && cd biogenius
+   git clone https://github.com/lcviovoiv-bot/biomni && cd biomni
    git checkout c9e62991
    npm ci
    npx tsx scripts/prisma-generate-windows.ts   # Linux 上也可用；或 npx prisma generate
@@ -192,14 +192,14 @@ A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
 
 **步骤：**
 
-0. **只读核实（agent 可做，不得修改）：** `ssh` 到 `biomni-a1`，只列出 `BIOGENIUS_A1_KERNEL_WORK_DIR`（默认 `/var/lib/biomni-kernel`）下 `biomni_data/data_lake/` 的文件名、大小、修改时间，不读取文件内容，不输出环境变量文件。确认：
+0. **只读核实（agent 可做，不得修改）：** `ssh` 到 `biomni-a1`，只列出 `BIOMNI_A1_KERNEL_WORK_DIR`（默认 `/var/lib/biomni-kernel`）下 `biomni_data/data_lake/` 的文件名、大小、修改时间，不读取文件内容，不输出环境变量文件。确认：
    - 那个 1…8 矩阵是哪个文件；
    - 目录里是否有其他用户或测试的数据。
 
    结论写进 PR 正文。如确认存在跨用户数据，**先停下报告用户**，由用户决定是否立即清理。
 1. **A5-a，Q1、Q3、Q4、Q6，不涉及安全路径，一个 PR：**
    - 聊天发送时由前端带上本条消息的附件 ID；`stageKernelProjectFiles` 优先且只使用这些 ID。没有附件时，再按文件名匹配，匹配时忽略扩展名（`airway_metadata` 能命中 `airway_metadata.csv`）。
-   - 超过大小上限的文件不再静默跳过：在事实块中写明"文件过大，未载入执行环境"，回答里必须告诉用户。上限改为可配置（`BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES`），默认值由 A5-b 的流式上传决定；在 A5-b 合并前保持 1 MiB，但必须明确提示。
+   - 超过大小上限的文件不再静默跳过：在事实块中写明"文件过大，未载入执行环境"，回答里必须告诉用户。上限改为可配置（`BIOMNI_A1_KERNEL_INPUT_MAX_BYTES`），默认值由 A5-b 的流式上传决定；在 A5-b 合并前保持 1 MiB，但必须明确提示。
    - 只有本轮有附件、或用户明确要求图、表、文件时，才追加"交付要求"；寒暄、追问、"你确定吗"之类不追加。判断用简单规则加测试，不调用模型。
    - 事实块附上每个文件的前 5 行原文（截断到每行 200 字符），并加一句"执行代码读取之前，不得描述文件中的数值"。
    - 回答末尾的结果文件清单改由平台按 `collectKernelTurnArtifacts` 的实际结果生成；模型正文中提到、但实际不存在的文件名，标注"未生成"。
@@ -240,11 +240,11 @@ A5 内核对话质量（立即开工；A5-b 与 B4 同一负责人）
 **B1-1 搭像素环境并生成第一份报告**
 
 ```bash
-docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biogenius-pixel-env:2026-11-09 .
-docker run --rm biogenius-pixel-env:2026-11-09 check-env
+docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biomni-pixel-env:2026-11-09 .
+docker run --rm biomni-pixel-env:2026-11-09 check-env
 # 本地起应用：npm run db:reset && npm run dev（端口 43127），用 13800138000 登录，导出 auth.json
 docker run --rm --network host -v "$SCRATCH:/work/out" -v "$AUTH:/work/auth.json:ro" -v "$SCRATCH/plan.json:/work/plan.json:ro" \
-  biogenius-pixel-env:2026-11-09 capture --plan /work/plan.json --out /work/out/current --base-url http://127.0.0.1:43127 --auth /work/auth.json
+  biomni-pixel-env:2026-11-09 capture --plan /work/plan.json --out /work/out/current --base-url http://127.0.0.1:43127 --auth /work/auth.json
 node scripts/pixel-diff/compare.mjs --baseline <参照截图目录> --current "$SCRATCH/current" --out "$SCRATCH/report.json" --markdown "$SCRATCH/report.md"
 ```
 
@@ -332,9 +332,9 @@ manifest）。下表保留为实施记录；剩余只做并发上限/限流分�
 
 ### B5 会话流程收尾（WP2-1、WP2-4、WP2-6、WP2-7）
 
-1. **WP2-1：** 只读查看生产 `/opt/biogenius/biogenius.env` 中 `BIOGENIUS_A1_GATE`、`BIOGENIUS_A1_KERNEL` 的取值（只看这两个变量，不输出任何 token 类变量），写进 PR 正文。
-2. **WP2-4：** 在 staging 或生产内部账号设置 `BIOGENIUS_A1_GATE=biomni`，跑 `scripts/a1-kernel-live-smoke.ts`。覆盖：正常回合、余额刚好够、余额不足、触发 HPC 作业、取消、超时。
-3. **WP2-6：** WP2-4 全部通过后，把 `src/lib/agent/a1/gate-mode.ts` 的默认值改为 `biomni`，保留 `BIOGENIUS_A1_GATE=frozen` 作为显式回滚开关一个 release 周期。更新所有断言默认值的测试（`tests/a1-gate-mode.test.ts` 等，用 `git grep -n "a1GateMode({})"` 查找）。
+1. **WP2-1：** 只读查看生产 `/opt/biomni/biomni.env` 中 `BIOMNI_A1_GATE`、`BIOMNI_A1_KERNEL` 的取值（只看这两个变量，不输出任何 token 类变量），写进 PR 正文。
+2. **WP2-4：** 在 staging 或生产内部账号设置 `BIOMNI_A1_GATE=biomni`，跑 `scripts/a1-kernel-live-smoke.ts`。覆盖：正常回合、余额刚好够、余额不足、触发 HPC 作业、取消、超时。
+3. **WP2-6：** WP2-4 全部通过后，把 `src/lib/agent/a1/gate-mode.ts` 的默认值改为 `biomni`，保留 `BIOMNI_A1_GATE=frozen` 作为显式回滚开关一个 release 周期。更新所有断言默认值的测试（`tests/a1-gate-mode.test.ts` 等，用 `git grep -n "a1GateMode({})"` 查找）。
 4. **WP2-7：** WP2-6 上线稳定一个 release 后，删除只服务 `frozen` 路径的代码，单独 PR，附调用图证明无引用。
 
 **验收：** 手册 WP2 的状态矩阵全部对照通过；manifest `billing.trigger` 4 行为 `partial` 以上并有测试。
@@ -361,7 +361,7 @@ manifest）。下表保留为实施记录；剩余只做并发上限/限流分�
 
 | # | 任务 | 要点 | 依赖 / 决策 |
 |---|---|---|---|
-| B6-1 | 子代理嵌套 trace 界面（`SHOW_SUBAGENT_TRACE`） | 扩展现有 TraceTimeline 渲染嵌套；子代理执行器默认关闭（`BIOGENIUS_SUBAGENT_RUNNER`），保持不变 | B1-0 完成后，因为要改任务页 |
+| B6-1 | 子代理嵌套 trace 界面（`SHOW_SUBAGENT_TRACE`） | 扩展现有 TraceTimeline 渲染嵌套；子代理执行器默认关闭（`BIOMNI_SUBAGENT_RUNNER`），保持不变 | B1-0 完成后，因为要改任务页 |
 | B6-2 | 定时任务管理界面 | 列表、创建、暂停、预算、失败停用状态；调用现有 `/api/scheduled-tasks` | 无 |
 | B6-3 | 当前组织用于数据过滤 | 项目、任务、账单查询的 `where` 条件加入 active org；补越权测试 | 涉及多处查询，先列清单再分 PR |
 | B6-4 | 客户自带存储桶（`CUSTOMER_BUCKETS_UI`、`CUSTOMER_BUCKET_UPLOADS`） | 对象存储凭据加密存储、按组织隔离；`prisma/` 安全审查 | 需用户确认是否真的要支持客户凭据 |

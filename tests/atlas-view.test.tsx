@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AtlasDashboard, AtlasView, loadAtlasData, selectLoad } from "../src/components/workbench/biomni/AtlasView";
 import type { AtlasPayload } from "../src/lib/atlas/serve";
+import { withAppRouter } from "./support/app-router-stub";
 
 const payload = (): AtlasPayload => ({
   appId: "target-atlas",
@@ -40,8 +41,9 @@ test("status responses render safe Chinese messages and application titles", asy
       assert.equal(load.status, "unavailable");
       if (load.status === "unavailable") assert.equal(load.message, expected);
     }
-    assert.match(renderToStaticMarkup(<AtlasView appId="target-atlas" />), /Target Atlas/);
-    assert.match(renderToStaticMarkup(<AtlasView appId="mjff" />), /MJFF T2T Parkinson/);
+    // Both app pages render the chat column, which calls useRouter().
+    assert.match(renderToStaticMarkup(withAppRouter(<AtlasView appId="target-atlas" />)), /Target Atlas/);
+    assert.match(renderToStaticMarkup(withAppRouter(<AtlasView appId="mjff" />)), /MJFF T2T Parkinson/);
   } finally { globalThis.fetch = original; }
 });
 

@@ -8,6 +8,11 @@
  * at all) — so the plan/debug roles see prior failures the moment they exist.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, and
+// a repo-relative `prisma/lesson-rag.db` cannot be reset reliably — the delete in
+// `before()` races the previous run's engine, fails silently, and the stale rows
+// then decide what the corpus looks like.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -16,11 +21,11 @@ import { rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 
-const dbUrl = "file:./lesson-rag.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 const lessonsRoot = mkdtempSync(join(tmpdir(), "bg-lessons-rag-"));
-process.env.BIOGENIUS_LESSONS_ROOT = lessonsRoot;
+process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
 
 before(async () => {
   const { writeLesson } = await import("../src/lib/ops/lessons");
@@ -57,8 +62,6 @@ before(async () => {
     source: "rule",
   });
 
-  await rm("prisma/lesson-rag.db", { force: true }).catch(() => undefined);
-  await rm("prisma/lesson-rag.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -66,7 +69,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm("prisma/lesson-rag.db", { force: true }).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("lesson corpus indexing", () => {

@@ -19,7 +19,7 @@
 
 **dry-run 求解结果（不安装任何东西）**
 
-- 联网：ln2 无直连互联网（DNS 无法解析镜像域名）。经反向 SOCKS `127.0.0.1:18095` 访问清华镜像返回 200；`127.0.0.1:18081` 是云端 agent 链路，仅放行 `biogenius.online`，不可用于装包。
+- 联网：ln2 无直连互联网（DNS 无法解析镜像域名）。经反向 SOCKS `127.0.0.1:18095` 访问清华镜像返回 200；`127.0.0.1:18081` 是云端 agent 链路，仅放行 `biomni.online`，不可用于装包。
 - 单次组合求解成功：`r-base=4.5`、ggplot2、ggrepel、svglite、ragg、Cairo、viridis、scales、ggbeeswarm、ggridges、patchwork、cowplot、survminer 0.5.2、survival、circlize 0.4.18、**ComplexHeatmap 2.26.1**、**EnhancedVolcano 1.28.2**、clusterProfiler、enrichplot、**maftools 2.26.0**、ggtree 4.0.5。共 372 个包、下载 185 MB，用时 60 s。
 - **`bioconductor-plotgardener` 在 bioconda `linux-aarch64`/`noarch` 上不存在**（求解报 does not exist）。基因组轨迹图不能依赖它。
 - 早先分组求解出现 `exit=124`，原因是 4 次求解各自经 SOCKS 重复下载 flat repodata 超时，不是依赖冲突；合并为一次求解后通过。
@@ -28,11 +28,11 @@
 
 ## ② 线上生产服务与本地 HEAD 的一致性
 
-- 云主机 `VM-0-16-ubuntu`，应用目录 `/opt/biogenius/app`（属主 `biogenius`，权限 `drwx------`，仅 root/biogenius 可读，需要 `sudo -n`）。
+- 云主机 `VM-0-16-ubuntu`，应用目录 `/opt/biomni/app`（属主 `biomni`，权限 `drwx------`，仅 root/biomni 可读，需要 `sudo -n`）。
 - 线上 `HEAD=5d73002`，分支 `main`，提交日期 2026-10-09 12:17，标题 `Publish first-wave GEO pages ... (#112)`。
 - 线上**不包含**本地 `main`（`014a800`）和审查起点 `6fc25a4`：这两个对象在线上仓库里不存在（`Not a valid object name`）。
 - 线上工作区有 **184 个未提交变更文件**。`.next/BUILD_ID` 构建于 2026-10-09 21:27，晚于 HEAD 提交，说明线上运行的是带本地修改的构建。
-- `HPC_ADAPTER="tianhe-yh"`，`biogenius.service` 与 `biogenius-gateway.service` 均为 active。
+- `HPC_ADAPTER="tianhe-yh"`，`biomni.service` 与 `biomni-gateway.service` 均为 active。
 
 结论：**线上代码与本地仓库不一致，且线上有大量未入库修改。** 本报告对线上行为的任何推断都只能基于本地代码，不能保证与线上一致。部署前需要先弄清这 184 个文件，避免覆盖。
 

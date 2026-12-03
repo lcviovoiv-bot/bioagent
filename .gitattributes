@@ -42,3 +42,10 @@ docs/biomni-rebuild/evidence/locale-cutf8-postvalidation-20261026/*.log -whitesp
 # 2026-11-06 Phylo Lab scrapes are byte snapshots (BOM, original newlines, PNG).
 docs/biomni-rebuild/phylo-lab-docs-20261106/** -text
 docs/biomni-rebuild/phylo-lab-app-20261106/** -text
+
+# Parity evidence is machine-generated: the ledger is one JSON object per
+# matrix row and the receipts are recorded tool outputs. Marking them generated
+# keeps them out of review diffs (the numbers are still in the files).
+docs/biomni-parity/LEDGER-*.json linguist-generated=true
+docs/biomni-parity/EVIDENCE-*.json linguist-generated=true
+docs/biomni-parity/receipts-prod-*/** linguist-generated=true

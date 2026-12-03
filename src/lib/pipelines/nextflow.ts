@@ -3,7 +3,7 @@
  *
  * Why this module exists
  * ──────────────────────
- * BioGenius historically emitted its own shell scripts and drove them with a
+ * Biomni historically emitted its own shell scripts and drove them with a
  * self-built plan→confirm→execute→debug→check state machine. That works, but it
  * is not reproducible outside our runner and it cannot reuse the nf-core
  * ecosystem. This module adds a standard engine underneath the existing flow:
@@ -32,7 +32,7 @@ export type NfCoreWorkflow = {
   /** Community pipelines move fast — pin the revision for reproducibility. */
   revision: string;
   title: string;
-  /** Keywords used to match a BioGenius pipelineId to this workflow. */
+  /** Keywords used to match a Biomni pipelineId to this workflow. */
   matches: string[];
   /** nf-core expects a samplesheet CSV for most sequencing pipelines. */
   input: "samplesheet" | "matrix" | "none";

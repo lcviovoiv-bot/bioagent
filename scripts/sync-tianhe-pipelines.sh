@@ -10,7 +10,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 HOST="${HPC_GATEWAY_USER:-hnyy_lc}@${HPC_GATEWAY_HOST:-25.8.100.22}"
 KEY="${HPC_SSH_KEY:-${HPC_GATEWAY_KEY:-$HOME/.ssh/id_ed25519_ln2}}"
 PROXY="${HPC_SSH_PROXY:-nc -X 5 -x 127.0.0.1:1080 %h %p}"
-DEST="${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biogenius-agent}/pipelines"
+DEST="${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biomni-agent}/pipelines"
 SSH=(ssh -i "$KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new
   -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o ConnectTimeout=20
   -o "ProxyCommand=${PROXY}")
@@ -39,5 +39,5 @@ rsync -a -e "$RSH" \
 rsync -a --delete --exclude '__pycache__' --chmod=Du=rwx,Fu=rwx -e "$RSH" \
   "$ROOT/pipelines/tianhe/plots/" \
   "$HOST:$DEST/tianhe/plots/"
-echo "yhbatch entry: ${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biogenius-agent}/pipelines/tianhe/run_task.sh"
+echo "yhbatch entry: ${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biomni-agent}/pipelines/tianhe/run_task.sh"
 echo "FASTQ entry: ${DEST}/submit_rna_seq.star.sh"

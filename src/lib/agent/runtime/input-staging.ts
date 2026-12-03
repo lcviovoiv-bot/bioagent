@@ -134,7 +134,7 @@ export async function stageApprovedInputs(input: StageApprovedInputsInput): Prom
     return { snapshot: emptySnapshot(input), stagedPaths: {} };
   }
   const maxFiles = input.maxFiles ?? MAX_STAGED_INPUT_FILES;
-  const maxInputBytes = input.maxInputBytes ?? Number(process.env.BIOGENIUS_STAGED_INPUT_MAX_BYTES ?? DEFAULT_MAX_STAGED_INPUT_BYTES);
+  const maxInputBytes = input.maxInputBytes ?? Number(process.env.BIOMNI_STAGED_INPUT_MAX_BYTES ?? DEFAULT_MAX_STAGED_INPUT_BYTES);
   if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes <= 0) fail("input_staging_budget_exceeded", "输入字节预算配置非法");
 
   const seen = new Set<string>();

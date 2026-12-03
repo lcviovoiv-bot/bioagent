@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/db"
 )
 
 func TestAuthorizedResetRevokesSessions(t *testing.T) {
 	pool := demoPool(t)
 	ctx := context.Background()
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "reset-test-service")
+	t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", "reset-test-service")
 	if err := db.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}

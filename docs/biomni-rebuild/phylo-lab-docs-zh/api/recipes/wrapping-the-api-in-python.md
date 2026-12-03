@@ -1,24 +1,20 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 构建 Python 客户端
 
-在官方 Python SDK 推出之前，如果你想用 Python 库而不是直接与 API 交互，可以使用本配方获得 Phylo API 的基础 Python SDK。
+在官方 Python SDK 推出之前，如果你想用 Python 库而不是直接与 API 交互，可以使用本配方获得 BioAgent API 的基础 Python SDK。
 
 ## 前置条件
 
-* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication)
 * Python 3.10 或更高版本，并安装 `requests` 包
 
 安装 `requests`，然后设置 API 密钥：
 
-```bash theme={null}
+```bash
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-要使用其他 API 基础 URL，请设置 `PHYLO_BASE_URL` 环境变量。
+要使用其他 API 基础 URL，请设置 `BIOAGENT_BASE_URL` 环境变量。
 
 ## 本配方中的函数
 
@@ -34,9 +30,9 @@ export PHYLO_API_KEY="<your-api-key>"
 
 ## 创建客户端
 
-复制此文件并保存为 `phylo_client.py`：
+复制此文件并保存为 `bioagent_client.py`：
 
-```python phylo_client.py theme={null}
+```python bioagent_client.py
 import json
 import mimetypes
 import os
@@ -45,8 +41,7 @@ from pathlib import Path, PurePosixPath
 
 import requests
 
-
-PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://api.phylo.bio/v1")
+BIOAGENT_BASE_URL = os.getenv("BIOAGENT_BASE_URL", "https://bioagent.cloud/api/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60
@@ -54,13 +49,12 @@ TERMINAL_TASK_STATUSES = {"completed", "failed", "cancelled"}
 MESSAGE_PAGE_LIMIT = 500
 MAX_MESSAGE_PAGES = 1000
 
-
-class PhyloClient:
+class BioAgentClient:
     def __init__(self, api_key=None, api_base=None):
-        self.api_base = (api_base or PHYLO_BASE_URL).rstrip("/")
+        self.api_base = (api_base or BIOAGENT_BASE_URL).rstrip("/")
         self.session = requests.Session()
         self.session.headers["Authorization"] = (
-            f"Bearer {api_key or os.environ['PHYLO_API_KEY']}"
+            f"Bearer {api_key or os.environ['BIOAGENT_API_KEY']}"
         )
 
     def _request(self, method, path, **kwargs):
@@ -243,29 +237,26 @@ class PhyloClient:
 
         return output_directory
 
-
 if __name__ == "__main__":
-    print(json.dumps(PhyloClient().list_projects(), indent=2))
+    print(json.dumps(BioAgentClient().list_projects(), indent=2))
 ```
 
 运行它，通过列出你的项目来验证 API 密钥：
 
-```bash theme={null}
-python phylo_client.py
+```bash
+python bioagent_client.py
 ```
 
-要导入它，请把 `phylo_client.py` 放在脚本旁边：
+要导入它，请把 `bioagent_client.py` 放在脚本旁边：
 
-```python theme={null}
+```python
 # some-directory/
-# ├── phylo_client.py
-# └── analysis.py  # The file where you're importing phylo_client
+# ├── bioagent_client.py
+# └── analysis.py  # The file where you're importing bioagent_client
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
-phylo = PhyloClient()
-project = phylo.create_project(title="My API project")
+bioagent = BioAgentClient()
+project = bioagent.create_project(title="My API project")
 print(project["id"])
 ```
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

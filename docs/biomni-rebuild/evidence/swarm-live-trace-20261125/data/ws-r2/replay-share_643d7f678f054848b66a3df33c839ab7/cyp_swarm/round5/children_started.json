@@ -1,0 +1,52 @@
+{
+  "01-kpgt-seed-ensemble": {
+    "task_id": "sess_04700ac688fd",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_04700ac688fd",
+    "existing": false
+  },
+  "02-grand-union-7member": {
+    "task_id": "sess_2672b57e5bd5",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_2672b57e5bd5",
+    "existing": false
+  },
+  "03-kpgt-large-checkpoint": {
+    "task_id": "sess_3daff8df79b8",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_3daff8df79b8",
+    "existing": false
+  },
+  "04-kpgt-embedding-gbm": {
+    "task_id": "sess_7997d5ceb440",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_7997d5ceb440",
+    "existing": false
+  },
+  "05-fusion-post-calibration": {
+    "task_id": "sess_3e4b8389df9c",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_3e4b8389df9c",
+    "existing": false
+  },
+  "06-greedy-full-pool": {
+    "task_id": "sess_758437c96ae0",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_758437c96ae0",
+    "existing": false
+  },
+  "07-distill-fusion-to-dmpnn": {
+    "task_id": "sess_48141acc5c3a",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_48141acc5c3a",
+    "existing": false
+  },
+  "08-kpgt-tta": {
+    "task_id": "sess_ac1935ed26d5",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_ac1935ed26d5",
+    "existing": false
+  },
+  "09-fusion-variant-stacking": {
+    "task_id": "sess_6f701e7496f3",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_6f701e7496f3",
+    "existing": false
+  },
+  "10-kpgt-huber-finetune": {
+    "task_id": "sess_37cb38720e76",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_37cb38720e76",
+    "existing": false
+  }
+}

@@ -180,7 +180,7 @@ export async function createWechatCheckout(
       Authorization: authorization,
       Accept: "application/json",
       "Content-Type": "application/json",
-      "User-Agent": "BioGenius/1.0",
+      "User-Agent": "Biomni/1.0",
       ...wechatSerialHeader(),
     },
     body: bodyRaw,

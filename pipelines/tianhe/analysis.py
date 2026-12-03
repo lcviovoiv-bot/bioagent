@@ -239,7 +239,7 @@ def geneset_dir(data: Path) -> Path:
     local = data / "code" / "genesets"
     if local.is_dir():
         return local
-    env = os.environ.get("BIOGENIUS_GENESETS", "")
+    env = os.environ.get("BIOMNI_GENESETS", "")
     if env and Path(env).is_dir():
         return Path(env)
     sibling = Path(__file__).resolve().parent / "genesets"

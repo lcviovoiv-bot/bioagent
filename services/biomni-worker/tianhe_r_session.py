@@ -111,7 +111,7 @@ class PersistentSessionConfig:
     remote_root: str = "/vol8/home/hnyy_lc/zhisheng-chat-r/sessions"
     tenant_id: str = "default"
     rscript: str = "/vol8/appsoftware/R/R-4.2.2/bin/Rscript"
-    env_sh: str = "/vol8/home/hnyy_lc/biogenius-agent/pipelines/tianhe/env.sh"
+    env_sh: str = "/vol8/home/hnyy_lc/biomni-agent/pipelines/tianhe/env.sh"
     queue: str = "ft_test"
     walltime: str = "01:00:00"
     idle_timeout_seconds: int = 600

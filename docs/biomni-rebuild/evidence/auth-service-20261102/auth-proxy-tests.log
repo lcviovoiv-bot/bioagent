@@ -13,7 +13,7 @@ Error: Schema engine error:
 ▶ flag-gated routes
   ✖ POST /api/jobs is 405 and POST sync is 404 when the flag is off
   ✖ proxies login, me, wallet, and jobs with cookie forwarding
-  ✖ returns 502 when biogeniusd is unreachable
+  ✖ returns 502 when biomnid is unreachable
   ✖ does not hand plan approve to Go job create when the local user is missing
   ✖ passes through Go 401 without inventing a user
   ✖ keeps payment complete and ops adjust off Go when the flag is off
@@ -80,7 +80,7 @@ test at tests\control-proxy.test.ts:2:13681
   'test did not finish before its parent and was cancelled'
 
 test at tests\control-proxy.test.ts:2:19980
-✖ returns 502 when biogeniusd is unreachable
+✖ returns 502 when biomnid is unreachable
   'test did not finish before its parent and was cancelled'
 
 test at tests\control-proxy.test.ts:2:20889

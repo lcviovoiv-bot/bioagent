@@ -25,7 +25,7 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `platform-cert.crt` | 自签证书，CN=`biogenius-wechat-gray-fixture`，2026-01-01 至 2046-01-01（PEM 内容，扩展名故意不用 `.pem`） |
+| `platform-cert.crt` | 自签证书，CN=`biomni-wechat-gray-fixture`，2026-01-01 至 2046-01-01（PEM 内容，扩展名故意不用 `.pem`） |
 
 证书序列号在测试里由 `X509Certificate` 读取，不硬编码。
 
@@ -41,7 +41,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
 key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "biogenius-wechat-gray-fixture")])
+name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "biomni-wechat-gray-fixture")])
 cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
         .public_key(key.public_key()).serial_number(x509.random_serial_number())
         .not_valid_before(datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc))

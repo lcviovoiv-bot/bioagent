@@ -1,5 +1,5 @@
 ##fileformat=VCFv4.2
-##source=biogenius-demo
+##source=biomni-demo
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
 chr1	100	rs1	A	G	60	PASS	.
 chr1	200	rs2	C	T	50	PASS	.

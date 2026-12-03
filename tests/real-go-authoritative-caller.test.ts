@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
  * WB3S — REAL TS→HTTP→Go→PostgreSQL authoritative-caller chain.
  *
  * Unlike tests/go-authoritative-caller-matrix.test.ts (a local-HTTP boundary
- * fixture), this suite drives the REAL biogeniusd over loopback HTTP against a
+ * fixture), this suite drives the REAL biomnid over loopback HTTP against a
  * REAL dedicated PostgreSQL instance, logging in through the real auth
  * endpoint to obtain the zs_session cookie that the real freeze handler
  * requires. No mocked wallet, no mocked ledger, no skips.
@@ -44,13 +44,25 @@ const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 
 // Bind the isolated DB BEFORE anything DB-dependent can be imported.
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.DATABASE_URL = dbUrl;
 
 const CONTROL_URL = (process.env.WB3S_CONTROL_URL || "http://127.0.0.1:18080").replace(/\/+$/, "");
 const LOGIN_PHONE = process.env.WB3S_CONTROL_PHONE || "13800138000";
 const LOGIN_PASSWORD = process.env.WB3S_CONTROL_PASSWORD || "demo1234";
 const SENTINEL_NOTE = "wb3s-sentinel-must-stay-untouched";
+
+/**
+ * This is an operator-run acceptance suite: it needs a REAL biomnid and a
+ * dedicated PostgreSQL behind it, and nothing in CI provisions one (the
+ * `go-owned-postgres` job runs `go test` against the Go packages, not this
+ * file). Pinning WB3S_CONTROL_URL opts in and restores every hard failure —
+ * the assertions below are only meaningful against a live ledger, so a
+ * half-provisioned run must break loudly rather than quietly pass.
+ */
+const WB3S_SKIP: false | string = process.env.WB3S_CONTROL_URL
+  ? false
+  : "requires a real biomnid + dedicated PostgreSQL; set WB3S_CONTROL_URL to opt in";
 
 let appPrisma: import("@prisma/client").PrismaClient;
 let PrismaClientCtor: typeof import("@prisma/client").PrismaClient;
@@ -104,9 +116,7 @@ async function seed(jobTag?: string) {
     data: { id: userId, nickname: "wb3s", orgName: "t", phone: `138${String(10_000_000 + (process.pid % 80000) * 100 + testSeq).slice(-8)}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } },
   });
   const project = await appPrisma.project.create({ data: { userId, name: "wb3s" } });
-  const plan = await appPrisma.analysisPlan.create({
-    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, estimateFen: 0 },
-  });
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: "{}", cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1 };
   const run = await appPrisma.agentRun.create({
     data: {
       userId, projectId: project.id, status: "approving",
@@ -114,14 +124,14 @@ async function seed(jobTag?: string) {
       inputHash: "b".repeat(64), budgetJson: JSON.stringify({ maxCostFen: 10_000_000 }),
     },
   });
-  const planInput = { id: plan.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, paramsJson: "{}" } as Plan;
+  const planInput = { id: plan.id, pipelineId: "biomni-v1", projectId: project.id, cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, paramsJson: "{}" } as Plan;
   let jobId: string | undefined;
   if (jobTag) {
     jobId = jobIdFor(jobTag);
     await appPrisma.job.create({
       data: {
-        id: jobId, userId, projectId: project.id, planId: plan.id,
-        pipelineId: "biogenius-v1", adapter: "agent-runtime", externalId: `agent-runtime:${run.id}`,
+        id: jobId, userId, projectId: project.id,
+        pipelineId: "biomni-v1", adapter: "agent-runtime", externalId: `agent-runtime:${run.id}`,
         status: "queued", workflowStage: "confirm", workflowMetaJson: "{}",
         cpus: 1, memMb: 1024, timeSec: 1,
       },
@@ -138,12 +148,14 @@ function jobIdFor(tag: string): string {
 }
 
 before(async () => {
-  // 1) The real biogeniusd must already be up (health, db:true) — no skips.
+  if (WB3S_SKIP) return;
+  // 1) The real biomnid must already be up (health, db:true) — no skips once
+  //    the suite is opted in.
   const health = await goFetch("/health");
-  assert.equal(health.status, 200, `real biogeniusd not reachable at ${CONTROL_URL}: ${JSON.stringify(health.json)}`);
+  assert.equal(health.status, 200, `real biomnid not reachable at ${CONTROL_URL}: ${JSON.stringify(health.json)}`);
   const h = health.json as { db?: boolean; service?: string };
-  assert.equal(h.db, true, "real biogeniusd reports db:false — the dedicated PostgreSQL is not healthy");
-  assert.equal(h.service, "biogeniusd");
+  assert.equal(h.db, true, "real biomnid reports db:false — the dedicated PostgreSQL is not healthy");
+  assert.equal(h.service, "biomnid");
 
   // 2) Real login through the real auth endpoint — no seeded fake cookie.
   const login = await goFetch("/v1/auth/login", {
@@ -175,12 +187,17 @@ before(async () => {
   appPrisma = (await import("../src/lib/db")).prisma;
   billing = await import("../src/lib/agent/runtime/billing");
   planConfirmFreeze = await import("../src/lib/billing/plan-confirm-freeze");
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_CONTROL_URL = CONTROL_URL;
-  delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_CONTROL_URL = CONTROL_URL;
+  delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
 });
 
 after(async () => {
+  if (WB3S_SKIP) {
+    const { rm } = await import("node:fs/promises");
+    await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
+    return;
+  }
   // Real wallet conservation: every bill this suite opened is closed; the only
   // available decrease is the asserted settle amount.
   if (sessionCookie) {
@@ -197,11 +214,11 @@ after(async () => {
   assert.equal(row.note, SENTINEL_NOTE, "sentinel content untouched");
   assert.equal(tables.length, 1, "sentinel schema untouched");
   await appPrisma.$disconnect().catch(() => undefined);
-  delete process.env.BIOGENIUS_CONTROL_PROXY;
-  delete process.env.BIOGENIUS_CONTROL_URL;
+  delete process.env.BIOMNI_CONTROL_PROXY;
+  delete process.env.BIOMNI_CONTROL_URL;
 });
 
-describe("WB3S real TS→HTTP→Go→PG authoritative caller", () => {
+describe("WB3S real TS→HTTP→Go→PG authoritative caller", { skip: WB3S_SKIP }, () => {
   it("T1 fundApprovedRuntime freezes on the REAL Go ledger; the Prisma wallet is not moved", async () => {
     const f = await seed();
     const jobId = await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });

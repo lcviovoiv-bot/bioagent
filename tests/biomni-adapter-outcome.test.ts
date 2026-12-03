@@ -43,13 +43,13 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
     assert.equal(digest, "4604dc29c0832037d2f7dc9bcba2f51ab9e9a4ebee51c5fb7e67d98cfed7f989");
   });
   it("sends the canonical execution digest with cancellation", async () => {
-    const oldUrl = process.env.BIOGENIUS_A1_WORKER_URL, oldToken = process.env.BIOGENIUS_A1_WORKER_TOKEN, oldFetch = globalThis.fetch;
+    const oldUrl = process.env.BIOMNI_A1_WORKER_URL, oldToken = process.env.BIOMNI_A1_WORKER_TOKEN, oldFetch = globalThis.fetch;
     const controller = new AbortController();
     let cancelDigest: string | null = null;
-    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
     globalThis.fetch = (async (_url, init) => {
-      if (init?.method === "DELETE") { cancelDigest = new Headers(init.headers).get("x-biogenius-request-digest"); return new Response(null, { status: 200 }); }
+      if (init?.method === "DELETE") { cancelDigest = new Headers(init.headers).get("x-biomni-request-digest"); return new Response(null, { status: 200 }); }
       controller.abort();
       throw new Error("aborted");
     }) as typeof fetch;
@@ -58,16 +58,16 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       assert.equal(cancelDigest, computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }));
     } finally {
       globalThis.fetch = oldFetch;
-      if (oldUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL; else process.env.BIOGENIUS_A1_WORKER_URL = oldUrl;
-      if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
+      if (oldUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL; else process.env.BIOMNI_A1_WORKER_URL = oldUrl;
+      if (oldToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN; else process.env.BIOMNI_A1_WORKER_TOKEN = oldToken;
     }
   });
   it("reads a reviewed-v1 cancellation tombstone and rejects it as authorized-v2 evidence", async () => {
-    const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-    const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const previousUrl = process.env.BIOMNI_A1_WORKER_URL;
+    const previousToken = process.env.BIOMNI_A1_WORKER_TOKEN;
     const previousFetch = globalThis.fetch;
-    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
     const requestedPaths: string[] = [];
     globalThis.fetch = (async (url) => {
       requestedPaths.push(new URL(String(url)).pathname);
@@ -92,18 +92,18 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       ]);
     } finally {
       globalThis.fetch = previousFetch;
-      if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
-      else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
-      if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-      else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+      if (previousUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL;
+      else process.env.BIOMNI_A1_WORKER_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN;
+      else process.env.BIOMNI_A1_WORKER_TOKEN = previousToken;
     }
   });
   it("still rejects a status outside the contract", async () => {
-    const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-    const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const previousUrl = process.env.BIOMNI_A1_WORKER_URL;
+    const previousToken = process.env.BIOMNI_A1_WORKER_TOKEN;
     const previousFetch = globalThis.fetch;
-    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
     globalThis.fetch = (async () => new Response(JSON.stringify({
       runId: input.runId,
       revision: input.revision,
@@ -114,20 +114,20 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       assert.equal(await getApprovedRunStatus({ runId: input.runId, revision: input.revision, protocol: "reviewed-v1" }), null);
     } finally {
       globalThis.fetch = previousFetch;
-      if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
-      else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
-      if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-      else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+      if (previousUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL;
+      else process.env.BIOMNI_A1_WORKER_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN;
+      else process.env.BIOMNI_A1_WORKER_TOKEN = previousToken;
     }
   });
   it("keeps a claim storage fault unknown rather than inferring no prior execution", async () => {
-    const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-    const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const previousUrl = process.env.BIOMNI_A1_WORKER_URL;
+    const previousToken = process.env.BIOMNI_A1_WORKER_TOKEN;
     const previousFetch = globalThis.fetch;
     let fetchCalls = 0;
     let eventCalls = 0;
-    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
     globalThis.fetch = (async () => {
       fetchCalls += 1;
       return new Response(JSON.stringify({ error: "execution_storage_unavailable" }), { status: 503, headers: { "content-type": "application/json" } });
@@ -142,21 +142,21 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       assert.equal(eventCalls, 0);
     } finally {
       globalThis.fetch = previousFetch;
-      if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
-      else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
-      if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-      else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+      if (previousUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL;
+      else process.env.BIOMNI_A1_WORKER_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN;
+      else process.env.BIOMNI_A1_WORKER_TOKEN = previousToken;
     }
   });
   for (const scenario of ["lost-response-then-duplicate", "concurrent-ambiguous-commit"] as const) {
     it(`preserves uncertainty for ${scenario} without automatic retries`, async () => {
-      const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-      const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+      const previousUrl = process.env.BIOMNI_A1_WORKER_URL;
+      const previousToken = process.env.BIOMNI_A1_WORKER_TOKEN;
       const previousFetch = globalThis.fetch;
       let fetchCalls = 0, eventCalls = 0, monitorCalls = 0;
       const requests: Array<{ path: string; method: string | undefined }> = [];
-      process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-      process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+      process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+      process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
       globalThis.fetch = (async (url, init) => {
         fetchCalls += 1;
         requests.push({ path: new URL(String(url)).pathname, method: init?.method });
@@ -183,20 +183,20 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
         assert.equal(isRpcPreExecutionFailureCode("execution_storage_unavailable"), false);
       } finally {
         globalThis.fetch = previousFetch;
-        if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
-        else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
-        if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-        else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+        if (previousUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL;
+        else process.env.BIOMNI_A1_WORKER_URL = previousUrl;
+        if (previousToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN;
+        else process.env.BIOMNI_A1_WORKER_TOKEN = previousToken;
       }
     });
   }
   it("still treats a cancellation storage fault as an unknown outcome", async () => {
-    const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-    const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const previousUrl = process.env.BIOMNI_A1_WORKER_URL;
+    const previousToken = process.env.BIOMNI_A1_WORKER_TOKEN;
     const previousFetch = globalThis.fetch;
     let eventCalls = 0;
-    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+    process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+    process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
     globalThis.fetch = (async () => new Response(
       JSON.stringify({ error: "cancellation_storage_unavailable" }),
       { status: 503, headers: { "content-type": "application/json" } },
@@ -212,21 +212,21 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
       assert.equal(eventCalls, 0);
     } finally {
       globalThis.fetch = previousFetch;
-      if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
-      else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
-      if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-      else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+      if (previousUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL;
+      else process.env.BIOMNI_A1_WORKER_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN;
+      else process.env.BIOMNI_A1_WORKER_TOKEN = previousToken;
     }
   });
   for (const status of [502, 504]) {
     it(`treats HTTP ${status} with a non-JSON body as unknown, not success`, async () => {
-      const previousUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-      const previousToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+      const previousUrl = process.env.BIOMNI_A1_WORKER_URL;
+      const previousToken = process.env.BIOMNI_A1_WORKER_TOKEN;
       const previousFetch = globalThis.fetch;
       let fetchCalls = 0;
       let eventCalls = 0;
-      process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:4981";
-      process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token";
+      process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:4981";
+      process.env.BIOMNI_A1_WORKER_TOKEN = "test-token";
       globalThis.fetch = (async () => {
         fetchCalls += 1;
         return new Response("upstream gateway failed", { status, headers: { "content-type": "text/plain" } });
@@ -241,10 +241,10 @@ describe("A1 adapter uncertain HTTP outcomes", () => {
         assert.equal(eventCalls, 0);
       } finally {
         globalThis.fetch = previousFetch;
-        if (previousUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL;
-        else process.env.BIOGENIUS_A1_WORKER_URL = previousUrl;
-        if (previousToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-        else process.env.BIOGENIUS_A1_WORKER_TOKEN = previousToken;
+        if (previousUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL;
+        else process.env.BIOMNI_A1_WORKER_URL = previousUrl;
+        if (previousToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN;
+        else process.env.BIOMNI_A1_WORKER_TOKEN = previousToken;
       }
     });
   }

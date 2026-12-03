@@ -63,7 +63,7 @@ describe("dialogue policy: explain never drafts", () => {
 
   it("does not treat a lone 确认 as a proposal trigger", () => {
     const decision = decide("确认");
-    assert.notEqual(decision.action, "propose");
+    assert.notEqual(decision.action, "execute");
     assert.equal(decision.pipelineId, undefined);
   });
 });
@@ -150,24 +150,24 @@ describe("dialogue policy: clarify only what blocks the next step", () => {
   });
 });
 
-describe("dialogue policy: propose only with data", () => {
-  it("proposes the bulk SKU when counts + grouped metadata exist", () => {
+describe("dialogue policy: execute only with data", () => {
+  it("executes the bulk SKU when counts + grouped metadata exist", () => {
     const decision = decide("用我的 counts 做差异分析", countsFacts);
-    assert.equal(decision.action, "propose");
+    assert.equal(decision.action, "execute");
     assert.deepEqual(decision.missing, []);
     assert.equal(decision.pipelineId, "bulk-rnaseq-v1");
   });
 
   it("plots a finished DE table instead of re-running the RNA pipeline", () => {
     const decision = decide("用我上传的差异表画火山图", deFacts);
-    assert.equal(decision.action, "propose");
+    assert.equal(decision.action, "execute");
     assert.equal(decision.family, "de_visualization");
     assert.equal(decision.pipelineId, "plot-agent-v1");
   });
 
-  it("proposes the FASTQ SKU when reads are present", () => {
+  it("executes the FASTQ SKU when reads are present", () => {
     const decision = decide("用我上传的 FASTQ 做全流程（质控、比对、定量）", fastqFacts);
-    assert.equal(decision.action, "propose");
+    assert.equal(decision.action, "execute");
     assert.equal(decision.pipelineId, "bulk-rnaseq-fastq-v1");
   });
 
@@ -178,9 +178,9 @@ describe("dialogue policy: propose only with data", () => {
     assert.deepEqual(decision.missing, ["species"]);
   });
 
-  it("never proposes without the data it would have to invent", () => {
+  it("never executes without the data it would have to invent", () => {
     const decision = decide("用我上传的 FASTQ 做全流程", facts());
-    assert.notEqual(decision.action, "propose");
+    assert.notEqual(decision.action, "execute");
   });
 
   it("does not re-ask an answered slot", () => {
@@ -191,7 +191,7 @@ describe("dialogue policy: propose only with data", () => {
       metadataGroupColumn: null,
     });
     const decision = decide("用我的 counts 做差异分析", projectFacts, { answeredSlots: ["group_column"] });
-    assert.equal(decision.action, "propose");
+    assert.equal(decision.action, "execute");
   });
 
   it("moves to public-data handling when the answer says public archive", () => {
@@ -210,7 +210,7 @@ describe("dialogue policy: propose only with data", () => {
       answers: [{ questionId: "fastq_input", optionIds: ["upload"] }],
       answeredSlots: ["fastq_input"],
     });
-    assert.equal(decision.action, "inspect", "cannot propose without files, and must not loop the question");
+    assert.equal(decision.action, "inspect", "cannot execute without files, and must not loop the question");
     assert.deepEqual(decision.missing, []);
   });
 });
@@ -280,7 +280,7 @@ describe("dialogue policy: model decisions are validated", () => {
     assert.equal(parseModelDecision("not json", input), null);
     assert.equal(
       parseModelDecision(
-        JSON.stringify({ action: "propose", family: "astrology", topic: "t", language: "zh", missing: [] }),
+        JSON.stringify({ action: "execute", family: "astrology", topic: "t", language: "zh", missing: [] }),
         input,
       ),
       null,
@@ -294,7 +294,7 @@ describe("dialogue policy: model decisions are validated", () => {
     );
     assert.equal(
       parseModelDecision(
-        JSON.stringify({ action: "propose", family: "rnaseq_generic", topic: "t", language: "zh", missing: [], extra: 1 }),
+        JSON.stringify({ action: "execute", family: "rnaseq_generic", topic: "t", language: "zh", missing: [], extra: 1 }),
         input,
       ),
       null,
@@ -304,7 +304,7 @@ describe("dialogue policy: model decisions are validated", () => {
   it("rejects a propose that still has a gap, and an explain outside knowledge", () => {
     assert.equal(
       parseModelDecision(
-        JSON.stringify({ action: "propose", family: "rnaseq_generic", topic: "t", language: "zh", missing: ["data_source"] }),
+        JSON.stringify({ action: "execute", family: "rnaseq_generic", topic: "t", language: "zh", missing: ["data_source"] }),
         input,
       ),
       null,
@@ -325,7 +325,7 @@ describe("dialogue policy: model decisions are validated", () => {
     const countsOnly = { query: "做差异分析", facts: facts({ countsFiles: ["counts.tsv"] }) };
     assert.equal(
       parseModelDecision(
-        JSON.stringify({ action: "propose", family: "counts_differential", topic: "counts_differential:counts.tsv", language: "zh", missing: [] }),
+        JSON.stringify({ action: "execute", family: "counts_differential", topic: "counts_differential:counts.tsv", language: "zh", missing: [] }),
         countsOnly,
       ),
       null,
@@ -334,14 +334,14 @@ describe("dialogue policy: model decisions are validated", () => {
     const ready = { query: "做差异分析", facts: countsFacts };
     assert.ok(
       parseModelDecision(
-        JSON.stringify({ action: "propose", family: "counts_differential", topic: "counts_differential:counts.tsv", language: "zh", missing: [] }),
+        JSON.stringify({ action: "execute", family: "counts_differential", topic: "counts_differential:counts.tsv", language: "zh", missing: [] }),
         ready,
       ),
     );
-    // And a family that is not a propose family can never propose, gap or not.
+    // And a family that is not an execute family can never execute, gap or not.
     assert.equal(
       parseModelDecision(
-        JSON.stringify({ action: "propose", family: "knowledge", topic: "knowledge:x", language: "zh", missing: [] }),
+        JSON.stringify({ action: "execute", family: "knowledge", topic: "knowledge:x", language: "zh", missing: [] }),
         { query: "什么是FDR", facts: countsFacts },
       ),
       null,
@@ -367,11 +367,11 @@ describe("dialogue policy: classification coverage", () => {
     assert.equal(classifyFamily({ query: "看看这篇论文讲了什么", facts: facts() }), "literature_read");
   });
 
-  it("only proposes a revise when a failed job really exists", () => {
+  it("only executes a revise when a failed job really exists", () => {
     const withoutJob = decide("任务失败了，根据日志修订计划再跑一次");
     assert.equal(withoutJob.action, "inspect");
     const withJob = decide("任务失败了，根据日志修订计划再跑一次", facts({ failedJobId: "job-1", failedJobPipelineId: "bulk-rnaseq-v1" }));
-    assert.equal(withJob.action, "propose");
+    assert.equal(withJob.action, "execute");
   });
 
   it("asks nothing extra for a healthy FASTQ run", () => {

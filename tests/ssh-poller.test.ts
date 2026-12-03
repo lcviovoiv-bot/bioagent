@@ -19,9 +19,9 @@ describe("tianhe SSH poller", () => {
     assert.equal(sshPollerEnabled({ NODE_ENV: "production" }), true);
     assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "" }), true);
     assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "local" }), false);
-    assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "tianhe-yh", BIOGENIUS_HPC_POLLER: "0" }), false);
+    assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "tianhe-yh", BIOMNI_HPC_POLLER: "0" }), false);
     assert.equal(sshPollerEnabled({ NODE_ENV: "test", HPC_ADAPTER: "tianhe-yh" }), false);
-    assert.equal(sshPollerEnabled({ NODE_ENV: "development", BIOGENIUS_HPC_POLLER: "1" }), true);
+    assert.equal(sshPollerEnabled({ NODE_ENV: "development", BIOMNI_HPC_POLLER: "1" }), true);
   });
 
   it("syncs only the SSH candidates and records a per-job failure", async () => {

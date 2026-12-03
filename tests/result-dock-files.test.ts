@@ -33,8 +33,8 @@ const temp = mkdtempSync(join(tmpdir(), "result-dock-files-"));
 const dbPath = join(temp, "result-dock.db");
 
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = "file:" + dbPath.replaceAll("\\", "/");
 process.env.SESSION_SECRET = "result-dock-files-fixture";
 
@@ -166,6 +166,53 @@ describe("result dock preview + download for a materialized kernel artifact", ()
     assert.equal(apiFilesHref(user.id, row!.relPath), "/api/files/" + relPath);
   });
 
+  it("flags a session-level execution trace without listing the notebook", async () => {
+    const user = await owner();
+    // `execution_trace*.ipynb` is filtered out of `files`, so the dock's gate
+    // cannot be derived from the list — the payload carries the fact instead.
+    const notebook = "execution_trace_" + user.conversationId + ".ipynb";
+    const relPath = [user.id, user.projectId, "out", user.conversationId, notebook].join("/");
+    const bytes = Buffer.from(JSON.stringify({ cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5 }));
+    const file = join(temp, "blobs", ...relPath.split("/"));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await prisma.projectFile.create({
+      data: {
+        projectId: user.projectId,
+        kind: "notebook",
+        name: notebook,
+        relPath,
+        mime: "application/x-ipynb+json",
+        size: BigInt(bytes.length),
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        uploadMethod: "kernel",
+      },
+    });
+
+    const response = await projectsGet(
+      new Request("http://localhost/api/projects?conversationId=" + user.conversationId, {
+        headers: { cookie: SESSION_COOKIE + "=" + encodeURIComponent(user.token) },
+      }),
+    );
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { files: { name: string }[]; traceAvailable?: boolean };
+    assert.equal(body.traceAvailable, true, "the session reports a downloadable trace");
+    assert.equal(
+      body.files.some((entry) => entry.name === notebook),
+      false,
+      "the trace notebook itself stays hidden from the results list",
+    );
+
+    const bare = await owner();
+    const bareResponse = await projectsGet(
+      new Request("http://localhost/api/projects?conversationId=" + bare.conversationId, {
+        headers: { cookie: SESSION_COOKIE + "=" + encodeURIComponent(bare.token) },
+      }),
+    );
+    const bareBody = (await bareResponse.json()) as { traceAvailable?: boolean };
+    assert.equal(bareBody.traceAvailable, false, "a fresh session has no trace yet");
+  });
+
   it("preview URL (inline) returns the original PNG bytes with an inline filename", async () => {
     const user = await owner();
     const { relPath, bytes } = await registerKernelArtifact({ userId: user.id, projectId: user.projectId, conversationId: user.conversationId });
@@ -234,10 +281,10 @@ describe("kernel artifact materialization repairs a missing blob", () => {
     const user = await owner();
     const bytes = pngBytes;
     await startKernel(bytes);
-    const previous = { kernel: process.env.BIOGENIUS_A1_KERNEL, url: process.env.BIOGENIUS_A1_KERNEL_URL, token: process.env.BIOGENIUS_A1_KERNEL_TOKEN };
-    process.env.BIOGENIUS_A1_KERNEL = "upstream";
-    process.env.BIOGENIUS_A1_KERNEL_URL = kernelUrl;
-    process.env.BIOGENIUS_A1_KERNEL_TOKEN = KERNEL_TOKEN;
+    const previous = { kernel: process.env.BIOMNI_A1_KERNEL, url: process.env.BIOMNI_A1_KERNEL_URL, token: process.env.BIOMNI_A1_KERNEL_TOKEN };
+    process.env.BIOMNI_A1_KERNEL = "upstream";
+    process.env.BIOMNI_A1_KERNEL_URL = kernelUrl;
+    process.env.BIOMNI_A1_KERNEL_TOKEN = KERNEL_TOKEN;
     try {
       const first = await collectKernelTurnArtifacts({
         userId: user.id,
@@ -267,9 +314,9 @@ describe("kernel artifact materialization repairs a missing blob", () => {
       assert.equal(response.status, 200);
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
     } finally {
-      if (previous.kernel === undefined) delete process.env.BIOGENIUS_A1_KERNEL; else process.env.BIOGENIUS_A1_KERNEL = previous.kernel;
-      if (previous.url === undefined) delete process.env.BIOGENIUS_A1_KERNEL_URL; else process.env.BIOGENIUS_A1_KERNEL_URL = previous.url;
-      if (previous.token === undefined) delete process.env.BIOGENIUS_A1_KERNEL_TOKEN; else process.env.BIOGENIUS_A1_KERNEL_TOKEN = previous.token;
+      if (previous.kernel === undefined) delete process.env.BIOMNI_A1_KERNEL; else process.env.BIOMNI_A1_KERNEL = previous.kernel;
+      if (previous.url === undefined) delete process.env.BIOMNI_A1_KERNEL_URL; else process.env.BIOMNI_A1_KERNEL_URL = previous.url;
+      if (previous.token === undefined) delete process.env.BIOMNI_A1_KERNEL_TOKEN; else process.env.BIOMNI_A1_KERNEL_TOKEN = previous.token;
       if (kernel) await new Promise<void>((resolve) => kernel!.close(() => resolve()));
       kernel = null;
     }

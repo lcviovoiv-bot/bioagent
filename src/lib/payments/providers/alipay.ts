@@ -81,7 +81,7 @@ export type AlipayCheckoutResult = {
 };
 
 function publicSiteUrl(): string {
-  const raw = process.env.BIOGENIUS_PUBLIC_URL || "";
+  const raw = process.env.BIOMNI_PUBLIC_URL || "";
   return raw.replace(/\/+$/, "");
 }
 
@@ -89,7 +89,7 @@ export function notifyUrlFor(channel: "alipay" | "wechat"): string {
   const base = publicSiteUrl();
   if (!base) {
     throw new AlipayError(
-      "缺少 BIOGENIUS_PUBLIC_URL —— 支付结果通知需要一个可被支付宝/微信访问的 HTTPS 地址",
+      "缺少 BIOMNI_PUBLIC_URL —— 支付结果通知需要一个可被支付宝/微信访问的 HTTPS 地址",
     );
   }
   return `${base}/api/payments/notify/${channel}`;

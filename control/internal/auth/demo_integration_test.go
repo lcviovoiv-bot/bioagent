@@ -12,15 +12,15 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/db"
 )
 
 // Every test owns a fresh schema in the explicitly supplied throwaway database.
 func demoPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("BIOGENIUS_GO_TEST_DATABASE_URL")
+	dsn := os.Getenv("BIOMNI_GO_TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("BIOGENIUS_GO_TEST_DATABASE_URL is not configured")
+		t.Skip("BIOMNI_GO_TEST_DATABASE_URL is not configured")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, dsn)
@@ -47,7 +47,7 @@ func demoPool(t *testing.T) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	for _, key := range []string{"BIOAGENT_ENV", "BIOAGENT_ENABLE_DEMO", "NODE_ENV", "APP_ENV", "BIOGENIUS_ENV"} {
+	for _, key := range []string{"BIOAGENT_ENV", "BIOAGENT_ENABLE_DEMO", "NODE_ENV", "APP_ENV", "BIOMNI_ENV"} {
 		t.Setenv(key, "")
 	}
 	return pool
@@ -106,7 +106,7 @@ func TestDemoMigrationAndExplicitSeed(t *testing.T) {
 }
 
 func TestDemoRestoredSessionsAndReservedRegistration(t *testing.T) {
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "auth-test-service")
+	t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", "auth-test-service")
 	pool := demoPool(t)
 	ctx := context.Background()
 	if err := db.Migrate(ctx, pool); err != nil {

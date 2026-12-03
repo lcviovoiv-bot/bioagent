@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import {
   runScientificDialogue,
   modelClarificationCard,
-  shouldSkipA1AfterClarifyFirst,
-  wantsAnalysisClarifyFirst,
 } from "../src/lib/agent/scientific-dialogue";
 import { researchAnswersForTurn } from "../src/lib/agent/clarification-context";
 import type { CardRecord } from "../src/lib/agent/clarification-state";
@@ -36,7 +34,7 @@ it("admits every registered pipeline through the same model path without a fixed
     const body = JSON.parse(String(init?.body));
     requests++;
     assert.ok(body.tools.some((t: { function: { name: string } }) => t.function.name === "ask_clarification"));
-    assert.ok(body.tools.some((t: { function: { name: string } }) => t.function.name === "propose_official_biomni_research"));
+    assert.ok(body.tools.some((t: { function: { name: string } }) => t.function.name === "find_restriction_sites"), "routed tools are exposed on this surface");
     assert.equal(body.response_format, undefined, "no separate closed-family classifier request");
     return completion({ content: "Before planning, please confirm the research design.", tool_calls: [call("ask_clarification", form)] });
   }) as typeof fetch;
@@ -47,10 +45,10 @@ it("admits every registered pipeline through the same model path without a fixed
   assert.equal(requests, PIPELINES.length, "exactly one model request for each initial clarification");
 });
 
-it("repairs malformed model forms without running a simultaneous proposal", async () => {
+it("repairs malformed model forms without running a simultaneous routed call", async () => {
   let requests = 0, executed = 0;
   globalThis.fetch = (async () => ++requests === 1
-    ? completion({ content: null, tool_calls: [call("ask_clarification", form), call("propose_official_biomni_research", { goal: "unsafe simultaneous proposal" }, "call-2")] })
+    ? completion({ content: null, tool_calls: [call("ask_clarification", form), call("find_restriction_sites", { sequence: "ATGC" }, "call-2")] })
     : completion({ tool_calls: [call("ask_clarification", form)] })) as typeof fetch;
   const result = await runScientificDialogue({ query: "Analyze my proteomics data", history: [], context: {}, runTool: async () => { executed++; return "should not execute"; } });
   assert.ok(result.clarification);
@@ -58,25 +56,25 @@ it("repairs malformed model forms without running a simultaneous proposal", asyn
   assert.equal(result.totalTokens, 40);
 });
 
-it("preserves actual tool observations and prevents duplicate proposal requests", async () => {
+it("preserves actual tool observations and prevents duplicate routed calls", async () => {
   const executed: string[] = [];
   let requests = 0;
   globalThis.fetch = (async (_url, init) => {
     requests++;
-    if (requests === 1) return completion({ tool_calls: [call("propose_official_biomni_research", { goal: "paired proteomics with age and sex covariates" }), call("run_python_repl", { code: "print('duplicate')" }, "call-2")] });
+    if (requests === 1) return completion({ tool_calls: [call("find_restriction_sites", { sequence: "ATGC" }), call("run_python_repl", { code: "print('duplicate')" }, "call-2")] });
     const messages = JSON.parse(String(init?.body)).messages;
     assert.match(JSON.stringify(messages), /proposal_already_requested/);
     assert.match(JSON.stringify(messages), /owned-plan-123/);
-    return completion({ content: "I drafted the plan for review." });
+    return completion({ content: "Handing the work to A1." });
   }) as typeof fetch;
-  await runScientificDialogue({ query: "Create a plan", history: [], context: {}, runTool: async (name) => { executed.push(name); return "owned-plan-123"; } });
-  assert.deepEqual(executed, ["propose_official_biomni_research"]);
+  await runScientificDialogue({ query: "Find restriction sites", history: [], context: {}, runTool: async (name) => { executed.push(name); return "owned-plan-123"; } });
+  assert.deepEqual(executed, ["find_restriction_sites"]);
 });
 
 it("never executes model-invented tools or computation in explore mode", async () => {
   let requests = 0, executed = 0;
   globalThis.fetch = (async () => ++requests === 1
-    ? completion({ tool_calls: [call("propose_official_biomni_research", { goal: "not permitted in explore" }), call("shell", { command: "unsafe" }, "call-2")] })
+    ? completion({ tool_calls: [call("find_restriction_sites", { sequence: "ATGC" }), call("shell", { command: "unsafe" }, "call-2")] })
     : completion({ content: "Here are methods to consider." })) as typeof fetch;
   await runScientificDialogue({ query: "Explore treatment effects", mode: "explore", history: [], context: {}, runTool: async () => { executed++; return "unexpected"; } });
   assert.equal(executed, 0);
@@ -221,39 +219,4 @@ it("prefers a provider reasoning channel over the visible narrative", async () =
   assert.equal(emitted[0].source, "reasoning");
   assert.match(emitted[0].text, /metadata column/);
   assert.equal(result.thinking?.[0]?.source, "reasoning");
-});
-
-it("wantsAnalysisClarifyFirst matches Biomni Lab analysis intake phrases", () => {
-  assert.equal(wantsAnalysisClarifyFirst("帮我做差异表达分析"), true);
-  assert.equal(wantsAnalysisClarifyFirst("Please analyze this RNA-seq counts matrix"), true);
-  assert.equal(wantsAnalysisClarifyFirst("vectorize the embeddings for clustering"), true);
-  assert.equal(wantsAnalysisClarifyFirst("hello"), false);
-  assert.equal(wantsAnalysisClarifyFirst(""), false);
-  assert.equal(wantsAnalysisClarifyFirst("a".repeat(4_001)), false);
-  // Kernel four-turn regression uses a bare counts filename; do not divert it.
-  assert.equal(wantsAnalysisClarifyFirst("airway_rawcounts"), false);
-  assert.equal(wantsAnalysisClarifyFirst("airway_rawcounts.csv"), false);
-});
-
-it("shouldSkipA1AfterClarifyFirst soft-skips on any successful dialogue result", () => {
-  assert.equal(shouldSkipA1AfterClarifyFirst({}), false);
-  assert.equal(shouldSkipA1AfterClarifyFirst({ scientific: null }), false);
-  assert.equal(shouldSkipA1AfterClarifyFirst({ scientific: undefined }), false);
-  // Reply-only (no clarification card) still owns the turn.
-  assert.equal(shouldSkipA1AfterClarifyFirst({ scientific: { reply: "先确认数据来源。" } }), true);
-  assert.equal(
-    shouldSkipA1AfterClarifyFirst({ scientific: { reply: "ok", clarification: undefined } }),
-    true,
-  );
-  assert.equal(shouldSkipA1AfterClarifyFirst({ hasPlanCard: true }), true);
-  assert.equal(
-    shouldSkipA1AfterClarifyFirst({ scientific: { reply: "plan ready" }, hasPlanCard: true }),
-    true,
-  );
-  // Questionnaire Submit must not fall through to kernel execute.
-  assert.equal(shouldSkipA1AfterClarifyFirst({ clarificationSubmitted: true }), true);
-  assert.equal(
-    shouldSkipA1AfterClarifyFirst({ clarificationSubmitted: true, scientific: undefined }),
-    true,
-  );
 });

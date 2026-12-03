@@ -5,7 +5,7 @@
 
 ## 1. 根因
 
-生产日志（`journalctl -u biogenius`，10:16:25 / 10:16:34 / 10:25:01 三次）只有一行：
+生产日志（`journalctl -u biomni`，10:16:25 / 10:16:34 / 10:25:01 三次）只有一行：
 
 ```
 ⨯ TypeError: Cannot convert argument to a ByteString because the character at index 284
@@ -42,12 +42,12 @@ const admin = await resolveAdmin(new Request("http://internal.invalid/admin", { 
 | 项 | 值 |
 |---|---|
 | 目标主机 | `ubuntu@1.117.65.211` |
-| 应用目录 | `/opt/biogenius/app` |
+| 应用目录 | `/opt/biomni/app` |
 | 版本 / tag | `0.2.3` / `v0.2.3`（提交 `ffc5e51ddc7fe54b33100f4e78d39e89857fbdf3`） |
 | 源码 | `main@a337e54a`（本地 main = 线上 0.2.2 源码）+ 本修复；分支 `release/20261105-0.2.3-admin-cookie` |
 | BUILD_ID | `tMl8NcuwLXRh9dks0QBsU` |
 | 产物 | 3225 文件 / 187.9 MB / 0 软链；tar.gz 46.6 MB，sha256 `dfa37001c5c253629caebf41f8655f3c558ac98e60a5b6c112a6f3bc7e21ef61` |
-| 回滚点 | `/opt/biogenius/releases/pre-0.2.3-20261105-104641`（199M，旧 BUILD_ID `Z4jz2pXQOaxwd7m7jVw7D` = 0.2.2） |
+| 回滚点 | `/opt/biomni/releases/pre-0.2.3-20261105-104641`（199M，旧 BUILD_ID `Z4jz2pXQOaxwd7m7jVw7D` = 0.2.2） |
 | 数据库 / 环境变量 / 依赖 | 无变更，产物-only 落位 |
 
 ## 4. 门禁
@@ -71,7 +71,7 @@ const admin = await resolveAdmin(new Request("http://internal.invalid/admin", { 
 | `POST /api/ops/logout` | 200（验证完即注销该会话） |
 | `Cannot find module`（重启后） | 0 |
 | journal `⨯` / Error（重启后） | 0 |
-| 四个 unit | `biogenius`、`biogenius-gateway`、`biogenius-broker`、`biogenius-agent-worker` 全 active |
+| 四个 unit | `biomni`、`biomni-gateway`、`biomni-broker`、`biomni-agent-worker` 全 active |
 
 结论：`SMOKE_PASS`。
 
@@ -79,10 +79,10 @@ const admin = await resolveAdmin(new Request("http://internal.invalid/admin", { 
 
 ```bash
 sudo rsync -a --delete --exclude '/cache/' \
-  /opt/biogenius/releases/pre-0.2.3-20261105-104641/ /opt/biogenius/app/.next/
-sudo chown -R biogenius:biogenius /opt/biogenius/app/.next
-echo 9a17fa3c4afc581204f775bdab5c5443ed669499 | sudo tee /opt/biogenius/app/VERSION
-sudo systemctl restart biogenius
+  /opt/biomni/releases/pre-0.2.3-20261105-104641/ /opt/biomni/app/.next/
+sudo chown -R biomni:biomni /opt/biomni/app/.next
+echo 9a17fa3c4afc581204f775bdab5c5443ed669499 | sudo tee /opt/biomni/app/VERSION
+sudo systemctl restart biomni
 ```
 
 回滚后 `BUILD_ID` 应回到 `Z4jz2pXQOaxwd7m7jVw7D`。

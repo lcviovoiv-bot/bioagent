@@ -76,12 +76,12 @@ class KernelAgentOptionsTest(unittest.TestCase):
     def test_env_parsing(self):
         options = adapter.KernelAgentOptions.from_env(
             {
-                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
-                "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "1",
-                "BIOGENIUS_A1_KERNEL_SELF_CRITIC": "yes",
-                "BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
-                "BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD": "yes",
-                "BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR": " /var/lib/biomni-kernel/exports ",
+                "BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
+                "BIOMNI_A1_KERNEL_COMMERCIAL_MODE": "1",
+                "BIOMNI_A1_KERNEL_SELF_CRITIC": "yes",
+                "BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
+                "BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD": "yes",
+                "BIOMNI_A1_KERNEL_CONVERSATION_EXPORT_DIR": " /var/lib/biomni-kernel/exports ",
             }
         )
         self.assertTrue(options.use_tool_retriever)
@@ -92,12 +92,12 @@ class KernelAgentOptionsTest(unittest.TestCase):
 
     def test_env_rejects_invalid_values(self):
         invalid = [
-            ({"BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "maybe"}, "a1_kernel_use_tool_retriever_invalid"),
-            ({"BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "2"}, "a1_kernel_commercial_mode_invalid"),
-            ({"BIOGENIUS_A1_KERNEL_SELF_CRITIC": "on-ish"}, "a1_kernel_self_critic_invalid"),
-            ({"BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "-1"}, "a1_kernel_test_time_scale_round_invalid"),
-            ({"BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "11"}, "a1_kernel_test_time_scale_round_invalid"),
-            ({"BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2.5"}, "a1_kernel_test_time_scale_round_invalid"),
+            ({"BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER": "maybe"}, "a1_kernel_use_tool_retriever_invalid"),
+            ({"BIOMNI_A1_KERNEL_COMMERCIAL_MODE": "2"}, "a1_kernel_commercial_mode_invalid"),
+            ({"BIOMNI_A1_KERNEL_SELF_CRITIC": "on-ish"}, "a1_kernel_self_critic_invalid"),
+            ({"BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND": "-1"}, "a1_kernel_test_time_scale_round_invalid"),
+            ({"BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND": "11"}, "a1_kernel_test_time_scale_round_invalid"),
+            ({"BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2.5"}, "a1_kernel_test_time_scale_round_invalid"),
         ]
         for env, code in invalid:
             with self.assertRaises(ValueError) as caught:
@@ -399,12 +399,33 @@ class A1KernelAdapterTest(unittest.TestCase):
 
     def test_final_extraction_does_not_emit_a_legacy_fragment_as_solution(self):
         fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        # Upstream PR #383 rejects multiple top-level <solution> blocks as a
+        # protocol conflict before reaching next_step == "end". Leading prose
+        # before a single <solution> block still bypasses the pre-parse echo
+        # guard and exercises the final-extraction guard directly.
         result = self.run_turn(
-            ["<solution>42</solution>\n<solution>" + fragment + "</solution>"],
+            ["Final response:\n<solution>" + fragment + "</solution>"],
             executor=ConstantExecutor(""),
         )
         self.assertEqual([event["type"] for event in result.events], ["parse_error"])
+        self.assertEqual(len(result.llm_trace), 1)
         self.assertEqual(result.answer, "模型返回了上一轮的错误提示，本轮未完成。请重试。")
+        self.assertEqual(result.executions, [])
+
+    def test_multiple_solution_blocks_trigger_upstream_conflict_correction(self):
+        fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        result = self.run_turn(
+            [
+                "<solution>42</solution>\n<solution>" + fragment + "</solution>",
+                "<solution>42</solution>",
+            ],
+            executor=ConstantExecutor(""),
+        )
+        self.assertEqual([event["type"] for event in result.events], ["parse_error", "solution"])
+        self.assertEqual(len(result.llm_trace), 2)
+        self.assertEqual(result.llm_trace[1]["lastType"], "human")
+        self.assertIn("Protocol conflict", result.llm_trace[1]["lastMessage"])
+        self.assertEqual(result.answer, "42")
         self.assertEqual(result.executions, [])
 
     def test_current_protocol_notices_are_not_accepted_as_solutions(self):

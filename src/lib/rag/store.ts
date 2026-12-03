@@ -539,11 +539,11 @@ function hashId(value: string): string {
  * must degrade to "still answers" rather than take retrieval offline.
  */
 export function createVectorStore(embedFn: EmbedFn = embedTexts): VectorStore {
-  const url = process.env.BIOGENIUS_VECTOR_URL || "";
-  const backend = (process.env.BIOGENIUS_VECTOR_BACKEND || (url ? "qdrant" : "sqlite")).toLowerCase();
+  const url = process.env.BIOMNI_VECTOR_URL || "";
+  const backend = (process.env.BIOMNI_VECTOR_BACKEND || (url ? "qdrant" : "sqlite")).toLowerCase();
   if (backend === "qdrant" && url) {
     return createQdrantStore(
-      { url, collection: process.env.BIOGENIUS_VECTOR_COLLECTION || "biogenius-knowledge", apiKey: process.env.QDRANT_API_KEY },
+      { url, collection: process.env.BIOMNI_VECTOR_COLLECTION || "biomni-knowledge", apiKey: process.env.QDRANT_API_KEY },
       embedFn,
     );
   }

@@ -10,7 +10,7 @@ const root = mkdtempSync(join(tmpdir(), "sms-consume-race-"));
 const dbFile = join(root, "challenge.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 let prisma: PrismaClient;
 let consume: typeof import("../src/lib/sms").consumeSmsCode;
 let hash: typeof import("../src/lib/sms").hashSmsCode;

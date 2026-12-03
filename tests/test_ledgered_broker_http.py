@@ -90,7 +90,7 @@ class LedgeredHttpTests(unittest.TestCase):
         connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
         auth = {'Authorization': 'Bearer ' + (token or self.tokens[run])}
         if not usage:
-            auth['X-Biogenius-Request-Id'] = request_id
+            auth['X-Biomni-Request-Id'] = request_id
         auth.update(headers or {})
         path = f'/v1/approved-runs/{run}/revisions/rev-1/' + ('usage' if usage else 'chat/completions')
         connection.request('GET' if usage else 'POST', path, None if usage else (body or self.body()), auth)
@@ -270,11 +270,11 @@ class LedgeredHttpTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_duplicate_headers_are_refused_before_spending(self):
-        for duplicate, expected in [('Authorization', 403), ('Content-Length', 411), ('X-Biogenius-Request-Id', 400)]:
+        for duplicate, expected in [('Authorization', 403), ('Content-Length', 411), ('X-Biomni-Request-Id', 400)]:
             connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
             connection.putrequest('POST', '/v1/approved-runs/run-a/revisions/rev-1/chat/completions')
             headers = {'Authorization': 'Bearer ' + self.tokens['run-a'],
-                       'Content-Length': str(len(self.body())), 'X-Biogenius-Request-Id': 'req-header'}
+                       'Content-Length': str(len(self.body())), 'X-Biomni-Request-Id': 'req-header'}
             for name, value in headers.items():
                 connection.putheader(name, value)
                 if name == duplicate:

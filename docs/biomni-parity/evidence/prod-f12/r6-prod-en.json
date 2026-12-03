@@ -1,0 +1,70 @@
+{
+ "url": "https://bioagent.cloud/workbench/apps/target-atlas",
+ "locale": "en",
+ "ts": "2026-11-19T00:03:35.265Z",
+ "steps": {
+  "createTarget": {
+   "ok": true,
+   "ms": 20
+  },
+  "attach": {
+   "ok": true,
+   "ms": 7
+  },
+  "Page.enable": {
+   "ok": true,
+   "ms": 3
+  },
+  "Runtime.enable": {
+   "ok": true,
+   "ms": 2
+  },
+  "inject": {
+   "ok": true,
+   "ms": 1
+  },
+  "navigate": {
+   "ok": true,
+   "ms": 121
+  },
+  "eval:probe": {
+   "ok": true,
+   "ms": 2
+  },
+  "eval:content": {
+   "ok": true,
+   "ms": 2
+  },
+  "captureScreenshot": {
+   "ok": true,
+   "ms": 75
+  }
+ },
+ "probe": {
+  "href": "https://bioagent.cloud/workbench/apps/target-atlas",
+  "title": "应用",
+  "ticks": 72
+ },
+ "content": {
+  "found": true,
+  "frames": 1,
+  "src": "https://bioagent.cloud/bioagent-apps/atlas/index.html",
+  "rows": 147,
+  "brand": 2,
+  "zhChars": 0,
+  "trCount": 148,
+  "mailHref": "mailto:bioagent@mail.grokbot.com",
+  "mailText": "bioagent@mail.grokbot.com",
+  "mailTail": ".",
+  "upstreamLeft": 0,
+  "head": "Target Atlas — Alzheimer's Disease 147 targets Target Atlas is in beta. Data are sourced and reviewed using AI agents, with expert input. Errors may remain. Help us improve by reporting issues to bioagent@mail.grokbot."
+ },
+ "screenshot_bytes": 170901,
+ "screenshot_path": "evidence/r6-prod-en.png",
+ "verdict": {
+  "evaluate_ok": true,
+  "screenshot_ok": true,
+  "content_ok": true,
+  "pass": true
+ }
+}

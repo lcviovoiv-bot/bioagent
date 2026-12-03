@@ -78,7 +78,7 @@ Docker VM 内存）。容器内全新 `git clone`（不是复用宿主机工作�
 
 | # | 命令 | 退出码 | 日志 |
 |---|---|---|---|
-| 1 | `git clone --progress https://github.com/lcviovoiv-bot/BioGenius.git repo` | 0 | `logs/node/clone.log` |
+| 1 | `git clone --progress https://github.com/lcviovoiv-bot/BioAgent.git repo` | 0 | `logs/node/clone.log` |
 | 2 | `git checkout ba0e5cbcd0cd504a2277197d89da8bc35da20406` | 0 | `logs/node/checkout.log` |
 | 3 | `npm ci` | 0 | `logs/node/npm-ci.log` |
 | 4 | `npx tsx scripts/prisma-generate-windows.ts` | 0 | `logs/node/prisma-generate.log` |
@@ -163,7 +163,7 @@ python3 -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
 `npm test` 的真实定义（`package.json`）：
 
 ```
-cross-env NODE_ENV=test BIOGENIUS_TEST_MODE=1 \
+cross-env NODE_ENV=test BIOMNI_TEST_MODE=1 \
   tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/*.test.ts
 ```
 
@@ -228,7 +228,7 @@ cross-env NODE_ENV=test BIOGENIUS_TEST_MODE=1 \
 | 本地没有 sqlite 库/表 | `close_schema_not_ready` / `prestart_fence_schema_not_ready` 一类（部分） | S3：`npx prisma db push`（对本次 54 个剩余失败未产生新增转绿，见 §5.3） |
 | `python:3.12-slim` 缺 `/usr/bin/python3` + 默认 seccomp 禁 userns | `authorized_sandbox_unavailable`（503） | 用 Ubuntu 24.04 + `--privileged` + system python3.12（§4.1） |
 | 图表类套件需要 numpy/matplotlib（`ci.yml` 的 settle-and-figures 作业会 `pip install`） | `analysis-script`、`plot-volcano` 报缺 `out/figures/volcano.svg` 一类 ENOENT | 本次**未装**，因此这两个套件记为「环境不足，未定性」 |
-| Python worker 模块路径/版本（`host_offload`） | `wgs-wes-call` 报 `ModuleNotFoundError: No module named 'host_offload'` | 未定性；需要和 `BIOGENIUS_BIOMNI_TOOL_PYTHON`/PYTHONPATH 一起试 |
+| Python worker 模块路径/版本（`host_offload`） | `wgs-wes-call` 报 `ModuleNotFoundError: No module named 'host_offload'` | 未定性；需要和 `BIOMNI_BIOMNI_TOOL_PYTHON`/PYTHONPATH 一起试 |
 
 ### 6.2 真实的历史遗留失败（与本次 SHA 无关，代码/测试自身不一致）
 
@@ -382,7 +382,7 @@ docker run -d --name a2py3 --privileged -v E:\ResDomain\_evidence\a2-20261110:/o
 
 # 2) node 侧
 docker exec -e GH_TOKEN=<repo-scoped-token> a2node bash -c '
-  git -c credential.helper=/out/run/git-cred.sh clone https://github.com/lcviovoiv-bot/BioGenius.git /work/repo &&
+  git -c credential.helper=/out/run/git-cred.sh clone https://github.com/lcviovoiv-bot/BioAgent.git /work/repo &&
   cd /work/repo && git checkout <SHA> &&
   npm ci &&
   npx tsx scripts/prisma-generate-windows.ts &&
@@ -399,7 +399,7 @@ docker exec a2py3 bash -c 'apt-get update -y && apt-get install -y git bubblewra
 # 4) 全量 npm test（就地复现原始命令；本记录是 40 文件一批串行）
 docker exec a2node bash -c 'cd /work/repo && cp -n .env.example .env && \
   ln -s "$(which python3)" /usr/local/bin/python && npx prisma db push --skip-generate && \
-  env NODE_ENV=test BIOGENIUS_TEST_MODE=1 npx tsx --import ./scripts/test-env.ts \
+  env NODE_ENV=test BIOMNI_TEST_MODE=1 npx tsx --import ./scripts/test-env.ts \
   --test --test-concurrency=1 tests/*.test.ts'
 ```
 
@@ -435,7 +435,7 @@ docker exec a2node bash -c 'cd /work/repo && cp -n .env.example .env && \
 
 ### 12.2 远端 A2 验收（满足）
 
-`ci-gcp` run [42720339524](https://github.com/lcviovoiv-bot/BioGenius/actions/runs/42720339524)，SHA `f2adc18b64eecbe2ba4c411ea195a9571a6d2f9a`，
+`ci-gcp` run [42720339524](https://github.com/lcviovoiv-bot/BioAgent/actions/runs/42720339524)，SHA `f2adc18b64eecbe2ba4c411ea195a9571a6d2f9a`，
 job `release gate (biomni-a1)` → **success**；`gh api .../jobs` 的 step 级结果：
 
 | step | conclusion |
@@ -466,7 +466,7 @@ job `release gate (biomni-a1)` → **success**；`gh api .../jobs` 的 step 级�
 
 ### 12.4 远端反证：`*_schema_not_ready` 家族是真实历史遗留失败
 
-`f27708192` 上 agent-guards run [42723621552](https://github.com/lcviovoiv-bot/BioGenius/actions/runs/42723621552)（job `129523533991`）失败，失败 step 是
+`f27708192` 上 agent-guards run [42723621552](https://github.com/lcviovoiv-bot/BioAgent/actions/runs/42723621552)（job `129523533991`）失败，失败 step 是
 `Biomni runtime, billing, recovery, administration and references`（退出码 1）。该 step 跑
 `tests/agent-runtime.test.ts`、`tests/agent-runtime-billing.test.ts` 等 10 个套件；job 日志里
 `agent-runtime-billing` 的 11 个子测试全部报 `close_schema_not_ready`（如

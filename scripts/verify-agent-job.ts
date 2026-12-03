@@ -8,7 +8,7 @@ async function main() {
     where: { adapter: "hpc-agent" },
     orderBy: { createdAt: "desc" },
     take: 3,
-    include: { bill: true, plan: true },
+    include: { bill: true },
   });
   for (const job of jobs) {
     console.log(
@@ -19,7 +19,7 @@ async function main() {
           adapterStatus: job.adapterStatus,
           externalId: job.externalId,
           pipelineId: job.pipelineId,
-          planStage: job.plan?.workflowStage,
+          planStage: job.workflowStage,
           agentId: job.agentId,
           leaseCleared: job.agentLeaseUntil === null && job.agentLeaseToken === null,
           artifacts: job.agentArtifactsJson,

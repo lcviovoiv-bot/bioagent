@@ -2,9 +2,9 @@
  * Live smoke for the flag-gated upstream A1 kernel route.
  *
  * Usage (server already running):
- *   BIOGENIUS_A1_KERNEL=upstream \
- *   BIOGENIUS_A1_KERNEL_URL=http://127.0.0.1:18794 \
- *   BIOGENIUS_A1_KERNEL_TOKEN=... \
+ *   BIOMNI_A1_KERNEL=upstream \
+ *   BIOMNI_A1_KERNEL_URL=http://127.0.0.1:18794 \
+ *   BIOMNI_A1_KERNEL_TOKEN=... \
  *   tsx scripts/a1-kernel-live-smoke.ts normal
  *
  * Modes:
@@ -33,7 +33,7 @@ type RecordShape = {
 
 function config(): KernelA1TransportConfig {
   const resolved = kernelA1Config();
-  if (!resolved) throw new Error("BIOGENIUS_A1_KERNEL_URL/TOKEN are required");
+  if (!resolved) throw new Error("BIOMNI_A1_KERNEL_URL/TOKEN are required");
   return resolved;
 }
 

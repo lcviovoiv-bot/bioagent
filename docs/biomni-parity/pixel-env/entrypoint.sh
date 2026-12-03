@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# BioGenius 像素对比环境入口（固定 Chromium 容器）。
+# Biomni 像素对比环境入口（固定 Chromium 容器）。
 #
 # 子命令：
 #   check-env  打印并校验镜像版本、时区、语言、字体、视口（默认）
@@ -30,7 +30,7 @@ die() { log "ERROR: $*"; exit 2; }
 
 usage() {
   cat <<'EOF'
-BioGenius 像素对比环境（固定 Chromium + Noto CJK + Asia/Shanghai）
+Biomni 像素对比环境（固定 Chromium + Noto CJK + Asia/Shanghai）
 
 用法：
   pixel-entrypoint check-env
@@ -47,10 +47,10 @@ BioGenius 像素对比环境（固定 Chromium + Noto CJK + Asia/Shanghai）
   PIXEL_VIEWPORT_MOBILE   390 宽档，默认 390x844
 
 示例：
-  docker run --rm biogenius-pixel-env:2026-11-09 check-env
-  docker run --rm -p 9222:9222 biogenius-pixel-env:2026-11-09 serve
+  docker run --rm biomni-pixel-env:2026-11-09 check-env
+  docker run --rm -p 9222:9222 biomni-pixel-env:2026-11-09 serve
   docker run --rm -v "$PWD/plan.json:/work/plan.json:ro" -v "$PWD/out:/work/out" \
-      biogenius-pixel-env:2026-11-09 capture --plan /work/plan.json --out /work/out
+      biomni-pixel-env:2026-11-09 capture --plan /work/plan.json --out /work/out
 EOF
 }
 

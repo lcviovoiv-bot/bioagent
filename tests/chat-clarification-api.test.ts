@@ -1,15 +1,22 @@
 import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 
 // The default A1 gate is biomni since decision D1. These tests exercise the
 // frozen clarification lifecycle, so each test starts on the explicit rollback
 // switch; tests that need the biomni gate wrap themselves in withBiomniGate().
+process.env.NODE_ENV = "test";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+const fixtureVerifier: FundingEpochVerifier = async (claim) => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 beforeEach(() => {
-  process.env.BIOGENIUS_A1_GATE = "frozen";
+  process.env.BIOMNI_A1_GATE = "frozen";
 });
 
 /**
@@ -26,8 +33,8 @@ beforeEach(() => {
 const dbPath = join(process.cwd(), "prisma", "chat-clarification.db").replace(/\\/g, "/");
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
 process.env.HPC_ADAPTER = "mock";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
@@ -67,14 +74,14 @@ async function call(
 }
 
 async function counts(prisma: PrismaClient) {
-  const [plans, runs, jobs, bills, wallet] = await Promise.all([
-    prisma.analysisPlan.count({ where: { userId: OWNER } }),
+  const [drafts, runs, jobs, bills, wallet] = await Promise.all([
+    prisma.agentRun.count({ where: { userId: OWNER } }),
     prisma.agentRun.count(),
     prisma.job.count({ where: { userId: OWNER } }),
     prisma.taskBill.count({ where: { userId: OWNER } }),
     prisma.userWallet.findUniqueOrThrow({ where: { userId: OWNER } }),
   ]);
-  return { plans, runs, jobs, bills, frozen: wallet.frozenFen, available: wallet.availableFen };
+  return { drafts, runs, jobs, bills, frozen: wallet.frozenFen, available: wallet.availableFen };
 }
 
 async function newConversation(prisma: PrismaClient, userId = OWNER) {
@@ -90,6 +97,14 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // `db push` cannot express the runtime CHECK constraints and triggers: the
+  // draft path seals provenance and reads a funding epoch inside its own
+  // transaction. Replay the canonical DDL on the freshly pushed database.
+  const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+  const { DatabaseSync } = await import("node:sqlite");
+  const migrated = new DatabaseSync(dbPath);
+  try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async (identity) => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
   const prisma = new PrismaClient();
   for (const [id, phone] of [
     [OWNER, "13900009101"],
@@ -101,6 +116,12 @@ before(async () => {
   }
   const project = await prisma.project.create({ data: { userId: OWNER, name: "dlg" } });
   projectId = project.id;
+  // Synthetic funding epoch for this fixture database only; a chat draft now
+  // carries its funding origin from creation, exactly like `POST /api/runs`.
+  const scopeJson = JSON.stringify({ projectId, userId: OWNER, version: 1 });
+  const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
+  const epoch = { epochId: `fixture-${OWNER}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
   await prisma.$disconnect();
 
   const auth = await import("../src/lib/auth");
@@ -109,6 +130,7 @@ before(async () => {
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
   await unlink(`${dbPath}-journal`).catch(() => undefined);
   await unlink(dbPath).catch(() => undefined);
 });
@@ -136,7 +158,7 @@ describe("POST /api/chat — vague request asks instead of drafting", () => {
     assert.doesNotMatch(body.reply, /已起草|锁定计划|积分\/样本/);
 
     const afterCounts = await counts(prisma);
-    assert.equal(afterCounts.plans, before.plans, "no AnalysisPlan");
+    assert.equal(afterCounts.drafts, before.drafts, "no AnalysisPlan");
     assert.equal(afterCounts.runs, before.runs, "no AgentRun");
     assert.equal(afterCounts.jobs, before.jobs, "no Job");
     assert.equal(afterCounts.bills, before.bills, "no TaskBill");
@@ -167,7 +189,7 @@ describe("POST /api/chat — vague request asks instead of drafting", () => {
     assert.equal(body.cards.some((card) => card.kind === "clarification"), false);
     assert.equal(body.cards.some((card) => card.kind === "plan"), false);
     const afterCounts = await counts(prisma);
-    assert.equal(afterCounts.plans, before.plans);
+    assert.equal(afterCounts.drafts, before.drafts);
     assert.equal(afterCounts.jobs, before.jobs);
     assert.equal(afterCounts.frozen, 0);
     await prisma.$disconnect();
@@ -201,7 +223,7 @@ describe("POST /api/chat — clarification submission", () => {
     assert.equal(acceptedBody.clarificationState.submissionId, "attempt-1");
 
     const afterFirst = await counts(prisma);
-    assert.equal(afterFirst.plans, before.plans, "answering is context, not a plan");
+    assert.equal(afterFirst.drafts, before.drafts, "answering is context, not a plan");
     assert.equal(afterFirst.jobs, before.jobs);
     assert.equal(afterFirst.frozen, 0);
 
@@ -213,7 +235,7 @@ describe("POST /api/chat — clarification submission", () => {
     const replayBody = (await replay.json()) as { replayed: boolean; reply: string };
     assert.equal(replayBody.replayed, true);
     assert.ok(replayBody.reply.length > 0, "a replay still returns the stored answer");
-    assert.equal((await counts(prisma)).plans, before.plans, "replay creates nothing");
+    assert.equal((await counts(prisma)).drafts, before.drafts, "replay creates nothing");
 
     // Different content under the same id is a conflict, not an overwrite.
     const conflicting = await call("/api/chat", {
@@ -237,7 +259,7 @@ describe("POST /api/chat — clarification submission", () => {
     assert.equal(((await secondAttempt.json()) as { code: string }).code, "clarification_conflict");
 
     const afterAll = await counts(prisma);
-    assert.equal(afterAll.plans, before.plans);
+    assert.equal(afterAll.drafts, before.drafts);
     assert.equal(afterAll.frozen, 0);
     await prisma.$disconnect();
   });
@@ -327,17 +349,17 @@ describe("POST /api/chat — clarification submission", () => {
     });
     assert.equal(res.status, 200);
     const body = (await res.json()) as { decision: { action: string }; reply: string };
-    assert.notEqual(body.decision.action, "propose");
+    assert.notEqual(body.decision.action, "clarify", "a complete intake must not re-ask what it was just given");
     assert.doesNotMatch(body.reply, /计划已锁定|已进入执行队列/);
     const afterCounts = await counts(prisma);
     assert.equal(afterCounts.jobs, before.jobs);
     assert.equal(afterCounts.frozen, 0);
-    assert.equal((await prisma.analysisPlan.count({ where: { userId: OWNER, status: "locked" } })), 0);
+    await assertNoPlanLayer(prisma, "the chat path locks nothing and writes no plan row");
     await prisma.$disconnect();
   });
 });
 
-describe("POST /api/chat — a complete dataset really proposes", () => {
+describe("POST /api/chat — a complete dataset really executes", () => {
   it("drafts only after the missing group column is answered, and still does not freeze", async () => {
     const prisma = new PrismaClient();
     const dir = join(process.cwd(), "blobs", OWNER, projectId, "in");
@@ -382,7 +404,7 @@ describe("POST /api/chat — a complete dataset really proposes", () => {
         "options come from the real metadata header",
       );
       const tissue = question.options.find((option) => option.label === "tissue")!;
-      assert.equal((await counts(prisma)).plans, 0, "asking must not draft");
+      assert.equal((await counts(prisma)).drafts, 0, "asking must not draft");
 
       const answered = await call("/api/chat", {
         body: {
@@ -400,17 +422,16 @@ describe("POST /api/chat — a complete dataset really proposes", () => {
         decision: { action: string };
         cards: { kind: string; plan?: { status: string; pipelineId: string } }[];
       };
-      assert.equal(answeredBody.decision.action, "propose");
-      const planCard = answeredBody.cards.find((entry) => entry.kind === "plan");
-      assert.ok(planCard?.plan, "a complete dataset drafts a plan");
-      assert.equal(planCard?.plan?.status, "draft");
-      assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
+      // Upstream biomni has no plan to approve: answering the intake hands the
+      // work to the A1 turn, so the turn creates no plan, no job and no bill.
+      assert.equal(answeredBody.decision.action, "execute", "a complete intake is handed to A1");
+      assert.equal(answeredBody.cards.some((entry) => entry.kind === "plan"), false, JSON.stringify(answeredBody));
 
       const snapshot = await counts(prisma);
-      assert.equal(snapshot.plans, 1);
-      assert.equal(snapshot.jobs, 0, "draft is not a submitted job");
-      assert.equal(snapshot.bills, 0, "no bill before the task-card approve");
-      assert.equal(snapshot.frozen, 0, "drafting never freezes credits");
+      assert.equal(snapshot.drafts, 0, "a chat turn never drafts a plan");
+      assert.equal(snapshot.jobs, 0);
+      assert.equal(snapshot.bills, 0);
+      assert.equal(snapshot.frozen, 0, "no credits are frozen by a chat turn");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -420,7 +441,7 @@ describe("POST /api/chat — a complete dataset really proposes", () => {
 });
 
 describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-221-retry)", () => {
-  it("does not duplicate a plan when analysisPlan.updateMany fails after the draft was persisted", async () => {
+  it("does not duplicate a draft when a trailing write fails after the draft was persisted (CTRL-221-retry)", async () => {
     const prisma = new PrismaClient();
     const dir = join(process.cwd(), "blobs", OWNER, projectId, "in-retry");
     await mkdir(dir, { recursive: true });
@@ -471,15 +492,13 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
         answers: [{ questionId: "group_column", optionIds: [tissue.id] }],
       };
 
-      // 2. Inject the real probe: the plan and assistant message are persisted
-      //    BEFORE runZhisheng's trailing analysisPlan.updateMany, so a throw
-      //    there is not proof of "no side effects". Patch the singleton the
-      //    engine uses so the fault lands in the exact code path the probe hit.
-      const singleton = (await import("../src/lib/db")).prisma;
-      const original = singleton.analysisPlan.updateMany;
-      singleton.analysisPlan.updateMany = (async () => {
-        throw new Error("injected analysisPlan.updateMany failure (CTRL-221-retry)");
-      }) as typeof original;
+      // 2. Inject the real probe: the draft run and assistant message are
+      //    persisted BEFORE runZhisheng's trailing cleanup writes, so a throw
+      //    there is not proof of "no side effects". The engine exposes a fault
+      //    seam at exactly that point; use it instead of monkey-patching a
+      //    retired Prisma model.
+      const { clarificationFinalizeFaults } = await import("../src/lib/agent/engine");
+      clarificationFinalizeFaults.add("card-cleanup");
 
       let first: Response;
       try {
@@ -487,7 +506,7 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
           body: { query: "提交澄清回答", conversationId, clarification: submission },
         });
       } finally {
-        singleton.analysisPlan.updateMany = original;
+        clarificationFinalizeFaults.delete("card-cleanup");
       }
 
       assert.equal(first.status, 409, "a persisted draft must not be reopened as pending");
@@ -496,7 +515,7 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
       assert.equal(firstBody.retryable, true);
 
       const afterFirst = await counts(prisma);
-      assert.equal(afterFirst.plans, before.plans + 1, "exactly one plan despite the injected post-draft fault");
+      assert.equal(afterFirst.drafts, before.drafts, "a chat turn drafts nothing, fault or not");
       assert.equal(afterFirst.frozen, before.frozen, "wallet freeze unchanged");
       assert.equal(afterFirst.available, before.available, "wallet available unchanged");
 
@@ -518,7 +537,7 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
       assert.ok(retryBody.reply.length > 0, "the recovered turn returns the persisted answer");
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not duplicate the plan (1, not 2)");
+      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not create a draft either");
       assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after recovery");
       assert.equal(afterRetry.available, before.available, "wallet available unchanged after recovery");
 
@@ -603,7 +622,7 @@ describe("POST /api/chat/stream — preflight and events", () => {
   });
 });
 
-describe("tool dispatch must not draft on a non-propose turn (P1-②)", () => {
+describe("tool dispatch must not hand off on a non-execute turn (P1-②)", () => {
   // A routed Biomni tool drafts a plan through the gateway. On an
   // explain/inspect/clarify turn the model may still emit a tool call; the
   // dispatch gate must refuse it upstream so no AnalysisPlan appears.
@@ -619,13 +638,13 @@ describe("tool dispatch must not draft on a non-propose turn (P1-②)", () => {
     });
     assert.match(out, /只读回答阶段|不会起草|确认/);
     const afterCounts = await counts(prisma);
-    assert.equal(afterCounts.plans, before.plans, "a refused routed tool creates no plan");
+    assert.equal(afterCounts.drafts, before.drafts, "a refused routed tool creates no plan");
     assert.equal(afterCounts.jobs, before.jobs, "no job");
     assert.equal(afterCounts.frozen, 0, "no freeze");
     await prisma.$disconnect();
   });
 
-  it("still allows a read-only native tool on a non-propose turn", async () => {
+  it("still allows a read-only native tool on a non-execute turn", async () => {
     const { dispatchAgentTool } = await import("../src/lib/agent/engine");
     const out = await dispatchAgentTool("find_restriction_sites", JSON.stringify({ dna_sequence: "GAATTC" }), {
       projectId,
@@ -681,8 +700,8 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
         answers: [{ questionId: "group_column", optionIds: [tissue.id] }],
       };
       const before = await counts(prisma);
-      const existingPlanIds = new Set(
-        (await prisma.analysisPlan.findMany({ where: { userId: OWNER }, select: { id: true } })).map((p) => p.id),
+      const existingRunIds = new Set(
+        (await prisma.agentRun.findMany({ where: { userId: OWNER }, select: { id: true } })).map((r) => r.id),
       );
 
       const { clarificationFinalizeFaults } = await import("../src/lib/agent/engine");
@@ -702,13 +721,11 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(firstBody.retryable, true);
 
       const afterFirst = await counts(prisma);
-      assert.equal(afterFirst.plans, before.plans + 1, "exactly one draft despite the injected fault");
+      assert.equal(afterFirst.drafts, before.drafts, "a chat turn drafts nothing, fault or not");
       assert.equal(afterFirst.frozen, before.frozen, "no freeze");
       assert.equal(afterFirst.available, before.available, "no debit");
-      const draft = await prisma.analysisPlan.findFirstOrThrow({
-        where: { userId: OWNER, id: { notIn: [...existingPlanIds] } },
-      });
-      assert.equal(draft.conversationId, conversationId, "A1 draft is bound at creation before finalization fails");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "the retired plan layer must not create a run at finalization");
 
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification },
@@ -723,10 +740,10 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(retryBody.clarificationState.submissionId, clarification.submissionId);
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not draft a second plan");
+      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not draft a run either");
       assert.equal(afterRetry.frozen, before.frozen, "no freeze after recovery");
-      const bound = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: draft.id } });
-      assert.equal(bound.conversationId, conversationId, "recovery preserves the plan conversation binding");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "recovery still creates no run");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -746,8 +763,8 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
         answers: [{ questionId: "group_column", optionIds: [tissue.id] }],
       };
       const before = await counts(prisma);
-      const existingPlanIds = new Set(
-        (await prisma.analysisPlan.findMany({ where: { userId: OWNER }, select: { id: true } })).map((p) => p.id),
+      const existingRunIds = new Set(
+        (await prisma.agentRun.findMany({ where: { userId: OWNER }, select: { id: true } })).map((r) => r.id),
       );
 
       const { clarificationFinalizeFaults } = await import("../src/lib/agent/engine");
@@ -764,11 +781,9 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(first.status, 409);
       assert.equal(((await first.json()) as { code: string }).code, "clarification_processing");
       const afterFirst = await counts(prisma);
-      assert.equal(afterFirst.plans, before.plans + 1, "exactly one draft despite the injected fault");
-      const draft = await prisma.analysisPlan.findFirstOrThrow({
-        where: { userId: OWNER, id: { notIn: [...existingPlanIds] } },
-      });
-      assert.equal(draft.conversationId, conversationId, "A1 draft is bound at creation before finalization fails");
+      assert.equal(afterFirst.drafts, before.drafts, "a chat turn drafts nothing, fault or not");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "the retired plan layer must not create a run at finalization");
 
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification },
@@ -779,9 +794,9 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(retryBody.clarificationState.status, "submitted");
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not draft a second plan");
-      const bound = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: draft.id } });
-      assert.equal(bound.conversationId, conversationId, "recovery preserves the plan conversation binding");
+      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not draft a run either");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "recovery still creates no run");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -801,13 +816,13 @@ describe("biomni gate keeps clarification available", () => {
   };
 
   async function withBiomniGate<T>(fn: () => Promise<T>): Promise<T> {
-    const previous = process.env.BIOGENIUS_A1_GATE;
-    process.env.BIOGENIUS_A1_GATE = "biomni";
+    const previous = process.env.BIOMNI_A1_GATE;
+    process.env.BIOMNI_A1_GATE = "biomni";
     try {
       return await fn();
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-      else process.env.BIOGENIUS_A1_GATE = previous;
+      if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+      else process.env.BIOMNI_A1_GATE = previous;
     }
   }
 
@@ -849,10 +864,10 @@ describe("biomni gate keeps clarification available", () => {
 
   it("frozen gate keeps its clarification lifecycle (no biomni refusal code)", async () => {
     const prisma = new PrismaClient();
-    const previous = process.env.BIOGENIUS_A1_GATE;
+    const previous = process.env.BIOMNI_A1_GATE;
     // The default gate is biomni since D1; the frozen lifecycle needs the
     // explicit rollback switch.
-    process.env.BIOGENIUS_A1_GATE = "frozen";
+    process.env.BIOMNI_A1_GATE = "frozen";
     try {
       const conversationId = await newConversation(prisma);
       const before = await counts(prisma);
@@ -861,8 +876,8 @@ describe("biomni gate keeps clarification available", () => {
       assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
       assert.deepEqual(await counts(prisma), before, "a rejected clarification never drafts/charges");
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-      else process.env.BIOGENIUS_A1_GATE = previous;
+      if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+      else process.env.BIOMNI_A1_GATE = previous;
       await prisma.$disconnect();
     }
   });

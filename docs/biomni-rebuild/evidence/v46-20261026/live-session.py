@@ -1,21 +1,21 @@
 from pathlib import Path
 import sys,os,json,hashlib,socket,time
-sys.path.insert(0,'/opt/biogenius-acceptance-20261025/code/services/biomni-worker')
+sys.path.insert(0,'/opt/biomni-acceptance-20261025/code/services/biomni-worker')
 import sandbox_backend as b
 from a1_sandbox_session import SessionConfig,A1SandboxSession,SessionError
-root=Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service')
-state=Path('/var/lib/biogenius-acceptance-v46').resolve()
+root=Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service')
+state=Path('/var/lib/biomni-acceptance-v46').resolve()
 (root/'cgroup.subtree_control').write_text('+cpu +memory +pids')
 seq=state/'sequence.txt';seq.write_text('GAATTC')
 os.environ['SANDBOX_HOST_CANARY']='synthetic-canary-not-secret'
-config=b.SandboxConfig(root,Path('/opt/biogenius-acceptance-20261025/code/upstream/biomni'),Path('/opt/biogenius-acceptance-20261025/runtime/bin/python'),Path('/opt/biogenius-acceptance-20261025/runtime'),timeout_seconds=10,bwrap_executable=Path('/opt/biogenius-acceptance-20261025/bin/bwrap'))
-sc=SessionConfig(config,Path('/opt/biogenius-acceptance-20261025/code/services/biomni-worker/SOURCE.lock.json'),{'sequence':(seq,hashlib.sha256(seq.read_bytes()).hexdigest())},session_wall_seconds=30)
+config=b.SandboxConfig(root,Path('/opt/biomni-acceptance-20261025/code/upstream/biomni'),Path('/opt/biomni-acceptance-20261025/runtime/bin/python'),Path('/opt/biomni-acceptance-20261025/runtime'),timeout_seconds=10,bwrap_executable=Path('/opt/biomni-acceptance-20261025/bin/bwrap'))
+sc=SessionConfig(config,Path('/opt/biomni-acceptance-20261025/code/services/biomni-worker/SOURCE.lock.json'),{'sequence':(seq,hashlib.sha256(seq.read_bytes()).hexdigest())},session_wall_seconds=30)
 report={'scope':'live_stateful_session_no_model','checks':{},'uid':os.getuid()}
 listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen(1)
 code='''import os,json,socket
 from pathlib import Path
 x=42
-checks={'input':Path('/inputs/sequence').read_text()=='GAATTC','env':'SANDBOX_HOST_CANARY' not in os.environ,'home_hidden':not Path('/root').exists(),'control_hidden':not Path('/opt/biogenius-acceptance-20261025').exists()}
+checks={'input':Path('/inputs/sequence').read_text()=='GAATTC','env':'SANDBOX_HOST_CANARY' not in os.environ,'home_hidden':not Path('/root').exists(),'control_hidden':not Path('/opt/biomni-acceptance-20261025').exists()}
 try:Path('/inputs/sequence').write_text('changed');checks['readonly']=False
 except OSError:checks['readonly']=True
 s=socket.socket();s.settimeout(.3)

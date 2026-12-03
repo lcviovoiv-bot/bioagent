@@ -36,7 +36,10 @@ describe("GEO public facts", () => {
     assert.match(META_TITLE, /BioAgent/);
     assert.match(META_TITLE, new RegExp(FLOW));
     assert.match(META_DESCRIPTION, /AI 智能体/);
-    assert.match(META_DESCRIPTION, /确认后预冻结积分/);
+    // Retired: nothing is frozen after a confirmation step any more; the budget
+    // is frozen when the task is submitted.
+    assert.match(META_DESCRIPTION, /按预算冻结积分/);
+    assert.doesNotMatch(META_DESCRIPTION, /确认后预冻结/);
     assert.match(META_DESCRIPTION, /天河/);
     assert.match(META_DESCRIPTION, new RegExp(SAVINGS));
     assert.match(META_DESCRIPTION, new RegExp(FLOW));
@@ -67,7 +70,7 @@ describe("GEO public facts", () => {
     assert.match(llms, /## 第三方引用 \/ Third-party/);
     assert.match(jsonld, /sameAs: \[THIRD_PARTY_X_PROFILE\]/);
     assert.doesNotMatch(jsonld, /mp\.weixin\.qq\.com|status\/2108434708518560096/);
-    assert.equal(THIRD_PARTY_X_PROFILE, "https://x.com/BioGeniusDaily");
+    assert.equal(THIRD_PARTY_X_PROFILE, "https://x.com/BioAgentDaily");
     assert.equal(
       THIRD_PARTY_LINKS.find((item) => item.url === THIRD_PARTY_X_PROFILE)?.url,
       THIRD_PARTY_X_PROFILE,
@@ -95,7 +98,7 @@ describe("GEO crawler files", () => {
       "public/robots.txt",
       "public/llms.txt",
     ]) {
-      assert.doesNotMatch(read(file), /biogenius\.online/, file);
+      assert.doesNotMatch(read(file), /biomni\.online/, file);
     }
   });
 
@@ -143,7 +146,7 @@ describe("public capability catalog", () => {
     }
     assert.equal(skus.length, expected);
     assert.equal(ids.size, skus.length);
-    for (const id of ["biogenius-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1", "plot-agent-v1"]) {
+    for (const id of ["biomni-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1", "plot-agent-v1"]) {
       const sku = skus.find((item) => item.id === id);
       assert.ok(sku, id);
       assert.equal(sku?.live, true, id);

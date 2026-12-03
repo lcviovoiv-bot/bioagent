@@ -16,7 +16,7 @@ const originalOpen = fs.open;
 const digest = (body: string) => createHash("sha256").update(body).digest("hex");
 const body = JSON.stringify({ dataset: { sourceId: "fixture", version: "v1", digest: "a".repeat(64), rightsHolder: "fixture", use: "fixture", scope: "fixture", licenseRef: "fixture" }, citations: [{ id: "c", sourceId: "fixture", version: "v1", locator: "fixture" }], evidence: [{ id: "e", assertion: "fixture", citationIds: ["c"], gaps: [] }], method: { kind: "project_defined", name: "fixture", version: "v1", definitionRef: "fixture", inputDigest: "b".repeat(64), denominator: "fixture", missingPolicy: "fixture", dimensions: [{ id: "d", weight: 1, evidenceIds: ["e"] }] } });
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.BIOMNI_ATLAS_DATA_ROOT = dir;
 process.env.BIOMNI_ATLAS_DATA_SHA256 = digest(body);
 let db: typeof import("../src/lib/db").prisma;

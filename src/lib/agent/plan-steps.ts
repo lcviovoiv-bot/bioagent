@@ -2,7 +2,7 @@
  * Plan → Run bridge.
  *
  * BioMaster's plan is a set of steps; the run state machine decides whether the
- * plan may advance. BioGenius previously had only the step *labels* — free text
+ * plan may advance. Biomni previously had only the step *labels* — free text
  * with nothing to check them against, so "progress" could not be verified.
  *
  * This module gives every drafted plan the two things the state machine needs:

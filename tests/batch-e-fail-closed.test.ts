@@ -81,15 +81,15 @@ describe("batch E fail-closed SKUs", () => {
     await rm(wes, { recursive: true, force: true });
 
     const prev = process.env.NODE_ENV;
-    const allow = process.env.BIOGENIUS_ALLOW_SERVER_ANALYSIS;
+    const allow = process.env.BIOMNI_ALLOW_SERVER_ANALYSIS;
     process.env.NODE_ENV = "production";
-    delete process.env.BIOGENIUS_ALLOW_SERVER_ANALYSIS;
+    delete process.env.BIOMNI_ALLOW_SERVER_ANALYSIS;
     try {
       await assert.rejects(() => runDemo("ngs-analysis-v1"), /chipseq-v1/);
     } finally {
       process.env.NODE_ENV = prev;
-      if (allow === undefined) delete process.env.BIOGENIUS_ALLOW_SERVER_ANALYSIS;
-      else process.env.BIOGENIUS_ALLOW_SERVER_ANALYSIS = allow;
+      if (allow === undefined) delete process.env.BIOMNI_ALLOW_SERVER_ANALYSIS;
+      else process.env.BIOMNI_ALLOW_SERVER_ANALYSIS = allow;
     }
   });
 

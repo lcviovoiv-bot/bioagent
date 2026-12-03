@@ -14,11 +14,11 @@
   },
   "r6LocalChanges": {
     "probeAndManifest": "Byte-identical to r5; source manifest remains 255 entries with only probe.py changed from r3.",
-    "canonicalProfilePath": "/etc/apparmor.d/biogenius-isocheck-c0465ef9",
+    "canonicalProfilePath": "/etc/apparmor.d/biomni-isocheck-c0465ef9",
     "absenceGuard": "Checks both the canonical isocheck path and prior misnamed isolation-check path for existing or dangling entries, plus absence of the label.",
     "versionedPaths": {
-      "runner": "/opt/biogenius-isolation-check-c0465ef9-noproc-runner-r6",
-      "stage": "/opt/biogenius-isolation-check-c0465ef9-noproc-staging-r6",
+      "runner": "/opt/biomni-isolation-check-c0465ef9-noproc-runner-r6",
+      "stage": "/opt/biomni-isolation-check-c0465ef9-noproc-staging-r6",
       "archive": "archive-noproc-r6-998877118d27"
     },
     "tests": "Parent-reported 22 local tests passed; copied test_profile_paths.py specifically checks canonical path agreement, both-path absence, and revision-6 archive constants.",

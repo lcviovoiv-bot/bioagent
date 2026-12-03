@@ -293,13 +293,13 @@ describe("useRunEvents: real React lifecycle (jsdom)", () => {
     // Prefer a normal project install. An external test dependency directory
     // may be supplied explicitly for isolated installs; never fetch implicitly.
     const requireProject = createRequire(resolve(process.cwd(), "package.json"));
-    const depsDir = process.env.BIOGENIUS_TEST_DEPS_DIR;
+    const depsDir = process.env.BIOMNI_TEST_DEPS_DIR;
     let jsdom: typeof import("jsdom");
     try {
       jsdom = requireProject("jsdom") as typeof import("jsdom");
     } catch (projectError) {
       if (!depsDir) {
-        throw new Error("jsdom is required for lifecycle tests; install it in the project or set BIOGENIUS_TEST_DEPS_DIR to an existing install", {
+        throw new Error("jsdom is required for lifecycle tests; install it in the project or set BIOMNI_TEST_DEPS_DIR to an existing install", {
           cause: projectError,
         });
       }

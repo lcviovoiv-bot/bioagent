@@ -19,6 +19,8 @@ import time
 import uuid
 from typing import Protocol
 
+from a1_languages import LANGUAGES
+
 MAX_FRAME_BYTES = 1_048_576  # includes newline
 MAX_SOURCE_BYTES = 512_000
 ARTIFACT_MAX_COUNT = 16
@@ -28,7 +30,21 @@ ARTIFACT_CHUNK_BYTES = 48 * 1024
 ARTIFACT_MIMES = {".csv": "text/csv", ".tsv": "text/tab-separated-values",
                   ".json": "application/json", ".txt": "text/plain",
                   ".png": "image/png", ".pdf": "application/pdf"}
-_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+# Mirror a1_sandbox_payload/session: 128 UTF-8 bytes, Unicode word chars. See
+# a1_sandbox_payload.py for the byte-vs-code-point rationale (ext4 NAME_MAX,
+# byte-bounded framing; 128 bytes is unchanged for ASCII names).
+ARTIFACT_MAX_NAME_BYTES = 128
+_NAME = re.compile(r"[0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af][0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af._-]*\Z")
+
+
+def _name_bytes(name: object) -> int | None:
+    if not isinstance(name, str):
+        return None
+    try:
+        return len(name.encode("utf-8"))
+    except UnicodeEncodeError:  # lone surrogate from a hostile peer
+        return None
+
 
 MAX_TEXT_CHARS = 100_000 + len("\n[output truncated]")
 
@@ -81,7 +97,8 @@ def _artifact_names(names: object) -> list[str]:
     devices = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
                *(f"LPT{i}" for i in range(1, 10))}
     for name in names:
-        if not isinstance(name, str) or not _NAME.fullmatch(name) or ".." in name:
+        size = _name_bytes(name)
+        if size is None or size > ARTIFACT_MAX_NAME_BYTES or not _NAME.fullmatch(name) or ".." in name:
             raise FrameError("request_invalid")
         stem, sep, ext = name.rpartition(".")
         if not sep or not stem or "." + ext not in ARTIFACT_MIMES or stem.split(".", 1)[0].upper() in devices:
@@ -160,7 +177,7 @@ class A1FrameClient:
 
     def execute(self, language: str, code: str, timeout: float) -> dict:
         deadline = time.monotonic() + _timeout(timeout)
-        if not isinstance(language, str) or language not in {"python", "bash", "r"} or not isinstance(code, str):
+        if not isinstance(language, str) or language not in LANGUAGES or not isinstance(code, str):
             raise FrameError("request_invalid")
         try:
             if len(code.encode("utf-8")) > MAX_SOURCE_BYTES:

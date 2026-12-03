@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { PIPELINES, pipelineMaturity, requiredOutputsFor } from "../src/lib/pipelines/catalog";
 import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
 
-const LIVE = new Set(["plot-agent-v1", "biogenius-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"]);
+const LIVE = new Set(["plot-agent-v1", "biomni-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"]);
 
 function phaseOf(id: string, requiresTianhe: string): "1" | "2" | "3" {
   if (LIVE.has(id) || isServerRealRunner(id)) return "1";
@@ -12,10 +12,10 @@ function phaseOf(id: string, requiresTianhe: string): "1" | "2" | "3" {
 
 function whereOf(id: string, requiresTianhe: string, phase: string): string {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "生产机轻量（已上线，不占天河）";
-  if (id === "biogenius-v1") return "生产机 Python 网关（已上线）";
+  if (id === "biomni-v1") return "生产机 Python 网关（已上线）";
   if (id === "bulk-rnaseq-fastq-v1") return "天河 yhbatch / STAR（已上线）";
   if (id === "protein-design-v1" || id === "sc-foundation-v1") {
-    return "天河 GPU 分区（BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOGENIUS_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝";
+    return "天河 GPU 分区（BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOMNI_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝";
   }
   if (isLightInProcessRunner(id)) return "生产机进程内（已上线，有输入规模上限，超过即拒绝）";
   if (isHeavyTianheRunner(id)) return "天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行";
@@ -32,7 +32,7 @@ function runnerOf(id: string): string {
 function needsOf(id: string, phase: string): string {
   if (id === "plot-agent-v1") return "Node SVG。无 R。";
   if (id === "bulk-rnaseq-v1") return "counts 表上的轻量差异分析，留在生产机。";
-  if (id === "biogenius-v1") return "已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。";
+  if (id === "biomni-v1") return "已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。";
   if (id === "bulk-rnaseq-fastq-v1") return "STAR/fastp/featureCounts + ref/<species>/<build>/manifest.json。36 bp 读段 length_required=20。";
   if (id === "scrna-seq-v1") return "矩阵 QC 走 biomni_e1。FASTQ 单细胞用 STARsolo 或 alevin-fry，不用 Cell Ranger（x86）。";
   if (id === "chipseq-v1") return "天河 run_task.sh：汇总 narrowPeak/BED，可选对照重叠。不跑 MACS2，不比对 FASTQ。";
@@ -82,8 +82,8 @@ function needsOf(id: string, phase: string): string {
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的不超过 64×64 数值强度表。没有 GPU 权重，或请求 nnU-Net / 配准时失败。即使设置了权重路径，本进程也不加载模型。不解析 NIfTI/DICOM。";
   if (id === "wgs-v1") return "天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 用 manifest 的 bwa 与 fasta 做 BWA-MEM（或 BWA-MEM2）、samtools 排序索引、GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名且 GATK 缺失时胚系回退 bcftools，否则失败，不返回占位位点。";
   if (id === "wes-v1") return "天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 同 wgs-v1，有靶区 BED 时传给呼叫器并计算 on-target。未点名且 GATK 缺失时胚系回退 bcftools，否则失败。";
-  if (id === "protein-design-v1") return "LigandMPNN、BindCraft 或 ProteinMPNN。需要 BIOGENIUS_GPU_PRESENT=1 与 BIOGENIUS_PROTEIN_DESIGN_WEIGHTS。本机不能加载 CUDA 时用 BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test。缺程序则拒绝，不返回设计序列。";
-  if (id === "sc-foundation-v1") return "scGPT embed_data 或 BIOGENIUS_SC_FOUNDATION。需要 BIOGENIUS_GPU_PRESENT=1 与 BIOGENIUS_SC_FOUNDATION_WEIGHTS。本机不能加载 CUDA 时用 BIOGENIUS_TIANHE_GPU_QUEUE。缺程序则拒绝，不跑 Foundation-lite。";
+  if (id === "protein-design-v1") return "LigandMPNN、BindCraft 或 ProteinMPNN。需要 BIOMNI_GPU_PRESENT=1 与 BIOMNI_PROTEIN_DESIGN_WEIGHTS。本机不能加载 CUDA 时用 BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test。缺程序则拒绝，不返回设计序列。";
+  if (id === "sc-foundation-v1") return "scGPT embed_data 或 BIOMNI_SC_FOUNDATION。需要 BIOMNI_GPU_PRESENT=1 与 BIOMNI_SC_FOUNDATION_WEIGHTS。本机不能加载 CUDA 时用 BIOMNI_TIANHE_GPU_QUEUE。缺程序则拒绝，不跑 Foundation-lite。";
   if (isLightInProcessRunner(id)) return "Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。";
   if (isHeavyTianheRunner(id)) return "天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。";
   if (phase === "2") return "比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。";
@@ -145,7 +145,7 @@ lines.push("## 阶段");
 lines.push("");
 lines.push("- 阶段 1：已经能出真实结果。轻量条目在生产机进程内；重矩阵走 `pipelines/tianhe/run_task.sh`。");
 lines.push("- 阶段 2：要比对、大参考、单细胞 FASTQ、空间或变异。Cell Ranger 不能在 aarch64 上跑。");
-lines.push("- 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。");
+lines.push("- 阶段 3：其余。生产环境 `BIOMNI_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。");
 lines.push("");
 lines.push("## 仍未接通");
 lines.push("");

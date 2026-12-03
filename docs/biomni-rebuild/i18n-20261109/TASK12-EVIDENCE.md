@@ -6,7 +6,7 @@ BUILD_ID `Cj2xWJ3o2YDFJAs20IWTr`) to unblock evidence without task-11 WIP.
 
 | Item | Value |
 | --- | --- |
-| Combined worktree | `E:/BioGenius-a1-strict-20261105` |
+| Combined worktree | `E:/BioAgent-a1-strict-20261105` |
 | **HEAD** | **`5f01157f`** (`feat/biomni-a1-strict-20261105`) |
 | `npx tsc --noEmit` | exit 0 |
 | `npx next build --webpack` (no guard) | exit 0 |

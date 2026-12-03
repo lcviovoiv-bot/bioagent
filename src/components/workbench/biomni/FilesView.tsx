@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -22,9 +22,11 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { decodeTable } from "@/lib/data/table-decode";
 import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
-import { useDragWidth } from "@/components/workbench/biomni/shell";
+import { ProjectNameContext, useDragWidth } from "@/components/workbench/biomni/shell";
+import { useWorkbenchProjectId } from "../project-context";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { apiFilesHref } from "@/lib/workbench/run-results";
 
@@ -38,6 +40,8 @@ type DriveFile = {
   mime?: string;
   size?: number;
   sizeBytes?: string;
+  /** `exact` = stored bytes are the upload; `generated` = produced by a run; `""` = legacy upload. */
+  byteFidelity?: string;
   createdAt?: string;
 };
 
@@ -46,8 +50,12 @@ export function FilesView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const projectId = useWorkbenchProjectId();
+  const projectName = useContext(ProjectNameContext);
   const publishedView = searchParams.get("view") === "published";
   const requestedPreview = searchParams.get("previewFile");
+  /** 跨项目搜索的命中带 `projectId` 跳进来：云盘切到该项目而不是默认项目。 */
+  const driveProjectId = searchParams.get("projectId") ?? "";
   const [files, setFiles] = useState<DriveFile[]>([]);
   const [userId, setUserId] = useState("");
   const [query, setQuery] = useState("");
@@ -64,10 +72,43 @@ export function FilesView() {
   const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
   const [typeOpen, setTypeOpen] = useState(false);
   const [menuFile, setMenuFile] = useState<string | null>(null);
+  // 逐文件分享（对齐上游 artifact-shares）：菜单点一下就建分享并把 /f/<id> 复制到剪贴板。
+  const [shareLink, setShareLink] = useState<string | null>(null);
+  /** 工作区能否分享：个人工作区下上游整块不渲染，我方同样把菜单项藏起来。 */
+  const [sharingEnabled, setSharingEnabled] = useState(false);
+  /**
+   * 结果行「在轨迹中查看来源」（对齐上游 `View source in trace`）：锚点是产出该文件的
+   * 那条助手消息，展开的是该消息的 tool 级步骤。上游就地展开，我方用同一个面板
+   * 展示步骤并给「打开任务」，因为消息区没有 message 级锚点。
+   */
+  const [provenance, setProvenance] = useState<{
+    fileId: string;
+    name: string;
+    taskName: string | null;
+    conversationId: string | null;
+    messageId: string | null;
+    steps: Array<{ round: number; name: string; title: string; durationMs: number | null; isError: boolean }>;
+  } | null>(null);
   const [folderOpen, setFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
-  const [currentFolder, setCurrentFolder] = useState<DriveFile | null>(null);
+  /** 目录重命名（对齐上游 folders/rename）：复用新建目录的对话框样式。 */
+  const [renameTarget, setRenameTarget] = useState<DriveFile | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const [renameError, setRenameError] = useState("");
+  /** 当前云盘实际对应的项目 id（来自 /api/projects 的 project 字段）；目录重命名要发相对项目根的路径。 */
+  const [resolvedProjectId, setResolvedProjectId] = useState("");
+  // 当前目录存在 URL（?folder=）里：刷新/返回都还停在同一个目录。
+  const folderId = searchParams.get("folder");
+  const currentFolder = files.find(file => file.kind === "folder" && file.id === folderId) ?? null;
+  function setCurrentFolder(folder: DriveFile | null) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (folder) params.set("folder", folder.id);
+    else params.delete("folder");
+    params.delete("previewFile");
+    setPreview(null);
+    router.push(pathname + "?" + params.toString(), { scroll: false });
+  }
   const [previewMiss, setPreviewMiss] = useState("");
   /** 预览面板里 CSV/TSV 的“首行作表头”开关，与 Biomni 预览一致，默认开启 */
   const [headerRow, setHeaderRow] = useState(true);
@@ -114,9 +155,14 @@ export function FilesView() {
 
   const load = useCallback(async () => {
     try {
+      // 深链的 ?projectId= 优先，其次才是工作台当前项目。
+      const targetProjectId = driveProjectId || projectId;
+      const projectsHref = targetProjectId
+        ? `/api/projects?projectId=${encodeURIComponent(targetProjectId)}`
+        : "/api/projects";
       const [meRes, projRes] = await Promise.all([
         fetch("/api/auth/me", { headers: authHeaders() }),
-        fetch("/api/projects", { headers: authHeaders() }),
+        fetch(projectsHref, { headers: authHeaders() }),
       ]);
       if (meRes.status === 401) {
         router.replace("/login");
@@ -129,17 +175,31 @@ export function FilesView() {
       if (projRes.ok) {
         const data = await projRes.json();
         setFiles(data.files || []);
+        setResolvedProjectId(data?.project?.id ?? "");
       }
     } catch {
       /* 保持空列表 */
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [driveProjectId, projectId, router]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 分享能力随工作区走：个人工作区下上游整块不渲染分享入口，我方同样把
+  // 菜单项藏起来，而不是点下去才吃 403。
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/artifact-shares", { headers: authHeaders() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { capability?: { enabled?: boolean } } | null) => {
+        if (alive && body?.capability?.enabled) setSharingEnabled(true);
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
 
   // URL → 预览状态：Biomni 的预览是深链驱动，`previewFile` 变化（含从云盘栏
   // 反复点不同的眼睛）都要重新打开对应文件；关闭预览会把参数清掉。
@@ -169,20 +229,10 @@ export function FilesView() {
       setUploadError("");
       setUploadNotice("");
       try {
-        const result = await uploadFiles(candidates);
+        const result = await uploadFiles(candidates, { projectId, folderId: folderId ?? undefined });
         if (result.uploaded.length) {
           setUploadError("");
           setUploadNotice(describeDuplicates(result.uploaded));
-          if (currentFolder) {
-            for (const uploaded of result.uploaded) {
-              if (!uploaded.id) continue;
-              await fetch(`/api/files/${encodeURIComponent(uploaded.id)}/move`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", ...authHeaders() },
-                body: JSON.stringify({ folderId: currentFolder.id }),
-              });
-            }
-          }
           await load();
         }
         if (result.failed.length) {
@@ -193,14 +243,20 @@ export function FilesView() {
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [load],
+    [load, folderId, projectId],
   );
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = files.filter((f) => {
-      if (currentFolder && !(f.relPath || "").startsWith(currentFolder.relPath + "/")) return false;
-      if (!currentFolder && f.kind !== "folder" && (f.relPath || "").includes("/folders/")) return false;
+      const path = f.relPath || "";
+      const parent = path.slice(0, path.lastIndexOf("/"));
+      if (currentFolder) {
+        const legacyParent = currentFolder.relPath?.split("/folders/")[0] + "/folders/" + currentFolder.id;
+        if (parent !== currentFolder.relPath && parent !== legacyParent) return false;
+      } else if (parent.includes("/folders/") || (f.kind !== "folder" && parent.endsWith("/folders"))) {
+        return false;
+      }
       if (!(!q || f.name.toLowerCase().includes(q))) return false;
       const lower = f.name.toLowerCase();
       if (typeFilter === "table") return /\.(csv|tsv|txt|xlsx?)$/.test(lower);
@@ -240,10 +296,10 @@ export function FilesView() {
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <button
               type="button"
-              onClick={() => router.push("/new")}
+              onClick={() => router.push(projectId ? "/projects/" + encodeURIComponent(projectId) : "/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
-              {locale === "en" ? "Quick Tasks" : "快捷任务"}
+              {projectName ?? (locale === "en" ? "Quick Tasks" : "快捷任务")}
             </button>
             {currentFolder ? (
               <button type="button" onClick={() => setCurrentFolder(null)} className="ml-2 inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -253,6 +309,53 @@ export function FilesView() {
             ) : null}
           </div>
         </div>
+
+        {shareLink ? (
+          <div className="flex items-center gap-3 border-b bg-primary/5 px-4 py-2 text-xs">
+            <span className="shrink-0 text-muted-foreground">{locale === "en" ? "Share link (workspace):" : "分享链接（同组织可见）："}</span>
+            <a className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--primary-text)] hover:underline" href={shareLink} target="_blank" rel="noreferrer">{shareLink}</a>
+            <button type="button" onClick={() => setShareLink(null)} className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent" aria-label={locale === "en" ? "Dismiss" : "关闭"}>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : null}
+
+        {provenance ? (
+          <div className="border-b bg-muted/30 px-4 py-2 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="shrink-0 font-medium text-foreground">{locale === "en" ? "Source in trace:" : "轨迹来源："}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">{provenance.name}</span>
+              {provenance.conversationId ? (
+                <a
+                  className="shrink-0 text-[11px] text-[var(--primary-text)] hover:underline"
+                  href={`/workbench/t/${encodeURIComponent(provenance.conversationId)}`}
+                >
+                  {provenance.taskName || (locale === "en" ? "Open task" : "打开任务")}
+                </a>
+              ) : null}
+              <button type="button" onClick={() => setProvenance(null)} className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent" aria-label={locale === "en" ? "Dismiss" : "关闭"}>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {provenance.steps.length ? (
+              <ol className="mt-1.5 space-y-0.5 pl-1">
+                {provenance.steps.map((step, index) => (
+                  <li key={`${step.round}-${step.name}-${index}`} className="flex items-center gap-2 text-[11px]">
+                    <span className="w-8 shrink-0 text-muted-foreground">#{step.round}</span>
+                    <span className={cn("min-w-0 flex-1 truncate", step.isError ? "text-destructive" : "text-foreground")}>{step.title}</span>
+                    {step.durationMs !== null ? <span className="shrink-0 text-muted-foreground">{step.durationMs}ms</span> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {provenance.messageId
+                  ? locale === "en" ? "This turn recorded no tool steps." : "该轮没有记录 tool 步骤。"
+                  : locale === "en" ? "No producing message found (imported or pruned file)." : "未找到产出该文件的消息（导入或被清理的文件）。"}
+              </p>
+            )}
+          </div>
+        ) : null}
 
         <div className="flex h-14 items-center justify-between border-b bg-muted/20 px-4">
           <div className="flex items-center gap-3">
@@ -350,7 +453,7 @@ export function FilesView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
               {uploading ? (locale === "en" ? "Uploading..." : "上传中…") : locale === "en" ? "Upload" : "上传"}
@@ -469,6 +572,18 @@ export function FilesView() {
                                 )}
                               </span>
                               <span className="font-medium">{f.name}</span>
+                              {isLegacyCleaned(f) ? (
+                                <span
+                                  title={
+                                    locale === "en"
+                                      ? "Uploaded before byte-fidelity was fixed: headers/line endings may have been rewritten. Re-upload to restore the original bytes."
+                                      : "旧版上传：表头或换行可能已被改写，字节无法还原。重新上传即可恢复原件。"
+                                  }
+                                  className="flex-shrink-0 rounded border border-amber-500/40 bg-amber-500/10 px-1 py-px text-[10px] font-medium leading-4 text-amber-600 dark:text-amber-400"
+                                >
+                                  {locale === "en" ? "legacy" : "旧版"}
+                                </span>
+                              ) : null}
                               <button
                                 type="button"
                                 title="预览文件"
@@ -501,7 +616,71 @@ export function FilesView() {
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
                                 {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Preview" : "预览"}</button> : null}
-                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                {f.kind !== "folder" ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={async () => {
+                                      setMenuFile(null);
+                                      try {
+                                        const res = await fetch(`/api/files/${encodeURIComponent(f.id)}/provenance`, { headers: authHeaders() });
+                                        const body = (await res.json().catch(() => null)) as
+                                          | { provenance?: { fileId: string; taskName: string | null; conversationId: string | null; messageId: string | null; steps: Array<{ round: number; name: string; title: string; durationMs: number | null; isError: boolean }> } }
+                                          | null;
+                                        if (!res.ok || !body?.provenance) return;
+                                        setProvenance({ ...body.provenance, name: f.name });
+                                      } catch {
+                                        // 查不到来源不打断文件操作。
+                                      }
+                                    }}
+                                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                                  >
+                                    {locale === "en" ? "View source in trace" : "在轨迹中查看来源"}
+                                  </button>
+                                ) : null}
+                                {f.kind === "folder" ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setMenuFile(null);
+                                      setRenameTarget(f);
+                                      setRenameName(f.name);
+                                      setRenameError("");
+                                    }}
+                                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                                  >
+                                    {locale === "en" ? "Rename" : "重命名"}
+                                  </button>
+                                ) : null}
+                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} download={f.name} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                {f.kind !== "folder" && sharingEnabled ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={async () => {
+                                      setMenuFile(null);
+                                      try {
+                                        const res = await fetch("/api/artifact-shares", {
+                                          method: "POST",
+                                          headers: { "Content-Type": "application/json", ...authHeaders() },
+                                          body: JSON.stringify({ kind: "project_file", artifactIds: [f.id], audience: "workspace" }),
+                                        });
+                                        const body = (await res.json().catch(() => null)) as { share?: { shareId?: string } } | null;
+                                        const shareId = body?.share?.shareId;
+                                        if (!res.ok || !shareId) return;
+                                        const url = `${window.location.origin}/f/${shareId}`;
+                                        setShareLink(url);
+                                        void navigator.clipboard?.writeText(url).catch(() => undefined);
+                                      } catch {
+                                        // 分享失败不打断文件操作，菜单关掉即可。
+                                      }
+                                    }}
+                                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                                  >
+                                    {locale === "en" ? "Share link" : "分享链接"}
+                                  </button>
+                                ) : null}
                                 <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">{locale === "en" ? "Delete" : "删除"}</button>
                               </div>
                             ) : null}
@@ -611,7 +790,7 @@ export function FilesView() {
               const response = await fetch("/api/files/folder", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...authHeaders() },
-                body: JSON.stringify({ name: folderName.trim(), parent: currentFolder?.relPath }),
+                body: JSON.stringify({ name: folderName.trim(), projectId, parent: currentFolder?.relPath }),
               });
               if (!response.ok) {
                 const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -631,6 +810,51 @@ export function FilesView() {
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">{locale === "en" ? "Cancel" : "取消"}</button>
               <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">{locale === "en" ? "Create" : "创建"}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      {renameTarget ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setRenameTarget(null)}>
+          <form
+            className="w-full max-w-sm rounded-xl border border-border bg-background p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const nextName = renameName.trim();
+              if (!nextName) return;
+              const relPath = (renameTarget.relPath || "").replace(/\\/g, "/");
+              const projectPrefix = userId && resolvedProjectId ? `${userId}/${resolvedProjectId}/` : "";
+              // 目录行 relPath = <owner>/<project>/folders/<id>；接口要项目根相对路径。
+              const path = projectPrefix && relPath.startsWith(projectPrefix) ? relPath.slice(projectPrefix.length) : relPath;
+              if (!path) {
+                setRenameError("missing_folder_path");
+                return;
+              }
+              const response = await fetch("/api/files/folder", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ path, name: nextName, projectId: resolvedProjectId }),
+              });
+              if (!response.ok) {
+                const data = (await response.json().catch(() => ({}))) as { error?: string };
+                setRenameError(data.error || "Unable to rename folder");
+                return;
+              }
+              setRenameTarget(null);
+              setRenameName("");
+              setRenameError("");
+              await load();
+            }}
+          >
+            <h2 className="text-lg font-semibold">{locale === "en" ? "Rename folder" : "重命名文件夹"}</h2>
+            <label htmlFor="rename-folder-name" className="mt-4 block text-sm font-medium">{locale === "en" ? "Folder name" : "文件夹名称"}</label>
+            <input id="rename-folder-name" autoFocus value={renameName} onChange={(event) => setRenameName(event.target.value)} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            {renameError ? <p className="mt-2 text-sm text-destructive">{renameError}</p> : null}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setRenameTarget(null)} className="h-9 rounded-md border border-border px-3 text-sm">{locale === "en" ? "Cancel" : "取消"}</button>
+              <button type="submit" disabled={!renameName.trim() || renameName.trim() === renameTarget.name} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">{locale === "en" ? "Save" : "保存"}</button>
             </div>
           </form>
         </div>
@@ -726,12 +950,11 @@ function TablePreview({ url, name, headerRow }: { url: string; name: string; hea
         if (!res.ok) throw new Error(String(res.status));
         const text = await res.text();
         if (!alive) return;
-        const sep = name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
-        const parsed = text
-          .split(/\r?\n/)
-          .filter((l) => l.length > 0)
-          .slice(0, 200)
-          .map((l) => l.split(sep));
+        // Decode instead of splitting: quote-aware (`, ` inside a quoted field
+        // stays one cell), delimiter sniffed from content, and every row padded
+        // to the header width so a short row cannot shift the columns.
+        const table = decodeTable(text, { maxRows: 200 });
+        const parsed = [table.headers, ...table.rows];
         setRows(parsed);
       } catch {
         if (alive) setError("预览加载失败（可能是不受支持的格式或文件过大）。");
@@ -780,8 +1003,12 @@ function TablePreview({ url, name, headerRow }: { url: string; name: string; hea
           {body.map((r, ri) => (
             <tr key={ri} className="even:bg-muted/20">
               {r.map((c, ci) => (
-                <td key={ci} className="whitespace-nowrap border-b border-border/30 px-2 py-1">
-                  {c}
+                <td
+                  key={ci}
+                  aria-label={c === "" ? "空值" : undefined}
+                  className="whitespace-nowrap border-b border-border/30 px-2 py-1"
+                >
+                  {c === "" ? <span className="text-muted-foreground/50">—</span> : c}
                 </td>
               ))}
             </tr>
@@ -795,6 +1022,18 @@ function TablePreview({ url, name, headerRow }: { url: string; name: string; hea
 function isSheet(name: string) {
   const l = name.toLowerCase();
   return l.endsWith(".csv") || l.endsWith(".tsv") || l.endsWith(".xlsx") || l.endsWith(".xls");
+}
+
+/**
+ * Rows written before the byte-fidelity switch carry no `byteFidelity` value.
+ * Their stored bytes may already be a canonicalised rewrite of the upload, and
+ * that is irreversible — so the row is flagged instead of silently trusted.
+ * Generated artifacts (`generated`) and new uploads (`exact`) are never flagged.
+ */
+function isLegacyCleaned(file: { byteFidelity?: string; kind?: string; name: string }) {
+  if (file.kind === "folder") return false;
+  if (file.byteFidelity !== "" && file.byteFidelity !== undefined) return false;
+  return /\.(csv|tsv|txt)$/i.test(file.name);
 }
 
 function isImage(name: string) {

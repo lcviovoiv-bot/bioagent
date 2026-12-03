@@ -1,0 +1,64 @@
+{
+  "idea_name": "06-swa-snapshot-ensemble",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7253676697205285,
+  "macro_mae": 0.5309260647487324,
+  "macro_r2": 0.39070256303002543,
+  "macro_spearman": 0.6185627694631062,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8056782022950638,
+      "mae": 0.5921711011813834,
+      "r2": 0.3482664663092081,
+      "spearman": 0.5751177461127854,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.577717032078911,
+      "mae": 0.4303483229588811,
+      "r2": 0.40320141794197595,
+      "spearman": 0.654403297638387,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8429713669523221,
+      "mae": 0.5901803811098605,
+      "r2": 0.21703937183390687,
+      "spearman": 0.47682542873506545,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6751040775558173,
+      "mae": 0.5110044537448047,
+      "r2": 0.5943029960350108,
+      "spearman": 0.7679046053661864,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Snapshot-ensemble D-MPNN + OOF fusion. ONE multitask D-MPNN (round-1 recipe: hidden 300, depth 3, ffn 300x2, dropout 0, mean agg, MSE, batch 64) trained with a custom cyclic-cosine LR schedule (2 warmup epochs + 5 cycles x 12 epochs, max_lr 1e-3 -> min_lr 1e-4), collecting a snapshot at each cycle minimum (5 total). Variants: prediction-averaged snapshots (snap_mean), weight-space SWA of the 5 snapshots, last snapshot alone. Primary variant chosen by 5-fold OOF macro_rmse (snap_mean 0.7709 < swa 0.7803 < last 0.8526). Fusion: per-enzyme non-negative ridge meta-learner over OOF predictions (5-fold, seed 42) of the round-2 top-3 pool plus the snapshot model; pool composition chosen by OOF CV rmse (primary: top3+snap).",
+  "primary_pool": "top3+snap",
+  "pool_oof_cv": {
+    "top3 (round-2 winner)": 0.7441812758908886,
+    "top3+snap": 0.7374034528216141,
+    "chemprop+gbm3d+snap": 0.7376557801534899,
+    "chemprop+snap": 0.7540540000904385
+  },
+  "variant_val_macro_rmse": {
+    "snap_mean": 0.773,
+    "swa": 0.7798,
+    "last": 0.8557
+  },
+  "variant_oof_macro_rmse": {
+    "snap_mean": 0.7709,
+    "swa": 0.7803,
+    "last": 0.8526
+  },
+  "pool_val_macro_rmse": {
+    "top3 (round-2 winner)": 0.7242799509407407,
+    "top3+snap": 0.7253676697205285,
+    "chemprop+gbm3d+snap": 0.7256118062175272,
+    "chemprop+snap": 0.7434131165757595
+  }
+}

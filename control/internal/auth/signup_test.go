@@ -10,16 +10,16 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
-	return testfunding.Pool(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
+	return testfunding.Pool(t, "BIOMNI_GO_TEST_DATABASE_URL")
 }
 
 func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 	const serviceToken = "signup-test-service"
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", serviceToken)
+	t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", serviceToken)
 	pool := testPool(t)
 	h := &Handler{Pool: pool}
 	mux := http.NewServeMux()

@@ -3,7 +3,7 @@
 本目录记录 WorkBuddy-1 续作任务 **WB-DIALOGUE-03** 的交付：修复澄清卡（clarification card）卡死在 `processing` 后「永远 409、拿不回已生成结果」的问题。这是一个**堆叠 PR**，base 是上一包 `workbuddy/bioagent-dialogue-backend-20261023`，只做实现与测试，不推送、不建 PR、不合并；未重做上一包（WB-DIALOGUE-01/02）的动态澄清与幂等修正。
 
 - 工作分支：`workbuddy/bioagent-dialogue-recovery-20261023`（从冻结起点 `d07af74a122f6a5a63ee4e5876012d855efcf10b` 创建）
-- 工作树：`E:/BioGenius/BioGenius_DLG01_WB1`（独立 worktree；`node_modules` 为 junction 到 DLG01，只读复用）
+- 工作树：`E:/BioAgent/BioAgent_DLG01_WB1`（独立 worktree；`node_modules` 为 junction 到 DLG01，只读复用）
 - PR 目标：`workbuddy/bioagent-dialogue-backend-20261023`（堆叠 PR，不是 main）
 
 ## 1. 现状复现（问题）

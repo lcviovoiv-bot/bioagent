@@ -1,16 +1,16 @@
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { removeTempDir } from "./support/temp-cleanup";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -19,17 +19,15 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const root = mkdtempSync(join(tmpdir(), "a1-plan-resources-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
 process.env.SESSION_SECRET = "synthetic-a1-resource-test-session";
-process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:43129";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:43129";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 let prisma: typeof import("../src/lib/db").prisma;
 let createSession: typeof import("../src/lib/auth").createUserSession;
-let post: typeof import("../src/app/api/plans/route").POST;
-let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
-let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
+let post: typeof import("../src/lib/agent/runtime/submit-and-dispatch").submitRunRequest;
 const blobDirs: string[] = [];
 
 before(async () => {
@@ -78,9 +76,7 @@ before(async () => {
         cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
   } });
   ({ createUserSession: createSession } = await import("../src/lib/auth"));
-  ({ POST: post } = await import("../src/app/api/plans/route"));
-  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
-  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
+  ({ submitRunRequest: post } = await import("../src/lib/agent/runtime/submit-and-dispatch"));
 });
 
 after(async () => {
@@ -90,8 +86,8 @@ after(async () => {
     if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
   }
   await prisma?.$disconnect();
-  await Promise.all(blobDirs.map((dir) => rm(dir, { recursive: true, force: true })));
-  await rm(root, { recursive: true, force: true });
+  await Promise.all(blobDirs.map((dir) => removeTempDir(dir)));
+  await removeTempDir(root);
 });
 
 
@@ -107,28 +103,34 @@ async function owner() {
   const id = randomUUID();
   const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
   const token = await createSession(id);
-  return { user, token };
+  // ensureProject() reuses the oldest project, so seeding one here makes the
+  // funding epoch's project scope knowable before the first submission.
+  const project = await prisma.project.create({ data: { userId: id, name: "默认项目" } });
+  await seedFundingEpoch(id, project.id);
+  return { user, token, project };
 }
 
 function request(token: string, body: unknown) {
-  return new Request("http://localhost/api/plans", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  return new Request("http://localhost/api/runs", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
-test("A1 top-level resource limits persist into the frozen approval and run budget", async () => {
+test("A1 top-level resource limits persist into the sealed revision and run budget", async () => {
   const f = await owner();
-  const response = await post(request(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
-  assert.equal(response.status, 200, await response.clone().text());
-  const { plan } = await response.json();
-  assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 1280); assert.equal(plan.timeSec, 600);
-  assert.equal(JSON.parse(plan.paramsJson).memMb, 256, "body.params is opaque and cannot override top-level resource input");
+  const response = await post(request(f.token, { pipelineId: "biomni-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
+  assert.equal(response.status, 201, await response.clone().text());
+  const created = await response.json() as {
+    run: { id: string; projectId: string };
+    planRevision: { inputHash: string; budget: unknown };
+  };
+  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: created.run.id, revision: 1 } });
+  const snapshot = JSON.parse(sealed.planJson);
+  assert.equal(snapshot.cpus, 1); assert.equal(snapshot.memMb, 1280); assert.equal(snapshot.timeSec, 600);
+  assert.equal(snapshot.params.memMb, 256, "body.params is opaque and cannot override top-level resource input");
 
-  await seedFundingEpoch(f.user.id, plan.projectId);
-  await lock(plan.id, f.user.id);
-  const approved = await confirm(new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
-    method: "POST", headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" }, body: "{}",
-  }), { params: Promise.resolve({ id: plan.id }) });
-  assert.equal(approved.status, 200, await approved.clone().text());
-  const { run } = await approved.json();
+  // Submitting is dispatching: the request that priced the work is the one that
+  // funded and queued it, so the run is already out of `waiting_for_approval`.
+  const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: created.run.id } });
+  assert.equal(run.status, "queued", "the one-shot submission dispatches the sealed run");
   const budget = JSON.parse(run.budgetJson);
   assert.equal(budget.memoryMb, 1280); assert.equal(budget.cpuSeconds, 600);
   const frozen = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, status: "approved" } });
@@ -143,27 +145,29 @@ test("invalid A1 resource values reject before any project, conversation, or pla
     { timeSec: 0 }, { timeSec: 3601 }, { timeSec: 1.5 }, { timeSec: null },
   ];
   for (const limits of cases) {
-    const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.analysisPlan.count()];
-    const response = await post(request(f.token, { pipelineId: "biogenius-v1", params: { execution: "a1" }, ...limits }));
+    const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()];
+    const response = await post(request(f.token, { pipelineId: "biomni-v1", params: { execution: "a1" }, ...limits }));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "invalid_a1_resource_limits" });
-    assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.analysisPlan.count()], before);
+    assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()], before);
   }
 });
 
 test("reviewed upstream tool keeps its fixed 512 MiB and 30 second contract", async () => {
   const f = await owner();
-  const project = await prisma.project.create({ data: { userId: f.user.id, name: "reviewed fixture" } });
+  const project = f.project;
   const bytes = Buffer.from(">synthetic\nGAATTC\n");
   const relPath = `${f.user.id}/${project.id}/input.fa`;
   const blobDir = resolve("blobs", f.user.id, project.id); blobDirs.push(resolve("blobs", f.user.id));
   await mkdir(blobDir, { recursive: true }); await writeFile(resolve(blobDir, "input.fa"), bytes);
   const file = await prisma.projectFile.create({ data: { projectId: project.id, kind: "sequence", name: "input.fa", relPath, size: BigInt(bytes.length), sha256: createHash("sha256").update(bytes).digest("hex") } });
   const response = await post(request(f.token, {
-    pipelineId: "biogenius-v1", cpus: 8, memMb: 2048, timeSec: 900,
+    pipelineId: "biomni-v1", cpus: 8, memMb: 2048, timeSec: 900,
     params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } },
   }));
-  assert.equal(response.status, 200, await response.clone().text());
-  const { plan } = await response.json();
-  assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 512); assert.equal(plan.timeSec, 30);
+  assert.equal(response.status, 201, await response.clone().text());
+  const created = await response.json() as { run: { id: string } };
+  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: created.run.id, revision: 1 } });
+  const snapshot = JSON.parse(sealed.planJson);
+  assert.equal(snapshot.cpus, 1); assert.equal(snapshot.memMb, 512); assert.equal(snapshot.timeSec, 30);
 });

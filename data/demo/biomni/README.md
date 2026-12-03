@@ -1,6 +1,6 @@
 # Biomni bundled demo snippets
 
-Copied from `upstream/biomni/` for BioGenius pipeline tests.
+Copied from `upstream/biomni/` for BioAgent pipeline tests.
 
 - `plentiCRISPR.fa` — first 80 lines of `tutorials/examples/plentiCRISPR.txt`
 - `addgene_grna_head.csv` — header + 24 rows of `biomni/know_how/resource/addgene_grna_sequences.csv`

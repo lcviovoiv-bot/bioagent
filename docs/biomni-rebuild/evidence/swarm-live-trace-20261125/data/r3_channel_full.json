@@ -1,0 +1,186 @@
+{
+ "count": 18,
+ "pages": 1,
+ "messages": [
+  {
+   "message_id": "chm_e0ea009cb9a04b27",
+   "kind": "started",
+   "body": "Started child task: Organ niche",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_6735d118cd9f1395",
+   "to_task_name": "Organ niche",
+   "created_at": "2026-11-13T16:43:39.897000"
+  },
+  {
+   "message_id": "chm_3485d8dea5404ada",
+   "kind": "started",
+   "body": "Started child task: Tumor genetics",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_988c731182d0af7c",
+   "to_task_name": "Tumor genetics",
+   "created_at": "2026-11-13T16:43:41.138000"
+  },
+  {
+   "message_id": "chm_3f4e3a190d0c41ac",
+   "kind": "started",
+   "body": "Started child task: Immune genetics",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_0ec8590d670f51c1",
+   "to_task_name": "Immune genetics",
+   "created_at": "2026-11-13T16:43:43.789000"
+  },
+  {
+   "message_id": "chm_f017b75f13744171",
+   "kind": "started",
+   "body": "Started child task: Treatment history",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_eab6c628aa5c5a76",
+   "to_task_name": "Treatment history",
+   "created_at": "2026-11-13T16:43:44.978000"
+  },
+  {
+   "message_id": "chm_f147ecd2c9a24cf8",
+   "kind": "started",
+   "body": "Started child task: Timing measurement",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_40a1bf43ebffb95f",
+   "to_task_name": "Timing measurement",
+   "created_at": "2026-11-13T16:43:47"
+  },
+  {
+   "message_id": "chm_535e4ff1d3194da7",
+   "kind": "finished",
+   "body": "Timing measurement finished (completed)",
+   "from_task_id": "agent_40a1bf43ebffb95f",
+   "from_task_name": "Timing measurement",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T16:48:53.113000"
+  },
+  {
+   "message_id": "chm_e99859fa6f9547c5",
+   "kind": "finished",
+   "body": "Organ niche finished (completed)",
+   "from_task_id": "agent_6735d118cd9f1395",
+   "from_task_name": "Organ niche",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T16:49:02.957000"
+  },
+  {
+   "message_id": "chm_9ba1a61e00f244b8",
+   "kind": "finished",
+   "body": "Treatment history finished (completed)",
+   "from_task_id": "agent_eab6c628aa5c5a76",
+   "from_task_name": "Treatment history",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T16:49:47.258000"
+  },
+  {
+   "message_id": "chm_efae899ff98d471f",
+   "kind": "finished",
+   "body": "Immune genetics finished (completed)",
+   "from_task_id": "agent_0ec8590d670f51c1",
+   "from_task_name": "Immune genetics",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T16:50:06.136000"
+  },
+  {
+   "message_id": "chm_e079b094e048453d",
+   "kind": "finished",
+   "body": "Tumor genetics finished (completed)",
+   "from_task_id": "agent_988c731182d0af7c",
+   "from_task_name": "Tumor genetics",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T16:50:17.019000"
+  },
+  {
+   "message_id": "chm_e65af824740e408d",
+   "kind": "started",
+   "body": "Started child task: Reviewer A",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_1dd5f6bc31c94af3",
+   "to_task_name": "Reviewer A",
+   "created_at": "2026-11-13T16:51:09.848000"
+  },
+  {
+   "message_id": "chm_c69386e4e6ad422a",
+   "kind": "started",
+   "body": "Started child task: Reviewer B",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_02a0bcbd018b7a27",
+   "to_task_name": "Reviewer B",
+   "created_at": "2026-11-13T16:51:11.023000"
+  },
+  {
+   "message_id": "chm_1711cb6494644c1e",
+   "kind": "finished",
+   "body": "Reviewer B finished (completed)",
+   "from_task_id": "agent_02a0bcbd018b7a27",
+   "from_task_name": "Reviewer B",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T17:00:15.872000"
+  },
+  {
+   "message_id": "chm_4d7e7e3fc859401b",
+   "kind": "finished",
+   "body": "Reviewer A finished (completed)",
+   "from_task_id": "agent_1dd5f6bc31c94af3",
+   "from_task_name": "Reviewer A",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T17:07:11.252000"
+  },
+  {
+   "message_id": "chm_2725553cbe6c402d",
+   "kind": "started",
+   "body": "Started child task: Reviewer C",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_dc54aad60fd9addf",
+   "to_task_name": "Reviewer C",
+   "created_at": "2026-11-13T17:14:42.629000"
+  },
+  {
+   "message_id": "chm_9479f881e5554691",
+   "kind": "started",
+   "body": "Started child task: Reviewer D",
+   "from_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "from_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "to_task_id": "agent_e8983f7752906278",
+   "to_task_name": "Reviewer D",
+   "created_at": "2026-11-13T17:18:44.088000"
+  },
+  {
+   "message_id": "chm_11c1f3436f6542b7",
+   "kind": "finished",
+   "body": "Reviewer C finished (completed)",
+   "from_task_id": "agent_dc54aad60fd9addf",
+   "from_task_name": "Reviewer C",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T17:20:03.771000"
+  },
+  {
+   "message_id": "chm_6892789a46e241b6",
+   "kind": "finished",
+   "body": "Reviewer D finished (completed)",
+   "from_task_id": "agent_e8983f7752906278",
+   "from_task_name": "Reviewer D",
+   "to_task_id": "replay-share_2c62339c302d43039099d0707d2d91dd",
+   "to_task_name": "Heterogeneous Immunotherapy Response Mechanisms",
+   "created_at": "2026-11-13T17:22:59.428000"
+  }
+ ]
+}

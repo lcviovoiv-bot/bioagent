@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Plus } from "lucide-react";
 import { OrganizationMembersPanel } from "@/components/admin/organization-members-panel";
+import { OrgAdminPanel } from "@/components/settings/OrgAdminPanel";
 import { authHeaders } from "@/lib/client-auth";
 import { SettingsCard } from "./SettingsLayout";
 import { outlineBtnCls, primaryBtnCls } from "./settings-ui";
@@ -152,6 +153,14 @@ export function OrganizationTeamPanel() {
       </div>
     </SettingsCard>
     {selected?.role === "org-admin" && <OrganizationMembersPanel organizationId={selected.id} />}
+    {selected ? (
+      <SettingsCard
+        title="组织成员与邀请"
+        description="管理组织成员角色、待处理邀请与收到的组织邀请。"
+      >
+        <OrgAdminPanel organizationId={selected.id} />
+      </SettingsCard>
+    ) : null}
     {selected?.role === "member" && <p role="status" className="text-sm text-muted-foreground"><T>{"你是此组织的成员。成员权限管理仅向组织管理员开放。"}</T></p>}
   </div>;
 }

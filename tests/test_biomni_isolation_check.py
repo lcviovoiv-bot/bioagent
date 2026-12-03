@@ -30,15 +30,15 @@ class IsolationCheckProposalTests(unittest.TestCase):
             ast.parse(path.read_text(encoding="utf8"), filename=str(path))
 
     def test_unit_has_bounded_private_oneshot_and_only_own_delegation(self):
-        unit = (CHECK / "biogenius-isolation-check-c0465ef9.service").read_text()
-        for setting in ("Type=oneshot", "User=biogenius-isocheck", "Delegate=cpu memory pids",
+        unit = (CHECK / "biomni-isolation-check-c0465ef9.service").read_text()
+        for setting in ("Type=oneshot", "User=biomni-isocheck", "Delegate=cpu memory pids",
                         "DelegateSubgroup=supervisor", "CPUQuota=100%", "MemoryMax=384M",
                         "MemorySwapMax=0", "TasksMax=64", "TimeoutStartSec=180",
                         "KillMode=control-group", "PrivateNetwork=yes", "NoNewPrivileges=yes"):
             self.assertIn(setting, unit)
         self.assertNotIn("\n[Install]", unit)
         self.assertNotIn("User=root", unit)
-        self.assertIn("ReadWritePaths=/sys/fs/cgroup/system.slice/biogenius-isolation-check-c0465ef9.service", unit)
+        self.assertIn("ReadWritePaths=/sys/fs/cgroup/system.slice/biomni-isolation-check-c0465ef9.service", unit)
         families = next(line.split("=", 1)[1].split() for line in unit.splitlines()
                         if line.startswith("RestrictAddressFamilies="))
         self.assertEqual(set(families), {"AF_UNIX", "AF_NETLINK"})

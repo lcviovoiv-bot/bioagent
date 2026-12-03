@@ -67,8 +67,8 @@ describe("analysis numerics", () => {
     assert.equal(new Set(right).size, 1);
     assert.notEqual(left[0], right[0]);
     assert.throws(
-      () => dependencyNotes([{ kind: "binary", command: "biogenius-missing-tool-xyz", hint: "install it" }]),
-      /biogenius-missing-tool-xyz/,
+      () => dependencyNotes([{ kind: "binary", command: "biomni-missing-tool-xyz", hint: "install it" }]),
+      /biomni-missing-tool-xyz/,
     );
     assert.deepEqual(dependencyNotes([{ kind: "node", note: "builtin" }]), ["node: builtin"]);
   });

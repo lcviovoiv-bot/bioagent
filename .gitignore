@@ -59,6 +59,10 @@ prisma/auth-session.db
 prisma/auth-session.db-journal
 prisma/jobs-flow.db
 prisma/jobs-flow.db-journal
+# Any other throwaway fixture DB a test file creates (billing-test, …). No .db
+# is ever tracked, so a blanket rule cannot hide source.
+prisma/*.db
+prisma/*.db-journal
 prisma/sms-test.db
 prisma/sms-test.db-journal
 prisma/persist-test.db
@@ -68,17 +72,17 @@ prisma/fastq-test.db-journal
 prisma/store-test.db
 prisma/store-test.db-journal
 /blobs
-/.biogenius
+/.biomni
 
-vendor/biogenius/.venv/
-vendor/biogenius/chroma_db/
-vendor/biogenius/chroma_db_zhisheng/
-vendor/biogenius/output/
-vendor/biogenius/token.txt
+vendor/biomni/.venv/
+vendor/biomni/chroma_db/
+vendor/biomni/chroma_db_zhisheng/
+vendor/biomni/output/
+vendor/biomni/token.txt
 **/__pycache__/
 deploy/hpc-agent/*.env.ln2
-vendor/biogenius/**/__pycache__/
-integrations/biogenius/__pycache__/
+vendor/biomni/**/__pycache__/
+integrations/biomni/__pycache__/
 
 # object-store local mode (CLI sync target)
 /blobs/object-store/
@@ -114,7 +118,7 @@ data/external-test/
 /_shots/
 
 # Go control plane binaries (module source stays tracked)
-/control/biogeniusd
+/control/biomnid
 /control/bgctl
 *.exe
 
@@ -130,3 +134,13 @@ deploy/tencent-cloud/*.key
 
 # WorkBuddy project-local workspace data (memory logs, not source)
 /.workbuddy/
+
+# Parity fixture side-effects: several mirrored tools write their output into
+# the process cwd, so one fixture run litters the repository root. These are
+# test artifacts, not source.
+/arsenic_speciation_results_*.csv
+/cd_na/
+/cd_protein/
+/crispr_results/
+/annotation_results/
+/fa_out/

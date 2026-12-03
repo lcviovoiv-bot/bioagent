@@ -40,14 +40,14 @@
 |---|---|---|
 | `main` typecheck 曾失败（当前已不成立） | ci-gcp run `42577913382`：当时 `BiomniWorkbench.tsx` 报 `TS2307`，找不到 `atlas/AppFrame` | 文件现已在 `src/components/workbench/biomni/atlas/AppFrame.tsx`，调用方是 `task/TaskDock.tsx` 的 `TaskAppPanel`。不要再按「git 历史里没有这个文件」处理 |
 | `ci-linux`、`biomni-integration` 6 秒失败 | run `42577913364` 的 annotation | **GitHub 账号付款失败或超出支出上限**，作业没有启动。不是 runner 配置问题 |
-| `ci`、`sku-matrix`、`public-brand`、`agent-guards` 排队 40 分钟以上 | `gh api repos/lcviovoiv-bot/BioGenius/actions/runners` | 这些 workflow 要求 `[self-hosted, Windows, X64]`，3 台 Windows runner（`biogenius-win-runner`、`-7`、`-8`）全部 offline。只有 `biomni-a1`（`[self-hosted, linux, gcp-build]`）在线 |
+| `ci`、`sku-matrix`、`public-brand`、`agent-guards` 排队 40 分钟以上 | `gh api repos/lcviovoiv-bot/BioAgent/actions/runners` | 这些 workflow 要求 `[self-hosted, Windows, X64]`，3 台 Windows runner（`biomni-win-runner`、`-7`、`-8`）全部 offline。只有 `biomni-a1`（`[self-hosted, linux, gcp-build]`）在线 |
 
 ### 1.2 已有、可直接复用的能力（不要重写）
 
 | 能力 | 位置 | 状态 |
 |---|---|---|
-| Biomni 执行门开关 | `src/lib/agent/a1/gate-mode.ts`：`BIOGENIUS_A1_GATE=biomni`，默认 `frozen` | 已接入 `runtime/billing.ts`（按用量计费）、`runtime/terminal-billing.ts`、`billing/plan-confirm-freeze.ts`、`api/agent-runs/route.ts`、`chat-autostart.ts`（跳过审批自动启动）、`loop-budget.ts`（工具调用上限 500、对话轮数不限）、`a1/tenant-runtime.ts`。测试：`tests/a1-gate-mode.test.ts`、`agent-runs-biomni-gate.test.ts`、`runtime-biomni-usage-funding.test.ts`、`loop-budget-biomni.test.ts`、`settle-usage.test.ts` |
-| 上游内核传输 | `src/lib/agent/biomni/a1-kernel-transport.ts`：`BIOGENIUS_A1_KERNEL=upstream`，`BIOGENIUS_A1_KERNEL_URL/TOKEN/TIMEOUT_MS`（默认超时 900000 ms） | Python 侧：`services/biomni-worker/a1_kernel_server.py`、`a1_kernel_adapter.py`；部署脚本 `scripts/a1-kernel-proto-deploy.sh`；冒烟 `scripts/a1-kernel-live-smoke.ts`、`a1-kernel-proto-e2e.ts` |
+| Biomni 执行门开关 | `src/lib/agent/a1/gate-mode.ts`：`BIOMNI_A1_GATE=biomni`，默认 `frozen` | 已接入 `runtime/billing.ts`（按用量计费）、`runtime/terminal-billing.ts`、`billing/plan-confirm-freeze.ts`、`api/agent-runs/route.ts`、`chat-autostart.ts`（跳过审批自动启动）、`loop-budget.ts`（工具调用上限 500、对话轮数不限）、`a1/tenant-runtime.ts`。测试：`tests/a1-gate-mode.test.ts`、`agent-runs-biomni-gate.test.ts`、`runtime-biomni-usage-funding.test.ts`、`loop-budget-biomni.test.ts`、`settle-usage.test.ts` |
+| 上游内核传输 | `src/lib/agent/biomni/a1-kernel-transport.ts`：`BIOMNI_A1_KERNEL=upstream`，`BIOMNI_A1_KERNEL_URL/TOKEN/TIMEOUT_MS`（默认超时 900000 ms） | Python 侧：`services/biomni-worker/a1_kernel_server.py`、`a1_kernel_adapter.py`；部署脚本 `scripts/a1-kernel-proto-deploy.sh`；冒烟 `scripts/a1-kernel-live-smoke.ts`、`a1-kernel-proto-e2e.ts` |
 | SSE 与 trace | `src/app/api/chat/stream/route.ts`（`a1` 帧）、`traceVersion=1/traceEvents`、legacy `a1Events` 回退 | 有 task10 守卫测试 |
 | Atlas/MJFF 上游 bundle | `public/bioagent-apps/atlas/`、`public/bioagent-apps/mjff/`（压缩 JS、CSS、字体、`app-query-data.json`） | `src/components/workbench/biomni/AtlasView.tsx` 中的 `AtlasAppPage` 用 iframe 加载 bundle，父页实现 `phylo-app-request`（`app.query`、`app.getFileUrl`）与 `phylo-app-command`（`app.setViewState`）。提交 `a495f541`、`9cff006d` |
 | 原生 Atlas/MJFF 组件 | `atlas/AtlasSurface.tsx`、`MjffSurface.tsx` 等 | 存在，但 `AtlasView` 当前走 iframe 路径 |
@@ -105,7 +105,7 @@ KMS 规则（`SECURITY.md`）：私钥不出 KMS；固定算法；未知 `kid` �
 
 ### 3.3 生产与服务器
 
-- 生产 Web：腾讯云 `/opt/biogenius/app`，部署用 `scripts/deploy-next-release.sh <version> <build-id> <sha256> <tgz>`（保留 2 个 release，磁盘不足 1 GiB 时拒绝）。见 `deploy/tencent-cloud/README.md`。
+- 生产 Web：腾讯云 `/opt/biomni/app`，部署用 `scripts/deploy-next-release.sh <version> <build-id> <sha256> <tgz>`（保留 2 个 release，磁盘不足 1 GiB 时拒绝）。见 `deploy/tencent-cloud/README.md`。
 - A1 内核：历史生产记录使用原型 unit，报告运行版本为 Biomni `0.0.8`，上游提交未记录，生效配置存在差异。`deploy/a1-kernel/` 中的正式 unit 仍是部署草案。
 - `ssh bioserver`：先做只读检查。`/data/projects`、`/scratch`、RAID/LVM、systemd、Tailscale 属于生产敏感，未经用户确认不得写入或重启。
 - 不得在未获预算授权的情况下产生真实的模型调用费用或云资源费用（`SECURITY.md`）。
@@ -230,14 +230,14 @@ WP0 完成前，其他工作包只能做调研，不能合并代码。WP1 完成
 
 **步骤（每步一个 PR）：**
 
-1. **WP2-1 只读核查生产当前模式。** 在生产机只读查看 `/opt/biogenius/biogenius.env` 中是否有 `BIOGENIUS_A1_GATE`、`BIOGENIUS_A1_KERNEL`（只看变量名是否存在和取值，不要输出 token 类变量的值）。结果写进 PR 正文。不改任何东西。
+1. **WP2-1 只读核查生产当前模式。** 在生产机只读查看 `/opt/biomni/biomni.env` 中是否有 `BIOMNI_A1_GATE`、`BIOMNI_A1_KERNEL`（只看变量名是否存在和取值，不要输出 token 类变量的值）。结果写进 PR 正文。不改任何东西。
 2. **WP2-2 费用保护。** 在 `biomni` 门下补齐：
    - 单回合费用上限、单会话费用上限（新增环境变量，默认值写在代码里并有测试）；
    - 余额低于阈值时暂停 A1 循环，返回与 Biomni 一致的"余额不足"错误态文案（参照 openapi 的 `payment_required`，界面文案用中文）；
    - 触发天河 / HPC 作业前做余额预检。
    改动在 `src/lib/agent/runtime/billing.ts`、`terminal-billing.ts`、`settle-usage.ts` 一带，属于安全审查路径。测试覆盖：余额刚好够、不够、并发两回合同时扣、作业中途余额耗尽。
 3. **WP2-3 执行授权链改为按回合绑定。** `a1-grant-authority.ts` 第 66 行当前在非 `biomni` 门下要求 `runtime_financial_binding_required`。确认 `biomni` 门下 grant / ticket / 回执绑定到"回合"而不是"已批准计划快照"。不得放松 KMS 规则（§3.2）。安全审查必需。
-4. **WP2-4 staging 灰度。** 在 staging（或生产的内部账号）设置 `BIOGENIUS_A1_GATE=biomni`，跑 `scripts/a1-kernel-live-smoke.ts` 和 `tests/agent-runs-biomni-gate.test.ts` 对应场景，记录 run 结果。
+4. **WP2-4 staging 灰度。** 在 staging（或生产的内部账号）设置 `BIOMNI_A1_GATE=biomni`，跑 `scripts/a1-kernel-live-smoke.ts` 和 `tests/agent-runs-biomni-gate.test.ts` 对应场景，记录 run 结果。
 5. **WP2-5 前端移除澄清和审批入口。** 新会话不再渲染 `ClarificationQuestionnaire.tsx`、`PlanPane.tsx`、`PlanSummaryList.tsx`、`biomni/plan-cards.tsx`。历史消息里已有的澄清和计划卡改为只读展示（复用 legacy-row 回退逻辑）。`/api/chat`、`/api/chat/stream` 在 `biomni` 门下拒绝新的 `clarification` 提交，返回明确错误码。
 6. **WP2-6 翻转默认值。** `gate-mode.ts` 默认值改为 `biomni`，`frozen` 仅作为显式回滚开关保留一个 release 周期。更新所有断言默认值的测试。
 7. **WP2-7 删除死代码。** 在 WP2-6 上线稳定一个 release 后，再删除只服务于 `frozen` 路径的代码。单独 PR，附调用图证明无引用。
@@ -263,7 +263,7 @@ WP0 完成前，其他工作包只能做调研，不能合并代码。WP1 完成
 6. TS 版 `src/lib/agent/biomni/a1-loop.ts` 冻结为回退，不再新增功能。
 7. 模型：配置第二个 provider 做故障切换（具体选型等 U2）；DeepSeek 余额低于阈值时通知运维。
 
-**验收**：同一组提示词，上游原生 `A1` 与 BioAgent 内核输出的事件结构 diff 为 0（写成自动化测试，模型用录制响应 `BIOGENIUS_A1_KERNEL_RESPONSES_FILE` 回放，不产生真实费用）。
+**验收**：同一组提示词，上游原生 `A1` 与 BioAgent 内核输出的事件结构 diff 为 0（写成自动化测试，模型用录制响应 `BIOMNI_A1_KERNEL_RESPONSES_FILE` 回放，不产生真实费用）。
 
 ---
 

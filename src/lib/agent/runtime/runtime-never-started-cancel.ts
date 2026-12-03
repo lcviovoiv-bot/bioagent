@@ -25,7 +25,7 @@ async function proofReady(tx:GrantSql):Promise<void>{
  const objects:[string,string,string][]=[["table","RuntimeNeverStartedCancelProof",NEVER_STARTED_PROOF_DDL],...NEVER_STARTED_PROOF_TRIGGERS.map(x=>["trigger",x.split(" ")[5],x] as [string,string,string]),...NEVER_STARTED_PROOF_INDEXES.map(x=>["index",x.split(" ")[6],x] as [string,string,string])];
  for(const [kind,name,ddl] of objects){const rows=await tx.query<{sql:string}>("SELECT sql FROM sqlite_master WHERE type=? AND name=?",kind,name);if(rows.length!==1 || !rows[0].sql || normalize(rows[0].sql)!==normalize(ddl))throw Error("never_started_schema_not_ready");}
 }
-type Binding={runId:string;userId:string;projectId:string;runPlanId:string|null;jobId:string;jobPlanId:string|null;billId:string;frozenFen:number|bigint;walletFrozen:number|bigint;workflowMetaJson:string;cancelRequestedAtMs:number|bigint|null};
+type Binding={runId:string;userId:string;projectId:string;jobId:string;billId:string;frozenFen:number|bigint;walletFrozen:number|bigint;workflowMetaJson:string;cancelRequestedAtMs:number|bigint|null};
 /** Re-authorize every uncompleted wallet consumption, not just proof creation. */
 export async function validateNeverStartedCloseFunding(tx:GrantSql,input:{runId:string;jobId:string;billId:string;userId:string;projectId:string;frozenFen:number;revisionSetDigest:string;proofDigest:string;cleanupDigest:string;amountSourceDigest:string;completed:boolean}):Promise<void>{
  await proofReady(tx);
@@ -39,7 +39,7 @@ export async function validateNeverStartedCloseFunding(tx:GrantSql,input:{runId:
  let decision;
  if(input.completed){decision=await readCompletedNeverStartedFundingDecision(tx,input.runId);}
  else{
-  if(process.env.NODE_ENV!=="test"||process.env.BIOGENIUS_TEST_MODE!=="1")throw Error("never_started_funding_isolation_unproven");
+  if(process.env.NODE_ENV!=="test"||process.env.BIOMNI_TEST_MODE!=="1")throw Error("never_started_funding_isolation_unproven");
   const context=await resolveFundingContext({runId:input.runId,userId:input.userId,projectId:input.projectId}, tx.query);
   decision=await readFundingDecision(tx,input.runId,context.options);
   if(!decision||decision.epochId!==context.epochId)throw Error("never_started_funding_binding_invalid");
@@ -58,13 +58,13 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
  // No production activation until immutable funding origin / legacy control
  // isolation is verified. Current database rows cannot prove no remote request
  // remains in flight. Only explicitly opted-in isolated test fixtures may run.
- if(process.env.NODE_ENV!=="test" || process.env.BIOGENIUS_TEST_MODE!=="1") {
+ if(process.env.NODE_ENV!=="test" || process.env.BIOMNI_TEST_MODE!=="1") {
    throw Error("never_started_funding_isolation_unproven");
  }
  if(!Number.isSafeInteger(now)||now<0)throw Error("never_started_invalid_clock");
  if(await tx.execute("UPDATE AgentRun SET id=id WHERE id=? AND userId=?",runId,userId)!==1)throw Error("never_started_run_missing");
  await assertProvenanceSchemaReady(tx);await assertGrantSchemaReady(tx);await proofReady(tx);
- const rows=await tx.query<Binding>(`SELECT r.id AS runId,r.userId,r.projectId,r.planId AS runPlanId,j.id AS jobId,j.planId AS jobPlanId,b.id AS billId,b.frozenFen,w.frozenFen AS walletFrozen,j.workflowMetaJson,CAST(r.cancelRequestedAt AS INTEGER) AS cancelRequestedAtMs
+ const rows=await tx.query<Binding>(`SELECT r.id AS runId,r.userId,r.projectId,j.id AS jobId,b.id AS billId,b.frozenFen,w.frozenFen AS walletFrozen,j.workflowMetaJson,CAST(r.cancelRequestedAt AS INTEGER) AS cancelRequestedAtMs
  FROM AgentRun r JOIN RuntimeExecutionProvenance p ON p.runId=r.id JOIN Job j ON j.id=r.billingJobId JOIN TaskBill b ON b.jobId=j.id JOIN UserWallet w ON w.userId=r.userId
  WHERE r.id=? AND r.userId=? AND r.status='queued' AND r.startedAt IS NULL AND r.workerLeaseToken IS NULL AND r.workerLeaseUntil IS NULL AND (r.cancelRequestedAt IS NULL OR typeof(r.cancelRequestedAt)='integer') AND r.attempt=0
  AND p.userId=r.userId AND p.projectId=r.projectId AND p.protocol='dispatch-provenance-v1' AND p.state='pristine'
@@ -80,7 +80,6 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
     !decision || decision.kind!=="local_freeze" || decision.runId!==runId || decision.jobId!==r.jobId || decision.userId!==userId || decision.projectId!==r.projectId || decision.epochId!==origin.epochId || decision.billId!==r.billId || decision.amountFen!==Number(r.frozenFen))throw Error("never_started_funding_binding_invalid");
  const epochs=await tx.query<{evidenceDigest:string}>("SELECT evidenceDigest FROM RuntimeFundingEpoch WHERE epochId=? AND state='active'",origin.epochId);
  if(epochs.length!==1)throw Error("never_started_funding_binding_invalid");
- if(r.runPlanId!==r.jobPlanId)throw Error("never_started_binding_invalid");
  const previousCancel=r.cancelRequestedAtMs===null ? null : Number(r.cancelRequestedAtMs);
  if(previousCancel!==null && (!Number.isSafeInteger(previousCancel) || previousCancel<0))throw Error("never_started_invalid_cancellation_time");
  const owners=await tx.query<{id:string}>("SELECT id FROM AgentRun WHERE billingJobId=?",r.jobId);if(owners.length!==1 || owners[0].id!==runId)throw Error("never_started_binding_invalid");

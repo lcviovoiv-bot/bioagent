@@ -1,11 +1,13 @@
 -- Additive durable agent runtime schema. Existing billing and legacy job tables
 -- are deliberately unchanged; apply with a reviewed SQLite migration runner.
+-- AgentRun carries no "planId": the analysis plan layer is retired and
+-- 20261117_drop_analysis_plan.sql drops the column. Keeping it here would make a
+-- fresh database (prisma db push) disagree with this bootstrap DDL.
 CREATE TABLE IF NOT EXISTS "AgentRun" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "userId" TEXT NOT NULL,
   "projectId" TEXT NOT NULL,
   "conversationId" TEXT,
-  "planId" TEXT,
   "status" TEXT NOT NULL DEFAULT 'queued',
   "engineVersion" TEXT NOT NULL,
   "idempotencyKey" TEXT NOT NULL,

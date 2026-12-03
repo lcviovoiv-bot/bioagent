@@ -1,8 +1,8 @@
 import ast,tempfile,types,unittest
 from pathlib import Path
 ROOT=Path(__file__).parent
-NAME='biogenius-isolation-check-c0465ef9'
-EXPECTED=Path('/etc/apparmor.d/biogenius-isocheck-c0465ef9')
+NAME='biomni-isolation-check-c0465ef9'
+EXPECTED=Path('/etc/apparmor.d/biomni-isocheck-c0465ef9')
 def assigned(text,name,scope):
     tree=ast.parse(text)
     node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets))

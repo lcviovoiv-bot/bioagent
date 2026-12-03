@@ -16,8 +16,8 @@ function rejectSynthetic(value: string): boolean {
 
 /** Read deployment/verification pins from process env. Null means production path unavailable. */
 export function readProductionFundingAuthority(): ProductionFundingAuthority | null {
-  const deploymentId = (process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID ?? "").trim();
-  const verificationRecordId = (process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID ?? "").trim();
+  const deploymentId = (process.env.BIOMNI_FUNDING_DEPLOYMENT_ID ?? "").trim();
+  const verificationRecordId = (process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID ?? "").trim();
   if (rejectSynthetic(deploymentId) || rejectSynthetic(verificationRecordId)) return null;
   return Object.freeze({ deploymentId, verificationRecordId });
 }

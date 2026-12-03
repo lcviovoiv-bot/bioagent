@@ -21,9 +21,9 @@ Object.assign(process.env, {
   DATABASE_URL: `file:${databasePath.replaceAll("\\", "/")}`,
   SESSION_SECRET: "isolated-ops-wallet-authz-secret",
   NODE_ENV: "test",
-  BIOGENIUS_TEST_MODE: "1",
-  BIOGENIUS_CONTROL_PROXY: "0",
-  BIOGENIUS_CONTROL_SERVICE_TOKEN: "",
+  BIOMNI_TEST_MODE: "1",
+  BIOMNI_CONTROL_PROXY: "0",
+  BIOMNI_CONTROL_SERVICE_TOKEN: "",
 });
 
 let db: PrismaClient;

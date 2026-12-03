@@ -1,0 +1,234 @@
+{
+ "requested": "https://bioagent.cloud/privacy",
+ "ts": "2026-11-18T08:38:28.339Z",
+ "docStatus": [
+  200
+ ],
+ "url": "https://bioagent.cloud/privacy",
+ "title": "隐私政策 · 智生云算 BioAgent",
+ "ready": "complete",
+ "htmlLen": 47859,
+ "bodyKids": 9,
+ "scripts": 14,
+ "chars": 1153,
+ "head": "BioAgent\n文档\n关于\n定价\n能力目录\n常见问题\n工作台\n登录\n注册试用\n\n法律与隐私\n\n隐私政策\n\n更新日期：2026 年 10 月 30 日；生效日期：2026 年 10 月 30 日\n\n1. 适用范围\n\n本政策适用于智生云算（BioAgent，以下称“本平台”）网站、工作台及相关 API。我们按照《中华人民共和国个人信息保护法》等适用法律处理个人信息。\n\n2. 我们收集的信息\n账号信息：手机号、昵称、单位、部门、联系人及登录凭据。\n业务数据：你主动上传的数据文件、分析参数、任务记录、运行日志和结果产物。\n交易与发票：充值、计费、订单、发票抬头及必要的对账记录。\n安全与运维：登录时间、IP、设备/浏览器信息、操作审计和异常日志。\n沟通记录：你通过工单、反馈或邮件提交的内容。\n3. 使用目的\n\n我们仅为提供身份验证、分析计算、结果交付、计费与发票、客户支持、安全审计、故障排查和服务改进而使用上述信息；不会将你的业务数据用于与提供服务无关的广告画像。\n\n4. 存储与保留\n\n个人信息和业务数据存储于中华人民共和国境内的服务设施。我们按实现处理目的所需的最短期限保留；法律法规、审计或争议处理另有要求的除外。账户注销后，我们将删除或匿名化个人信息，但依法必须保留的交易、发票和审计记录会按法定期限保存。\n\n5. 共享与委托处理\n\n我们不会出售个人信息。为提供短信、支付、云计算、备份等必要服务，可能委托合格服务商处理，并通过合同和权限控制限定其用途。除法律法规、司法机关或监管机关依法要求外，不会向第三方披露你的业务数据。\n\n6. 安全措施\n\n我们采用访问控制、传输加密、密钥/凭据隔离、审计日志、最小权限和备份等措施保护信息。互联网环境不存在绝对安全；如发生个人信息安全事件，我们将按法律要求处置并通知受影响用户。\n\n7. 你的权利\n\n你可以访问、更正个人资料，撤回非必要授权，或申",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "关于",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "能力目录",
+   "href": "/capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "工作台",
+   "href": "/new",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "登录",
+   "href": "/login",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "注册试用",
+   "href": "/register",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "账户注销与数据删除",
+   "href": "/account/delete",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "服务条款",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "首页",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "关于",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "能力目录",
+   "href": "/capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "博客",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "实验室",
+   "href": "/lab",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "隐私政策",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "服务条款",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "邮件",
+   "href": "mailto:bioagent@mail.grokbot.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "湘ICP备2026047851号",
+   "href": "https://beian.miit.gov.cn/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie 设置",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "拒绝",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "接受全部",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "×",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  }
+ ],
+ "n": 27
+}

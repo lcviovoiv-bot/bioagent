@@ -135,7 +135,7 @@ def _simpson(counts: list[float]) -> float:
 
 
 def _protocol_index() -> Path:
-    env = os.environ.get("BIOGENIUS_PROTOCOL_INDEX", "").strip()
+    env = os.environ.get("BIOMNI_PROTOCOL_INDEX", "").strip()
     candidates = [Path(env)] if env else []
     here = Path(__file__).resolve()
     candidates += [here.parent / "protocols" / "index.tsv", here.parents[2] / "data" / "protocols" / "index.tsv"]
@@ -1228,8 +1228,8 @@ def fba_metabolic(data: Path, out: Path) -> list[dict]:
     mode = _task_text(data, ["mode", "analysis", "kind"])
     if re.search(r"perturb|signal|ode|dimer|renin|cobra|knock|simul", mode):
         raise SystemExit("通量平衡只解小型化学计量 SBML。信号网络、扰动、基因敲除和 COBRApy 未接通。")
-    if os.environ.get("BIOGENIUS_FBA_LP", "1") == "0":
-        raise SystemExit("简单 LP 求解器未启用（BIOGENIUS_FBA_LP=0）。已拒绝，不会返回占位通量。")
+    if os.environ.get("BIOMNI_FBA_LP", "1") == "0":
+        raise SystemExit("简单 LP 求解器未启用（BIOMNI_FBA_LP=0）。已拒绝，不会返回占位通量。")
     src = _fn("require_input")(data, ["model.sbml", "model.xml"], "需要 model.sbml。")
     xml = src.read_text(encoding="utf-8")
     if "<![CDATA[" in xml or re.search(r"<(rateRule|algebraicRule|assignmentRule|event|constraint)\b", xml, re.I):

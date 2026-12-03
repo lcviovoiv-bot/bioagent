@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { SUPPORT_MAILTO } from "@/lib/brand";
 import { BLOG_POSTS, blogDate, blogReadTime, blogSummary, blogTitle, findBlogPost } from "@/lib/blog-posts";
 import { readLocale } from "@/lib/i18n/server";
 import { readFile } from "fs/promises";
@@ -36,14 +37,17 @@ const COPY = {
   },
 } as const;
 
+const SUPPORT_EMAIL = SUPPORT_MAILTO.replace(/^mailto:/i, "");
+
 function rebrand(html: string): string {
   return html
-    .replace(/https?:\/\/biomni\.phylo\.bio/gi, "https://bioagent.cloud")
-    .replace(/biomni\.phylo\.bio/gi, "bioagent.cloud")
-    .replace(/Biomni Lab/g, "BioAgent")
-    .replace(/Biomni/g, "BioAgent")
-    .replace(/Phylo’s/g, "BioAgent's")
-    .replace(/Phylo/g, "BioAgent");
+    .replace(/[a-z0-9._%+-]+@phylo\.bio/gi, SUPPORT_EMAIL)
+    .replace(/https?:\/\/(?:biomni\.|app\.)?phylo\.bio/gi, "https://bioagent.cloud")
+    .replace(/(?:biomni\.|app\.)?phylo\.bio/gi, "bioagent.cloud")
+    .replace(/Biomni\s+Lab/gi, "BioAgent")
+    .replace(/Biomni/gi, "BioAgent")
+    .replace(/Phylo[’']s/gi, "BioAgent's")
+    .replace(/Phylo/gi, "BioAgent");
 }
 
 function extractArticle(html: string): string {

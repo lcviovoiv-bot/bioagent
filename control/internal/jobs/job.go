@@ -7,15 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/catalog"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/billing"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/catalog"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/hpc"
 )
 
 var (

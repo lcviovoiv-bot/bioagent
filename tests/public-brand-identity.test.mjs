@@ -11,10 +11,12 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("product messages and the contact link use BioAgent identity", () => {
   const pricing = read("src/app/pricing/page.tsx");
-  assert.match(pricing, /mailto:bioagent@mail\.grokbot\.com/);
+  // 地址本身收在 brand.ts 一个常量里（页脚和工作台也用它），定价页只允许引用常量，
+  // 这样换邮箱不会留下一份陈旧副本；下面两条一起保证「地址没变」+「页面确实用了它」。
+  assert.match(read("src/lib/brand.ts"), /export const SUPPORT_MAILTO = "mailto:bioagent@mail\.grokbot\.com"/);
+  assert.match(pricing, /import \{[^}]*SUPPORT_MAILTO[^}]*\} from "@\/lib\/brand"/);
   assert.match(pricing, />\s*bioagent@mail\.grokbot\.com\s*</);
   const copy = [
-    "src/components/workbench/PlanPane.tsx",
     "src/components/workbench/ResearchRunPane.tsx",
     "src/lib/agent/engine.ts",
     "src/lib/agent/biomni/registry.ts",
@@ -24,7 +26,7 @@ test("product messages and the contact link use BioAgent identity", () => {
   assert.doesNotMatch(read("src/components/workbench/ResearchRunPane.tsx"), /使用\s*Biomni\s*原始工具/);
   assert.match(copy, /BioAgent A1/);
   assert.match(copy, /components from upstream Biomni/, "retain accurate upstream attribution");
-  assert.match(copy, /propose_official_biomni_research/, "keep the existing tool protocol name");
+  assert.match(copy, /ask_clarification/, "keep the existing tool protocol names");
 });
 
 test("brand guard rejects retired product copy while allowing upstream and protocol references", () => {
@@ -32,7 +34,7 @@ test("brand guard rejects retired product copy while allowing upstream and proto
   for (const name of ["scripts", "src", "public"]) mkdirSync(join(dir, name));
   writeFileSync(join(dir, "scripts/check-public-brand.mjs"), read("scripts/check-public-brand.mjs"));
   writeFileSync(join(dir, "README.md"), "BioAgent\n");
-  writeFileSync(join(dir, "src/example.ts"), 'const source = "upstream Biomni"; const tool = "propose_official_biomni_research";\n');
+  writeFileSync(join(dir, "src/example.ts"), 'const source = "upstream Biomni"; const tool = "ask_clarification";\n');
   const run = () => spawnSync(process.execPath, [join(dir, "scripts/check-public-brand.mjs")], { encoding: "utf8" });
   assert.equal(run().status, 0);
   for (const retired of ["support@phylo.bio", "官方 Biomni A1", "official Biomni A1"]) {

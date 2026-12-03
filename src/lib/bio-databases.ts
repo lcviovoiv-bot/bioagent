@@ -13,14 +13,14 @@
  * 3. **Provenance.** Every result carries the endpoint hit, which keeps agent
  *    answers auditable — a claim sourced from Ensembl says so explicitly.
  *
- * Enable outbound access with BIOGENIUS_EXTERNAL_DBS=1 (default off so that
+ * Enable outbound access with BIOMNI_EXTERNAL_DBS=1 (default off so that
  * offline deployments behave deterministically).
  */
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 export function externalDbsEnabled(): boolean {
-  return process.env.BIOGENIUS_EXTERNAL_DBS === "1";
+  return process.env.BIOMNI_EXTERNAL_DBS === "1";
 }
 
 export type DbResult<T> =
@@ -42,7 +42,7 @@ export function ncbiContactEmail(): string {
 function ncbiIdentity(): { email: string; tool: string } {
   return {
     email: ncbiContactEmail(),
-    tool: process.env.NCBI_TOOL || "biogenius",
+    tool: process.env.NCBI_TOOL || "biomni",
   };
 }
 

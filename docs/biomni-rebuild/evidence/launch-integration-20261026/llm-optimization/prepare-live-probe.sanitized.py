@@ -31,11 +31,11 @@ encoded=base64.b64encode(js.encode()).decode()
 script=r'''#!/bin/sh
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
-/opt/biogenius-acceptance-20261025/runtime/bin/python -I -B - <<'PY'
+/opt/biomni-acceptance-20261025/runtime/bin/python -I -B - <<'PY'
 import asyncio,base64,hashlib,json,os,pathlib,re,shlex,subprocess,time,urllib.parse
 raise SystemExit('host_binding_redacted_from_evidence_copy')
 values={}
-for file in ('/opt/biogenius/biogenius.env','/opt/biogenius/app/.env.production.local','/opt/biogenius/app/.env.local','/opt/biogenius/app/.env.production','/opt/biogenius/app/.env'):
+for file in ('/opt/biomni/biomni.env','/opt/biomni/app/.env.production.local','/opt/biomni/app/.env.local','/opt/biomni/app/.env.production','/opt/biomni/app/.env'):
     path=pathlib.Path(file)
     if not path.is_file(): continue
     for line in path.read_text().splitlines():

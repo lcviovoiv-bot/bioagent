@@ -6,7 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/demopolicy"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"

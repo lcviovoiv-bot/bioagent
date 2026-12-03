@@ -1,7 +1,0 @@
-{
-  "approvedForDraftPush": true,
-  "manifestSha256": "bb157e93e793fe4bf823df3f62a360a638ecb4d6564b15669952f11daa1f7b46",
-  "reviewer": "/root/started_close_security_plan",
-  "scope": "Exact unavailable gateway rejection and no legacy execute/status/cancel fallback; no production acceptance",
-  "supersedesEarlierReviewedScriptHash": true
-}

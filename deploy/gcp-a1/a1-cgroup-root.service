@@ -1,0 +1,70 @@
+# a1-cgroup-root.service — 为目标 unit 的 bwrap 沙箱准备已委派的 cgroup v2 子树。
+#
+# 为什么需要：a1-kernel(18796) / a1-chat(18792) 里的 bwrap 会话要求
+# `BIOMNI_SANDBOX_CGROUP_ROOT` 指向一个**已委派给服务账号**的 cgroup v2 子树：
+#   * 属主 = 服务账号 uid；
+#   * group/other 不可写（mode & 0o022 == 0）；
+#   * cgroup.subtree_control 含 cpu memory pids；
+#   * 存在 cgroup.kill 与 cgroup.events。
+#
+# 形态：`<unit>/sandbox`（每个 unit 用自己的委派子树）。
+# 全局 `/sys/fs/cgroup/bioagent-a1` **不可用** —— A02 在 GCP（systemd 249）实测：
+#   * 跨 slice 迁移进程要在共同祖先（`/`，root 所有）上写 `cgroup.procs` → EACCES，
+#     表现为 `sandbox_cgroup_membership_failed`；
+#   * 仍有进程的 cgroup 上开 `+memory` → EOPNOTSUPP。
+# 与进程同源的 `<unit>/sandbox` 不存在这两个问题（产线 biomni-rpc-a1.service 即为
+# 此形态，`<unit>` 与 `<unit>/sandbox` 的 subtree_control 都含 cpu memory pids）。
+#
+# 时序：本单元在目标 unit **启动之前**执行；此时目标 unit 的 cgroup 目录若尚未
+# 存在，脚本会如实报错（`systemctl start` 一次让它建出来即可，见脚本 --help）。
+# 开机路径下 systemd 会先建 cgroup 再跑 Before= 单元，因此通常无需手工干预。
+#
+# 安装（以 a1-kernel 为例）:
+#   install -m 644 deploy/gcp-a1/a1-cgroup-root.service /etc/systemd/system/
+#   # 把下面的 A1_CGROUP_UNIT 改成你的目标 unit
+#   systemctl daemon-reload
+#   systemctl enable --now a1-cgroup-root.service
+#   journalctl -u a1-cgroup-root.service -n 20   # 应看到 configured / already-configured
+#
+# 路径：ExecStart 假定仓库检出在 /opt/biomni/app（与 a1-kernel 的 WorkingDirectory
+# 约定一致）；换机器只改 ExecStart 与下面的 Environment。
+[Unit]
+Description=BioAgent A1 sandbox cgroup v2 delegation root
+Documentation=https://github.com/lcviovoiv-bot/bioagent
+# 必须在目标 unit 启动前完成；这是本单元存在的唯一理由。
+Before=a1-kernel.service
+After=sysinit.target local-fs.target
+Wants=sysinit.target
+# cgroup v2 统一层次结构不存在时直接判为不可满足，而不是失败重试。
+ConditionPathExists=/sys/fs/cgroup/cgroup.controllers
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# 目标 unit 与账号（脚本会把 `<unit>/sandbox` chown 给它）。
+# 注意：目标 unit 若正在运行，脚本会拒绝（memory controller 开不上）。
+Environment=A1_CGROUP_UNIT=a1-kernel.service
+Environment=A1_CGROUP_SVC_USER=ubuntu
+Environment=A1_CGROUP_SVC_GROUP=ubuntu
+# 用 bash 显式调用而不是依赖可执行位：Windows 检出/打包可能丢掉 0755，
+# 而本单元必须在开机时就可靠跑起来。
+ExecStart=/bin/bash /opt/biomni/app/deploy/gcp-a1/setup-a1-cgroup.sh --unit ${A1_CGROUP_UNIT} --user ${A1_CGROUP_SVC_USER} --group ${A1_CGROUP_SVC_GROUP}
+# root 才能创建 cgroup 目录并 chown；其余能力全部丢掉。
+User=root
+Group=root
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=full
+# /sys/fs/cgroup 必须是可写的（本单元的整个目的），因此显式列出来。
+ReadWritePaths=/sys/fs/cgroup
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_SYS_ADMIN
+AmbientCapabilities=
+# 失败要留在 journal 里可查，不要无限重启：条件类错误重试也不会自愈。
+Restart=no
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=a1-cgroup-root
+
+[Install]
+WantedBy=multi-user.target

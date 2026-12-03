@@ -7,8 +7,8 @@ VERSION="${1:?version}"
 BID="${2:?build id}"
 EXPECT="${3:?sha256}"
 TGZ="${4:?tarball}"
-APP="${APP_DIR:-/opt/biogenius/app}"
-RELEASES="${RELEASE_DIR:-/opt/biogenius/releases}"
+APP="${APP_DIR:-/opt/biomni/app}"
+RELEASES="${RELEASE_DIR:-/opt/biomni/releases}"
 KEEP="${KEEP_RELEASES:-2}"
 BASE_KEEP="${BASE_RELEASE:-pre-0.2.5-20261105-172024}"
 
@@ -34,7 +34,7 @@ done
 rm -rf ~/next-ship && mkdir -p ~/next-ship
 tar xzf "$TGZ" -C ~/next-ship
 rsync -a --delete --exclude '/cache/' ~/next-ship/ "$APP/.next/"
-chown -R biogenius:biogenius "$APP/.next"
+chown -R biomni:biomni "$APP/.next"
 
 # Optional schema sync + client generation. A .next built against a newer
 # schema fails at runtime if the deployed Prisma client is stale.
@@ -50,9 +50,9 @@ echo "$VERSION" > "$APP/VERSION"
 LANDED="$(cat "$APP/.next/BUILD_ID")"
 [ "$LANDED" = "$BID" ] || { echo "ABORT_BID:$LANDED"; exit 1; }
 
-systemctl restart biogenius
+systemctl restart biomni
 sleep 10
-echo "bid=$LANDED version=$(cat "$APP/VERSION") active=$(systemctl is-active biogenius)"
+echo "bid=$LANDED version=$(cat "$APP/VERSION") active=$(systemctl is-active biomni)"
 for u in / /workbench /workbench/apps/target-atlas; do
   printf '%s ' "$u"
   curl -s -o /dev/null -w '%{http_code}\n' --max-time 20 "http://127.0.0.1:3000$u"

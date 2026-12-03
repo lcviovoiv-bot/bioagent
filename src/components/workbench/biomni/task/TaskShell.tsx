@@ -1,5 +1,7 @@
 "use client";
 
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
@@ -12,6 +14,7 @@ import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
 import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import type { ClarificationState, ClarificationSubmission } from "@/lib/agent/clarification-contract";
 import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell";
+import { useSessionShareStatus } from "@/components/workbench/biomni/SessionShareDialog";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
@@ -26,6 +29,7 @@ import {
 } from "@/components/workbench/biomni/overlays";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
 import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
+import { usePanelVisibility } from "@/lib/hooks/use-layout-prefs";
 import { useI18n } from "@/lib/i18n";
 import { detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
 import {
@@ -43,6 +47,24 @@ import {
 import { apiFilesHref } from "@/lib/workbench/run-results";
 import { isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { BiomniExecutorPanel, normalizeTraceMessage } from "./TaskTrace";
+import { SwarmDock } from "@/components/swarm/swarm-dock";
+import { useSwarmPolling } from "@/components/swarm/use-swarm-polling";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
+import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
+import type { UpgradeEntryPoint } from "@/components/billing/upgrade-entry";
+import { planFenceOf, readSwarmList, shouldPollSwarm, pickSwarm } from "@/lib/agent/swarm/client";
+import {
+  refetchIntervalFor,
+  TASK_CHANNEL_POLL_INTERVAL_MS,
+  type SwarmSessionView,
+} from "@/lib/agent/swarm/polling";
+import {
+  closeTab,
+  openTab,
+  readStoredTabs,
+  writeStoredTabs,
+  type TaskTab,
+} from "@/lib/agent/swarm/task-tabs";
 import {
   DockPanel,
   PANEL_EMPTY,
@@ -52,14 +74,55 @@ import {
   projectFileHref,
   type ComputeJob,
   type PanelLoadState,
+  type SwarmDockTelemetry,
 } from "./TaskDock";
 import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
-import { TIPS, TaskComposer } from "./TaskComposer";
+import { TIPS, TaskComposer, modelProfileToTier, modelTierToProfile } from "./TaskComposer";
+import { readStoredAutoMode } from "@/components/workbench/ComposerRunOptionsMenu";
+import { QuotaBanner } from "./QuotaBanner";
 import { NpsSurvey } from "./NpsSurvey";
+import { DRAFT_CONVERSATION_ID, takeDraftTurn } from "./draft";
+
+/** 草稿页把新建页的附件 / 技能 / 模型直接带进来，绕开尚未回填的 state。 */
+type SendOverride = {
+  attachmentIds?: string[];
+  attachments?: Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>;
+  skills?: string[];
+  modelTier?: ModelTier;
+  autoMode?: boolean;
+  agentSwarm?: boolean;
+};
 
 /** Composer tip text pinned for what-can capture replay (archive English). */
 const WHAT_CAN_CAPTURED_COMPOSER_TIP =
   "Type @ in the chat to mention databases, files, tools, or skill";
+
+type SwarmChildTreePayload = {
+  root?: SwarmSessionView | null;
+  nodes?: SwarmSessionView[];
+  active_child_count?: number;
+  descendant_count?: number;
+};
+
+type SwarmChannelPayload = {
+  tree_monitor?: boolean | object | null;
+  monitors?: unknown[];
+  events?: unknown[];
+};
+
+type SwarmWorkspacePayload = {
+  path: string;
+  entries: Array<{ key: string; name: string; kind: "file" | "dir"; size?: number }>;
+};
+
+async function swarmAuthedFetch(url: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(url, {
+    signal,
+    headers: { Accept: "application/json", ...authHeaders() },
+  });
+  if (!response.ok) throw new Error(`http_${response.status}`);
+  return (await response.json()) as unknown;
+}
 
 export function ChatView({
   conversationId,
@@ -69,8 +132,12 @@ export function ChatView({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
-  autoModeAvailable = true,
   showSubagentTrace = false,
+  readOnly = false,
+  showModelSelector,
+  agentSwarmEnabled,
+  enableKetcherPreviews,
+  autoModeAvailable,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -85,10 +152,22 @@ export function ChatView({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
-  /** WP7-e: whether the Auto Mode toggle is available at all. */
-  autoModeAvailable?: boolean;
   /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
   showSubagentTrace?: boolean;
+  /**
+   * 服务端判定「这个会话对我只读」（项目成员 / 工作区可见）。这里只负责把入口
+   * 收起来：隐藏 composer，卡片不再可提交，并显示一条只读横幅。真正的拒绝
+   * 在 `/api/chat`、`/api/conversations/[id]` 的服务端 403 —— 前端隐藏不算权限。
+   */
+  readOnly?: boolean;
+  /** Tri-state from buildFeatures().showModelSelector; falls back to /api/flags when omitted. */
+  showModelSelector?: boolean | null;
+  /** Server-evaluated `agent-swarm` flag; falls back to /api/flags when omitted. */
+  agentSwarmEnabled?: boolean;
+  /** Build feature #21 `enableKetcherPreviews`; falls back to /api/flags when omitted. */
+  enableKetcherPreviews?: boolean;
+  /** Build feature `enableAutoMode`; falls back to /api/flags when omitted. */
+  autoModeAvailable?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -102,6 +181,10 @@ export function ChatView({
         biomniGate={biomniGate}
         sessionDetailSource={sessionDetailSource}
         drawMolecule={drawMolecule}
+        readOnly={readOnly}
+        showModelSelector={showModelSelector}
+        agentSwarmEnabled={agentSwarmEnabled}
+        enableKetcherPreviews={enableKetcherPreviews}
         autoModeAvailable={autoModeAvailable}
       />
     </TraceDisplayProvider>
@@ -116,7 +199,11 @@ function ChatSession({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
-  autoModeAvailable = true,
+  readOnly = false,
+  showModelSelector,
+  agentSwarmEnabled,
+  enableKetcherPreviews,
+  autoModeAvailable,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -126,12 +213,33 @@ function ChatSession({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
-  /** WP7-e: whether the Auto Mode toggle is available at all. */
+  /** 共享只读：不渲染 composer，卡片按只读历史展示。 */
+  readOnly?: boolean;
+  showModelSelector?: boolean | null;
+  agentSwarmEnabled?: boolean;
+  enableKetcherPreviews?: boolean;
   autoModeAvailable?: boolean;
 }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const runtimeFlags = useClientRuntimeFlags({
+    ...(showModelSelector !== undefined ? { showModelSelector } : {}),
+    ...(agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : {}),
+    ...(enableKetcherPreviews !== undefined ? { enableKetcherPreviews } : {}),
+    ...(autoModeAvailable !== undefined ? { enableAutoMode: autoModeAvailable } : {}),
+  });
+  const resolvedShowModelSelector =
+    showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
+  const resolvedAgentSwarm =
+    agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm;
+  const resolvedEnableKetcherPreviews =
+    enableKetcherPreviews !== undefined ? enableKetcherPreviews : runtimeFlags.enableKetcherPreviews;
+  const resolvedAutoModeAvailable =
+    autoModeAvailable !== undefined ? autoModeAvailable : runtimeFlags.enableAutoMode;
   const captured = capturedSession;
+  /** 草稿页：还没有 conversationId，首轮由本页发起并在 done 帧换 URL。 */
+  const projectId = useWorkbenchProjectId();
+  const isDraft = conversationId === DRAFT_CONVERSATION_ID;
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
@@ -149,6 +257,18 @@ function ChatSession({
    */
   const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
+  /**
+   * 草稿页首轮带过来的技能 slug。草稿页没有 URL query，也没有会话记录可读，
+   * 如果只靠 `topbarSkill` 顶部那只技能标签永远不出现（B-TOP-1）。
+   * 换到真实会话 URL 后由 `?skill=` 接棒，这个 state 自然作废。
+   */
+  const [draftSkill, setDraftSkill] = useState<string | null>(null);
+  /**
+   * 会话记录里的技能（`Conversation.skill`，由会话详情接口带回来）。
+   * 刷新、换标签页、从侧栏重新打开会话时 URL 上没有 `?skill=`，草稿 state 也
+   * 早就不在了，这时候只能靠会话记住的那一个值（老会话没有就是 null）。
+   */
+  const [sessionSkill, setSessionSkill] = useState<string | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const lastUserMessageId = [...messages].reverse().find((message) => message.role === "user")?.id;
   const [sending, setSending] = useState(false);
@@ -159,9 +279,17 @@ function ChatSession({
   /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
   const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
-  const [autoMode, setAutoMode] = useState(captured ? false : autoModeAvailable);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
+  const { isShared, onSharedChange } = useSessionShareStatus(isDraft || readOnly ? null : conversationId);
+  useEffect(() => {
+    function fromProjectPopover(event: Event) {
+      const change = (event as CustomEvent<{ conversationId?: string; shared?: boolean }>).detail;
+      if (change?.conversationId === conversationId && typeof change.shared === "boolean") onSharedChange(change.shared);
+    }
+    window.addEventListener("bioagent:session-share-change", fromProjectPopover);
+    return () => window.removeEventListener("bioagent:session-share-change", fromProjectPopover);
+  }, [conversationId, onSharedChange]);
   const [tipIndex, setTipIndex] = useState(0);
   const [fetchedTitle, setFetchedTitle] = useState("");
   const title = taskTitle || fetchedTitle;
@@ -188,6 +316,11 @@ function ChatSession({
   }, [detectedApp]);
   /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects）；捕获会话用 fixture。 */
   const [projectFiles, setProjectFiles] = useState<ResultFile[]>(() => capturedFiles);
+  /**
+   * 会话是否已有可下载的执行轨迹。轨迹笔记本被 hidden-artifacts 从 files 里滤掉，
+   * 所以由 /api/projects 在过滤前算好带下来（对应上游的 serverTree 判据）。
+   */
+  const [traceAvailable, setTraceAvailable] = useState(false);
   /** 下载链接按 relPath 直接拼（relPath 首段就是 userId，不能再加一次） */
   const [userId, setUserId] = useState("");
   /** 右栏四区的载入状态：数据未回来前显示 capture 的 loading 态。 */
@@ -204,23 +337,231 @@ function ChatSession({
   const filesSeq = useRef(0);
   const computeSeq = useRef(0);
 
-  // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
+  // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「Standard」）
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
+  const [autoMode, setAutoMode] = useState<boolean>(() => readStoredAutoMode());
+  const [swarmEnabled, setSwarmEnabled] = useState(false);
   const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
-  // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
-  const [panels, setPanels] = useState<Record<LayoutPanelKey, boolean>>({
-    todo: true,
-    results: true,
-    compute: true,
-    notes: true,
+  const [upgradeDialog, setUpgradeDialog] = useState<{ open: boolean; entryPoint: UpgradeEntryPoint }>({
+    open: false,
+    entryPoint: "daily_quota",
   });
-  const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  const openUpgradeDialog = useCallback((entryPoint: UpgradeEntryPoint) => {
+    setUpgradeDialog({ open: true, entryPoint });
+  }, []);
+
+  // Swarm polling (child-tree / task-channel / swarm-workspace) gated by `agent-swarm` feature flag.
+  const swarmPollEnabled = resolvedAgentSwarm && !captured && !isDraft && Boolean(conversationId);
+  const [childTreeInterval, setChildTreeInterval] = useState<number | false>(false);
+  const [channelInterval, setChannelInterval] = useState<number | false>(false);
+
+  const childTreePoll = useSwarmPolling<SwarmChildTreePayload>({
+    url: swarmPollEnabled ? `/api/agent/${encodeURIComponent(conversationId)}/child-tree` : null,
+    interval: childTreeInterval,
+    enabled: swarmPollEnabled,
+    fetcher: swarmAuthedFetch,
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as { tree?: SwarmChildTreePayload } & SwarmChildTreePayload;
+      const tree = body.tree && typeof body.tree === "object" ? body.tree : body;
+      return {
+        root: tree.root ?? null,
+        nodes: Array.isArray(tree.nodes) ? tree.nodes : [],
+        active_child_count: typeof tree.active_child_count === "number" ? tree.active_child_count : 0,
+        descendant_count: typeof tree.descendant_count === "number" ? tree.descendant_count : 0,
+      };
+    },
+  });
+
+  const taskChannelPoll = useSwarmPolling<SwarmChannelPayload>({
+    url: swarmPollEnabled ? `/api/agent/${encodeURIComponent(conversationId)}/task-channel` : null,
+    interval: channelInterval,
+    enabled: swarmPollEnabled,
+    fetcher: swarmAuthedFetch,
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as SwarmChannelPayload;
+      return {
+        tree_monitor: body.tree_monitor ?? null,
+        monitors: Array.isArray(body.monitors) ? body.monitors : [],
+        events: Array.isArray(body.events) ? body.events : [],
+      };
+    },
+  });
+
+  const swarmWorkspacePoll = useSwarmPolling<SwarmWorkspacePayload>({
+    url: swarmPollEnabled ? `/api/agent/${encodeURIComponent(conversationId)}/swarm-workspace?path=` : null,
+    interval: childTreeInterval !== false || channelInterval !== false ? TASK_CHANNEL_POLL_INTERVAL_MS : false,
+    enabled: swarmPollEnabled,
+    fetcher: swarmAuthedFetch,
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as Partial<SwarmWorkspacePayload>;
+      if (!Array.isArray(body.entries)) return null;
+      return {
+        path: typeof body.path === "string" ? body.path : "",
+        entries: body.entries.filter(
+          (entry): entry is SwarmWorkspacePayload["entries"][number] =>
+            Boolean(entry) && typeof entry.key === "string" && typeof entry.name === "string",
+        ),
+      };
+    },
+  });
+
+  useEffect(() => {
+    setChildTreeInterval(
+      childTreePoll.data ? refetchIntervalFor("child-tree", childTreePoll.data) : false,
+    );
+  }, [childTreePoll.data]);
+
+  useEffect(() => {
+    setChannelInterval(
+      taskChannelPoll.data ? refetchIntervalFor("task-channel", taskChannelPoll.data) : false,
+    );
+  }, [taskChannelPoll.data]);
+
+  const [swarmTabs, setSwarmTabs] = useState<TaskTab[]>(() =>
+    !captured && conversationId ? readStoredTabs(conversationId) : [],
+  );
+  const [activeSwarmTabId, setActiveSwarmTabId] = useState<string | null>(null);
+
+  const openSwarmWorkspaceFile = useCallback(
+    async (entry: { key: string; name: string }) => {
+      if (!conversationId) return;
+      let signedUrl: string | undefined;
+      try {
+        const res = await fetch(
+          `/api/agent/${encodeURIComponent(conversationId)}/swarm-workspace/url?key=${encodeURIComponent(entry.key)}&inline=true`,
+          { headers: authHeaders() },
+        );
+        if (res.ok) {
+          const payload = (await res.json()) as { url?: unknown };
+          if (typeof payload?.url === "string") signedUrl = payload.url;
+        }
+      } catch {
+        /* keep tab openable even if signed url fetch fails */
+      }
+      setSwarmTabs((prev) => {
+        const result = openTab(prev, {
+          type: "swarm-file",
+          contentProps: { swarmFile: { key: entry.key, name: entry.name, url: signedUrl } },
+        });
+        if (!result.ok) return prev;
+        writeStoredTabs(conversationId, result.tabs);
+        setActiveSwarmTabId(result.tab.id);
+        return result.tabs;
+      });
+    },
+    [conversationId],
+  );
+
+  const closeSwarmWorkspaceTab = useCallback(
+    (tabId: string) => {
+      setSwarmTabs((prev) => {
+        const next = closeTab(prev, tabId);
+        writeStoredTabs(conversationId, next);
+        return next;
+      });
+      setActiveSwarmTabId((current) => (current === tabId ? null : current));
+    },
+    [conversationId],
+  );
+
+  const swarmTelemetry = useMemo<SwarmDockTelemetry>(
+    () => ({
+      descendantCount: childTreePoll.data?.descendant_count ?? 0,
+      activeChildCount: childTreePoll.data?.active_child_count ?? 0,
+      channelEventsCount: taskChannelPoll.data?.events?.length ?? 0,
+      workspaceEntries: swarmWorkspacePoll.data?.entries ?? [],
+      swarmFileTabs: swarmTabs.filter((tab) => tab.type === "swarm-file"),
+      activeSwarmTabId,
+      onSelectSwarmTab: setActiveSwarmTabId,
+      onOpenSwarmFile: (entry) => void openSwarmWorkspaceFile(entry),
+      onCloseSwarmTab: closeSwarmWorkspaceTab,
+    }),
+    [
+      activeSwarmTabId,
+      childTreePoll.data?.active_child_count,
+      childTreePoll.data?.descendant_count,
+      closeSwarmWorkspaceTab,
+      openSwarmWorkspaceFile,
+      swarmTabs,
+      swarmWorkspacePoll.data?.entries,
+      taskChannelPoll.data?.events?.length,
+    ],
+  );
+  // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
+  // 用户改过显隐后写回 localStorage —— 刷新不再复位（`notes-layout-persist`）。
+  const {
+    visible: panels,
+    toggle: togglePanel,
+    setVisible: setPanelVisible,
+    reset: resetPanels,
+  } = usePanelVisibility();
+  /**
+   * 回放/抓取会话（`captured`）永远不挂集群：那份 fixture 里没有 swarm 数据，而上游
+   * 也没有这一栏 —— 让用户自己的布局偏好漏进回放，等于把 parity 截图的像素改掉。
+   * 分享链接（`readOnly`）照常显示：那里可能有真的跑过的 swarm，组件自己按只读渲染。
+   */
+  const openPanels = LAYOUT_PANELS.filter(
+    (p) => panels[p.key] && !(p.key === "swarm" && captured),
+  );
   /**
    * 执行器分栏默认关闭（Biomni Lab 单列布局）。只有点开某条回答的计划/轨迹卡
    * 才会为那一轮打开右栏；再点一次或点关闭按钮回到单列。
    */
   const [executorTurnId, setExecutorTurnId] = useState<string | null>(null);
+  /**
+   * Swarm 是右栏的第五块分区（`LayoutPanelKey = "swarm"`），默认关闭：它只在这个线程
+   * 真的开过 swarm、或者用户主动点了「按此计划开跑」之后才有内容，老任务与回放的
+   * 布局像素因此不变。打开有两条路 —— 点消息里计划卡的「按此计划开跑」，或这个线程
+   * 已经有活的 swarm（刷新页面后回到跑到一半的运行，否则那份结果在界面上就消失了）。
+   * 两处都只做一件事：把布局偏好里的这块打开。
+   */
+  const openSwarmPanel = useCallback(() => setPanelVisible("swarm", true), [setPanelVisible]);
+
+  /** 消息里最后一条 ```swarm 计划（助手消息）：侧栏「开跑」按钮的数据源。 */
+  const swarmPlanSource = useMemo(() => planFenceOf(messages), [messages]);
+  /**
+   * 建计划的目标：优先任务标题，其次最后一条用户消息。计划本身没有 goal 字段，
+   * 服务端也不从计划里猜，所以必须由这里给一个真实目标。
+   */
+  const swarmGoal = useMemo(() => {
+    const fromTitle = (title ?? "").trim();
+    if (fromTitle) return fromTitle;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const message = messages[i];
+      if (message?.role === "user" && message.content.trim()) return message.content.trim().slice(0, 4000);
+    }
+    return "";
+  }, [title, messages]);
+
+  /**
+   * 线程里已经有活的 swarm 就自动展开侧栏：用户刷新后回不到跑到一半的运行，
+   * 等于那份已付费的结果在界面上消失。只读（分享/回放）不自动开，避免改变既有布局。
+   */
+  useEffect(() => {
+    if (captured || readOnly || isDraft || !conversationId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/swarm`, {
+          headers: authHeaders(),
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const body = readSwarmList(await response.json().catch(() => null));
+        if (cancelled || !body) return;
+        if (shouldPollSwarm(pickSwarm(body.swarms))) openSwarmPanel();
+      } catch {
+        // 读不到就不展开：侧栏不是主路径，不因为一次探测失败打扰用户。
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [captured, readOnly, isDraft, conversationId, openSwarmPanel]);
   const executorMessage = useMemo(
     () => (executorTurnId ? messages.find((m) => m.id === executorTurnId) ?? null : null),
     [messages, executorTurnId],
@@ -286,6 +627,11 @@ function ChatSession({
 
   const loadMessages = useCallback((id: string) => {
     if (captured) return Promise.resolve();
+    // 草稿页还没有会话可拉：首屏由 draft 引导 effect 直接插入用户消息。
+    if (id === DRAFT_CONVERSATION_ID) {
+      setMessagesLoad({ status: "ready", error: null });
+      return Promise.resolve();
+    }
     if (!id || conversationRef.current !== id) return Promise.resolve();
     const seq = ++messageLoadSeq.current;
     setMessagesLoad({ status: "loading", error: null });
@@ -315,6 +661,11 @@ function ChatSession({
         }
         // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
         if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
+        const persistedSkill =
+          data.conversation && typeof data.conversation.skill === "string" && data.conversation.skill
+            ? data.conversation.skill
+            : null;
+        setSessionSkill(persistedSkill);
         setMessages(
           (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown; attachments?: unknown; aiDisclosure?: unknown }) => ({
             id: m.id,
@@ -344,7 +695,7 @@ function ChatSession({
     conversationRef.current = conversationId;
     // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
     clarificationSeq.current += 1;
-    const timer = captured ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
+    const timer = captured || conversationId === DRAFT_CONVERSATION_ID ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
     return () => {
       if (timer !== null) window.clearTimeout(timer);
       streamRef.current?.abort();
@@ -362,8 +713,10 @@ function ChatSession({
     let request: Promise<Response>;
     try {
       // 结果栏只属于当前任务：按会话过滤，历史 job/airway 文件不再混进来。
-      const scoped = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
-      request = fetch(`/api/projects${scoped}`, { headers: authHeaders() });
+      const params = new URLSearchParams();
+      if (conversationId) params.set("conversationId", conversationId);
+      if (projectId) params.set("projectId", projectId);
+      request = fetch("/api/projects?" + params, { headers: authHeaders() });
     } catch {
       setFilesLoad({ status: "error", error: "fetch" });
       return Promise.resolve();
@@ -378,6 +731,7 @@ function ChatSession({
       .then((data) => {
         if (seq !== filesSeq.current) return;
         if (data?.project?.userId) setUserId(String(data.project.userId));
+        setTraceAvailable(data?.traceAvailable === true);
         const projectUserId = String(data?.project?.userId || "");
         setProjectFiles(
           (data.files || []).map(
@@ -387,6 +741,8 @@ function ChatSession({
                 id: f.id ?? "",
                 name: f.name,
                 relPath: displayProjectPath(sourcePath, conversationId),
+                // 展示路径只用于渲染；打包 ZIP 需要 store 里的完整路径。
+                archivePath: sourcePath,
                 href: projectFileHref(projectUserId, sourcePath),
                 time: relativeTime(f.createdAt),
                 size: typeof f.size === "number" ? f.size : 0,
@@ -403,7 +759,7 @@ function ChatSession({
           error: e instanceof Error && e.message ? e.message : "network",
         });
       });
-  }, [captured, conversationId]);
+  }, [projectId, captured, conversationId]);
 
   /** 计算区只读本用户的作业列表；失败时保留旧列表并给出重试。 */
   const loadCompute = useCallback(() => {
@@ -547,11 +903,11 @@ function ChatSession({
     };
   }, [conversationId, handleFilesUploaded, setUploadPending]);
 
-  const send = useCallback((text: string) => {
+  const send = useCallback((text: string, override?: SendOverride) => {
     const trimmed = text.trim();
     if (sending || sendInFlight.current || pendingUploads.current.size > 0) return;
     // Q1: the uploads made for this composer turn ride along with the message.
-    const attachmentIds = pendingAttachments
+    const attachmentIds = override?.attachmentIds ?? pendingAttachments
       .map((attachment) => attachment.id)
       .filter((id): id is string => typeof id === "string" && id.length > 0);
     if (!trimmed && !attachmentIds.length) return;
@@ -560,7 +916,7 @@ function ChatSession({
       : "请查看附件。");
     sendInFlight.current = true;
     const target = conversationId;
-    const optimisticAttachments: CapturedSessionAttachment[] = pendingAttachments.map((attachment) => {
+    const optimisticAttachments: CapturedSessionAttachment[] = (override?.attachments ?? pendingAttachments).map((attachment) => {
       const matched = projectFiles.find((file) => file.id === attachment.id || file.name === attachment.name);
       const relPath = attachment.relPath || matched?.relPath;
       return {
@@ -620,14 +976,21 @@ function ChatSession({
       });
     };
 
+    // 草稿页没有 conversationId：交给服务端建会话，done 帧回传 id。
+    const skillsForTurn = override?.skills ?? (selectedSkill ? [selectedSkill.id] : []);
+    // 草稿页没有会话记录，先把本轮技能记在本地，顶栏标签才能立刻显示。
+    if (isDraft && skillsForTurn.length) setDraftSkill(skillsForTurn[0]);
+    const effectiveAutoMode = override?.autoMode ?? (resolvedAutoModeAvailable && autoMode);
+    const effectiveSwarm = override?.agentSwarm ?? (resolvedAgentSwarm && swarmEnabled);
     streamRef.current = streamZhisheng(
       {
         query,
-        conversationId: target,
-        autoStart: autoMode,
-        modelTier,
+        ...(isDraft ? { projectId } : { conversationId: target }),
+        modelTier: override?.modelTier ?? modelTier,
         ...(attachmentIds.length ? { attachmentIds } : {}),
-        ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+        ...(skillsForTurn.length ? { skills: skillsForTurn } : {}),
+        ...(effectiveAutoMode ? { autoMode: true, auto_mode: true } : {}),
+        ...(effectiveSwarm ? { agentSwarm: true, agent_swarm: true } : {}),
       },
       {
         onThinking: (step: ThinkingStep) => {
@@ -643,12 +1006,45 @@ function ChatSession({
           if (conversationRef.current !== target) return;
           setLiveTraceEvents((prev) => [...prev, event]);
         },
-        onDone: () => finish(),
+        onDone: (payload?: { conversationId?: string; mode?: string }) => {
+          // 草稿页拿到真实 id 就换 URL；新挂载的 ChatView 会重新拉一次落库后的 transcript。
+          const next = payload?.conversationId;
+          if (isDraft && typeof next === "string" && next) {
+            // 技能 slug 随 URL 一起搬过去：任务页只认 `?skill=`，不带就会在换 URL
+            // 的瞬间把顶栏标签丢掉（刷新/直接打开链接同理）。
+            const carriedSkill = skillsForTurn[0];
+            router.replace(
+              `/workbench/t/${encodeURIComponent(next)}${carriedSkill ? `?skill=${encodeURIComponent(carriedSkill)}` : ""}`,
+            );
+            return;
+          }
+          finish();
+        },
         onError: (e: { message: string }) => finish(e.message || t("chat.error")),
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, selectedSkill, sending, t, userId]);
+  }, [autoMode, conversationId, projectId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, resolvedAgentSwarm, resolvedAutoModeAvailable, router, selectedSkill, sending, swarmEnabled, t, userId]);
+
+  /**
+   * 草稿页的首轮：新建页把这一轮放进 sessionStorage 后跳过来，这里取出并立刻发送。
+   * 读后即删（一次消费），刷新页面不会偷偷重跑；发送失败时消息留在列表里可原地重试。
+   */
+  const draftStarted = useRef(false);
+  useEffect(() => {
+    if (!isDraft || captured || draftStarted.current) return;
+    draftStarted.current = true;
+    const turn = takeDraftTurn();
+    if (!turn) return;
+    send(turn.query, {
+      attachmentIds: turn.attachments.map((attachment) => attachment.id),
+      attachments: turn.attachments,
+      ...(turn.skills ? { skills: turn.skills } : {}),
+      ...(turn.modelTier ? { modelTier: turn.modelTier } : {}),
+      ...(typeof turn.autoMode === "boolean" ? { autoMode: turn.autoMode } : {}),
+      ...(turn.agentSwarm === true ? { agentSwarm: true } : {}),
+    });
+  }, [captured, isDraft, send]);
 
   /** Message chrome Retry: resend the latest user turn (minimal regenerate path). */
   const retryLastUser = useCallback(() => {
@@ -709,7 +1105,13 @@ function ChatSession({
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   }, [elapsed, sending]);
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
-  const displaySkill = captured?.skill ?? topbarSkill;
+  /**
+   * 顶栏技能标签的兜底链（从左到右）：
+   *   捕获会话自带 → URL 的 `?skill=` → 会话记录里的 skill → 草稿页本轮的记忆。
+   * 前三项都能在刷新/换标签页后重新算出来，最后一项只覆盖「草稿页还没换 URL」
+   * 的那几秒。
+   */
+  const displaySkill = captured?.skill ?? topbarSkill ?? sessionSkill ?? draftSkill ?? undefined;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
   const todoItems = useMemo(
     () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),
@@ -724,7 +1126,8 @@ function ChatSession({
         taskTitle={title || t("chat.task")}
         skill={displaySkill}
         runtimeLabel={displayRuntime}
-        onShare={() => setShareOpen(true)}
+        onShare={readOnly ? undefined : () => setShareOpen(true)}
+        isShared={isShared}
         onLayout={setLayoutAnchor}
       />
 
@@ -766,22 +1169,23 @@ function ChatSession({
                     message={m}
                     clarificationSubmitting={clarificationSubmitting}
                     clarificationError={clarificationError}
-                    clarificationReadOnly={false}
+                    clarificationReadOnly={readOnly}
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
                     executorOpen={executorTurnId === m.id}
                     sessionDetailSource={sessionDetailSource}
                     onToggleExecutor={toggleExecutor}
-                    onFork={forkFrom}
+                    onFork={readOnly ? undefined : forkFrom}
                     forkingMessageId={forkingMessageId}
                     onReview={setReviewMessageId}
                     onRetry={
-                      m.role === "user" && m.id === lastUserMessageId && !sending
+                      !readOnly && m.role === "user" && m.id === lastUserMessageId && !sending
                         ? retryLastUser
                         : undefined
                     }
                     isLastAssistant={m.id === lastAssistantMessageId}
-                    onFollowUp={(question) => setInput(question)}
+                    onFollowUp={readOnly ? undefined : (question) => setInput(question)}
                     onPreviewAttachment={previewAttachment}
+                    onStartSwarm={captured || readOnly ? undefined : openSwarmPanel}
                   />
                 ))
               )}
@@ -818,35 +1222,57 @@ function ChatSession({
                 style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
               />
             </div>
-            {!capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
-            <div className="pb-0.5">
-            <TaskComposer
-              value={input}
-              onChange={setInput}
-              onSend={send}
-              onStop={() => streamRef.current?.abort()}
-              sending={sending}
-              disabled={!sending && !input.trim() && pendingAttachments.length === 0}
-              autoMode={autoMode}
-              onAutoModeChange={setAutoMode}
-              modelTier={modelTier}
-              onModelChange={setModelAnchor}
-              tipIndex={tipIndex}
-              tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
-              onFilesChanged={notifyFilesChanged}
-              onFilesUploaded={handleFilesUploaded}
-              uploading={uploadBusy}
-              onUploadingChange={(pending) => setUploadPending("composer", pending)}
-              onNavigate={(href) => router.push(href)}
-              onAttachSkill={setSelectedSkill}
-              attachments={pendingAttachments}
-              onRemoveAttachment={(index) => setPendingAttachments((files) => files.filter((_, i) => i !== index))}
-              selectedSkill={selectedSkill}
-              onRemoveSkill={() => setSelectedSkill(null)}
-              drawMolecule={drawMolecule}
-              autoModeAvailable={autoModeAvailable}
-            />
-            </div>
+            {!readOnly && !capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
+            {readOnly ? (
+              <div
+                data-testid="shared-task-readonly"
+                className="mx-8 mb-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+              >
+                {t("chat.sharedReadOnly")}
+              </div>
+            ) : (
+              <div className="pb-0.5">
+                <QuotaBanner
+                  locale={locale}
+                  className="mx-8 mb-2"
+                  onUpgrade={openUpgradeDialog}
+                />
+                <TaskComposer
+                  value={input}
+                  onChange={setInput}
+                  onSend={send}
+                  onStop={() => streamRef.current?.abort()}
+                  sending={sending}
+                  disabled={!sending && !input.trim() && pendingAttachments.length === 0}
+                  modelTier={modelTier}
+                  modelProfile={modelTierToProfile(modelTier)}
+                  onModelProfileChange={(profile) => setModelTier(modelProfileToTier(profile))}
+                  showModelSelector={resolvedShowModelSelector}
+                  onModelChange={setModelAnchor}
+                  tipIndex={tipIndex}
+                  tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
+                  onFilesChanged={notifyFilesChanged}
+                  onFilesUploaded={handleFilesUploaded}
+                  uploading={uploadBusy}
+                  onUploadingChange={(pending) => setUploadPending("composer", pending)}
+                  onNavigate={(href) => router.push(href)}
+                  onAttachSkill={setSelectedSkill}
+                  attachments={pendingAttachments}
+                  onRemoveAttachment={(index) => setPendingAttachments((files) => files.filter((_, i) => i !== index))}
+                  selectedSkill={selectedSkill}
+                  onRemoveSkill={() => setSelectedSkill(null)}
+                  drawMolecule={drawMolecule}
+                  swarmTask={swarmTelemetry.descendantCount > 0}
+                  agentSwarmEnabled={resolvedAgentSwarm}
+                  swarmEnabled={swarmEnabled}
+                  onSwarmChange={setSwarmEnabled}
+                  autoMode={autoMode}
+                  onAutoModeChange={setAutoMode}
+                  autoModeAvailable={resolvedAutoModeAvailable}
+                  onRequestUpgrade={openUpgradeDialog}
+                />
+              </div>
+            )}
             </div>
 
             {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
@@ -868,6 +1294,8 @@ function ChatSession({
             <FilePreview
               file={previewFile}
               userId={userId}
+              enableKetcherPreviews={resolvedEnableKetcherPreviews}
+              viewOnly={readOnly}
               onClose={() => setPreviewFile(null)}
             />
           )}
@@ -908,26 +1336,49 @@ function ChatSession({
                 resultsState={filesLoad}
                 computeState={computeLoad}
                 jobs={computeJobs}
+                traceAvailable={traceAvailable}
+                readOnly={readOnly}
                 onRetryTodo={() => void loadMessages(conversationId)}
                 onRetryResults={() => void loadFiles()}
                 onRetryCompute={() => void loadCompute()}
                 onDeleteFile={(f) => void deleteFile(f)}
                 onPreviewFile={setPreviewFile}
                 onRefresh={loadFiles}
-                onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
+                onClose={() => setPanelVisible(p.key, false)}
+                swarmContent={
+                  p.key === "swarm" ? (
+                    <SwarmDock
+                      conversationId={conversationId}
+                      planSource={swarmPlanSource}
+                      goal={swarmGoal}
+                      readOnly={readOnly || Boolean(captured)}
+                      variant="panel"
+                    />
+                  ) : undefined
+                }
+                swarmTelemetry={p.key === "swarm" ? swarmTelemetry : undefined}
               />
             ))}
           </div>
         )}
       </div>
 
-      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} />
+      {upgradeDialog.open ? (
+        <ProUpgradeDialog
+          open={upgradeDialog.open}
+          onOpenChange={(open) => setUpgradeDialog((prev) => ({ ...prev, open }))}
+          entryPoint={upgradeDialog.entryPoint}
+        />
+      ) : null}
+
+      <ShareDialog open={shareOpen && !readOnly} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />
 
       {layoutAnchor && (
         <LayoutMenu
           anchor={layoutAnchor}
           visible={panels}
-          onToggle={(k) => setPanels((v) => ({ ...v, [k]: !v[k] }))}
+          onToggle={togglePanel}
+          onReset={resetPanels}
           onClose={() => setLayoutAnchor(null)}
         />
       )}

@@ -4,7 +4,7 @@ Verified on the final clean build after task-8 backend + task-9 UI merged.
 
 | Item | Value |
 | --- | --- |
-| Branch / worktree | `feat/biomni-a1-strict-20261105` @ `E:/BioGenius-a1-strict-20261105` |
+| Branch / worktree | `feat/biomni-a1-strict-20261105` @ `E:/BioAgent-a1-strict-20261105` |
 | HEAD | **`ddbbc734`** (task-9 fix) |
 | Backend merge | **`66ca6db8`** = `5df657e9` + task-8 `7d2cf75d` (no conflicts; merge-tree clean) |
 | `npx tsc --noEmit` (no guard) | exit 0 |

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "algorithm": "fnv1a32/16+len",
+  "files": [
+    {
+      "path": "d/ad-5d5af6f5.json",
+      "kind": "dashboard",
+      "fp": "5d5af6f5",
+      "len": 12741,
+      "hash": "fa82a4c6",
+      "bytes": 7307260
+    },
+    {
+      "path": "p/APP-4cd6c7d3.json",
+      "kind": "target",
+      "fp": "4cd6c7d3",
+      "len": 13351,
+      "hash": "fe35911c",
+      "bytes": 1649102
+    },
+    {
+      "path": "p/PSEN1-04f4bf47.json",
+      "kind": "target",
+      "fp": "04f4bf47",
+      "len": 13355,
+      "hash": "a3766e60",
+      "bytes": 2337571
+    }
+  ]
+}

@@ -14,7 +14,7 @@ const cliVersion = "0.4.0-p4"
 func main() {
 	root := &cobra.Command{
 		Use:           "bgctl",
-		Short:         "BioGenius control-plane CLI",
+		Short:         "Biomni control-plane CLI",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

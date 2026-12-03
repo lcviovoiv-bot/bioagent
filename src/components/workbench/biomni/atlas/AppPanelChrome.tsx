@@ -25,13 +25,13 @@ export function AppPanelChrome({
   children: ReactNode;
 }) {
   return (
-    <section className="flex h-full min-h-0 w-full flex-col border-l border-border bg-[#F7F6F2]">
-      <div className="flex h-[42px] shrink-0 items-stretch border-b border-[#DCDAD1] bg-[#F7F6F2]">
-        <div className="relative flex items-center gap-2 border-r border-[#DCDAD1] bg-[#F3F2EE] px-3">
+    <section className="flex h-full min-h-0 w-full flex-col border-l border-border bg-[#F9FAFB]">
+      <div className="flex h-[42px] shrink-0 items-stretch border-b border-[#E1E5EE] bg-[#F9FAFB]">
+        <div className="relative flex items-center gap-2 border-r border-[#E1E5EE] bg-[#F5F6F7] px-3">
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-primary">
             <LayoutGrid className="h-3 w-3 text-primary-foreground" strokeWidth={2.5} />
           </span>
-          <span className="max-w-[164px] truncate text-[12.5px] font-medium text-[#2A2622]">
+          <span className="max-w-[164px] truncate text-[12.5px] font-medium text-[#0F1115]">
             {tabTitle}
           </span>
           {onClose ? (
@@ -39,7 +39,7 @@ export function AppPanelChrome({
               type="button"
               onClick={onClose}
               aria-label={`关闭 ${tabTitle}`}
-              className="ml-1 rounded p-0.5 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+              className="ml-1 rounded p-0.5 text-[#61666B] transition-colors hover:bg-[#F1F3F5] hover:text-[#0F1115]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -47,7 +47,7 @@ export function AppPanelChrome({
             <a
               href={closeHref}
               aria-label={`关闭 ${tabTitle}`}
-              className="ml-1 rounded p-0.5 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+              className="ml-1 rounded p-0.5 text-[#61666B] transition-colors hover:bg-[#F1F3F5] hover:text-[#0F1115]"
             >
               <X className="h-3.5 w-3.5" />
             </a>
@@ -59,7 +59,7 @@ export function AppPanelChrome({
             type="button"
             onClick={onClose}
             aria-label="关闭应用"
-            className="ml-auto mr-3 self-center rounded p-1 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+            className="ml-auto mr-3 self-center rounded p-1 text-[#61666B] transition-colors hover:bg-[#F1F3F5] hover:text-[#0F1115]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -67,13 +67,13 @@ export function AppPanelChrome({
           <a
             href={closeHref}
             aria-label="关闭应用"
-            className="ml-auto mr-3 self-center rounded p-1 text-[#6B6558] transition-colors hover:bg-[#E8E5D8] hover:text-[#2A2622]"
+            className="ml-auto mr-3 self-center rounded p-1 text-[#61666B] transition-colors hover:bg-[#F1F3F5] hover:text-[#0F1115]"
           >
             <X className="h-4 w-4" />
           </a>
         )}
       </div>
-      <div className="flex h-[38px] shrink-0 items-center gap-1 border-b border-[#DCDAD1] bg-[#F5F4F0] px-3 text-[12.5px] text-[#59544A]">
+      <div className="flex h-[38px] shrink-0 items-center gap-1 border-b border-[#E1E5EE] bg-[#F5F6F7] px-3 text-[12.5px] text-[#61666B]">
         <button type="button" aria-label="Go back" title="Go back" disabled className="rounded p-1 opacity-40">
           <ChevronLeft className="h-4 w-4" />
         </button>

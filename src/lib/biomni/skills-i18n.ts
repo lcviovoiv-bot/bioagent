@@ -235,9 +235,34 @@ export function skillDescZh(id: string, fallback: string): string {
   return SKILL_DESC_ZH[id] ?? fallback;
 }
 
+/**
+ * 旧 slug → 站点 slug 的唯一别名表。
+ *
+ * 上游抓取到的 id 写着上游品牌名，站点对外统一用 BioAgent 品牌名。别名只在
+ * 「展示与路由」这一层生效：`skills-index.ts` 里的 id 保持上游原值不变，
+ * 详情页对旧 slug 做 301，列表与复制出来的技能都用规范 slug。
+ */
+export const ALIASES: Record<string, string> = {
+  "phylo-create-skill": "bioagent-create-skill",
+};
+
+/** 旧 slug → 规范 slug；不是别名时原样返回。 */
+export function canonicalSkillSlug(id: string): string {
+  return ALIASES[id] ?? id;
+}
+
+/** 规范 slug → 旧 slug；不是别名时返回 undefined。 */
+export function legacySkillSlug(canonical: string): string | undefined {
+  for (const [legacy, next] of Object.entries(ALIASES)) {
+    if (next === canonical) return legacy;
+  }
+  return undefined;
+}
+
 /** Product display only: preserve upstream IDs, routes and captured source. */
 export function skillDisplayName(id: string, fallback: string): string {
-  return id === "phylo-create-skill" ? "bioagent-create-skill" : fallback;
+  const canonical = canonicalSkillSlug(id);
+  return canonical === id ? fallback : canonical;
 }
 
 /** 取中文分类名；未知分类原样返回。 */

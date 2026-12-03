@@ -3,7 +3,7 @@ import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 
 /**
- * Additive SQLite columns introduced with AnalysisPlan.species.
+ * Additive SQLite columns for production databases that predate them.
  * Keep this string identical to prisma/sql/20261009_analysis_plan_species.sql.
  * Statements are constant-default ADD COLUMN only: SQLite does not rewrite
  * existing rows, and this module never drops or rebuilds a table.
@@ -17,7 +17,7 @@ import { PrismaClient } from "@prisma/client";
  * Prisma's SQLite connector stores DateTime as an INTEGER, so the DATETIME
  * affinity is compatible with the generated client.
  */
-export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production databases that predate AnalysisPlan.species.
+export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production databases that predate them.
 -- The same text is checked against ADDITIVE_SQLITE_SQL in src/lib/sqlite-additive.ts.
 --
 -- Apply with deploy/tencent-cloud/ensure-sqlite-additive.sh (idempotent).
@@ -25,12 +25,10 @@ export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production da
 --
 -- ALTER TABLE ADD COLUMN with a constant DEFAULT does not rewrite existing rows.
 -- Legacy rows read as ''. The organism copy in paramsJson is left unchanged.
-
--- column AnalysisPlan.species
-ALTER TABLE "AnalysisPlan" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
-
--- column AnalysisPlan.genomeBuild
-ALTER TABLE "AnalysisPlan" ADD COLUMN "genomeBuild" TEXT NOT NULL DEFAULT '';
+--
+-- AnalysisPlan.species / genomeBuild used to be listed here. The table was
+-- dropped in S4, so they are gone from both sides instead of being reported as
+-- skipped-no-table forever.
 
 -- column Project.species
 ALTER TABLE "Project" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
@@ -56,8 +54,16 @@ ALTER TABLE "ScheduledTask" ADD COLUMN "leaseToken" TEXT;
 ALTER TABLE "ScheduledTask" ADD COLUMN "leaseUntil" DATETIME;
 `;
 
+// Mirrors `apply_sql()` in deploy/tencent-cloud/ensure-sqlite-additive.sh: a
+// constant default may be '' **or** any quoted literal ('{}', 'any', 'team'…).
+// The shell runner has always accepted the literal form ('20261121_alignment_additive.sql'
+// uses `DEFAULT '{}'` / `'classic'`); the parser was the stale side, so it is
+// widened here instead of contorting new migrations into `DEFAULT ''`.
+// BOOLEAN / INTEGER were added for Biomni Swarm's conversation columns
+// (`agentSwarm BOOLEAN NOT NULL DEFAULT 0`, `descendantCount INTEGER NOT NULL
+// DEFAULT 0`); the shell runner gained the same two forms in the same change.
 const ALTER_LINE =
-  /^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD COLUMN "([A-Za-z_][A-Za-z0-9_]*)" (TEXT|DATETIME)(?: NOT NULL DEFAULT '')?;$/;
+  /^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD COLUMN "([A-Za-z_][A-Za-z0-9_]*)" (TEXT|DATETIME|BOOLEAN|INTEGER)(?: NOT NULL DEFAULT (?:'(?:[^']|'')*'|0|1))?;$/;
 
 const MARKER_LINE = /^-- column ([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/;
 
@@ -98,8 +104,8 @@ export function parseAdditiveSqliteSql(sql: string): AdditiveColumn[] {
     columns.push({ table: alter[1], column: alter[2], alterSql: line });
     pending = null;
   }
-  if (!columns.some((column) => column.table === "AnalysisPlan" && column.column === "species")) {
-    throw new Error("additive SQL is missing AnalysisPlan.species");
+  if (!columns.some((column) => column.table === "Project" && column.column === "species")) {
+    throw new Error("additive SQL is missing Project.species");
   }
   if (pending) {
     throw new Error(`dangling column marker ${pending.table}.${pending.column}`);
@@ -193,25 +199,25 @@ type RawClient = {
   $executeRawUnsafe(query: string): Promise<number>;
 };
 
-const additiveState = globalThis as unknown as { biogeniusSqliteAdditive?: Promise<void> };
+const additiveState = globalThis as unknown as { biomniSqliteAdditive?: Promise<void> };
 
 function shouldInstallGuard(): boolean {
-  if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") return false;
+  if (process.env.NODE_ENV === "test" || process.env.BIOMNI_TEST_MODE === "1") return false;
   if (process.env.NEXT_PHASE === "phase-production-build") return false;
   return (process.env.DATABASE_URL || "").startsWith("file:");
 }
 
 /**
- * Before the first query, add AnalysisPlan.species (and the sibling columns)
- * when an older production file is missing them. Skipped in tests.
+ * Before the first query, add the additive columns when an older production
+ * file is missing them. Skipped in tests.
  */
 export function installSqliteAdditiveGuard(client: PrismaClient): void {
   if (!shouldInstallGuard()) return;
   client.$use(async (_params, next) => {
-    if (!additiveState.biogeniusSqliteAdditive) {
+    if (!additiveState.biomniSqliteAdditive) {
       let resolveReady: () => void = () => undefined;
       let rejectReady: (error: unknown) => void = () => undefined;
-      additiveState.biogeniusSqliteAdditive = new Promise<void>((resolve, reject) => {
+      additiveState.biomniSqliteAdditive = new Promise<void>((resolve, reject) => {
         resolveReady = resolve;
         rejectReady = reject;
       });
@@ -221,20 +227,20 @@ export function installSqliteAdditiveGuard(client: PrismaClient): void {
           const added = results.filter((row) => row.action === "added");
           if (added.length) {
             console.log(
-              `[biogenius] sqlite additive: ${added.map((row) => `${row.table}.${row.column}`).join(", ")}`,
+              `[biomni] sqlite additive: ${added.map((row) => `${row.table}.${row.column}`).join(", ")}`,
             );
           }
           resolveReady();
         })
         .catch((error: unknown) => {
-          additiveState.biogeniusSqliteAdditive = undefined;
+          additiveState.biomniSqliteAdditive = undefined;
           rejectReady(error);
         })
         .finally(() => {
           void migrator.$disconnect();
         });
     }
-    await additiveState.biogeniusSqliteAdditive;
+    await additiveState.biomniSqliteAdditive;
     return next(_params);
   });
 }

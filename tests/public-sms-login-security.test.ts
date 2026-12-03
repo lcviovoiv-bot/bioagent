@@ -10,7 +10,7 @@ import type { AddressInfo } from "node:net";
 const root = mkdtempSync(join(tmpdir(), "public-sms-login-"));
 const dbFile = join(root, "auth.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.SMS_REQUIRED = "0";
 process.env.SMS_SANDBOX = "1";
 process.env.SMS_PROVIDER = "sandbox";

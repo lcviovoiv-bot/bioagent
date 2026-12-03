@@ -12,19 +12,19 @@ function streamRequest(chunks: Uint8Array[], headers?: HeadersInit): Request {
 }
 
 test("cap configuration is strict and never silently relaxed", () => {
-  const previous = process.env.BIOGENIUS_MAX_UPLOAD_BYTES;
+  const previous = process.env.BIOMNI_MAX_UPLOAD_BYTES;
   try {
-    delete process.env.BIOGENIUS_MAX_UPLOAD_BYTES;
+    delete process.env.BIOMNI_MAX_UPLOAD_BYTES;
     assert.equal(uploadMaxBytes(), 50 * 1024 * 1024);
-    process.env.BIOGENIUS_MAX_UPLOAD_BYTES = "4";
+    process.env.BIOMNI_MAX_UPLOAD_BYTES = "4";
     enforceUploadCap(4); assert.throws(() => enforceUploadCap(5), { status: 413 });
     for (const value of ["", "0", "-1", "1.0", "52428801", "9007199254740992"]) {
-      process.env.BIOGENIUS_MAX_UPLOAD_BYTES = value;
+      process.env.BIOMNI_MAX_UPLOAD_BYTES = value;
       assert.throws(() => uploadMaxBytes(), { status: 500 });
     }
   } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_MAX_UPLOAD_BYTES;
-    else process.env.BIOGENIUS_MAX_UPLOAD_BYTES = previous;
+    if (previous === undefined) delete process.env.BIOMNI_MAX_UPLOAD_BYTES;
+    else process.env.BIOMNI_MAX_UPLOAD_BYTES = previous;
   }
 });
 
@@ -73,21 +73,21 @@ test("invalid part metadata is rejected before consuming the body", async () => 
 
 
 test("upload read timeout configuration is bounded and fails closed", () => {
-  const previous = process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS;
+  const previous = process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS;
   try {
-    delete process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS;
+    delete process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS;
     assert.equal(uploadReadTimeoutMs(), 120_000);
     for (const value of ["1000", "300000"]) {
-      process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS = value;
+      process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS = value;
       assert.equal(uploadReadTimeoutMs(), Number(value));
     }
     for (const value of ["", "999", "300001", "1.0", "-1", "9007199254740992"]) {
-      process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS = value;
+      process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS = value;
       assert.throws(() => uploadReadTimeoutMs(), { status: 500 });
     }
   } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS;
-    else process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS = previous;
+    if (previous === undefined) delete process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS;
+    else process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS = previous;
   }
 });
 

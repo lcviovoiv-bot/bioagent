@@ -6,62 +6,258 @@
     "planDraftable": "routed registry entry has a pipeline; this does not prove execution",
     "runnable": "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
     "validated": "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree. Tools with offline_tools.py matrix_coverage=partial never validate",
-    "oracleReceipt": "A-batch oracle parity evidence (upstream function vs services/biomni-worker/offline_tools.py) recorded by services/biomni-worker/record_oracle_receipts.py",
+    "oracleReceipt": "Oracle execution evidence recorded by services/biomni-worker/record_oracle_receipts.py (mirror parity, upstream direct execution, or mocked HTTP contract)",
+    "workerRoutable": "true when native or when a routed tool has a fresh passing oracle receipt unblocking BioAgent worker execution",
+    "workerParamAligned": "true when static TS/Python params match or are bridged by services/biomni-worker/offline_tools.py PARAM_ALIGNMENT_ADAPTERS",
     "testReferenced": "literal text match in a test file; may include comments, error tests or mocks",
     "paramParity": "static names and requiredness only; types/defaults/behavior still require review"
   },
   "generatedBy": "scripts/biomni-tool-matrix.ts",
-  "method": "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), test coverage, A-batch oracle receipts (data/biomni-tools/tool-oracle-receipts.json), and a static parity diff of TS params vs upstream Python schema. The registry/inventory join itself executes no tool; runnable/validated come only from recorded oracle receipts whose source hashes still match.",
+  "method": "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), test coverage, oracle receipts (data/biomni-tools/tool-oracle-receipts.json), worker parameter-alignment adapters, registered upstream function-only tools, and P2 ext_tools catalog.",
   "summary": {
     "inventoryTools": 224,
-    "registryTools": 229,
-    "matrixTools": 229,
-    "registryOnlyTools": 5,
-    "registered": 229,
+    "registryTools": 228,
+    "matrixTools": 228,
+    "registryOnlyTools": 4,
+    "registered": 228,
     "unregistered": 0,
     "native": 20,
-    "routed": 209,
-    "runnable": 55,
-    "runnableUnknown": 18,
+    "routed": 208,
+    "runnable": 142,
+    "runnableUnknown": 4,
     "nativeCallable": 20,
-    "planDraftable": 209,
-    "testReferenced": 7,
-    "validated": 28,
-    "oracleReceipts": 55,
+    "planDraftable": 208,
+    "testReferenced": 10,
+    "validated": 38,
+    "oracleReceipts": 142,
     "oracleReceiptsStale": 0,
-    "blocked": 209,
+    "oracleModulesCovered": 22,
+    "blocked": 208,
+    "workerRoutable": 146,
+    "workerBlocked": 82,
+    "workerRoutedUnblocked": 126,
+    "workerParamAligned": 228,
+    "paramAlignmentAdapters": 17,
+    "upstreamFunctionOnlyRegistered": 3,
+    "extToolsCount": 16,
     "paramParityDiffs": 17,
     "paramParityByCategory": {
       "intentional-simplification": 17
     },
-    "inventoryVersionHash": "7d860b03fa7324193aeecd1441f660c10b167a706155ba0af50a8620413c4ca8"
+    "inventoryVersionHash": "a11cac2da2a04b8671805e3a2394397105be590850145373f6f7f1c8626ca988"
   },
-  "tools": [
+  "upstreamFunctionOnlyTools": [
     {
-      "module": "a1_proposal",
-      "name": "propose_official_biomni_research",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": true,
-      "testReferenceFiles": [
-        "tests/official-source-reuse.test.ts"
-      ],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": false,
-      "executionStatus": null,
-      "paramParity": null,
-      "oracleReceipt": null
+      "tool": "database.get_hpo_names",
+      "module": "database",
+      "name": "get_hpo_names",
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "runnable": true,
+      "validated": false
     },
+    {
+      "tool": "support_tools.clear_captured_plots",
+      "module": "support_tools",
+      "name": "clear_captured_plots",
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_support_tools.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "runnable": true,
+      "validated": true
+    },
+    {
+      "tool": "support_tools.get_captured_plots",
+      "module": "support_tools",
+      "name": "get_captured_plots",
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_support_tools.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "runnable": true,
+      "validated": true
+    }
+  ],
+  "extTools": [
+    {
+      "name": "query_alphafold_bulk_metadata",
+      "module": "database",
+      "upstreamPr": 348,
+      "description": "Query AlphaFold DB prediction metadata for multiple UniProt accessions.",
+      "sourceFile": "services/biomni-worker/ext_tools/database_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_cellxgene_collections",
+      "module": "database",
+      "upstreamPr": 342,
+      "description": "Query public CELLxGENE Discover collections by metadata text.",
+      "sourceFile": "services/biomni-worker/ext_tools/database_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_civic",
+      "module": "database",
+      "upstreamPr": 321,
+      "description": "Retrieve curated cancer-variant evidence from CIViC by gene symbol and variant name or alias.",
+      "sourceFile": "services/biomni-worker/ext_tools/database_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_glygen",
+      "module": "database",
+      "upstreamPr": 323,
+      "description": "Retrieve source-linked protein glycosylation sites or glycan structures and associations from GlyGen.",
+      "sourceFile": "services/biomni-worker/ext_tools/database_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_hubmap_datasets",
+      "module": "database",
+      "upstreamPr": 344,
+      "description": "Query public HuBMAP dataset metadata.",
+      "sourceFile": "services/biomni-worker/ext_tools/database_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_human_cell_atlas_projects",
+      "module": "database",
+      "upstreamPr": 343,
+      "description": "Query public Human Cell Atlas project metadata.",
+      "sourceFile": "services/biomni-worker/ext_tools/database_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "convert_gene_symbols_to_ensembl_ids",
+      "module": "genomics",
+      "upstreamPr": 316,
+      "description": "Convert gene symbols or short names to Ensembl gene IDs using MyGene.info batch queries.",
+      "sourceFile": "services/biomni-worker/ext_tools/genomics_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "firecrawl_scrape",
+      "module": "literature",
+      "upstreamPr": 356,
+      "description": "Extract the content of a webpage or PDF as markdown using the Firecrawl Scrape API.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "firecrawl_search",
+      "module": "literature",
+      "upstreamPr": 356,
+      "description": "Search the web with the Firecrawl Search API and return formatted results.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_biorxiv_medrxiv",
+      "module": "literature",
+      "upstreamPr": 340,
+      "description": "Query bioRxiv or medRxiv for recent preprints based on the provided search query.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_crossref",
+      "module": "literature",
+      "upstreamPr": 337,
+      "description": "Query Crossref for papers based on the provided search query.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_europe_pmc",
+      "module": "literature",
+      "upstreamPr": 335,
+      "description": "Query Europe PMC for papers based on the provided search query.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_openalex",
+      "module": "literature",
+      "upstreamPr": 336,
+      "description": "Query OpenAlex for papers based on the provided search query.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_pubtator",
+      "module": "literature",
+      "upstreamPr": 341,
+      "description": "Query PubTator 3 for biomedical entity annotations for a PubMed identifier.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_semantic_scholar",
+      "module": "literature",
+      "upstreamPr": 339,
+      "description": "Query Semantic Scholar for papers based on the provided search query.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    },
+    {
+      "name": "query_unpaywall",
+      "module": "literature",
+      "upstreamPr": 338,
+      "description": "Query Unpaywall for open-access status and full-text locations for a DOI.",
+      "sourceFile": "services/biomni-worker/ext_tools/literature_ext.py",
+      "testFile": "services/biomni-worker/test_oracle_ext_tools.py"
+    }
+  ],
+  "paramAlignmentAdapters": [
+    "database.query_alphafold",
+    "database.query_clinvar",
+    "database.query_dbsnp",
+    "database.query_geo",
+    "database.query_interpro",
+    "database.query_kegg",
+    "database.query_pdb",
+    "database.query_stringdb",
+    "database.query_uniprot",
+    "genomics.analyze_chromatin_interactions",
+    "genomics.annotate_celltype_scRNA",
+    "genomics.create_scvi_embeddings_scRNA",
+    "genomics.generate_gene_embeddings_with_ESM_models",
+    "genomics.perform_chipseq_peak_calling_with_macs2",
+    "literature.extract_pdf_content",
+    "literature.query_pubmed",
+    "molecular_biology.design_knockout_sgrna"
+  ],
+  "tools": [
     {
       "module": "biochemistry",
       "name": "analyze_circular_dichroism_spectra",
@@ -76,7 +272,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -95,7 +291,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biochemistry",
@@ -103,22 +302,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_biochemistry.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biochemistry",
@@ -126,7 +340,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -134,14 +348,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_biochemistry.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biochemistry",
@@ -149,7 +378,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -157,14 +386,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_biochemistry.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biochemistry",
@@ -180,14 +424,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "biochemistry",
@@ -224,7 +471,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -232,7 +482,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -240,14 +490,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioengineering.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -255,7 +520,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -263,14 +528,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioengineering.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -278,7 +558,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -286,14 +566,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioengineering.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -301,7 +596,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -309,14 +604,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioengineering.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -324,7 +634,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -332,14 +642,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioengineering.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -355,7 +680,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -374,7 +699,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioengineering",
@@ -382,22 +710,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioengineering.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -405,7 +748,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -413,14 +756,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -428,7 +786,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -436,14 +794,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -459,14 +832,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "schema_only_unverified",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -474,7 +850,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -482,14 +858,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -497,7 +888,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -505,14 +896,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -520,7 +926,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -528,14 +934,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -543,7 +964,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -551,14 +972,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -566,7 +1002,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -574,14 +1010,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -589,7 +1040,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -597,14 +1048,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "bioimaging",
@@ -612,7 +1078,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -620,14 +1086,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_bioimaging.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biophysics",
@@ -635,7 +1116,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -643,14 +1124,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_biophysics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biophysics",
@@ -658,7 +1154,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -666,14 +1162,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_biophysics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "biophysics",
@@ -689,14 +1200,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "cancer_biology",
@@ -704,7 +1218,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -712,14 +1226,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_cancer_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "cancer_biology",
@@ -735,14 +1264,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "cancer_biology",
@@ -758,14 +1290,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "cancer_biology",
@@ -781,14 +1316,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "cancer_biology",
@@ -804,14 +1342,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "cancer_biology",
@@ -819,7 +1360,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -827,14 +1368,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_cancer_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "cell_biology",
@@ -842,7 +1398,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -850,14 +1406,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_cell_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "cell_biology",
@@ -873,7 +1444,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -892,7 +1463,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "cell_biology",
@@ -900,22 +1474,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_cell_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "cell_biology",
@@ -931,7 +1520,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -950,7 +1539,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "cell_biology",
@@ -966,7 +1558,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -985,7 +1577,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "data_lake",
@@ -1008,7 +1603,10 @@
       "inInventory": false,
       "executionStatus": null,
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "data_lake",
@@ -1031,7 +1629,10 @@
       "inInventory": false,
       "executionStatus": null,
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "data_lake",
@@ -1054,7 +1655,10 @@
       "inInventory": false,
       "executionStatus": null,
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1070,14 +1674,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1093,14 +1700,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1108,7 +1718,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1140,7 +1750,22 @@
         "requiredMismatch": [],
         "reason": "Native REST wrapper keeps the direct identifier (protein_id) and drops upstream prompt/endpoint/file_format/model_version/model_number/residue_range/download/output_dir; those knobs only drive the Python agent wrapper."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1156,14 +1781,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1179,14 +1807,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1202,14 +1833,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1217,7 +1851,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1245,7 +1879,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes gene_symbol (+limit) and drops upstream prompt/search_term/max_results; the upstream prompt path is an LLM planning input with no REST equivalent."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1261,14 +1910,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1276,7 +1928,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1303,7 +1955,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes rsid and drops upstream prompt/search_term/max_results; the upstream prompt path is an LLM planning input with no REST equivalent."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1319,14 +1986,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1342,14 +2012,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1365,14 +2038,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1380,7 +2056,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1407,7 +2083,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes gse_id and drops upstream prompt/search_term/max_results; the upstream prompt path is an LLM planning input with no REST equivalent."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1423,14 +2114,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1446,14 +2140,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1469,14 +2166,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1484,7 +2184,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1511,7 +2211,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes protein_id and drops upstream prompt/endpoint/max_results; the endpoint choice is fixed to the documented InterPro API."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1527,14 +2242,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1550,14 +2268,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1565,7 +2286,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1593,7 +2314,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes query (+database) and drops upstream prompt/endpoint/verbose; the KEGG endpoint is selected from the database argument."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1609,14 +2345,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1632,14 +2371,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1655,14 +2397,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1678,14 +2423,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1701,14 +2449,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1716,7 +2467,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1743,7 +2494,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes pdb_id and drops upstream prompt/query/max_results; the upstream natural-language query path has no REST equivalent."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1759,14 +2525,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1782,14 +2551,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1805,14 +2577,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1828,14 +2603,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1851,14 +2629,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1874,14 +2655,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1897,14 +2681,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1912,7 +2699,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -1943,7 +2730,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes protein_id (+species/limit) and drops upstream prompt/endpoint/verbose/download_image/output_dir; image download is a side effect the chat path does not support."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1959,14 +2761,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -1982,14 +2787,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -2005,14 +2813,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -2020,7 +2831,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -2049,7 +2860,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper takes protein_id and drops upstream prompt/endpoint/max_results; the endpoint is fixed to the documented UniProt REST API."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_database.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -2065,14 +2891,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "database",
@@ -2088,14 +2917,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2103,7 +2935,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2111,14 +2943,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genetics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2126,7 +2973,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2134,14 +2981,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genetics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2157,14 +3019,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2180,14 +3045,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2195,7 +3063,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2203,14 +3071,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genetics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2226,14 +3109,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2241,7 +3127,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2249,14 +3135,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genetics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2264,7 +3165,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2272,14 +3173,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genetics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genetics",
@@ -2287,7 +3203,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2303,7 +3219,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genetics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2311,7 +3242,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2335,7 +3266,22 @@
         "requiredMismatch": [],
         "reason": "Routed plan contract is the strict necessary subset (hic_file_path, regulatory_elements_bed); output_dir is injected by the approved runtime."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2351,7 +3297,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -2359,7 +3305,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2367,7 +3316,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2375,7 +3324,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -2383,7 +3332,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2391,7 +3355,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2422,7 +3386,22 @@
         "requiredMismatch": [],
         "reason": "Routed plan contract uses cluster_key instead of upstream cluster and drops data_dir/data_info/data_lake_path/llm/composition; the runtime injects paths and the LLM choice."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2446,7 +3425,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2471,7 +3453,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2479,7 +3464,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2504,7 +3489,22 @@
         "requiredMismatch": [],
         "reason": "Routed plan contract omits data_dir; the approved runtime injects the data lake directory."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2520,7 +3520,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -2528,7 +3528,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2544,7 +3547,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -2552,7 +3555,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2577,7 +3583,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2585,7 +3594,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2616,7 +3625,22 @@
         "requiredMismatch": [],
         "reason": "Routed plan contract takes sequence instead of upstream ensembl_gene_ids and drops model_name/layer/save_path/batch_size/max_sequence_length; those are fixed by the approved ESM pipeline."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2641,7 +3665,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2649,7 +3676,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2665,7 +3692,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2673,7 +3715,7 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
@@ -2688,7 +3730,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2713,7 +3770,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2729,7 +3789,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -2737,7 +3797,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2745,7 +3808,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2761,7 +3824,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2769,7 +3847,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -2801,7 +3879,22 @@
         "requiredMismatch": [],
         "reason": "Routed plan contract uses sample_files/control_files/output_dir instead of upstream chip_seq_file/control_file/output_name and drops genome_size/q_value; the runtime fixes the peak-calling parameters."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_genomics.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "genomics",
@@ -2825,7 +3918,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "glycoengineering",
@@ -2841,7 +3937,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2860,7 +3956,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "glycoengineering",
@@ -2876,7 +3975,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2895,7 +3994,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "glycoengineering",
@@ -2911,7 +4013,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2930,7 +4032,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "immunology",
@@ -2946,179 +4051,21 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "immunology",
       "name": "analyze_bacterial_growth_curve",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "analyze_cfse_cell_proliferation",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "analyze_cns_lesion_histology",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "analyze_cytokine_production_in_cd4_tcells",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "analyze_ebv_antibody_titers",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "analyze_immunohistochemistry_image",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "estimate_cell_cycle_phase_durations",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "immunology",
-      "name": "isolate_purify_immune_cells",
       "registered": true,
       "kind": "routed",
       "discoverable": false,
@@ -3130,7 +4077,45 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cfse_cell_proliferation",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3149,7 +4134,238 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cns_lesion_histology",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "structural"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cytokine_production_in_cd4_tcells",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_ebv_antibody_titers",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": true,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_immunohistochemistry_image",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "estimate_cell_cycle_phase_durations",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "immunology",
+      "name": "isolate_purify_immune_cells",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "structural"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_immunology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "immunology",
@@ -3165,7 +4381,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3184,7 +4400,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "lab_automation",
@@ -3192,7 +4411,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3200,14 +4419,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_lab_automation.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "lab_automation",
@@ -3223,14 +4457,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "lab_automation",
@@ -3246,14 +4483,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3269,14 +4509,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3284,12 +4527,14 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
-      "testReferenced": false,
-      "testReferenceFiles": [],
+      "testReferenced": true,
+      "testReferenceFiles": [
+        "tests/literature-pdf.test.ts"
+      ],
       "blocked": false,
       "blockedReason": null,
       "pipelineId": null,
@@ -3307,7 +4552,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper keeps url and drops max_chars (fixed server-side character budget) and the upstream fetch/retry knobs."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_literature.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3315,12 +4575,14 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
-      "testReferenced": false,
-      "testReferenceFiles": [],
+      "testReferenced": true,
+      "testReferenceFiles": [
+        "tests/literature-pdf.test.ts"
+      ],
       "blocked": false,
       "blockedReason": null,
       "pipelineId": null,
@@ -3330,7 +4592,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_literature.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3346,14 +4623,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3361,12 +4641,14 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
-      "testReferenced": false,
-      "testReferenceFiles": [],
+      "testReferenced": true,
+      "testReferenceFiles": [
+        "tests/literature-pdf.test.ts"
+      ],
       "blocked": false,
       "blockedReason": null,
       "pipelineId": null,
@@ -3376,7 +4658,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_literature.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3384,12 +4681,14 @@
       "registered": true,
       "kind": "native",
       "discoverable": true,
-      "runnable": null,
+      "runnable": true,
       "validated": false,
       "nativeCallable": true,
       "planDraftable": false,
-      "testReferenced": false,
-      "testReferenceFiles": [],
+      "testReferenced": true,
+      "testReferenceFiles": [
+        "tests/literature-pdf.test.ts"
+      ],
       "blocked": false,
       "blockedReason": null,
       "pipelineId": null,
@@ -3407,7 +4706,22 @@
         "requiredMismatch": [],
         "reason": "Native wrapper keeps query/max_papers and drops max_retries; retries are handled by the shared HTTP client, not by the tool caller."
       },
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_literature.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3415,7 +4729,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3423,14 +4737,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "mocked"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_literature.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "literature",
@@ -3446,14 +4775,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3469,7 +4801,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3488,7 +4820,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3504,14 +4839,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3527,7 +4865,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3546,7 +4884,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3562,7 +4903,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3581,7 +4922,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3589,22 +4933,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_microbiology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3620,7 +4979,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3639,7 +4998,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3676,7 +5038,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3692,7 +5057,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3711,7 +5076,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3719,7 +5087,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3727,14 +5095,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_microbiology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3750,14 +5133,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3773,7 +5159,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3792,7 +5178,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "microbiology",
@@ -3808,7 +5197,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3827,7 +5216,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -3843,7 +5235,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -3863,7 +5255,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -3879,7 +5274,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -3899,7 +5294,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -3915,7 +5313,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -3923,7 +5321,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -3959,7 +5360,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -3997,7 +5401,10 @@
         ],
         "reason": "Routed plan contract drops num_guides (fixed by the pipeline) and makes data_lake_path optional because the approved runtime injects BIOMNI_DATA_LAKE_PATH."
       },
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4033,7 +5440,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4069,7 +5479,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4085,7 +5498,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -4105,7 +5518,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4121,7 +5537,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -4141,7 +5557,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4176,7 +5595,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4209,7 +5631,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4225,7 +5650,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -4245,7 +5670,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4261,7 +5689,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -4269,7 +5697,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4306,7 +5737,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4341,7 +5775,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4357,7 +5794,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python",
         "large-data"
@@ -4365,7 +5802,10 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4401,7 +5841,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "molecular_biology",
@@ -4436,7 +5879,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4452,7 +5898,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4471,7 +5917,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4487,7 +5936,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4506,7 +5955,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4514,7 +5966,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4522,14 +5974,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pathology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4545,7 +6012,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4564,7 +6031,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4580,7 +6050,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4599,7 +6069,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4615,7 +6088,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4634,7 +6107,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pathology",
@@ -4642,7 +6118,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4650,14 +6126,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pathology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4673,7 +6164,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4692,7 +6183,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4708,14 +6202,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4731,14 +6228,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4746,7 +6246,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4754,14 +6254,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pharmacology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4769,7 +6284,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4777,14 +6292,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pharmacology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4792,7 +6322,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4800,14 +6330,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pharmacology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4815,7 +6360,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4823,14 +6368,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pharmacology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4846,7 +6406,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4860,12 +6420,15 @@
         ],
         "cases": 1,
         "testFiles": [
-          "services/biomni-worker/test_oracle_dependency_fail_closed.py"
+          "services/biomni-worker/test_oracle_pharmacology.py"
         ],
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4881,14 +6444,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4904,14 +6470,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4927,14 +6496,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4950,7 +6522,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4969,7 +6541,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -4985,14 +6560,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5000,7 +6578,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5008,14 +6586,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pharmacology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5031,14 +6624,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5054,7 +6650,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5073,7 +6669,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5081,7 +6680,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5089,14 +6688,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_pharmacology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5112,14 +6726,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5135,14 +6752,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5158,14 +6778,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5181,14 +6804,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5204,14 +6830,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5227,7 +6856,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5246,7 +6875,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5262,14 +6894,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "pharmacology",
@@ -5285,14 +6920,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5308,7 +6946,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5327,7 +6965,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5343,7 +6984,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5362,7 +7003,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5370,7 +7014,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5378,14 +7022,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_physiology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5401,7 +7060,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5420,7 +7079,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5428,7 +7090,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5436,14 +7098,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_physiology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5451,7 +7128,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5459,14 +7136,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_physiology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5482,7 +7174,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5501,7 +7193,10 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5517,7 +7212,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5536,7 +7231,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5544,7 +7242,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5552,14 +7250,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_physiology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5567,7 +7280,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5575,14 +7288,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_physiology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "physiology",
@@ -5598,7 +7326,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5617,7 +7345,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "protocols",
@@ -5633,14 +7364,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "protocols",
@@ -5656,7 +7390,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -5675,7 +7409,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "protocols",
@@ -5691,7 +7428,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -5711,7 +7448,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "protocols",
@@ -5727,14 +7467,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "source_catalog",
@@ -5757,7 +7500,10 @@
       "inInventory": false,
       "executionStatus": null,
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "support_tools",
@@ -5773,14 +7519,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "support_tools",
@@ -5796,7 +7545,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5815,7 +7564,10 @@
         "stale": false,
         "executed": true,
         "validated": true
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "support_tools",
@@ -5831,7 +7583,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5850,80 +7602,14 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "synthetic_biology",
       "name": "analyze_bacterial_growth_rate",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "synthetic_biology",
-      "name": "analyze_barcode_sequencing_data",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "synthetic_biology",
-      "name": "analyze_bifurcation_diagram",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": false,
-      "testReferenceFiles": [],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": true,
-      "executionStatus": "static_function_present_not_executed",
-      "paramParity": null,
-      "oracleReceipt": null
-    },
-    {
-      "module": "synthetic_biology",
-      "name": "create_biochemical_network_sbml_model",
       "registered": true,
       "kind": "routed",
       "discoverable": false,
@@ -5935,7 +7621,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5954,15 +7640,56 @@
         "stale": false,
         "executed": false,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "synthetic_biology",
-      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "name": "analyze_barcode_sequencing_data",
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
+      "validated": true,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_synthetic_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bifurcation_diagram",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -5970,14 +7697,105 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_synthetic_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "create_biochemical_network_sbml_model",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_synthetic_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "registered": true,
+      "kind": "routed",
+      "discoverable": false,
+      "runnable": true,
+      "validated": false,
+      "nativeCallable": false,
+      "planDraftable": true,
+      "testReferenced": false,
+      "testReferenceFiles": [],
+      "blocked": true,
+      "blockedReason": "plan draft only; approved runtime rejects routed tools",
+      "pipelineId": "biomni-v1",
+      "needs": [
+        "python"
+      ],
+      "inInventory": true,
+      "executionStatus": "static_function_present_not_executed",
+      "paramParity": null,
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_synthetic_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "synthetic_biology",
@@ -5993,14 +7811,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "synthetic_biology",
@@ -6016,7 +7837,7 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6035,7 +7856,10 @@
         "stale": false,
         "executed": true,
         "validated": false
-      }
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "synthetic_biology",
@@ -6043,22 +7867,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_synthetic_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6066,7 +7905,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -6083,7 +7922,22 @@
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_systems_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6091,22 +7945,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_systems_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6114,7 +7983,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -6122,14 +7991,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_systems_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6145,14 +8029,17 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": null,
+      "workerRoutable": false,
+      "workerBlocked": true,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6160,7 +8047,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -6168,14 +8055,29 @@
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "raises"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_systems_biology.py"
+        ],
+        "stale": false,
+        "executed": false,
+        "validated": false
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6183,22 +8085,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_systems_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     },
     {
       "module": "systems_biology",
@@ -6206,22 +8123,37 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
       "testReferenceFiles": [],
       "blocked": true,
       "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
       "inInventory": true,
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
-      "oracleReceipt": null
+      "oracleReceipt": {
+        "status": "pass",
+        "parityModes": [
+          "exact"
+        ],
+        "cases": 1,
+        "testFiles": [
+          "services/biomni-worker/test_oracle_systems_biology.py"
+        ],
+        "stale": false,
+        "executed": true,
+        "validated": true
+      },
+      "workerRoutable": true,
+      "workerBlocked": false,
+      "workerParamAligned": true
     }
   ]
 }

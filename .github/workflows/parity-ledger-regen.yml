@@ -1,0 +1,374 @@
+name: parity-ledger-regen
+
+# =============================================================================
+# 这个 workflow 干什么
+# =============================================================================
+# PR #684 把账本口径定为「以 MANIFEST-20261110.json 为准」，且在 2026-11-17 清理计划层
+# （AnalysisPlan 契约清除）后分母由 1758 收敛到 1752：7 行 /api/plans* 与 POST
+# /api/agent-runs 作为主动退休项登记在生成器 RETIRED 表里，另加 1 行替代端点
+# POST /api/runs。受版本控制的产物文件仍是旧生成器算出来的。重算必须在
+# 「完整 checkout + node_modules」的机器上按固定顺序跑三条命令：
+#
+#   npm run parity:manifest → npm run parity:audit → npm run parity:ledger
+#
+# 为什么不能在任何一台随手开的机器上跑（这也是它必须固化下来的原因）：
+#   * scripts/biomni-parity-manifest.mjs:47 是 `import ts from "typescript"`，
+#     没有 node_modules 会直接 ERR_MODULE_NOT_FOUND（不是"少个可选依赖"）；
+#   * 生成器要读 _ui_capture/pages/（362 个页面抓包，含 index.json）、
+#     docs/biomni-parity/matrix.csv、upstream/biomni/（252 个上游文件）以及
+#     MANIFEST-20261105.json / MANIFEST-20261109.json（A 侧与基线）——
+#     checkout 不完整时脚本自己会抛 "<id> references a file this checkout does not ship"。
+#
+# 刻意【不】自动 commit / push（本文件也没有任何 git commit / git push / PAT）：
+#   产物是数据，不是代码。数据进仓库必须走 PR 评审；自动 push 等于让"改一版生成器
+#   就能让 1752 行 / 609 verified 这类数字悄悄变掉"绕过复核。本 workflow 只负责
+#   算 + 断言 + 出 artifact（permissions 也只给 contents: read，物理上不能推）。
+#   由人下载 artifact，自己开 PR 提交。
+#
+# 维护提醒：断言块（见下面 "断言" 那一步）是这套流程的真正价值所在。
+#   跑不通时先补 checkout / 查生成器，不要调松断言——它们存在的意义就是禁止
+#   "删 id 抬分""改分母抬分"。确属产品决策删除的能力，必须登记进生成器的
+#   RETIRED 表（id + 日期 + 原因），生成器会把它渲染进 COMPARISON.md §5；
+#   未登记的删除、以及登记了却仍存在的 id，生成器都会直接报错。
+# =============================================================================
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: '要重算的分支或 commit（默认 main）'
+        required: true
+        default: 'main'
+        type: string
+      as_of:
+        description: '账本口径日期 YYYY-MM-DD。默认 2026-11-10 —— 这一轮不是"换日期"，是用新生成器重算同一日期；改成别的日期会让产物文件名与 tests/parity-control-evidence.test.ts:22、tests/biomni-parity-api-public.test.ts:16 硬编码的 MANIFEST-20261110.json 以及 audit 的 --b 默认值错位'
+        required: true
+        default: '2026-11-10'
+        type: string
+      publish:
+        description: '产物处置：artifact = 上传 artifact 供评审后人工开 PR；none = 只验证不产物'
+        required: true
+        default: 'artifact'
+        type: choice
+        options:
+          - artifact
+          - none
+
+# 同一 ref 不允许两条并行：自我覆盖既浪费 60 分钟 runner，也会让"到底哪份 artifact 是对的"说不清。
+# cancel-in-progress 保持 false —— 被取消的运行会留下半套产物，而重算本身是幂等的，跑完更划算。
+concurrency:
+  group: parity-ledger-regen-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    name: 重算 MANIFEST / audit / LEDGER
+    # 与 deploy-gcp-app.yml、ci.yml 使用同一组 self-hosted 标签：这几台 runner
+    # 上有完整 checkout 与 node 环境，也是仓库唯一能跑通"整树遍历 + npm ci"的地方。
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    # 生成器要遍历 1.7 万个文件并解析 toml/py/md；npm ci + 三段重算在冷缓存下
+    # 明显超过 30 分钟，给到 60 分钟，避免跑到一半被 timeout 掐断留半套产物。
+    timeout-minutes: 60
+
+    steps:
+      - name: 打印触发上下文（事后追溯"谁在什么时候用什么口径跑的"）
+        run: |
+          echo "actor      : ${{ github.actor }}"
+          echo "run id     : ${{ github.run_id }}"
+          echo "ref 输入   : ${{ inputs.ref }}"
+          echo "as_of 输入 : ${{ inputs.as_of }}"
+          echo "publish    : ${{ inputs.publish }}"
+
+      # clean: true 会先 git clean -ffdx 再 fetch。上一个人跑完后工作区里留着重算出来的
+      # 产物（本 workflow 不提交，故意留脏），不清干净会污染下一次的行数。
+      # 不要加 sparse-checkout / filter: blob:none：生成器按目录扫描文件，缺一个就是
+      # "references a file this checkout does not ship"。
+      - name: checkout（必须完整工作树）
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          clean: true
+
+      # 与 ci.yml / public-brand.yml 同一 node 版本（check-latest: false），
+      # 保证 npm ci 的 lockfile 解析结果和常规 CI 一致；换版本会让 npm 版本一起变，
+      # peer 解析差异可能让 npm ci 在这条链路里单独失败。
+      - name: setup-node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+          check-latest: false
+
+      - name: 环境与前置文件自检（缺文件在这里就停，别等 40 分钟才炸在第 1200 行）
+        run: |
+          set -euo pipefail
+          node -v
+          npm -v
+          git rev-parse HEAD
+          for p in \
+            _ui_capture/pages/index.json \
+            docs/biomni-parity/matrix.csv \
+            upstream/biomni \
+            docs/biomni-parity/MANIFEST-20261105.json \
+            docs/biomni-parity/MANIFEST-20261109.json \
+            docs/biomni-parity/evidence/runtime-controls ; do
+            if [ ! -e "$p" ]; then
+              echo "::error::checkout 缺 $p —— 生成器/审计脚本的硬依赖，不能靠断言绕过"
+              exit 1
+            fi
+            echo "ok  $p"
+          done
+          echo "抓包页文件数: $(find _ui_capture/pages -type f | wc -l)"
+          echo "上游文件数  : $(find upstream/biomni -type f | wc -l)"
+
+      - name: 计算派生变量（as_of → 文件名戳/YAML 里的 STAMP）
+        run: |
+          set -euo pipefail
+          as_of="${{ inputs.as_of }}"
+          if ! [[ "$as_of" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::as_of 必须是 YYYY-MM-DD，实际是 '$as_of'"
+            exit 1
+          fi
+          echo "AS_OF=$as_of" >> "$GITHUB_ENV"
+          echo "STAMP=${as_of//-/}" >> "$GITHUB_ENV"
+          if [ "$as_of" != "2026-11-10" ]; then
+            echo "::warning::as_of 不是 2026-11-10。产物文件名会变成 MANIFEST-$(echo "$as_of" | tr -d -).json，而 tests/parity-control-evidence.test.ts:22、tests/biomni-parity-api-public.test.ts:16 仍读 20261110 那份 —— 除非你同时改这些下游，否则不要合入这个产物。"
+          fi
+
+      # 这一步不能省：manifest 生成器 import 了 typescript 包（:47），node_modules 缺失
+      # 是 ERR_MODULE_NOT_FOUND，不是"跑到一半才缺东西"。
+      # 失败时把"锁文件不一致"和"网络不可达"分开报，否则下一任维护者只会看到一堆 npm 噪音。
+      - name: npm ci
+        run: |
+          set -euo pipefail
+          log=/tmp/npm-ci.log
+          if npm ci --no-audit --no-fund 2>&1 | tee "$log"; then
+            echo "npm ci 成功"
+          else
+            echo "::error::npm ci 失败，判定原因："
+            if grep -qiE 'EINTEGRITY|ERESOLVE|lock ?file|package-lock\.json.*(sync|match)|Missing:|Invalid:' "$log"; then
+              echo "::error::看起来是 package-lock.json 与 package.json 不一致（锁文件问题）。修锁文件，不要在 CI 里用 npm install 绕过。"
+            elif grep -qiE 'ETIMEDOUT|ECONNRESET|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|socket hang up|registry' "$log"; then
+              echo "::error::看起来是 registry 不可达 / 网络问题（依赖没下全），不是锁文件问题。换 runner 或检查代理后重跑。"
+            else
+              echo "::error::无法自动归类，请看上面的 npm 原始输出（完整日志在 $log）"
+            fi
+            exit 1
+          fi
+
+      # 关于 prisma:generate：刻意不跑。
+      # 依据：三条 parity 命令的 import 只有 node 内置模块 + `typescript`
+      #   scripts/biomni-parity-manifest.mjs:43-47  (crypto/fs/path/url/typescript)
+      #   scripts/parity-ledger-audit.mjs:18-21     (fs/path/url/crypto)
+      #   scripts/parity-ledger.mjs:20-23           (crypto/fs/path/url)
+      # 都不碰 @prisma/client，也不需要生成的 TS 类型（parity:* 是 .mjs，不走 tsc）。
+      # npm run prisma:generate 本身是 `tsx scripts/prisma-generate-windows.ts`，
+      # 在 Linux runner 上属于额外的失败面（还要 tsx + prisma engines 下载）。
+      # 若将来有条 parity 脚本开始 import @prisma/client 或 src/ 下的 TS，必须把这一步加回来。
+
+      - name: parity:manifest（生成器读 PARITY_AS_OF，产物文件名由它派生）
+        env:
+          PARITY_AS_OF: ${{ inputs.as_of }}
+        run: |
+          set -euo pipefail
+          npm run parity:manifest
+          ls -l "docs/biomni-parity/MANIFEST-$STAMP.json" "docs/biomni-parity/MANIFEST-$STAMP-COMPARISON.md" docs/biomni-parity/FLAGS-35-MAP.md
+
+      # ---------------------------------------------------------------------
+      # 断言（执行包 §3 的验收标准，逐条写成机器判定）
+      # 任何一条不满足就 exit 1。不要用"看一眼行数对不对"代替这一步。
+      # ---------------------------------------------------------------------
+      - name: 断言 MANIFEST 口径（total / kernel.r 撤回声明 / evidence_conflict / 四数）
+        run: |
+          set -euo pipefail
+          cat > /tmp/parity-assert.mjs <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const stamp = process.env.STAMP;
+          // 这里刻意不用 createRequire(import.meta.url) + 相对路径：那会按脚本自身
+          // 所在目录（/tmp）解析，而不是 cwd，runner 上必然 MODULE_NOT_FOUND。
+          // fs 的相对路径按 cwd 解析，而 workflow 的 cwd 就是仓库根。
+          const file = `./docs/biomni-parity/MANIFEST-${stamp}.json`;
+          const m = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+          const rows = m.rows || [];
+          const kernelR = rows.filter((x) => x.domain === 'kernel.r');
+          const conflicts = rows.filter((x) => x.evidence_conflict);
+
+          const fails = [];
+          const eq = (name, got, want) => {
+            const ok = got === want;
+            console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${JSON.stringify(got)}${ok ? '' : ` (期望 ${JSON.stringify(want)})`}`);
+            if (!ok) fails.push(name);
+          };
+
+          // 1) 分母：1752 是这个口径的锚点。相对 1758 的差来自 2026-11-17 清理计划层时
+          //    /api/plans* 与 POST /api/agent-runs 共 7 行的主动退休（生成器 RETIRED 表登记），
+          //    以及替代端点 POST /api/runs 的 1 行新增。未登记的增删都会被生成器直接拒绝。
+          eq('rows.length', rows.length, 1752);
+          eq('summary.total', m.summary && m.summary.total, 1752);
+
+          // 2) 撤回声明：kernel.r 里 tianhe-job-submit 必须仍是 partial 且带 evidence_conflict
+          const tianhe = kernelR.find((x) => x.id === 'tianhe-job-submit' || x.id === 'kernel.r.tianhe-job-submit');
+          if (!tianhe) {
+            console.log('FAIL  kernel.r 里找不到 tianhe-job-submit');
+            fails.push('tianhe-job-submit 存在');
+          } else {
+            eq('tianhe-job-submit.status', tianhe.status, 'partial');
+            eq('tianhe-job-submit.evidence_conflict 存在', Boolean(tianhe.evidence_conflict), true);
+            const notes = String(tianhe.notes || '').trim();
+            const startsOk = notes.startsWith('declaration withdrawn');
+            console.log(`${startsOk ? 'PASS' : 'FAIL'}  tianhe-job-submit.notes 以 'declaration withdrawn' 开头: ${JSON.stringify(notes.slice(0, 80))}`);
+            if (!startsOk) fails.push('tianhe-job-submit.notes 前缀');
+          }
+
+          // 3) 只有这一行带 evidence_conflict（多一行就意味着别处也撤回了声明，需要人看）
+          eq('evidence_conflict 行数', conflicts.length, 1);
+
+          // 4) byStatus 恰好六态，四数分列固定
+          const bs = (m.summary && m.summary.byStatus) || {};
+          const wantKeys = ['fail-closed', 'full', 'missing', 'n/a', 'partial', 'unverified'];
+          const gotKeys = Object.keys(bs).sort();
+          eq('byStatus 六个状态（键集合）', JSON.stringify(gotKeys), JSON.stringify(wantKeys));
+
+          const four = {
+            verified: (bs.full || 0) + (bs.partial || 0),
+            fail_closed: bs['fail-closed'] || 0,
+            missing: bs.missing || 0,
+            unverified: bs.unverified || 0,
+            na: bs['n/a'] || 0,
+          };
+          // 4.5) 退休登记必须真的生效：分母缩小只能来自这 7 条，且它们必须已不在 rows 里
+          const retired = (m.comparison && m.comparison.retiredIds) || [];
+          eq('retiredIds 行数', retired.length, 7);
+          eq('retiredIds 全部已移出 rows', retired.every((id) => !rows.some((r) => r.id === id)), true);
+
+          console.log('=== 四数分列（verified = full + partial）===');
+          for (const [k, v] of Object.entries(four)) {
+            console.log(`  ${k.padEnd(12)} ${String(v).padStart(4)}  ${((v / rows.length) * 100).toFixed(1)}%`);
+          }
+          console.log(`  ${'total'.padEnd(12)} ${String(rows.length).padStart(4)}`);
+          eq('verified', four.verified, 609);
+          eq('fail_closed', four.fail_closed, 131);
+          eq('missing', four.missing, 36);
+          eq('unverified', four.unverified, 956);
+          eq('na', four.na, 20);
+          eq('四数之和', Object.values(four).reduce((a, b) => a + b, 0), rows.length);
+
+          if (fails.length) {
+            console.log(`::error::MANIFEST 断言未通过 ${fails.length} 条：${fails.join(' / ')}。先补 checkout 或查生成器，不要改断言、不要手改 JSON（重算会覆盖）。`);
+            process.exit(1);
+          }
+          console.log('ALL MANIFEST CHECKS PASSED');
+          NODE
+          node /tmp/parity-assert.mjs
+
+      # --b 必须显式传：audit 的默认值是硬编码的 MANIFEST-20261110.json（parity-ledger-audit.mjs:34），
+      # 换了 as_of 却漏传的话，audit 会"绿着"审一份没有被重算的旧清单。
+      # --a / --base 一起显式传，避免将来改默认值时静默换基线。
+      # --json 落到 /tmp：审计脚本不写仓库文件，产物由下面的 staging 步骤统一搬运。
+      - name: parity:audit（11 条断言 + 末行 ALL CHECKS PASSED）
+        run: |
+          set -euo pipefail
+          log=/tmp/audit.log
+          npm run parity:audit -- \
+            --a docs/biomni-parity/MANIFEST-20261105.json \
+            --b "docs/biomni-parity/MANIFEST-$STAMP.json" \
+            --base docs/biomni-parity/MANIFEST-20261109.json \
+            --json /tmp/audit.json 2>&1 | tee "$log"
+          if ! grep -q 'ALL CHECKS PASSED' "$log"; then
+            echo "::error::audit 退出码是 0 但没打印 ALL CHECKS PASSED —— 不要放过这种不一致"
+            exit 1
+          fi
+          echo "audit 末行: $(tail -n 1 "$log")"
+
+      - name: parity:ledger（产物名固定 LEDGER-20261113.json，不随 as_of 变）
+        run: |
+          set -euo pipefail
+          npm run parity:ledger
+          node -e "
+            const l = require('./docs/biomni-parity/LEDGER-20261113.json');
+            const s = l.source || {};
+            console.log('manifestGeneratedFor', s.manifestGeneratedFor, '| revision', l.revision, '| runtimeControlsDir', s.runtimeControlsDir);
+            console.log('improv_ui(可推进)', l.summary && l.summary.goals && l.summary.goals.activeDenominator);
+            if (s.manifestGeneratedFor !== process.env.AS_OF) {
+              console.error('::error::LEDGER 的 source.manifestGeneratedFor 不是 ' + process.env.AS_OF + '，说明它读的不是刚生成的那份清单');
+              process.exit(1);
+            }
+            // runtime-controls 目录没命中时脚本不报错，只会把 ui.control 整体降级为
+            // unverified_unmeasured —— 数字会变，最容易被误判成"口径改好了"，所以在这里拦。
+            if (!s.runtimeControlsDir) {
+              console.error('::error::runtime-controls 证据目录未命中，ui.control 判定已被整体降级，拒绝出产物');
+              process.exit(1);
+            }
+          "
+
+      # 只打印、不提交。这一段是给人看的"要提交哪些文件、各改了多大"。
+      - name: 打印改动清单（不提交）
+        run: |
+          set -euo pipefail
+          echo '=== git status --porcelain docs/biomni-parity ==='
+          git status --porcelain docs/biomni-parity
+          echo '=== git diff --stat docs/biomni-parity ==='
+          git diff --stat docs/biomni-parity || true
+          echo '=== 新增未跟踪文件（重算产物）==='
+          git ls-files --others --exclude-standard docs/biomni-parity
+          # FLAGS-35-MAP.md 是固定名、由开关集合决定。本次重算不该改动它的内容；
+          # 一旦变了说明开关集合被改过（不是口径修正），需要人看，但不在这里硬失败。
+          if [ -e docs/biomni-parity/FLAGS-35-MAP.md ] && ! git diff --quiet -- docs/biomni-parity/FLAGS-35-MAP.md; then
+            echo "::warning::FLAGS-35-MAP.md 有改动 —— 本次只应重算口径，开关表变化需人工确认"
+            git diff --stat -- docs/biomni-parity/FLAGS-35-MAP.md
+          fi
+
+      # upload-artifact@v4 只接受工作区内的路径，所以把 /tmp 里的审计结果
+      # 和 summary.txt 统一搬到工作区下的 staging 目录，再一起上传。
+      - name: 生成 summary.txt 并 staging 产物
+        run: |
+          set -euo pipefail
+          mkdir -p parity-artifacts
+          cp /tmp/audit.json parity-artifacts/audit.json
+          cp /tmp/audit.log parity-artifacts/audit.log
+          node > parity-artifacts/summary.txt <<'NODE'
+          const { execSync } = require('node:child_process');
+          const fs = require('node:fs');
+          const stamp = process.env.STAMP;
+          const m = require(`./docs/biomni-parity/MANIFEST-${stamp}.json`);
+          const bs = m.summary.byStatus;
+          const four = {
+            verified: (bs.full || 0) + (bs.partial || 0),
+            fail_closed: bs['fail-closed'] || 0,
+            missing: bs.missing || 0,
+            unverified: bs.unverified || 0,
+            na: bs['n/a'] || 0,
+          };
+          const auditLog = fs.readFileSync('/tmp/audit.log', 'utf8').trimEnd().split('\n');
+          console.log('parity ledger regeneration summary');
+          console.log('==================================');
+          console.log('generated_at_utc   : ' + new Date().toISOString());
+          console.log('head_sha           : ' + execSync('git rev-parse HEAD').toString().trim());
+          console.log('as_of (PARITY_AS_OF): ' + process.env.AS_OF);
+          console.log('manifest           : docs/biomni-parity/MANIFEST-' + stamp + '.json');
+          console.log('manifest_total     : ' + m.rows.length);
+          console.log('four_way           : verified=' + four.verified + ' fail_closed=' + four.fail_closed + ' missing=' + four.missing + ' unverified=' + four.unverified + ' na=' + four.na);
+          console.log('audit_last_line    : ' + auditLog[auditLog.length - 1]);
+          console.log('workflow_note      : 未提交任何文件；产物由人下载后开 PR。');
+          NODE
+          cat parity-artifacts/summary.txt
+
+      - name: 上传 artifact（供评审，不自动进仓库）
+        if: ${{ inputs.publish == 'artifact' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-ledger-${{ inputs.as_of }}-${{ github.run_id }}
+          # if-no-files-found: error —— 少一个产物就说明某条命令没真正写出文件，
+          # 此时"上传成功但内容不全"比直接失败更危险。
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            docs/biomni-parity/MANIFEST-*.json
+            docs/biomni-parity/MANIFEST-*-COMPARISON.md
+            docs/biomni-parity/FLAGS-35-MAP.md
+            docs/biomni-parity/LEDGER-*.json
+            parity-artifacts/audit.json
+            parity-artifacts/audit.log
+            parity-artifacts/summary.txt

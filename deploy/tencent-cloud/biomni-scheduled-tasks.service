@@ -1,0 +1,31 @@
+[Unit]
+Description=Biomni scheduled task executor (WP7-f cron tick)
+Documentation=https://github.com/lcviovoiv-bot/bioagent/blob/main/docs/biomni-rebuild/WP7-FEATURE-AUDIT-20261109.md
+# Reads/writes the same SQLite file as biomni.service; start after it exists.
+After=network.target biomni.service
+Wants=biomni.service
+
+[Service]
+Type=oneshot
+User=__APP_USER__
+Group=__APP_USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_ROOT__/biomni.env
+Environment=NODE_ENV=production
+# Safety default: without BIOMNI_SCHEDULER_ENABLED=1 the tick is a dry run.
+# Enable execution by setting it in biomni.env (see the env example).
+# With this timer active, BIOMNI_WATCHDOG_SWEEP=external in the shared
+# biomni.env moves the running-job sweep from the web process to this unit.
+# Restart the web process after changing the shared setting.
+ExecStart=/usr/bin/npx tsx scripts/run-scheduled-tasks.ts
+TimeoutStartSec=120
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=__APP_ROOT__
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=biomni-scheduled-tasks

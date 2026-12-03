@@ -44,6 +44,7 @@ jobs:
               'test_ledgered_model_broker.py', 'test_ledgered_broker_http.py', 'test_broker_oidc.py', 'test_model_ledger.py',
               'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',
               'test_biomni_migration.py', 'test_organization_reservation_migration.py',
+              'test_biomni_offline_backfill.py',
               'test_official_source_projection.py',
           ]
           failures = []
@@ -109,6 +110,9 @@ jobs:
           tests/auth-logout.test.ts
           tests/data-summary-usage.test.ts
           tests/rnaseq-intake.test.ts tests/rnaseq-intake-api.test.ts
+          tests/api-health-build-anchor.test.ts tests/agent-biomni-failure-code.test.ts tests/atlas-app-split.test.ts tests/atlas-app-split-fallback.test.ts
+      - name: Parity manifest baseline
+        run: node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/biomni-parity-manifest.test.ts
 
 # These are contract/integration checks with synthetic providers. They do not
 # certify deployed cgroup delegation, live paid inference, or scientific output.

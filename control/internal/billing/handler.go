@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/auth"
 )
 
 var phonePattern = regexp.MustCompile(`^[0-9]{8,20}$`)
@@ -27,7 +27,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/wallet/settle", auth.RequireUser(h.Settle))
 	mux.HandleFunc("POST /v1/wallet/forfeit", auth.RequireUser(h.Forfeit))
 	// Server-side 入账 and ops adjust. The caller is Next (payment notify has no
-	// user cookie; ops uses zs_ops). BIOGENIUS_CONTROL_SERVICE_TOKEN required.
+	// user cookie; ops uses zs_ops). BIOMNI_CONTROL_SERVICE_TOKEN required.
 	mux.HandleFunc("POST /v1/internal/wallet/credit", h.InternalCredit)
 	mux.HandleFunc("POST /v1/internal/wallet/credit/lookup", h.InternalCreditLookup)
 	mux.HandleFunc("POST /v1/internal/wallet/adjust", h.InternalAdjust)

@@ -5,7 +5,18 @@ import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
-import { authorizedDataPlaneLoopback, collectScientificOutputs, executeLoopbackAuthorizedRun, prepareScientificInputs, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
+import { authorizedDataPlaneLoopback, collectScientificOutputs, executeLoopbackAuthorizedRun, prepareScientificInputs, readTextLimited, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
+
+/**
+ * One bounded line per A1 seam: which stage refused and, when there is one, the
+ * peer's own short code. The run keeps failing with the same stable code; this
+ * only makes the reason visible, because a transport that hides its status
+ * turned a configuration mismatch into a code hunt. Never bytes, never tokens.
+ */
+function traceA1(stage: string, detail?: unknown): void {
+  const text = detail instanceof Error ? `${detail.name}:${detail.message}` : String(detail ?? "");
+  console.error("[a1-adapter]", stage, text.replace(/\s+/g, " ").slice(0, 200));
+}
 
 export type ApprovedExecution = {
   runId: string;
@@ -120,7 +131,7 @@ async function readJsonLimited(response: Response, strict=false): Promise<unknow
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
   const reviewedSandbox = params.execution === "reviewed-upstream-tool" &&
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
   // WB5R counterexample 3: the refusal must follow the FINAL effective branch,
   // not the passed execution string. `execution: "a1"` with plan.biomniTool or
   // params.biomniTool still routes to the in-process native tool — any such
@@ -145,7 +156,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   const scientificData = params.execution === "a1" && scientificDataPolicyEnabled() && !effectiveInProcess;
   if (input.stagedInputs?.inputs.length && !reviewedSandbox && !scientificData) throw new Error("input_staging_adapter_unavailable");
   if (params.execution === "reviewed-upstream-tool") {
-    const sandboxPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim();
+    const sandboxPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY?.trim();
     if (!sandboxPolicy) return executeReviewedTool(input);
     if (sandboxPolicy !== "bwrap-cgroup-v2-deny-v1") throw new Error("reviewed_sandbox_policy_invalid");
     if (!input.stagedInputs || input.stagedInputs.inputs.length !== 1) throw new Error("sandbox_input_snapshot_required");
@@ -177,8 +188,8 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   }
   if (scientificData) {
     if (input.referenceMounts?.length) throw new Error("scientific_reference_mounts_unavailable");
-    const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
-    const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+    const base = process.env.BIOMNI_A1_WORKER_URL?.trim();
+    const token = process.env.BIOMNI_A1_WORKER_TOKEN?.trim();
     if (!base || !token) throw new Error("a1_adapter_unconfigured");
     const parsed = new URL(base);
     if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
@@ -214,8 +225,8 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
 }
 
 async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { failClosedHttpOutcomes?: boolean; wireExtras?: ScientificWireExtras } = {}): Promise<ExecutionResult> {
-  const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
-  const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+  const base = process.env.BIOMNI_A1_WORKER_URL?.trim();
+  const token = process.env.BIOMNI_A1_WORKER_TOKEN?.trim();
   if (!base || !token) throw new Error("a1_adapter_unconfigured");
   const parsed = new URL(base);
   if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
@@ -229,14 +240,25 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const executionRoot = a1 ? "/v2/authorized-runs" : "/v1/approved-runs";
   if (a1 && !input.prepareA1Dispatch) throw new Error("dispatch_authority_required");
   if (a1 && !input.waitA1Completion) throw new Error("a1_execution_monitor_required");
-  if(a1&&input.signal.aborted)throw new Error("a1_execution_outcome_unknown");
-  const envelope = a1 ? await input.prepareA1Dispatch!(requestDigest) : undefined;
+  if(a1&&input.signal.aborted){traceA1("aborted-before-dispatch");throw new Error("a1_execution_outcome_unknown");}
+  let envelope: A1DispatchEnvelope | undefined;
+  if (a1) {
+    try {
+      envelope = await input.prepareA1Dispatch!(requestDigest);
+    } catch (error) {
+      // The dispatch authority is the gate between an approved plan and a paid
+      // remote run. Its refusal used to surface only as the caller's generic
+      // outcome code, which is indistinguishable from a transport failure.
+      traceA1("dispatch-refused", error);
+      throw error;
+    }
+  }
   if (envelope && (envelope.requestDigest !== requestDigest || !envelope.ticket || !envelope.dispatchId)) throw new Error("dispatch_envelope_mismatch");
   const authorityHeaders: Record<string,string> = envelope ? {
-    "x-biogenius-execution-ticket": envelope.ticket,
-    "x-biogenius-dispatch-id": envelope.dispatchId,
-    "x-biogenius-execution-holder": JSON.stringify(envelope.holder),
-    "x-biogenius-request-digest": requestDigest,
+    "x-biomni-execution-ticket": envelope.ticket,
+    "x-biomni-dispatch-id": envelope.dispatchId,
+    "x-biomni-execution-holder": JSON.stringify(envelope.holder),
+    "x-biomni-request-digest": requestDigest,
   } : {};
   let cancelSent=false;
   const cancelRemote = () => {
@@ -245,7 +267,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
       method: "DELETE",
       signal: AbortSignal.timeout(5_000),
       redirect: a1 ? "error" : "follow",
-      headers: { authorization: `Bearer ${token}`, "idempotency-key": key, "x-biogenius-request-digest": requestDigest },
+      headers: { authorization: `Bearer ${token}`, "idempotency-key": key, "x-biomni-request-digest": requestDigest },
     }).catch(() => undefined);
   };
   if(input.signal.aborted){if(!a1)cancelRemote();throw new Error("a1_execution_outcome_unknown");}
@@ -273,7 +295,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     throw new Error("a1_execution_outcome_unknown");
   }
   if (!response.ok) {
-    if(a1){void response.body?.cancel().catch(()=>undefined);console.error(`[a1-adapter] execute HTTP ${response.status}`);throw new Error("a1_execution_outcome_unknown");}
+    if(a1){const detail=await readTextLimited(response,240).catch(()=>"");console.error("[a1-adapter] execute HTTP",response.status,detail.replace(/\s+/g," ").slice(0,160));throw new Error("a1_execution_outcome_unknown");}
     let errorCode = `a1_adapter_http_${response.status}`;
     let structured = false;
     try {
@@ -284,7 +306,16 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     throw new Error(errorCode);
   }
   if(a1){
-    if(response.status!==202||!envelope||!input.waitA1Completion)throw new Error("a1_execution_outcome_unknown");
+    if(response.status!==202||!envelope||!input.waitA1Completion){
+      // The async authority transport answers 202 plus a dispatch ack. Anything
+      // else here — including a 200 that carries a finished result, which the
+      // sealed loopback data plane sends — has to name itself: silently mapping
+      // it to the outcome code made a client/server contract mismatch look like
+      // an unreachable worker.
+      const detail=await readTextLimited(response,240).catch(()=>"");
+      traceA1("unexpected-status", `${response.status}:${detail}`.slice(0,240));
+      throw new Error("a1_execution_outcome_unknown");
+    }
     const ack=await readJsonLimited(response,true);
     if(!ack||typeof ack!=="object"||Array.isArray(ack))throw new Error("a1_execution_outcome_unknown");
     const a=ack as Record<string,unknown>;
@@ -309,8 +340,8 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
  * exact approved snapshot before making a terminal transition.
  */
 export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId" | "revision"> & { protocol?: "authorized-v2" | "reviewed-v1" }): Promise<RemoteExecutionStatus | null> {
-  const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
-  const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+  const base = process.env.BIOMNI_A1_WORKER_URL?.trim();
+  const token = process.env.BIOMNI_A1_WORKER_TOKEN?.trim();
   if (!base || !token) return null;
   let url: URL;
   try {

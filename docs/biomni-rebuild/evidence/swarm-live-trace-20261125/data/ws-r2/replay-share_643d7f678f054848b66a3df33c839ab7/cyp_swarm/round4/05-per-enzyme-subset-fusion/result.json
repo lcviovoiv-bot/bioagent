@@ -1,0 +1,252 @@
+{
+  "idea_name": "05-per-enzyme-subset-fusion",
+  "round": 4,
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7267446637170376,
+  "macro_mae": 0.5320733122557207,
+  "macro_r2": 0.389952501781732,
+  "macro_spearman": 0.6249726554510013,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7939170302542597,
+      "mae": 0.5839699154803204,
+      "r2": 0.3671554044098614,
+      "spearman": 0.6065614507400325,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5815766130654129,
+      "mae": 0.43746435258892197,
+      "r2": 0.3952006614393776,
+      "spearman": 0.6531909955906243,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8391454377888634,
+      "mae": 0.5918376329504254,
+      "r2": 0.22413036964963107,
+      "spearman": 0.4847904409801514,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6923395737596146,
+      "mae": 0.5150213480032153,
+      "r2": 0.573323571628058,
+      "spearman": 0.7553477344931973,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Per-enzyme subset selection over a 7-member fusion pool (top-3 chemprop/fpstack/gbm3d + chemberta + huber D-MPNN + embgbm + snapshot D-MPNN). Greedy forward selection with early stopping on 5-fold CV RMSE of the non-negative standardized ridge combiner over each enzyme's labeled OOF rows; tolerance chosen per enzyme by nested 5-fold OOF of the whole select+fit procedure (no val usage). Nested-OOF guard: per enzyme, the final model is the better of {forward-selected subset, full-pool ridge} by nested OOF RMSE - the guard chose the full pool for all four enzymes (selection gave no OOF gain). All OOF/val artifacts reused from rounds 1-3; no base-model retraining.",
+  "selection_details": {
+    "CYP1A2": {
+      "best_tol": 0.002,
+      "tol_nested_rmse": {
+        "0.0": 0.8541366567869215,
+        "0.0005": 0.8553481393803317,
+        "0.001": 0.8545363988468753,
+        "0.002": 0.853551450770757
+      },
+      "nested_oof_rmse": 0.853551450770757,
+      "full_pool_nested_rmse": 0.8523647563963106,
+      "chosen": "full_pool",
+      "selected": [
+        "embgbm",
+        "gbm3d"
+      ],
+      "selection_path": [
+        {
+          "added": "embgbm",
+          "cv_rmse": 0.8498569557634804,
+          "gain": 0.18839810609663876
+        },
+        {
+          "added": "gbm3d",
+          "cv_rmse": 0.8465167928689779,
+          "gain": 0.003340162894502563
+        }
+      ],
+      "alpha": 10.0,
+      "coefs": {
+        "chemprop": 0.0,
+        "fpstack": 0.0,
+        "gbm3d": 0.1252,
+        "chemberta": 0.0644,
+        "huber": 0.0,
+        "embgbm": 0.4183,
+        "snapshot": 0.0424
+      },
+      "nested_selection_counts": {
+        "chemprop": 0,
+        "fpstack": 0,
+        "gbm3d": 4,
+        "chemberta": 1,
+        "huber": 0,
+        "embgbm": 5,
+        "snapshot": 0
+      },
+      "nested_subset_sizes": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "CYP2C9": {
+      "best_tol": 0.0,
+      "tol_nested_rmse": {
+        "0.0": 0.527332481599268,
+        "0.0005": 0.5285477014405716,
+        "0.001": 0.5279003299472811,
+        "0.002": 0.5286164712004566
+      },
+      "nested_oof_rmse": 0.527332481599268,
+      "full_pool_nested_rmse": 0.5269783189259046,
+      "chosen": "full_pool",
+      "selected": [
+        "embgbm",
+        "gbm3d"
+      ],
+      "selection_path": [
+        {
+          "added": "embgbm",
+          "cv_rmse": 0.5261064506540367,
+          "gain": 0.26508571290509586
+        },
+        {
+          "added": "gbm3d",
+          "cv_rmse": 0.5256745512871028,
+          "gain": 0.00043189936693388553
+        }
+      ],
+      "alpha": 0.1,
+      "coefs": {
+        "chemprop": 0.0,
+        "fpstack": 0.0,
+        "gbm3d": 0.0371,
+        "chemberta": 0.0624,
+        "huber": 0.0,
+        "embgbm": 0.5162,
+        "snapshot": 0.0
+      },
+      "nested_selection_counts": {
+        "chemprop": 1,
+        "fpstack": 0,
+        "gbm3d": 2,
+        "chemberta": 5,
+        "huber": 0,
+        "embgbm": 5,
+        "snapshot": 1
+      },
+      "nested_subset_sizes": [
+        2,
+        2,
+        2,
+        3,
+        5
+      ]
+    },
+    "CYP2D6": {
+      "best_tol": 0.002,
+      "tol_nested_rmse": {
+        "0.0": 0.7968248600222664,
+        "0.0005": 0.796345536623889,
+        "0.001": 0.7965352292683906,
+        "0.002": 0.79624889397964
+      },
+      "nested_oof_rmse": 0.79624889397964,
+      "full_pool_nested_rmse": 0.796265715422458,
+      "chosen": "subset",
+      "selected": [
+        "embgbm"
+      ],
+      "selection_path": [
+        {
+          "added": "embgbm",
+          "cv_rmse": 0.7912574433267155,
+          "gain": 0.11427454202403808
+        }
+      ],
+      "alpha": 10.0,
+      "coefs": {
+        "embgbm": 0.433
+      },
+      "nested_selection_counts": {
+        "chemprop": 0,
+        "fpstack": 0,
+        "gbm3d": 0,
+        "chemberta": 0,
+        "huber": 0,
+        "embgbm": 5,
+        "snapshot": 0
+      },
+      "nested_subset_sizes": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "CYP3A4": {
+      "best_tol": 0.002,
+      "tol_nested_rmse": {
+        "0.0": 0.5952161587382668,
+        "0.0005": 0.5954223758128784,
+        "0.001": 0.5954223758128784,
+        "0.002": 0.5942795564104099
+      },
+      "nested_oof_rmse": 0.5942795564104099,
+      "full_pool_nested_rmse": 0.5943049501629585,
+      "chosen": "subset",
+      "selected": [
+        "embgbm",
+        "chemberta"
+      ],
+      "selection_path": [
+        {
+          "added": "embgbm",
+          "cv_rmse": 0.596485669375352,
+          "gain": 0.5032659945788454
+        },
+        {
+          "added": "chemberta",
+          "cv_rmse": 0.5935253365455981,
+          "gain": 0.002960332829753831
+        }
+      ],
+      "alpha": 1.0,
+      "coefs": {
+        "embgbm": 0.8123,
+        "chemberta": 0.1308
+      },
+      "nested_selection_counts": {
+        "chemprop": 0,
+        "fpstack": 0,
+        "gbm3d": 0,
+        "chemberta": 5,
+        "huber": 0,
+        "embgbm": 5,
+        "snapshot": 0
+      },
+      "nested_subset_sizes": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "round3_fusion_reproduced_macro_rmse": 0.7214152334050032,
+  "member_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8523846376093622,
+    "huber": 0.7411110903919902,
+    "embgbm": 0.7367723875285396,
+    "snapshot": 0.7729693592478755
+  }
+}

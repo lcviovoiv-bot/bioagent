@@ -24,19 +24,19 @@ describe("dialogue loop budget", () => {
   });
 
   it("honours an explicit operator guard", () => {
-    assert.equal(dialogueMaxRounds({ BIOGENIUS_DIALOGUE_MAX_ROUNDS: "40" }), 40);
-    assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: "64" }), 64);
+    assert.equal(dialogueMaxRounds({ BIOMNI_DIALOGUE_MAX_ROUNDS: "40" }), 40);
+    assert.equal(planMaxToolCalls({ BIOMNI_PLAN_MAX_TOOL_CALLS: "64" }), 64);
   });
 
   it("treats zero, negative and non-numeric values as unlimited", () => {
-    assert.equal(dialogueMaxRounds({ BIOGENIUS_DIALOGUE_MAX_ROUNDS: "0" }), Number.POSITIVE_INFINITY);
-    assert.equal(dialogueMaxRounds({ BIOGENIUS_DIALOGUE_MAX_ROUNDS: "-5" }), Number.POSITIVE_INFINITY);
-    assert.equal(dialogueMaxRounds({ BIOGENIUS_DIALOGUE_MAX_ROUNDS: "many" }), Number.POSITIVE_INFINITY);
-    assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: " " }), 100);
+    assert.equal(dialogueMaxRounds({ BIOMNI_DIALOGUE_MAX_ROUNDS: "0" }), Number.POSITIVE_INFINITY);
+    assert.equal(dialogueMaxRounds({ BIOMNI_DIALOGUE_MAX_ROUNDS: "-5" }), Number.POSITIVE_INFINITY);
+    assert.equal(dialogueMaxRounds({ BIOMNI_DIALOGUE_MAX_ROUNDS: "many" }), Number.POSITIVE_INFINITY);
+    assert.equal(planMaxToolCalls({ BIOMNI_PLAN_MAX_TOOL_CALLS: " " }), 100);
   });
 
   it("keeps an absurd operator value from overflowing a counter", () => {
-    assert.equal(dialogueMaxRounds({ BIOGENIUS_DIALOGUE_MAX_ROUNDS: "999999999" }), DIALOGUE_ROUND_HARD_CEILING);
-    assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: "999" }), EXECUTOR_MAX_TOOL_CALLS);
+    assert.equal(dialogueMaxRounds({ BIOMNI_DIALOGUE_MAX_ROUNDS: "999999999" }), DIALOGUE_ROUND_HARD_CEILING);
+    assert.equal(planMaxToolCalls({ BIOMNI_PLAN_MAX_TOOL_CALLS: "999" }), EXECUTOR_MAX_TOOL_CALLS);
   });
 });

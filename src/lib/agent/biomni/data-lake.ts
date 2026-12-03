@@ -19,13 +19,38 @@ import { existsSync, lstatSync, openSync, closeSync, readSync, readdirSync, real
 import { join, resolve, sep, relative, isAbsolute } from "node:path";
 import { refFor, resolveDataPath } from "@/lib/data-service/io";
 import catalogJson from "./data-lake-catalog.json";
+import exclusionJson from "./data-lake-commercial-exclusions.json";
+import { upstreamBiomniConfig } from "./upstream-config";
 
 export type BiomniDataLakeEntry = {
   id: string;
   description: string;
 };
 
-export const BIOMNI_DATA_LAKE_CATALOG: BiomniDataLakeEntry[] = catalogJson as BiomniDataLakeEntry[];
+/**
+ * 商用模式下被上游排除的数据湖资源。
+ *
+ * 上游实现 `commercial_mode` 的方式是「换一份数据环境描述文件」：
+ * `env_desc.py`(76 项) → `env_desc_cm.py`(41 项)。这份 JSON 就是两份清单的差集
+ * （35 项，含 COSMIC 之外的 DDInter/DisGeNET/msigdb/OMIM/miRTarBase 等非商用许可），
+ * 文件名、来源与 SHA 都写在文件内，可回溯到上游原文。
+ */
+const COMMERCIAL_EXCLUDED = new Set(exclusionJson.excluded as string[]);
+
+/**
+ * 按上游 `BIOMNI_COMMERCIAL_MODE` 过滤后的生效目录。
+ *
+ * 与上游一致，这是**部署级**开关（对应 `default_config.commercial_mode`），
+ * 进程启动时定一次；工具、检索、状态三处必须看到同一份结果，否则会出现
+ * 「检索推荐了被排除的数据集、工具却读不到」的分裂。
+ */
+export function biomniDataLakeCatalog(env: NodeJS.ProcessEnv = process.env): BiomniDataLakeEntry[] {
+  const catalog = catalogJson as BiomniDataLakeEntry[];
+  if (!upstreamBiomniConfig(env).commercialMode) return catalog;
+  return catalog.filter((entry) => !COMMERCIAL_EXCLUDED.has(entry.id));
+}
+
+export const BIOMNI_DATA_LAKE_CATALOG: BiomniDataLakeEntry[] = biomniDataLakeCatalog();
 
 /** S3 origin used by upstream `check_and_download_s3_files`. */
 export const BIOMNI_DATA_LAKE_S3 = "https://biomni-release.s3.amazonaws.com/data_lake";
@@ -45,6 +70,8 @@ export function resolveBiomniDataLakePath(): string | undefined {
   const direct = (process.env.BIOMNI_DATA_LAKE_PATH ?? "").trim();
   if (direct) return direct.replace(/\/+$/, "");
 
+  // 上游默认 `./data`，但本平台用「未配置」表达「数据湖未挂载」：工具据此如实回报
+  // 「湖没配」，而不是拿着仓库内的相对路径去撞 ENOENT。所以这里只认显式配置。
   const root = (process.env.BIOMNI_PATH ?? process.env.BIOMNI_DATA_PATH ?? "").trim().replace(/\/+$/, "");
   if (!root) return undefined;
 

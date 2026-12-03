@@ -50,12 +50,12 @@ async function userMessage(conversationId: string, query: string) {
 before(async () => {
   originalEnv = { ...process.env };
   originalFetch = globalThis.fetch;
-  dbDir = mkdtempSync(join(tmpdir(), "biogenius-compaction-test-"));
+  dbDir = mkdtempSync(join(tmpdir(), "biomni-compaction-test-"));
   const dbPath = join(dbDir, "isolated.db").replace(/\\/g, "/");
   writeFileSync(dbPath, "");
   for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
   Object.assign(process.env, {
-    DATABASE_URL: `file:${dbPath}`, BIOGENIUS_TEST_MODE: "1", BIOGENIUS_CHAT_LLM: "1", NODE_ENV: "test",
+    DATABASE_URL: `file:${dbPath}`, BIOMNI_TEST_MODE: "1", BIOMNI_CHAT_LLM: "1", NODE_ENV: "test",
     BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "synthetic-compaction-model", BIOMNI_CUSTOM_BASE_URL: endpoint, BIOMNI_CUSTOM_API_KEY: apiKey,
     BIOMNI_CONTEXT_COMPACTION_ENABLED: "true", BIOMNI_CONTEXT_MAX_INPUT_UTF8_BYTES: "1000000",
   });

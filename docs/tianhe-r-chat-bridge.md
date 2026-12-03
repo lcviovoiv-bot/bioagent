@@ -57,7 +57,7 @@ Optional overrides (all have deployed defaults):
 | A1_TIANHE_R_COMMAND_TIMEOUT | 60 | per-ssh-command seconds |
 | A1_TIANHE_R_SCRATCH_ROOT | /vol8/home/hnyy_lc/zhisheng-chat-r | per-session scratch parent |
 | A1_TIANHE_R_RSCRIPT | /vol8/appsoftware/R/R-4.2.2/bin/Rscript | remote Rscript |
-| A1_TIANHE_R_ENV_SH | /vol8/home/hnyy_lc/biogenius-agent/pipelines/tianhe/env.sh | sourced by the job |
+| A1_TIANHE_R_ENV_SH | /vol8/home/hnyy_lc/biomni-agent/pipelines/tianhe/env.sh | sourced by the job |
 | A1_TIANHE_R_QUEUE | ft_test | yhbatch partition |
 | A1_TIANHE_R_WALLTIME | 00:10:00 | scheduler wall limit |
 | A1_TIANHE_R_TIMEOUT_SECONDS | 300 | poll deadline ceiling (1..3600) |

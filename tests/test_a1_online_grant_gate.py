@@ -44,7 +44,7 @@ class OnlineGrantGateTests(unittest.TestCase):
         status,result=request('POST','/v1/approved-runs/execute',json.dumps(self.body));self.assertEqual((status,result['error']),(503,'a1_online_grant_unavailable'));executor.assert_not_called()
         path='/v1/approved-runs/'+self.run;status,_=request('GET',path);self.assertEqual(status,404)
         digest=rpc.canonical_digest(rpc.validate_request(self.body,self.key,self.cfg))
-        status,result=request('DELETE',path,extra={'X-Biogenius-Request-Digest':digest});self.assertEqual((status,result['status']),(200,'cancelled'))
+        status,result=request('DELETE',path,extra={'X-Biomni-Request-Digest':digest});self.assertEqual((status,result['status']),(200,'cancelled'))
         status,result=request('GET',path);self.assertEqual((status,result['status']),(200,'cancelled'))
     def test_reviewed_tool_path_still_executes(self):
         cfg=replace(self.cfg,sandbox_policy=rpc.TOOL_SANDBOX_POLICY);executor=Mock(return_value={'status':'completed','completed':True})

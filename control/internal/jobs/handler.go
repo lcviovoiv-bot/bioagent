@@ -9,9 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/auth"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/billing"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/hpc"
 )
 
 func writeCap(w http.ResponseWriter, err error) bool {

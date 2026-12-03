@@ -23,8 +23,8 @@ code/registry extensions inside the kernel process, not sandboxed
 and it is deliberately pure (no ``biomni`` import, no file execution):
 
 * the sole source is the operator's process environment
-  (``BIOGENIUS_A1_KERNEL_EXTENSIONS`` pointing at a root-only JSON document,
-  plus ``BIOGENIUS_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST`` for tools);
+  (``BIOMNI_A1_KERNEL_EXTENSIONS`` pointing at a root-only JSON document,
+  plus ``BIOMNI_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST`` for tools);
 * nothing from a user prompt, an HTTP request body, the database or the TS
   client is read here — ``a1_kernel_contract.validate_turn_request`` has no
   field that reaches this module;
@@ -43,7 +43,7 @@ because upstream only offers Python calls)::
     {
       "data": {"data_lake/airway_metadata.csv": "sample metadata for GSE..."},
       "software": {"scanpy": "single-cell analysis toolkit"},
-      "tools": ["biogenius_kernel_tools:summarize_counts"]
+      "tools": ["biomni_kernel_tools:summarize_counts"]
     }
 
 Every section is optional, but a present section must be non-empty and a
@@ -67,8 +67,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-CONFIG_ENV = "BIOGENIUS_A1_KERNEL_EXTENSIONS"
-TOOL_ALLOWLIST_ENV = "BIOGENIUS_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST"
+CONFIG_ENV = "BIOMNI_A1_KERNEL_EXTENSIONS"
+TOOL_ALLOWLIST_ENV = "BIOMNI_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST"
 
 # Defensive bounds; upstream has none. Keep the per-turn prompt growth and the
 # per-turn tool-schema LLM calls finite.
@@ -257,7 +257,7 @@ def _validate_tools(
 def load_plan(env: Mapping[str, str] | None = None) -> ExtensionPlan:
     """Validate the operator extension document without side effects.
 
-    Unset ``BIOGENIUS_A1_KERNEL_EXTENSIONS`` is the normal "no extensions"
+    Unset ``BIOMNI_A1_KERNEL_EXTENSIONS`` is the normal "no extensions"
     state: ``enabled=False``, no errors, and the caller must not call any
     upstream ``add_*``/``remove_*`` method. Any other failure returns
     ``enabled=False`` plus stable error codes; the kernel keeps serving turns

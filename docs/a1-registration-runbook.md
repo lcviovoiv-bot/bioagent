@@ -33,18 +33,18 @@ npm run a1:registration:doctor -- --run-id <RUN_ID> \
 ## 3. 让部署跑起来（步骤 2）
 
 环境变量见 `.env.example` 的 A1 段落。四项缺一不可：
-`BIOGENIUS_A1_MODEL_REGISTRATION_SECRET`（≥32 字符）、
-`BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT`（仅旧 env 路径需要）、
-非空 `BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS` 或 https
-`BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL`。空串 / `[]` / 空白不算撤权来源。
+`BIOMNI_A1_MODEL_REGISTRATION_SECRET`（≥32 字符）、
+`BIOMNI_A1_MODEL_REGISTRATION_RECEIPT`（仅旧 env 路径需要）、
+非空 `BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS` 或 https
+`BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL`。空串 / `[]` / 空白不算撤权来源。
 
 **生产签发链（默认关闭，显式开启）**：
 
 ```bash
-BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE=1
-BIOGENIUS_A1_MODEL_REGISTRATION_SECRET=<32+ 字符>
-BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS=no-known-revocations
-# 可选，仅 schema 2 使用：BIOGENIUS_A1_REGISTRATION_KEY_ID=default
+BIOMNI_A1_REGISTRATION_AUTO_ISSUE=1
+BIOMNI_A1_MODEL_REGISTRATION_SECRET=<32+ 字符>
+BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS=no-known-revocations
+# 可选，仅 schema 2 使用：BIOMNI_A1_REGISTRATION_KEY_ID=default
 ```
 
 批准事务现在会在同一个事务里：冻结策略 → 冻结路由快照 → 按
@@ -103,7 +103,7 @@ npx tsx --test --test-concurrency=1 \
   tests/a1-registration-repair.test.ts tests/a1-registration-issuer.test.ts
 
 # Worker 整链（含本次新增的 auto-v2 与篡改零派发两例）
-npx cross-env NODE_ENV=test BIOGENIUS_TEST_MODE=1 tsx --import ./scripts/test-env.ts \
+npx cross-env NODE_ENV=test BIOMNI_TEST_MODE=1 tsx --import ./scripts/test-env.ts \
   --test --test-concurrency=1 tests/a1-dispatch-worker.test.ts \
   tests/agent-runtime.test.ts tests/approved-a1-proposal-flow.test.ts \
   tests/scientific-data-adapter.test.ts

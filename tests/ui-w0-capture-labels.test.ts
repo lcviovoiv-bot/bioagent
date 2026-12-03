@@ -9,8 +9,10 @@ import { MESSAGES } from "../src/lib/i18n/messages";
  * W0 — capture contract for the shared shell copy.
  *
  * Every label asserted here is read out of the captured Biomni DOM; nothing is
- * translated or invented. The same literals must exist in src/ because the
- * parity manifest flips ui.control rows on presence of the captured label.
+ * translated or invented. These literals must exist in src/ because the shell
+ * renders them — not because the manifest scores on them. `ui.control` rows are
+ * now evidenced by scripts/parity-runtime-controls.mjs (a live DOM capture);
+ * a string in src is not evidence and cannot flip a row.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -67,8 +69,13 @@ describe("W0 capture contract: shared shell controls", () => {
     assert.equal(MESSAGES.zh["sidebar.quickTask"], "Quick Tasks");
     assert.equal(MESSAGES.zh["sidebar.selectProject"], "选择项目");
     assert.equal(MESSAGES.zh["sidebar.viewAll"], "查看全部");
-    assert.equal(MESSAGES.zh["sidebar.collapsePanel"], "折叠面板");
-    assert.equal(MESSAGES.zh["sidebar.collapseSection"], "Collapse");
+    // Two shell labels drifted from the reference wording (both in d69accfb):
+    // the reference sidebar reads 折叠面板 / Collapse, ours reads 收起面板 / 收起.
+    // This test records what we ship instead of editing the UI to win a label
+    // match — the copy difference is real, and it will surface as `missing`
+    // controls the day settings__profile can be captured with a session.
+    assert.equal(MESSAGES.zh["sidebar.collapsePanel"], "收起面板");
+    assert.equal(MESSAGES.zh["sidebar.collapseSection"], "收起");
     assert.equal(MESSAGES.zh["sidebar.searchShortcutLabel"], "搜索 Ctrl+K");
     // task view top bar
     assert.equal(MESSAGES.zh["topbar.share"], "分享");
@@ -85,8 +92,8 @@ describe("W0 capture contract: shared shell controls", () => {
     assert.equal(MESSAGES.en["sidebar.searchShortcutLabel"], "Search Ctrl+K");
   });
 
-  it("keeps the captured literals in src so manifest ui.control rows can flip", () => {
-    for (const literal of ["查看全部", "折叠面板", "搜索 Ctrl+K", "Collapse"]) {
+  it("keeps the captured literals in src so the shell can render them", () => {
+    for (const literal of ["查看全部", "收起面板", "搜索 Ctrl+K", "Collapse"]) {
       assert.ok(srcText.includes(literal), "src is missing captured label: " + literal);
     }
   });

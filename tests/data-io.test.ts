@@ -19,7 +19,7 @@ import {
 } from "@/lib/data-service/io";
 
 async function tempRoots(t: { after: (fn: () => Promise<void>) => void }) {
-  const base = await mkdtemp(join(tmpdir(), "biogenius-data-io-"));
+  const base = await mkdtemp(join(tmpdir(), "biomni-data-io-"));
   t.after(async () => {
     await rm(base, { recursive: true, force: true });
   });

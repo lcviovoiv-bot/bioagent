@@ -1,0 +1,47 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "annotate_bacterial_genome",
+ "upstream": "biomni.tool.microbiology.annotate_bacterial_genome",
+ "generatedAt": "2026-11-14T03:53:46.317720+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "6f96037565d9f3f5f431bcc2d626c865e415fb08f98d3c9f4785d65b430ec88b",
+   "seed": 1,
+   "outputSha256": "6f96037565d9f3f5f431bcc2d626c865e415fb08f98d3c9f4785d65b430ec88b"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 1,
+  "passed": 1,
+  "failed": 0
+ },
+ "outputSha256": "f7d730c5c7a2320f712456678d1d780e6f77b804f10b3c2205b3f40f1a0961bd"
+}

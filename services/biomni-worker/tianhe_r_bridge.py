@@ -97,7 +97,7 @@ class TianheRConfig:
     command_timeout_seconds: int = 60
     remote_scratch_root: str = "/vol8/home/hnyy_lc/zhisheng-chat-r"
     rscript: str = "/vol8/appsoftware/R/R-4.2.2/bin/Rscript"
-    env_sh: str = "/vol8/home/hnyy_lc/biogenius-agent/pipelines/tianhe/env.sh"
+    env_sh: str = "/vol8/home/hnyy_lc/biomni-agent/pipelines/tianhe/env.sh"
     queue: str = "ft_test"
     walltime: str = "00:10:00"
     timeout_seconds: int = 300

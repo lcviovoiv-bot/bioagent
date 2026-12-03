@@ -47,7 +47,7 @@ export function validateArtifactManifest(input: unknown): ManifestVerdict {
   const m = input as Record<string, unknown>;
 
   if (typeof m.name !== "string" || !m.name.trim()) reasons.push("name 缺失或为空");
-  if (typeof m.uri !== "string" || !/^biogenius-artifact:\/\/sha256\/[a-f0-9]{64}$/.test(m.uri)) reasons.push("uri 必须为本地内容哈希引用");
+  if (typeof m.uri !== "string" || !/^biomni-artifact:\/\/sha256\/[a-f0-9]{64}$/.test(m.uri)) reasons.push("uri 必须为本地内容哈希引用");
   if (typeof m.mediaType !== "string" || !m.mediaType.trim()) reasons.push("mediaType 缺失或为空");
   if (!Number.isSafeInteger(m.sizeBytes) || Number(m.sizeBytes) < 0) reasons.push("sizeBytes 必须为非负整数");
   if (typeof m.sha256 !== "string" || !SHA256_RE.test(m.sha256)) reasons.push("sha256 必须为 64 位十六进制");

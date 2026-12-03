@@ -1,0 +1,50 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "create_biochemical_network_sbml_model",
+ "upstream": "biomni.tool.synthetic_biology.create_biochemical_network_sbml_model",
+ "generatedAt": "2026-11-14T03:53:48.310349+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedError": {
+    "type": "ModuleNotFoundError",
+    "message": "No module named 'libsbml'"
+   },
+   "seed": 1,
+   "error": "ModuleNotFoundError: No module named 'libsbml'"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 1,
+  "passed": 1,
+  "failed": 0
+ },
+ "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

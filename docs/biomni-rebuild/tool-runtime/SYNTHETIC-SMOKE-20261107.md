@@ -1,7 +1,7 @@
 # Synthetic 224-tool smoke — 2026-11-07
 
 Harness: `scripts/biomni-tool-smoke.py`
-Image: `biogenius/biomni-tools:core-torch-20261106`
+Image: `biomni/biomni-tools:core-torch-20261106`
 Network: disabled (`--network none`)
 Timeout: 8 s per tool
 

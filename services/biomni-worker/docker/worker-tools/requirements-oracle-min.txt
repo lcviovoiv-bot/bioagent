@@ -11,12 +11,19 @@
 # suite; see docs/biomni-tools/WORKER-IMAGE-20261110.md.
 #
 # Deliberately NOT installed here: matplotlib, statsmodels, scikit-learn,
-# scikit-image, opencv, rdkit, torch. Several `offline_tools.py` entries are
+# scikit-image, opencv, torch. Several `offline_tools.py` entries are
 # documented fail-closed stubs for exactly these packages ("statsmodels is
 # absent from the A1 runtime", "matplotlib is absent ..."). Installing them in
-# the oracle image would make the upstream function succeed while the mirror
+# the min image would make the upstream function succeed while the mirror
 # raises, i.e. the oracle would compare a real result to an error text. The
 # image therefore mirrors the A1 runtime, not the full upstream E1 env.
+#
+# rdkit is the exception and now lives in a separate layer:
+# requirements-oracle-chem.txt (`STACK=chem`) adds rdkit==2025.3.5 on top of
+# this file. The A1 runtime *does* ship rdkit — its conda env is built from
+# fixed_env.yml, which pins it at L608 — so excluding it here made the oracle
+# compare a real upstream result against our fail-closed error. See
+# docs/biomni-tools/WORKER-IMAGE-20261110.md §12.
 #
 # fixed_env.yml line references (origin/main snapshot 400c1f36):
 #   biopython=1.85            L29

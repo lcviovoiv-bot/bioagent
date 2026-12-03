@@ -52,7 +52,7 @@ function resolveDatabaseUrl(): string | undefined {
   if (!configured.startsWith("file:")) return configured;
   if (!isVercelRuntime()) return configured;
 
-  const destAbs = "/tmp/biogenius-demo.db";
+  const destAbs = "/tmp/biomni-demo.db";
   // Never clobber an existing /tmp DB: overwriting wipes sessions written by
   // earlier requests on this warm instance. Seed only when missing.
   if (!existsSync(/*turbopackIgnore: true*/ destAbs)) {
@@ -92,8 +92,8 @@ function createPrisma() {
       ? { datasources: { db: { url: databaseUrl } } }
       : {}),
   });
-  // Older production files lack AnalysisPlan.species. Add it before the first
-  // query. Tests skip this (BIOGENIUS_TEST_MODE); deploy also runs the shell script.
+  // Older production files lack the additive columns. Add them before the first
+  // query. Tests skip this (BIOMNI_TEST_MODE); deploy also runs the shell script.
   installSqliteAdditiveGuard(client);
   return client;
 }

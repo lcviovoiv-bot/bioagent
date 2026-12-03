@@ -11,25 +11,26 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AIRWAY_LOCK, AIRWAY_SAMPLES, validateAirwayCounts, validateAirwayMetadata } from "../src/lib/agent/airway-freeze";
 import { assertAirwaySignificantGeneSetMatchesResults } from "./helpers/airway-significance";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
 const repoRoot = process.cwd();
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-live-airway-a1-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-live-airway-a1-"));
 const dbFile = join(testRoot, "private-runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const outputNames = ["airway_results.tsv", "airway_significant.tsv", "airway_pca.tsv", "airway_session.txt"] as const;
 const previousEnv = new Map<string, string | undefined>();
-const envKeys = ["DATABASE_URL", "BIOGENIUS_A1_WORKER_URL", "BIOGENIUS_A1_WORKER_TOKEN", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_ARTIFACT_ROOT", "PRISMA_SCHEMA_ENGINE_BINARY", "PRISMA_QUERY_ENGINE_LIBRARY"];
-const evidenceRoot = process.env.BIOGENIUS_SCIENTIFIC_EVIDENCE_DIR?.trim() || undefined;
+const envKeys = ["DATABASE_URL", "BIOMNI_A1_WORKER_URL", "BIOMNI_A1_WORKER_TOKEN", "BIOMNI_A1_DATA_POLICY", "BIOMNI_ARTIFACT_ROOT", "PRISMA_SCHEMA_ENGINE_BINARY", "PRISMA_QUERY_ENGINE_LIBRARY"];
+const evidenceRoot = process.env.BIOMNI_SCIENTIFIC_EVIDENCE_DIR?.trim() || undefined;
 for (const key of envKeys) previousEnv.set(key, process.env[key]);
 
 if (
-  process.env.BIOGENIUS_LIVE_SCIENTIFIC_A1_ACCEPTANCE !== "1" ||
-  process.env.BIOGENIUS_A1_WORKER_URL !== "http://127.0.0.1:18796" ||
-  !process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE ||
-  !process.env.BIOGENIUS_AIRWAY_INPUT_DIR
+  process.env.BIOMNI_LIVE_SCIENTIFIC_A1_ACCEPTANCE !== "1" ||
+  process.env.BIOMNI_A1_WORKER_URL !== "http://127.0.0.1:18796" ||
+  !process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE ||
+  !process.env.BIOMNI_AIRWAY_INPUT_DIR
 ) throw new Error("explicit_private_scientific_acceptance_required");
 
-const tokenPath = resolve(process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE);
+const tokenPath = resolve(process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE);
 const tokenStat = lstatSync(tokenPath);
 assert.ok(tokenStat.isFile() && !tokenStat.isSymbolicLink(), "acceptance token must be a regular non-symlink file");
 assert.equal(realpathSync(tokenPath), tokenPath, "acceptance token path must not traverse a symlink");
@@ -43,7 +44,7 @@ function restoreEnv(key: string) {
 }
 
 function readPrivateInput(name: "counts.tsv" | "metadata.tsv"): Buffer {
-  const configuredRoot = resolve(process.env.BIOGENIUS_AIRWAY_INPUT_DIR!);
+  const configuredRoot = resolve(process.env.BIOMNI_AIRWAY_INPUT_DIR!);
   const rootStat = lstatSync(configuredRoot);
   assert.ok(rootStat.isDirectory() && !rootStat.isSymbolicLink(), "Airway input directory must be a real directory");
   assert.equal(realpathSync(configuredRoot), configuredRoot, "Airway input directory must not traverse a symlink");
@@ -75,7 +76,7 @@ let evidenceReceipt: EvidenceReceipt | undefined;
 
 function verifyEvidenceRoot(): string {
   assert.ok(evidenceRoot, "evidence root is optional");
-  assert.ok(resolve(evidenceRoot) === evidenceRoot, "BIOGENIUS_SCIENTIFIC_EVIDENCE_DIR must be absolute and normalized");
+  assert.ok(resolve(evidenceRoot) === evidenceRoot, "BIOMNI_SCIENTIFIC_EVIDENCE_DIR must be absolute and normalized");
   const stat = lstatSync(evidenceRoot);
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), "evidence root must be an existing real directory");
   assert.equal(realpathSync(evidenceRoot), evidenceRoot, "evidence root must not traverse a symlink");
@@ -155,10 +156,10 @@ let testCwd: string | undefined;
 
 before(async () => {
   process.env.DATABASE_URL = dbUrl;
-  process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:18796";
-  process.env.BIOGENIUS_A1_WORKER_TOKEN = workerToken;
-  process.env.BIOGENIUS_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
-  process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
+  process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:18796";
+  process.env.BIOMNI_A1_WORKER_TOKEN = workerToken;
+  process.env.BIOMNI_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
+  process.env.BIOMNI_ARTIFACT_ROOT = join(testRoot, "artifacts");
 
   // All upload blobs and artifacts resolve from cwd. Moving only this child
   // process makes them private to the same disposable directory as SQLite.
@@ -194,14 +195,12 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   const metadataBytes = readPrivateInput("metadata.tsv");
   const { expectedGenes, sampleIds } = checkAirwayInputs(countsBytes, metadataBytes);
 
-  const [db, auth, uploadApi, createPlan, lockPlan, createRun, approvePlan, worker, downloadArtifact] = await Promise.all([
+  const [db, auth, uploadApi, submitRun, approvePlan, worker, downloadArtifact] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
-    import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
+    import("../src/lib/agent/runtime/submit-and-dispatch"),
+    import("../src/lib/agent/runtime/approve-and-dispatch"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
   ]);
@@ -254,51 +253,43 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     "Write exactly airway_results.tsv (all genes with gene_id, baseMean, log2FoldChange, lfcSE, stat, pvalue, padj), airway_significant.tsv (data-derived subset with the same columns), airway_pca.tsv (one row per approved sample), and airway_session.txt (R, DESeq2, apeglm and execution session details). Do not claim a predetermined number of significant genes or a predetermined PCA separation.",
     "Use at most three provider requests; stop if that limit is reached. Do not install packages, access network resources, read unapproved files, or disclose unrelated data.",
   ].join("\n");
-  const draftResponse = await createPlan.POST(new Request("http://localhost/api/plans", {
-    method: "POST",
-    headers: { "x-auth-token": userToken, "content-type": "application/json" },
-    body: JSON.stringify({
-      pipelineId: "biogenius-v1",
-      sampleCount: AIRWAY_LOCK.nSamples,
-      cpus: 1,
-      memMb: 1280,
-      timeSec: 600,
-      params: {
-        execution: "a1",
-        goal,
-        inputFileIds: uploaded.map((file) => file.fileId),
-        outputFiles: [...outputNames],
-      },
-    }),
-  }));
-  assert.equal(draftResponse.status, 200, await draftResponse.clone().text());
-  const draft = await draftResponse.json() as { plan: { id: string; status: string; cpus: number; memMb: number; timeSec: number; estimateFen: number } };
-  assert.equal(draft.plan.status, "draft");
-  assert.equal(draft.plan.cpus, 1);
-  assert.equal(draft.plan.memMb, 1280);
-  assert.equal(draft.plan.timeSec, 600);
-
-  const lockResponse = await lockPlan.POST(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, { method: "POST", headers: { "x-auth-token": userToken } }), { params: Promise.resolve({ id: draft.plan.id }) });
-  assert.equal(lockResponse.status, 200, await lockResponse.clone().text());
-  const locked = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
-  assert.equal(locked.status, "locked");
-
   const idempotencyKey = `live-airway-${identity}-run`;
-  const createResponse = await createRun.POST(new Request("http://localhost/api/agent-runs", {
+  const runBody = {
+    pipelineId: "biomni-v1",
+    sampleCount: AIRWAY_LOCK.nSamples,
+    cpus: 1,
+    memMb: 1280,
+    timeSec: 600,
+    idempotencyKey,
+    params: {
+      execution: "a1",
+      goal,
+      inputFileIds: uploaded.map((file) => file.fileId),
+      outputFiles: [...outputNames],
+    },
+  };
+  // One call seals the spec into revision 1: no draft plan, no lock step.
+  const submitted = await submitRun.POST(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": userToken, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: locked.id, idempotencyKey }),
+    body: JSON.stringify(runBody),
   }));
-  assert.equal(createResponse.status, 201, await createResponse.clone().text());
-  const created = await createResponse.json() as {
+  assert.equal(submitted.status, 201, await submitted.clone().text());
+  const created = await submitted.json() as {
     run: { id: string; inputHash: string; status: string };
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(created.run.status, "waiting_for_approval");
-  const replay = await createRun.POST(new Request("http://localhost/api/agent-runs", {
+  await assertNoPlanLayer(prisma, "a run is sealed without an AnalysisPlan row");
+  const sealedRevision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId: created.run.id, revision: 1 } } });
+  const sealedSnapshot = JSON.parse(sealedRevision.planJson) as { cpus: number; memMb: number; timeSec: number };
+  assert.equal(sealedSnapshot.cpus, 1);
+  assert.equal(sealedSnapshot.memMb, 1280);
+  assert.equal(sealedSnapshot.timeSec, 600);
+  const replay = await submitRun.POST(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": userToken, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: locked.id, idempotencyKey }),
+    body: JSON.stringify(runBody),
   }));
   assert.equal(replay.status, 200, await replay.clone().text());
   const replayBody = await replay.json() as { idempotentReplay: boolean; run: { id: string } };
@@ -306,7 +297,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   assert.equal(replayBody.run.id, created.run.id, "replay must not create a second execution");
   beginEvidence(created.run.id, uploaded.map((file) => ({ name: file.name, fileId: file.fileId, sha256: file.sha256, sizeBytes: file.bytes.byteLength })), created.planRevision.budget);
   if (evidenceReceipt) {
-    evidenceReceipt.workflowMetadata = { state: "awaiting_approval", projectId, planId: locked.id, revision: 1, inputHash: created.run.inputHash };
+    evidenceReceipt.workflowMetadata = { state: "awaiting_approval", projectId, runId: created.run.id, revision: 1, inputHash: created.run.inputHash };
     persistEvidenceReceipt();
   }
   assert.equal(created.planRevision.budget.cpuSeconds, 600);

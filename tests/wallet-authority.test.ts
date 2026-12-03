@@ -11,15 +11,15 @@ import {
 
 const saved = {
   nodeEnv: process.env.NODE_ENV,
-  testMode: process.env.BIOGENIUS_TEST_MODE,
-  proxy: process.env.BIOGENIUS_CONTROL_PROXY,
+  testMode: process.env.BIOMNI_TEST_MODE,
+  proxy: process.env.BIOMNI_CONTROL_PROXY,
 };
 
 function restore() {
   for (const [key, value] of [
     ["NODE_ENV", saved.nodeEnv],
-    ["BIOGENIUS_TEST_MODE", saved.testMode],
-    ["BIOGENIUS_CONTROL_PROXY", saved.proxy],
+    ["BIOMNI_TEST_MODE", saved.testMode],
+    ["BIOMNI_CONTROL_PROXY", saved.proxy],
   ] as const) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
@@ -28,24 +28,24 @@ function restore() {
 
 function production() {
   process.env.NODE_ENV = "production";
-  delete process.env.BIOGENIUS_TEST_MODE;
+  delete process.env.BIOMNI_TEST_MODE;
 }
 
 function testEnv(proxy: string) {
   process.env.NODE_ENV = "test";
-  process.env.BIOGENIUS_TEST_MODE = "1";
-  process.env.BIOGENIUS_CONTROL_PROXY = proxy;
+  process.env.BIOMNI_TEST_MODE = "1";
+  process.env.BIOMNI_CONTROL_PROXY = proxy;
 }
 
 describe("wallet authority", () => {
   beforeEach(restore);
   afterEach(restore);
 
-  test("生产环境里 BIOGENIUS_CONTROL_PROXY 不再能选到本币账本", () => {
+  test("生产环境里 BIOMNI_CONTROL_PROXY 不再能选到本币账本", () => {
     production();
     for (const value of [undefined, "", "0", "1", "true"]) {
-      if (value === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = value;
+      if (value === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+      else process.env.BIOMNI_CONTROL_PROXY = value;
       assert.equal(walletAuthority(), "control", `PROXY=${String(value)} 仍然必须走 Go`);
       assert.equal(walletAuthorityLabel(), "control");
       assert.equal(prismaWalletIsReadOnly(), true);
@@ -91,7 +91,7 @@ describe("local sandbox escape hatch", () => {
 
   test("开启活体支付时开关失效", () => {
     process.env.NODE_ENV = "development";
-    delete process.env.BIOGENIUS_TEST_MODE;
+    delete process.env.BIOMNI_TEST_MODE;
     process.env.LIVE_PAYMENTS = "1";
     process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
     assert.equal(walletAuthority(), "control");
@@ -99,7 +99,7 @@ describe("local sandbox escape hatch", () => {
 
   test("开发环境显式开启后走本币夹具账本，供沙箱下单", () => {
     process.env.NODE_ENV = "development";
-    delete process.env.BIOGENIUS_TEST_MODE;
+    delete process.env.BIOMNI_TEST_MODE;
     delete process.env.LIVE_PAYMENTS;
     process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
     assert.equal(walletAuthority(), "fixture");

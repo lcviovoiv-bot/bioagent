@@ -13,7 +13,7 @@
     " M tests/test_model_broker.py",
     "?? deploy/tencent-cloud/biomni-isolation-check/README.md",
     "?? deploy/tencent-cloud/biomni-isolation-check/apparmor-profile.example",
-    "?? deploy/tencent-cloud/biomni-isolation-check/biogenius-isolation-check-c0465ef9.service",
+    "?? deploy/tencent-cloud/biomni-isolation-check/biomni-isolation-check-c0465ef9.service",
     "?? deploy/tencent-cloud/biomni-isolation-check/bootstrap.py",
     "?? deploy/tencent-cloud/biomni-isolation-check/config.env.example",
     "?? deploy/tencent-cloud/biomni-isolation-check/prepare_bundle.py",
@@ -26,7 +26,7 @@
   "explicit_untracked_files": [
     "deploy/tencent-cloud/biomni-isolation-check/README.md",
     "deploy/tencent-cloud/biomni-isolation-check/apparmor-profile.example",
-    "deploy/tencent-cloud/biomni-isolation-check/biogenius-isolation-check-c0465ef9.service",
+    "deploy/tencent-cloud/biomni-isolation-check/biomni-isolation-check-c0465ef9.service",
     "deploy/tencent-cloud/biomni-isolation-check/bootstrap.py",
     "deploy/tencent-cloud/biomni-isolation-check/config.env.example",
     "deploy/tencent-cloud/biomni-isolation-check/prepare_bundle.py",
@@ -108,7 +108,7 @@
       "sha256": "ec1b6e023814ae1a510b02ea62229e5eb035d75e39e3335d5ea7f5ce5654d567"
     },
     {
-      "path": "BIOGENIUS_TEST_REPORT.md",
+      "path": "BIOMNI_TEST_REPORT.md",
       "included": true,
       "kind": "file",
       "bytes": 11641,
@@ -136,7 +136,7 @@
       "sha256": "8b000a7fdf8addb69d1e2415cbd6738b672e929e7300471f5f5f3539094caab6"
     },
     {
-      "path": "cli/biogenius.ts",
+      "path": "cli/biomni.ts",
       "included": true,
       "kind": "file",
       "bytes": 8591,
@@ -185,7 +185,7 @@
       "sha256": "bbc22c4c574933b64e6a96665792bedd27a0ae03b06273dfc20e74d625b7835d"
     },
     {
-      "path": "control/cmd/biogeniusd/main.go",
+      "path": "control/cmd/biomnid/main.go",
       "included": true,
       "kind": "file",
       "bytes": 3154,
@@ -339,7 +339,7 @@
       "sha256": "a79b596daf8d62a713850ba77a34a35f8b99b0f0fe40c997a476bc84d8709243"
     },
     {
-      "path": "control/internal/biogeniusclient/doc.go",
+      "path": "control/internal/biomniclient/doc.go",
       "included": true,
       "kind": "file",
       "bytes": 98,
@@ -1361,28 +1361,28 @@
       "sha256": "07d1181c8a32d09479b4199768b5388b9ac1f501a728ec26c13d7d10f9b23ce1"
     },
     {
-      "path": "deploy/hpc-agent/biogenius-agent-package.tar.gz",
+      "path": "deploy/hpc-agent/biomni-agent-package.tar.gz",
       "included": true,
       "kind": "file",
       "bytes": 7884,
       "sha256": "5575cdfb6fa097c1a1df9d8c48d7a689f3092574915aae1ecaf137d7a4f1f094"
     },
     {
-      "path": "deploy/hpc-agent/biogenius-agent.env.example",
+      "path": "deploy/hpc-agent/biomni-agent.env.example",
       "included": true,
       "kind": "file",
       "bytes": 1898,
       "sha256": "71a01cd6336eacbcb81d8981725e2eb7777717a44d284ead6321945ea15af7ff"
     },
     {
-      "path": "deploy/hpc-agent/biogenius-agent.service",
+      "path": "deploy/hpc-agent/biomni-agent.service",
       "included": true,
       "kind": "file",
       "bytes": 483,
       "sha256": "f97981de16ba4ef520faf6d2270030aac5fd7391ca1ddac24b77319df3eaf387"
     },
     {
-      "path": "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "path": "deploy/hpc-agent/biomni_hpc_agent.py",
       "included": true,
       "kind": "file",
       "bytes": 39182,
@@ -1543,21 +1543,21 @@
       "sha256": "3f1a724d7a0bdac1b9bb88138f655117e2ad9b7b6fb14cb11481fd96e9476855"
     },
     {
-      "path": "deploy/tencent-cloud/biogenius-gateway.service",
+      "path": "deploy/tencent-cloud/biomni-gateway.service",
       "included": true,
       "kind": "file",
       "bytes": 1050,
       "sha256": "5654f75772b6f75c3ce5e82e947a19e735f1ce88d38968371109de698cb483e2"
     },
     {
-      "path": "deploy/tencent-cloud/biogenius.env.example",
+      "path": "deploy/tencent-cloud/biomni.env.example",
       "included": true,
       "kind": "file",
       "bytes": 7992,
       "sha256": "481d460e2e44c82ed71b5df0ec43a1ceae42216f3e5f422637acda8e850a2bcc"
     },
     {
-      "path": "deploy/tencent-cloud/biogenius.service",
+      "path": "deploy/tencent-cloud/biomni.service",
       "included": true,
       "kind": "file",
       "bytes": 897,
@@ -1578,7 +1578,7 @@
       "sha256": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd"
     },
     {
-      "path": "deploy/tencent-cloud/biomni-isolation-check/biogenius-isolation-check-c0465ef9.service",
+      "path": "deploy/tencent-cloud/biomni-isolation-check/biomni-isolation-check-c0465ef9.service",
       "included": true,
       "kind": "file",
       "bytes": 1495,
@@ -1669,7 +1669,7 @@
       "sha256": "14d8221ec983395efe212ed485f541d81d5dab3d3bdac64b7784f1ff200c84b6"
     },
     {
-      "path": "deploy/tencent-cloud/nginx-biogenius.conf",
+      "path": "deploy/tencent-cloud/nginx-biomni.conf",
       "included": true,
       "kind": "file",
       "bytes": 1389,
@@ -11686,56 +11686,56 @@
       "sha256": "275a07c13fc7c83a652efcfa9fb6a207c451a2f5088e6793415ce44281285720"
     },
     {
-      "path": "integrations/biogenius/delivery.py",
+      "path": "integrations/biomni/delivery.py",
       "included": true,
       "kind": "file",
       "bytes": 11555,
       "sha256": "45b53038229356ed63023f228b716de699a1bf1dc7dbf5495a1d4d877dff1354"
     },
     {
-      "path": "integrations/biogenius/gates.py",
+      "path": "integrations/biomni/gates.py",
       "included": true,
       "kind": "file",
       "bytes": 4335,
       "sha256": "e5107d67fb33a96fe77d34dbe231b1abc8c0ff6eaa5d0f0ed3e31d3b93bf13a5"
     },
     {
-      "path": "integrations/biogenius/gateway.py",
+      "path": "integrations/biomni/gateway.py",
       "included": true,
       "kind": "file",
       "bytes": 29198,
       "sha256": "cad686fc9a9a3a741b0fe7b06c867979d5ed807f3c45d7ed6720ee7795c4904e"
     },
     {
-      "path": "integrations/biogenius/gateway_auth.py",
+      "path": "integrations/biomni/gateway_auth.py",
       "included": true,
       "kind": "file",
       "bytes": 5380,
       "sha256": "5993babf373f3e90603c2622ef7d1439ff276dd6587d282ead75961f554dc8c5"
     },
     {
-      "path": "integrations/biogenius/hash_embeddings.py",
+      "path": "integrations/biomni/hash_embeddings.py",
       "included": true,
       "kind": "file",
       "bytes": 909,
       "sha256": "7c64d6f0026cef50c0fd2ed319f48a3659752f1354a44dda65e4878634ddd01d"
     },
     {
-      "path": "integrations/biogenius/local_analyze.py",
+      "path": "integrations/biomni/local_analyze.py",
       "included": true,
       "kind": "file",
       "bytes": 19731,
       "sha256": "ae6e8acf51a7f4420520c95955c38382b0e4fbb94f1c42ed7d7311ed0dceefe8"
     },
     {
-      "path": "integrations/biogenius/requirements.txt",
+      "path": "integrations/biomni/requirements.txt",
       "included": true,
       "kind": "file",
       "bytes": 340,
       "sha256": "87ea9b7ee66d3d27b8f44378efc4b406445bc327144fab02e74d0a13e707281b"
     },
     {
-      "path": "integrations/biogenius/step_runner.py",
+      "path": "integrations/biomni/step_runner.py",
       "included": true,
       "kind": "file",
       "bytes": 6910,
@@ -12022,7 +12022,7 @@
       "sha256": "7949338691e0e7c75af87e88f97498316f59a5103afabe5aef40931dd34a275f"
     },
     {
-      "path": "public/biogenius-horizontal.svg",
+      "path": "public/biomni-horizontal.svg",
       "included": true,
       "kind": "file",
       "bytes": 861,
@@ -12078,14 +12078,14 @@
       "sha256": "6cd0588aedb2100b5a0a9b9d3468d61109574afdf3b228504a04b345b8f0fa68"
     },
     {
-      "path": "scripts/biogenius-gateway.sh",
+      "path": "scripts/biomni-gateway.sh",
       "included": true,
       "kind": "file",
       "bytes": 4015,
       "sha256": "6a784dcc5f4da11d0059c8605b41af2f68c96b2f1d70b94f1a1a2f22a5ebc01e"
     },
     {
-      "path": "scripts/biogenius-worker.ts",
+      "path": "scripts/biomni-worker.ts",
       "included": true,
       "kind": "file",
       "bytes": 2667,
@@ -12890,7 +12890,7 @@
       "sha256": "1d1145bcd8a07ae953e879c09ab4489b5f432efe1e8c89aecb1de7af87da855e"
     },
     {
-      "path": "skills/biogenius-ai-ops/SKILL.md",
+      "path": "skills/biomni-ai-ops/SKILL.md",
       "included": true,
       "kind": "file",
       "bytes": 1547,
@@ -14878,14 +14878,14 @@
       "sha256": "669107f97a39cdc06923059e580a4c57e86cae538015f6d1f46b75bcfd4d0ae4"
     },
     {
-      "path": "src/lib/biogenius/client.ts",
+      "path": "src/lib/biomni/client.ts",
       "included": true,
       "kind": "file",
       "bytes": 9955,
       "sha256": "987cab0bdcb0d7bafadc2fb00f1de3038d10fcc216a70effa065218783036dbc"
     },
     {
-      "path": "src/lib/biogenius/demo-plan.ts",
+      "path": "src/lib/biomni/demo-plan.ts",
       "included": true,
       "kind": "file",
       "bytes": 839,
@@ -15123,7 +15123,7 @@
       "sha256": "16bfd24ec0c7336e1e7edcd17077e624be4d3b400edf76a1efd24bd8e0ca8120"
     },
     {
-      "path": "src/lib/hpc/biogenius.ts",
+      "path": "src/lib/hpc/biomni.ts",
       "included": true,
       "kind": "file",
       "bytes": 1854,
@@ -16726,14 +16726,14 @@
       "sha256": "4a11d83e3fe9e0f250012e8ab0354acbd3aee8eaf5dd827192e425c25d07b206"
     },
     {
-      "path": "tests/biogenius-client.test.ts",
+      "path": "tests/biomni-client.test.ts",
       "included": true,
       "kind": "file",
       "bytes": 6199,
       "sha256": "141fe939bbca253d6e665bcf2d0d2941ca49fe6f5d3b1c00417c564d2cf1f6e9"
     },
     {
-      "path": "tests/biogenius-demo-flow.test.ts",
+      "path": "tests/biomni-demo-flow.test.ts",
       "included": true,
       "kind": "file",
       "bytes": 4384,
@@ -67973,511 +67973,511 @@
       "sha256": "4faf063e7b4106c819c5857051f90c70fa677c90c6412e5ba4e6f762d7cfafc9"
     },
     {
-      "path": "vendor/biogenius/.readthedocs.yaml",
+      "path": "vendor/biomni/.readthedocs.yaml",
       "included": true,
       "kind": "file",
       "bytes": 187,
       "sha256": "062607b63f5f036ac69d667e8a37f89d15ddea80c9b6dd81c8d53d2198bcf3c4"
     },
     {
-      "path": "vendor/biogenius/RAGadd/nature15393.pdf",
+      "path": "vendor/biomni/RAGadd/nature15393.pdf",
       "included": true,
       "kind": "file",
       "bytes": 6701465,
       "sha256": "671ee7169981b369cc767e480b321a42a4675c451f65823379ae44d911ee613e"
     },
     {
-      "path": "vendor/biogenius/RAGadd/planRAGadd.py",
+      "path": "vendor/biomni/RAGadd/planRAGadd.py",
       "included": true,
       "kind": "file",
       "bytes": 794,
       "sha256": "35b621a4b9bb9484a573f3e62d910ada5693a08b0fef16d921426fc956614a88"
     },
     {
-      "path": "vendor/biogenius/README.md",
+      "path": "vendor/biomni/README.md",
       "included": true,
       "kind": "file",
       "bytes": 22845,
       "sha256": "cae9b052c069f8b20512099a3dbbdeb168b990d3b396ed018e8dbc7202eedf18"
     },
     {
-      "path": "vendor/biogenius/VENDOR.md",
+      "path": "vendor/biomni/VENDOR.md",
       "included": true,
       "kind": "file",
       "bytes": 281,
       "sha256": "d50a33960b009bc6a476e71ea6f23f2c0bf306afca2f9c57868f361d33112cdb"
     },
     {
-      "path": "vendor/biogenius/agents/BioGenius.py",
+      "path": "vendor/biomni/agents/Biomni.py",
       "included": true,
       "kind": "file",
       "bytes": 34480,
       "sha256": "cb17bd47509ed6996d2dea3be37fcb1dc7bd8383064d64bb6becba57729b1e2a"
     },
     {
-      "path": "vendor/biogenius/agents/CheckAgent.py",
+      "path": "vendor/biomni/agents/CheckAgent.py",
       "included": true,
       "kind": "file",
       "bytes": 10873,
       "sha256": "48629cca1fae9b31be2473237fd38c33702eb432c12970f84ac599769c0188a6"
     },
     {
-      "path": "vendor/biogenius/agents/Knowledge.py",
+      "path": "vendor/biomni/agents/Knowledge.py",
       "included": true,
       "kind": "file",
       "bytes": 16869,
       "sha256": "66f91f1031c43466e354361a01177cd6f866464b6c5b5247502634fdb183efda"
     },
     {
-      "path": "vendor/biogenius/agents/ToolAgent.py",
+      "path": "vendor/biomni/agents/ToolAgent.py",
       "included": true,
       "kind": "file",
       "bytes": 4645,
       "sha256": "91c56c767ed31d9b77d9cb3946ebad60ced58673905a8fcc0a2c71ded5555e57"
     },
     {
-      "path": "vendor/biogenius/agents/__init__.py",
+      "path": "vendor/biomni/agents/__init__.py",
       "included": true,
       "kind": "file",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "vendor/biogenius/agents/ollama.py",
+      "path": "vendor/biomni/agents/ollama.py",
       "included": true,
       "kind": "file",
       "bytes": 2711,
       "sha256": "fdaf7dfd9c346200f2ef7524be75f1823d59680ab66cac975e75e13222dc9a5b"
     },
     {
-      "path": "vendor/biogenius/agents/prompts.py",
+      "path": "vendor/biomni/agents/prompts.py",
       "included": true,
       "kind": "file",
       "bytes": 34554,
       "sha256": "dcce5d7c0a791cfbadde6ec9cfa07bb41f96cb401004471daf1c943b85b59156"
     },
     {
-      "path": "vendor/biogenius/agents/utils.py",
+      "path": "vendor/biomni/agents/utils.py",
       "included": true,
       "kind": "file",
       "bytes": 960,
       "sha256": "ebea1fc3487ee8f028f3826fc564bbb41226efdcdfa970be5bc344a79e32e690"
     },
     {
-      "path": "vendor/biogenius/config.yaml",
+      "path": "vendor/biomni/config.yaml",
       "included": true,
       "kind": "file",
       "bytes": 3075,
       "sha256": "c290932ed100ebfdcd8ac5f52357c3838a23ddf80f8843be94c3cc7d865b7cc0"
     },
     {
-      "path": "vendor/biogenius/data/README.md",
+      "path": "vendor/biomni/data/README.md",
       "included": true,
       "kind": "file",
       "bytes": 209,
       "sha256": "10fe4e16cb6533f34b7401fa58a51d34514ad030dc1a0d7c4aa9b6c1e5ce9a5d"
     },
     {
-      "path": "vendor/biogenius/data/TruSeq3-PE.fa",
+      "path": "vendor/biomni/data/TruSeq3-PE.fa",
       "included": true,
       "kind": "file",
       "bytes": 96,
       "sha256": "045dc7db2b3d5eaba17b9371915c308b7daefc1c7169f91b961d0014d2895289"
     },
     {
-      "path": "vendor/biogenius/data/demo-counts.tsv",
+      "path": "vendor/biomni/data/demo-counts.tsv",
       "included": true,
       "kind": "file",
       "bytes": 589,
       "sha256": "f8821462674574f8f2ed1a4e61e44a634baa14051547cf15b6e1fab5724eef30"
     },
     {
-      "path": "vendor/biogenius/doc/Plan_Knowledge.json",
+      "path": "vendor/biomni/doc/Plan_Knowledge.json",
       "included": true,
       "kind": "file",
       "bytes": 110445,
       "sha256": "d70e4a6b82f012b3450a58c0e04dc9311c12f6455e91ebfcaef6d51cc5cb2eef"
     },
     {
-      "path": "vendor/biogenius/doc/Task_Knowledge.json",
+      "path": "vendor/biomni/doc/Task_Knowledge.json",
       "included": true,
       "kind": "file",
       "bytes": 146251,
       "sha256": "3a54e1d4bce00cf8f9c0ab0e7c49e7e6f831cd2f7c454c24b51aa31909be5eee"
     },
     {
-      "path": "vendor/biogenius/docs/Makefile",
+      "path": "vendor/biomni/docs/Makefile",
       "included": true,
       "kind": "file",
       "bytes": 658,
       "sha256": "554110c9af787d94b1985e0c6dbe3228d75cbf551765023bd91a547790d71e9e"
     },
     {
-      "path": "vendor/biogenius/docs/make.bat",
+      "path": "vendor/biomni/docs/make.bat",
       "included": true,
       "kind": "file",
       "bytes": 804,
       "sha256": "2f82394fbb835088f01b231127ecbd1684fad6cc48c82b9a62e2722edf1cfa70"
     },
     {
-      "path": "vendor/biogenius/docs/requirements.txt",
+      "path": "vendor/biomni/docs/requirements.txt",
       "included": true,
       "kind": "file",
       "bytes": 26,
       "sha256": "8317e6568a3464f16e845485f1b7c37a9d084f60d5974e8f0fda305d6fd6bb33"
     },
     {
-      "path": "vendor/biogenius/docs/source/conf.py",
+      "path": "vendor/biomni/docs/source/conf.py",
       "included": true,
       "kind": "file",
       "bytes": 711,
       "sha256": "1b8e7a2d22b009e3b952f4cfe78ae88312dd0812744e15d50b5c941066df5b05"
     },
     {
-      "path": "vendor/biogenius/docs/source/index.rst",
+      "path": "vendor/biomni/docs/source/index.rst",
       "included": true,
       "kind": "file",
       "bytes": 241,
       "sha256": "58aae9de99e312fa95776613ddf97b8b62ab793a004106d5378e8141ed7cee24"
     },
     {
-      "path": "vendor/biogenius/docs/source/installation.rst",
+      "path": "vendor/biomni/docs/source/installation.rst",
       "included": true,
       "kind": "file",
       "bytes": 541,
       "sha256": "62ec461d3377edd395f917ad6e301909ab57a3565b0bfe2aafb1a224666c4214"
     },
     {
-      "path": "vendor/biogenius/docs/source/introduction.rst",
+      "path": "vendor/biomni/docs/source/introduction.rst",
       "included": true,
       "kind": "file",
       "bytes": 2769,
       "sha256": "d55be15780fce8caa85de0045f7696d18cf8f1775e3969a69a742f48f5797287"
     },
     {
-      "path": "vendor/biogenius/docs/source/other.rst",
+      "path": "vendor/biomni/docs/source/other.rst",
       "included": true,
       "kind": "file",
       "bytes": 273,
       "sha256": "e0828b70379e320d77dfebaef18bea6ff9a4d048c2bf2cb449c009c2cbc571d7"
     },
     {
-      "path": "vendor/biogenius/docs/source/rag.rst",
+      "path": "vendor/biomni/docs/source/rag.rst",
       "included": true,
       "kind": "file",
       "bytes": 2605,
       "sha256": "94cb9db8d13f279df672a0cc7abfbf551f77e46d38c323355f57f1d5f6674bc4"
     },
     {
-      "path": "vendor/biogenius/docs/source/usage.rst",
+      "path": "vendor/biomni/docs/source/usage.rst",
       "included": true,
       "kind": "file",
       "bytes": 3331,
       "sha256": "869cae335cfd17484aabf630a8b13a36c4aa389e40854313e224824759b5f220"
     },
     {
-      "path": "vendor/biogenius/examples/WGS WES/example.py",
+      "path": "vendor/biomni/examples/WGS WES/example.py",
       "included": true,
       "kind": "file",
       "bytes": 1177,
       "sha256": "1337f16e7dc1a7b327591f20a5ef99d74b778879bcd4e1175f9b81d4a15c12bd"
     },
     {
-      "path": "vendor/biogenius/examples/single-cell/example.py",
+      "path": "vendor/biomni/examples/single-cell/example.py",
       "included": true,
       "kind": "file",
       "bytes": 1177,
       "sha256": "1337f16e7dc1a7b327591f20a5ef99d74b778879bcd4e1175f9b81d4a15c12bd"
     },
     {
-      "path": "vendor/biogenius/requirements.txt",
+      "path": "vendor/biomni/requirements.txt",
       "included": true,
       "kind": "file",
       "bytes": 2984,
       "sha256": "ac5c7a0fe40acc4be7d5a1705697771c1336b81e6894003e5fad0f57e419f586"
     },
     {
-      "path": "vendor/biogenius/run.py",
+      "path": "vendor/biomni/run.py",
       "included": true,
       "kind": "file",
       "bytes": 3460,
       "sha256": "6791bb2184b5af52515cefad9d70ee232b9d2c9b047411fa1aa14debb76451bb"
     },
     {
-      "path": "vendor/biogenius/run.sh",
+      "path": "vendor/biomni/run.sh",
       "included": true,
       "kind": "file",
       "bytes": 39,
       "sha256": "37e2a74f5ed38e191fa4102ea79f79911a15f554f041ba2c41a8b83fd6bf9e85"
     },
     {
-      "path": "vendor/biogenius/runv.py",
+      "path": "vendor/biomni/runv.py",
       "included": true,
       "kind": "file",
       "bytes": 25965,
       "sha256": "16bb976c66c8276a9825dfd215ba1859f7f3a82e3f3db653092774a5ee4110cd"
     },
     {
-      "path": "vendor/biogenius/scripts/alignment_stats.sh",
+      "path": "vendor/biomni/scripts/alignment_stats.sh",
       "included": true,
       "kind": "file",
       "bytes": 42,
       "sha256": "84c703c18e7d21a7cb3c2a5d79ba411183656333ceced6811bc272ac64ff4160"
     },
     {
-      "path": "vendor/biogenius/scripts/bam2fq.sh",
+      "path": "vendor/biomni/scripts/bam2fq.sh",
       "included": true,
       "kind": "file",
       "bytes": 70,
       "sha256": "de33b2dbcca0cc08325e8025a57badf589f555ea79d2bebd2467656057b8eeac"
     },
     {
-      "path": "vendor/biogenius/scripts/basecaller.sh",
+      "path": "vendor/biomni/scripts/basecaller.sh",
       "included": true,
       "kind": "file",
       "bytes": 217,
       "sha256": "9a5a6ac866a8c6ae530a44c0836741e33c8b2d13ae0d84bf72575901ffbc3b43"
     },
     {
-      "path": "vendor/biogenius/scripts/dorado_sum.sh",
+      "path": "vendor/biomni/scripts/dorado_sum.sh",
       "included": true,
       "kind": "file",
       "bytes": 73,
       "sha256": "5d87d6b1a386e95ff0e4ebcb6406832380180345ace6f14ede4b798cacc3dea0"
     },
     {
-      "path": "vendor/biogenius/scripts/eventalign.sh",
+      "path": "vendor/biomni/scripts/eventalign.sh",
       "included": true,
       "kind": "file",
       "bytes": 409,
       "sha256": "883e9b34b731b8c4c05413244a1a19f0533a52e933c8d4febb55da7da96b98ff"
     },
     {
-      "path": "vendor/biogenius/scripts/filter.sh",
+      "path": "vendor/biomni/scripts/filter.sh",
       "included": true,
       "kind": "file",
       "bytes": 96,
       "sha256": "3252c26e389a0e4ccbc86c60ea86b168d45d3090388abc782e65b269e43191f3"
     },
     {
-      "path": "vendor/biogenius/scripts/filtered_plot.sh",
+      "path": "vendor/biomni/scripts/filtered_plot.sh",
       "included": true,
       "kind": "file",
       "bytes": 81,
       "sha256": "c7f5fcd81e8a752bcb6ba5fc15cb5022cfd39efe5d4ad0f7fed2d5e5af19fa25"
     },
     {
-      "path": "vendor/biogenius/scripts/host_removal.sh",
+      "path": "vendor/biomni/scripts/host_removal.sh",
       "included": true,
       "kind": "file",
       "bytes": 100,
       "sha256": "1a754bb83ffa386e2dfcb7b9d5c2395a0001072fc17647db43fa04135e3ed419"
     },
     {
-      "path": "vendor/biogenius/scripts/indexbam.sh",
+      "path": "vendor/biomni/scripts/indexbam.sh",
       "included": true,
       "kind": "file",
       "bytes": 131,
       "sha256": "d9bbae24df9e2171b919815ab9323bb05738ee029f05daddbce99956020e172d"
     },
     {
-      "path": "vendor/biogenius/scripts/map_fastq2_ref.sh",
+      "path": "vendor/biomni/scripts/map_fastq2_ref.sh",
       "included": true,
       "kind": "file",
       "bytes": 288,
       "sha256": "a1a062becfaa7b531cf14d6dd0fc9a4c4add852a572179e3d6ab012c2e0cc449"
     },
     {
-      "path": "vendor/biogenius/scripts/methy_iden.sh",
+      "path": "vendor/biomni/scripts/methy_iden.sh",
       "included": true,
       "kind": "file",
       "bytes": 253,
       "sha256": "8a6f64405dca716b3a1084806ac94fed8cc848497b156db7292040a93262fa46"
     },
     {
-      "path": "vendor/biogenius/scripts/quantififation.sh",
+      "path": "vendor/biomni/scripts/quantififation.sh",
       "included": true,
       "kind": "file",
       "bytes": 78,
       "sha256": "8e2de4039812ebd686a9b141e4702257b0ba71f05b53c37d8ace10f672308228"
     },
     {
-      "path": "vendor/biogenius/scripts/raw_plot.sh",
+      "path": "vendor/biomni/scripts/raw_plot.sh",
       "included": true,
       "kind": "file",
       "bytes": 78,
       "sha256": "b34ca05a0aba71356dc39c32fbf54493f494615a09ac24892e8ccdacecc66d8f"
     },
     {
-      "path": "vendor/biogenius/scripts/result_sum.sh",
+      "path": "vendor/biomni/scripts/result_sum.sh",
       "included": true,
       "kind": "file",
       "bytes": 179,
       "sha256": "e75293d03bad2db2130a8ad294fe2928250e913b3fb2eaf6d4027fec51de8cfb"
     },
     {
-      "path": "vendor/biogenius/scripts/run-add-hicnormvector-to-mcool.sh",
+      "path": "vendor/biomni/scripts/run-add-hicnormvector-to-mcool.sh",
       "included": true,
       "kind": "file",
       "bytes": 222,
       "sha256": "e5c05c41ab1158bb89f984bb074ac6b78653159ba143a24652a358a969266489"
     },
     {
-      "path": "vendor/biogenius/scripts/run-addfrag2pairs.sh",
+      "path": "vendor/biomni/scripts/run-addfrag2pairs.sh",
       "included": true,
       "kind": "file",
       "bytes": 1210,
       "sha256": "5b68f14c8ee2eb020e238e8a111bad12dad101e2e65bcaf4fbff5520f8b1c34f"
     },
     {
-      "path": "vendor/biogenius/scripts/run-bam2pairs.sh",
+      "path": "vendor/biomni/scripts/run-bam2pairs.sh",
       "included": true,
       "kind": "file",
       "bytes": 80,
       "sha256": "16056091f5a15ea301e1e206053a6a3ae636449c25943f89884abe6169158f27"
     },
     {
-      "path": "vendor/biogenius/scripts/run-bwa-mem.sh",
+      "path": "vendor/biomni/scripts/run-bwa-mem.sh",
       "included": true,
       "kind": "file",
       "bytes": 635,
       "sha256": "29a1d6b1d74715e4d28f6a1af0b7a4a3ff83fe7292514ba60ecdcf3d524a862c"
     },
     {
-      "path": "vendor/biogenius/scripts/run-cool2multirescool.sh",
+      "path": "vendor/biomni/scripts/run-cool2multirescool.sh",
       "included": true,
       "kind": "file",
       "bytes": 1648,
       "sha256": "0e2217264756f27513a43ead078b15f24758b35611aa1993c39d15d29efa779c"
     },
     {
-      "path": "vendor/biogenius/scripts/run-cooler-balance.sh",
+      "path": "vendor/biomni/scripts/run-cooler-balance.sh",
       "included": true,
       "kind": "file",
       "bytes": 252,
       "sha256": "27312a495aa70f4c5c73d8a006d12e95eef900d34847c6a81b8fc53c0aff86c0"
     },
     {
-      "path": "vendor/biogenius/scripts/run-cooler.sh",
+      "path": "vendor/biomni/scripts/run-cooler.sh",
       "included": true,
       "kind": "file",
       "bytes": 477,
       "sha256": "c11303bf8f13a2323f6e09030843e1854cab0a4b58bfd3f9d301f86f0d425cc1"
     },
     {
-      "path": "vendor/biogenius/scripts/run-fastqc.sh",
+      "path": "vendor/biomni/scripts/run-fastqc.sh",
       "included": true,
       "kind": "file",
       "bytes": 284,
       "sha256": "385806a74b52dd18ef4ac1aae8424a90a4428a41bfea41eb76a00d317284acda"
     },
     {
-      "path": "vendor/biogenius/scripts/run-juicebox-pre-addnorm.sh",
+      "path": "vendor/biomni/scripts/run-juicebox-pre-addnorm.sh",
       "included": true,
       "kind": "file",
       "bytes": 266,
       "sha256": "82946ff39bab84785f1668576150473817cd0504bf77412302faa4a638ced18d"
     },
     {
-      "path": "vendor/biogenius/scripts/run-juicebox-pre.sh",
+      "path": "vendor/biomni/scripts/run-juicebox-pre.sh",
       "included": true,
       "kind": "file",
       "bytes": 3079,
       "sha256": "4af13021c628e6a201043f69d7b44f47e2d998374f362a387ecd012ac2dfb1a6"
     },
     {
-      "path": "vendor/biogenius/scripts/run-juicer.sh",
+      "path": "vendor/biomni/scripts/run-juicer.sh",
       "included": true,
       "kind": "file",
       "bytes": 1175,
       "sha256": "b1c66182f5c4fbdf1be8185d0c48eb81a6cd025f94d4762c51f30139e2d6da85"
     },
     {
-      "path": "vendor/biogenius/scripts/run-list.sh",
+      "path": "vendor/biomni/scripts/run-list.sh",
       "included": true,
       "kind": "file",
       "bytes": 26,
       "sha256": "0cd62c03ee57c3d0df90e3d85b974a87bfd8ee68485a0b74b333c283d22d9c4b"
     },
     {
-      "path": "vendor/biogenius/scripts/run-merge-pairs.sh",
+      "path": "vendor/biomni/scripts/run-merge-pairs.sh",
       "included": true,
       "kind": "file",
       "bytes": 923,
       "sha256": "6e3b123040d754776e5113e05fc345c65392ce39ffccb6220225ede627cc5acd"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairs-patch.sh",
+      "path": "vendor/biomni/scripts/run-pairs-patch.sh",
       "included": true,
       "kind": "file",
       "bytes": 226,
       "sha256": "779b33ea78f6fe5d9a638f8821956ab554e45e686ee2735e458d7d580fc2e40a"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-filter.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-filter.sh",
       "included": true,
       "kind": "file",
       "bytes": 1310,
       "sha256": "aab4d6917206393b3399ae5c715736ecd64d2c6779a0d5547ebf6b0964f32d07"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-markasdup.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-markasdup.sh",
       "included": true,
       "kind": "file",
       "bytes": 740,
       "sha256": "53d781dad5c260b57772470c847989fe22a4e16a94b5071e99efb6db35762f97"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-merge.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-merge.sh",
       "included": true,
       "kind": "file",
       "bytes": 815,
       "sha256": "56b826b29b092da877ebb53fd4136b53098bd6a38162c127ef2a37c12b3300c0"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-parse-sort.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-parse-sort.sh",
       "included": true,
       "kind": "file",
       "bytes": 1526,
       "sha256": "f1cb25b09333c8f3b1ffaa0b131ecbf86582ae40af6b9f4cf04988cd84a585b2"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsqc-merge.sh",
+      "path": "vendor/biomni/scripts/run-pairsqc-merge.sh",
       "included": true,
       "kind": "file",
       "bytes": 454,
       "sha256": "6ccdc9852fc79a9955dd80c92f43de632c02235ddf1ac86ab805ba91c4392451"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsqc-single.sh",
+      "path": "vendor/biomni/scripts/run-pairsqc-single.sh",
       "included": true,
       "kind": "file",
       "bytes": 469,
       "sha256": "f536279c2f7ad64dfc5fa403b60c51e96f14578b2946cc0fb2eb429ad7287dfb"
     },
     {
-      "path": "vendor/biogenius/scripts/run-sort-bam.sh",
+      "path": "vendor/biomni/scripts/run-sort-bam.sh",
       "included": true,
       "kind": "file",
       "bytes": 144,
       "sha256": "5af49705ab670f3f5cec69da9c97726875b97ef9e752d07470df56d7c2ae3f51"
     },
     {
-      "path": "vendor/biogenius/source/BioGenius.svg",
+      "path": "vendor/biomni/source/Biomni.svg",
       "included": true,
       "kind": "file",
       "bytes": 3042,
       "sha256": "7e5b3b76241d7ddd028b8bb131437ba21b16ab48fc30179f24437fe30d2294cd"
     },
     {
-      "path": "vendor/biogenius/source/UI.png",
+      "path": "vendor/biomni/source/UI.png",
       "included": true,
       "kind": "file",
       "bytes": 168468,
       "sha256": "31a854fec0eea46558feab7b320f95619164698d544ecdcb607c7606ffdd189f"
     },
     {
-      "path": "vendor/biogenius/source/wechat.jpg",
+      "path": "vendor/biomni/source/wechat.jpg",
       "included": true,
       "kind": "file",
       "bytes": 211817,

@@ -16,8 +16,8 @@ export const GPU_WEIGHT_SKU_IDS = ["protein-design-v1", "sc-foundation-v1"] as c
 export type GpuWeightSkuId = (typeof GPU_WEIGHT_SKU_IDS)[number];
 
 export const GPU_WEIGHT_ENV: Record<GpuWeightSkuId, string> = {
-  "protein-design-v1": "BIOGENIUS_PROTEIN_DESIGN_WEIGHTS",
-  "sc-foundation-v1": "BIOGENIUS_SC_FOUNDATION_WEIGHTS",
+  "protein-design-v1": "BIOMNI_PROTEIN_DESIGN_WEIGHTS",
+  "sc-foundation-v1": "BIOMNI_SC_FOUNDATION_WEIGHTS",
 };
 
 /** CPU partitions on the current Tianhe account. GPU jobs must not land here. */
@@ -46,27 +46,27 @@ export function gpuWeightSubject(id: GpuWeightSkuId): { name: string; tools: str
 
 /** Operator named a device. An empty or cpu mask is not a GPU. */
 export function gpuDeviceReady(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.BIOGENIUS_GPU_PRESENT !== "1") return false;
-  const devices = (env.CUDA_VISIBLE_DEVICES || env.BIOGENIUS_GPU_DEVICES || "").trim();
+  if (env.BIOMNI_GPU_PRESENT !== "1") return false;
+  const devices = (env.CUDA_VISIBLE_DEVICES || env.BIOMNI_GPU_DEVICES || "").trim();
   if (!devices || /^(none|cpu|void|-1)$/i.test(devices)) return false;
   return true;
 }
 
 /**
  * The Next.js host is about 1.9 GB and must not load CUDA weights unless an
- * operator sets BIOGENIUS_GPU_IN_PROCESS=1 on a machine that can hold them.
+ * operator sets BIOMNI_GPU_IN_PROCESS=1 on a machine that can hold them.
  */
 export function localProcessCanHoldCuda(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.BIOGENIUS_GPU_IN_PROCESS === "1" && gpuDeviceReady(env);
+  return env.BIOMNI_GPU_IN_PROCESS === "1" && gpuDeviceReady(env);
 }
 
 export function readTianheGpuQueue(env: NodeJS.ProcessEnv = process.env): { queue: string | null; error: string | null } {
-  const raw = (env.BIOGENIUS_TIANHE_GPU_QUEUE || "").trim();
+  const raw = (env.BIOMNI_TIANHE_GPU_QUEUE || "").trim();
   if (!raw) return { queue: null, error: null };
   if (NOT_GPU_PARTITIONS.has(raw)) {
     return {
       queue: null,
-      error: `BIOGENIUS_TIANHE_GPU_QUEUE=${raw} 不是 GPU 分区。不会把作业改投 ft_test 或 mt_test`,
+      error: `BIOMNI_TIANHE_GPU_QUEUE=${raw} 不是 GPU 分区。不会把作业改投 ft_test 或 mt_test`,
     };
   }
   return { queue: raw, error: null };
@@ -75,29 +75,29 @@ export function readTianheGpuQueue(env: NodeJS.ProcessEnv = process.env): { queu
 /** Env snapshot staged as code/gpu.json. yhbatch does not always forward the submit environment. */
 export function gpuJobEnvSnapshot(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
   const keys = [
-    "BIOGENIUS_GPU_PRESENT",
+    "BIOMNI_GPU_PRESENT",
     "CUDA_VISIBLE_DEVICES",
-    "BIOGENIUS_GPU_DEVICES",
-    "BIOGENIUS_GPU_IN_PROCESS",
-    "BIOGENIUS_TIANHE_GPU_QUEUE",
-    "BIOGENIUS_TIANHE_GPU_GRES",
-    "BIOGENIUS_PROTEIN_DESIGN_WEIGHTS",
-    "BIOGENIUS_SC_FOUNDATION_WEIGHTS",
-    "BIOGENIUS_LIGANDMPNN",
-    "BIOGENIUS_BINDCRAFT",
-    "BIOGENIUS_BINDCRAFT_SETTINGS",
-    "BIOGENIUS_BINDCRAFT_FILTERS",
-    "BIOGENIUS_BINDCRAFT_ADVANCED",
-    "BIOGENIUS_BINDCRAFT_CLI",
-    "BIOGENIUS_BINDCRAFT_CHAINS",
-    "BIOGENIUS_BINDCRAFT_LENGTHS",
-    "BIOGENIUS_BINDCRAFT_NUM_DESIGNS",
-    "BIOGENIUS_PROTEIN_MPNN",
-    "BIOGENIUS_PROTEIN_DESIGN_TOOL",
-    "BIOGENIUS_LIGANDMPNN_BATCHES",
-    "BIOGENIUS_SC_FOUNDATION",
-    "BIOGENIUS_SC_FOUNDATION_TASK",
-    "BIOGENIUS_GPU_INFER_TIMEOUT_SEC",
+    "BIOMNI_GPU_DEVICES",
+    "BIOMNI_GPU_IN_PROCESS",
+    "BIOMNI_TIANHE_GPU_QUEUE",
+    "BIOMNI_TIANHE_GPU_GRES",
+    "BIOMNI_PROTEIN_DESIGN_WEIGHTS",
+    "BIOMNI_SC_FOUNDATION_WEIGHTS",
+    "BIOMNI_LIGANDMPNN",
+    "BIOMNI_BINDCRAFT",
+    "BIOMNI_BINDCRAFT_SETTINGS",
+    "BIOMNI_BINDCRAFT_FILTERS",
+    "BIOMNI_BINDCRAFT_ADVANCED",
+    "BIOMNI_BINDCRAFT_CLI",
+    "BIOMNI_BINDCRAFT_CHAINS",
+    "BIOMNI_BINDCRAFT_LENGTHS",
+    "BIOMNI_BINDCRAFT_NUM_DESIGNS",
+    "BIOMNI_PROTEIN_MPNN",
+    "BIOMNI_PROTEIN_DESIGN_TOOL",
+    "BIOMNI_LIGANDMPNN_BATCHES",
+    "BIOMNI_SC_FOUNDATION",
+    "BIOMNI_SC_FOUNDATION_TASK",
+    "BIOMNI_GPU_INFER_TIMEOUT_SEC",
   ];
   const out: Record<string, string> = {};
   for (const key of keys) {
@@ -114,7 +114,7 @@ export function gpuJobEnvSnapshot(env: NodeJS.ProcessEnv = process.env): Record<
 export function gpuWeightCatalogRefusal(id: string): string | null {
   if (!isGpuWeightSku(id)) return null;
   const { name, tools } = gpuWeightSubject(id);
-  return `${name}（${id}）需要 GPU（BIOGENIUS_GPU_PRESENT=1）与 ${tools} 权重。缺 GPU、权重或推理程序时拒绝执行，不返回占位结果。`;
+  return `${name}（${id}）需要 GPU（BIOMNI_GPU_PRESENT=1）与 ${tools} 权重。缺 GPU、权重或推理程序时拒绝执行，不返回占位结果。`;
 }
 
 /** In-process runner must not start CUDA on the production host. */
@@ -123,8 +123,8 @@ export function localCudaHoldRefusal(id: string, env: NodeJS.ProcessEnv = proces
   const { name } = gpuWeightSubject(id);
   const gpu = readTianheGpuQueue(env);
   const queue = gpu.queue
-    ? `已设置 BIOGENIUS_TIANHE_GPU_QUEUE=${gpu.queue}，应由天河适配器提交，而不是在本进程里加载模型。`
-    : "未设置 BIOGENIUS_TIANHE_GPU_QUEUE。";
+    ? `已设置 BIOMNI_TIANHE_GPU_QUEUE=${gpu.queue}，应由天河适配器提交，而不是在本进程里加载模型。`
+    : "未设置 BIOMNI_TIANHE_GPU_QUEUE。";
   const invalid = gpu.error ? `${gpu.error}。` : "";
-  return `${name}（${id}）的本进程不能加载 CUDA（生产机约 1.9 GB；只有 BIOGENIUS_GPU_IN_PROCESS=1 且设备可见时才在本机启动推理）。${queue}${invalid}请把作业交到天河 GPU 分区，不要改投 ft_test。拒绝执行，不返回占位结果。`;
+  return `${name}（${id}）的本进程不能加载 CUDA（生产机约 1.9 GB；只有 BIOMNI_GPU_IN_PROCESS=1 且设备可见时才在本机启动推理）。${queue}${invalid}请把作业交到天河 GPU 分区，不要改投 ft_test。拒绝执行，不返回占位结果。`;
 }

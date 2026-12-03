@@ -17,7 +17,7 @@ const dir = join(tmpdir(), `run-events-${process.pid}`);
 const dbPath = join(dir, "test.db");
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 
 describe("run event lines", () => {
   it("summarises lifecycle events and keeps unknown types honest", () => {

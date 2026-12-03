@@ -2,6 +2,17 @@
 
 一站式 AI 驱动的自动化生信分析平台。用户与 **智生** 对话、上传数据、确认分析计划后，积分预冻结并调度计算（首期 Local/Mock；天河新一代 `yhbatch` 模板见 `pipelines/submit_rna_seq.yhbatch.sh`）。
 
+## 当前状态（2026-11-17）
+
+| 层 | 结论 |
+|---|---|
+| 生产 | 两台均为 `2d6ae02e`（腾讯云 13:32、GCP 14:04 上线，`BUILD_ID` 均 `YOyHONhCkpx5mFTD1zzb5`），`/api/plans` 全 404。上午那次全服对齐见 [`docs/releases/20261117-ALL-SERVERS-UPGRADE.md`](docs/releases/20261117-ALL-SERVERS-UPGRADE.md) |
+| 代码 | `main` 已合入 PR #666（合并提交 `2d6ae02e`）：计划层从代码中清除（100 文件 +2356/−8490），CI 六项全绿；其后的提交只动文档与运维脚本，两台生产已同步 |
+| A1 执行 | 对话起草已切到 run：`/api/plans` GET/POST 两台全 404，`POST /api/runs` 幂等重放；A1 三语通道实测 python/bash/cli 200 + ruby 422；`agent-guards` 已在 `main` 整链全绿；见 [`docs/a1-execution-status-20261117.md`](docs/a1-execution-status-20261117.md) |
+| 待办 | S4 删 `AnalysisPlan` 存储（先清 5 处读取方，`Job` 因 sqlite 外键须整表重建） |
+
+判据提醒：沙箱 `bound=0` 是 `9750a78f8` 之后的设计行为，**不再用 `bound=52` 判断 M5 是否生效**。
+
 ## 本地运行
 
 ```bash
@@ -16,13 +27,13 @@ npm run dev
 打开 http://127.0.0.1:43127
 
 - 演示登录：`13800138000` / `demo1234`（中南大学 · 林研，钱包 200 积分）
-- `/` 是登录页。登录后进入 `/new`（工作台壳）。旧的三栏工作台没有页面入口
+- `/` 是登录页。登录后进入 `/new`（BioAgent 工作台）。
 - 钱包 `/wallet`（微信 / 支付宝 / 企微 / 云闪付沙箱）· 开票 `/invoices` · 运维 `/ops`
-- BioAgent 网关：`npm run biogenius:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
+- BioAgent 网关：`npm run biomni:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
 - **系统依赖**：Debian/Ubuntu 需 `python3-venv`（或 `python3.12-venv`），否则 `python3 -m venv` 失败 → 网关起不来 → `fetch failed`。安装：`sudo apt install python3.12-venv`
-- 网关是常驻 **uvicorn** 进程，**不能**跑在 Vercel Serverless 上；本地 / 桌面演示 / 自管 VM 另开终端跑上述命令。Next 通过 `BIOGENIUS_GATEWAY`（默认 `http://127.0.0.1:43128`）调用 `/health`、`/plan`、`/execute`
-- 腾讯云上由 `biogenius-gateway.service` 拉起，只监听 `127.0.0.1:43128`（unit 写死，不要改成 `0.0.0.0`）。`BIOGENIUS_WORK_DIR_ROOTS` 必须是 `/opt/biogenius/app/blobs`，Windows 路径会让所有作业失败。见 [`deploy/tencent-cloud/README.md`](deploy/tencent-cloud/README.md)
-- `biogenius-v1` 确认前必须先 `/plan`。`useDemoData=true` 时用 Class-1 template PLAN（无 LLM）；生产路径仍需 `DEEPSEEK_API_KEY` / `LLM_API_KEY`
+- 网关是常驻 **uvicorn** 进程，**不能**跑在 Vercel Serverless 上；本地 / 桌面演示 / 自管 VM 另开终端跑上述命令。Next 通过 `BIOMNI_GATEWAY`（默认 `http://127.0.0.1:43128`）调用 `/health`、`/plan`、`/execute`
+- 腾讯云上由 `biomni-gateway.service` 拉起，只监听 `127.0.0.1:43128`（unit 写死，不要改成 `0.0.0.0`）。`BIOMNI_WORK_DIR_ROOTS` 必须是 `/opt/biomni/app/blobs`，Windows 路径会让所有作业失败。见 [`deploy/tencent-cloud/README.md`](deploy/tencent-cloud/README.md)
+- `biomni-v1` 确认前必须先 `/plan`。`useDemoData=true` 时用 Class-1 template PLAN（无 LLM）；生产路径仍需 `DEEPSEEK_API_KEY` / `LLM_API_KEY`
 
 在旧审批路径中，计划确认前不会冻结积分。旧冻结账单的结算额为实际费用与冻结额的较小值，剩余冻结退回可用余额。短路径在适配器进入终态时经 `closeJobBill` 结算。复杂编排作业进入完成、失败或取消状态后，由 `syncJob` 调用 `finalizeTerminalJob` 再进入同一结算路径。欠费熔断也只结算冻结额。Biomni 用量门按用量结算。
 
@@ -30,7 +41,7 @@ npm run dev
 
 Go 控制面在 [`control/`](control/)（Postgres）：鉴权与会话、钱包预冻结 / 结算 / 熔断、Mock HPC 作业、`bgctl`。默认 `:18080`。演示手机号 `13800138000` / 密码 `demo1234`（初始 20000 fen，与 Prisma 种子相同）。说明见 [`control/README.md`](control/README.md)。
 
-Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOGENIUS_CONTROL_PROXY=1` 时，登录、钱包、以及没有本地任务记录的作业接口改走 `biogeniusd`（`BIOGENIUS_CONTROL_URL`，默认 `http://127.0.0.1:18080`）。计划批准仍在 Next 提交（tianhe-yh / hpc-agent / mock / biogenius sidecar），积分预冻结和任务结束时的结算 / 熔断记在 Go。切换该开关后如果会话 cookie 换了签发方，重新登录一次；余额在 Go。充值入账和运维调账也进 Go。渠道回调成功后按 `payment:<订单号>` 只入账一次，Prisma 订单记下 `controlCreditStatus`；`GET /api/ops/payments/reconciliation` 对照这笔订单和 Go 流水。收银台仍在 Next。两边的会话 cookie 都叫 `zs_session`；代理转发 `Cookie` 和 `Set-Cookie`，并在没有 cookie 时按 Next 的顺序用 `X-Auth-Token` 或 `Authorization: Bearer` 补上。登录 JSON 会带上从 cookie 取出的 `token`，现有登录页才能 `saveSession`。支付下单、聊天、计划起草、发票、短信验证码和 Python 网关继续走 Next。和 `biogeniusd` 一起跑的步骤在 [`control/README.md`](control/README.md)。
+Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOMNI_CONTROL_PROXY=1` 时，登录、钱包、以及没有本地任务记录的作业接口改走 `biomnid`（`BIOMNI_CONTROL_URL`，默认 `http://127.0.0.1:18080`）。计划批准仍在 Next 提交（tianhe-yh / hpc-agent / mock / biomni sidecar），积分预冻结和任务结束时的结算 / 熔断记在 Go。切换该开关后如果会话 cookie 换了签发方，重新登录一次；余额在 Go。充值入账和运维调账也进 Go。渠道回调成功后按 `payment:<订单号>` 只入账一次，Prisma 订单记下 `controlCreditStatus`；`GET /api/ops/payments/reconciliation` 对照这笔订单和 Go 流水。收银台仍在 Next。两边的会话 cookie 都叫 `zs_session`；代理转发 `Cookie` 和 `Set-Cookie`，并在没有 cookie 时按 Next 的顺序用 `X-Auth-Token` 或 `Authorization: Bearer` 补上。登录 JSON 会带上从 cookie 取出的 `token`，现有登录页才能 `saveSession`。支付下单、聊天、计划起草、发票、短信验证码和 Python 网关继续走 Next。和 `biomnid` 一起跑的步骤在 [`control/README.md`](control/README.md)。
 
 充值会写入 `RechargeOrder`（与钱包分账同一笔流水）。可对已完成充值订单申请增值税发票；运维在 `/ops` 手工回填发票号码后标记已开票。
 
@@ -40,7 +51,7 @@ Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOGEN
 |------|------|
 | **最优**：数据已在 Server/超算 | CLI / 工作台 **登记绝对路径**（`hpc:///...`），不搬字节，任务就近读 |
 | **网页**：按体积自动分流 | ≤50MB 直传；50MB–5GB 分片（8MB）；>5GB 对象存储多分片（64MB，上限 50GB） |
-| **兜底**：必须进平台对象存储 | `biogenius sync` 流式直传（不经网页表单、不经 Next 内存） |
+| **兜底**：必须进平台对象存储 | `biomni sync` 流式直传（不经网页表单、不经 Next 内存） |
 
 网页支持拖拽、多选与「打开文件夹」。把文件直接拖到**中间对话栏**松手即上传（等价于右侧文件面板），上传后只弹提示、不往对话里插消息。上传表格后会自动体检（counts / metadata / DEG）。
 
@@ -56,10 +67,10 @@ Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOGEN
 只收 OOXML。旧版二进制 `.doc` / `.xls` / `.ppt` 会被明确拒绝（另存为新格式即可）。
 
 ```bash
-npm run biogenius -- login --phone 13800138000 --password demo1234
-npm run biogenius -- dataset register-path /data/wgs/sample_R1.fastq.gz
-npm run biogenius -- dataset create --name cohort-A
-npm run biogenius -- sync ./fastq --dataset <dataset-id>
+npm run biomni -- login --phone 13800138000 --password demo1234
+npm run biomni -- dataset register-path /data/wgs/sample_R1.fastq.gz
+npm run biomni -- dataset create --name cohort-A
+npm run biomni -- sync ./fastq --dataset <dataset-id>
 ```
 
 默认 `OBJECT_STORE=local`（落盘 `blobs/object-store/`）。
@@ -106,7 +117,7 @@ npx tsx scripts/sms-preflight.ts
 npx tsx scripts/sms-preflight.ts --send 13800138000
 ```
 
-只有预检退出码为 0，才在生产机把 `SMS_REQUIRED` 设为 `1` 并重启 `biogenius`。生产环境的 `SMS_SANDBOX` 必须一直是 `0`。
+只有预检退出码为 0，才在生产机把 `SMS_REQUIRED` 设为 `1` 并重启 `biomni`。生产环境的 `SMS_SANDBOX` 必须一直是 `0`。
 
 本地开发可以保持 `SMS_SANDBOX=1`（或 `SMS_PROVIDER=sandbox`）：接口会把验证码返回给页面，方便联调。腾讯云生产机不能这样。沙箱把验证码写进 API 响应，找回密码即可接管账号。
 

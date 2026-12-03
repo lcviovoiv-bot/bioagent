@@ -206,9 +206,9 @@ test("the environment receipt path still works when no table is available", asyn
   assert.equal(await loadStoredReceipt(undefined, binding), null);
   assert.deepEqual(await consumeReceipt(undefined, claimInput({ workerLeaseToken: "lease-a" })), { ok: false, code: "a1_model_registration_receipt_missing" });
   const evidence = readRegistrationEvidence({
-    BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: token,
-    BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret,
-    BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "receipt_other",
+    BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: token,
+    BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret,
+    BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "receipt_other",
   });
   assert.ok(evidence);
   assert.equal(evidence.receipt, token);

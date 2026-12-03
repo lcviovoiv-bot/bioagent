@@ -6,11 +6,11 @@ except ImportError:
     pwd=None
 from pathlib import Path
 
-NAME='biogenius-isolation-check-c0465ef9'
-LABEL='biogenius_isocheck_c0465ef9'
+NAME='biomni-isolation-check-c0465ef9'
+LABEL='biomni_isocheck_c0465ef9'
 STATE=Path('/var/lib')/NAME
 STAGE=Path('/opt')/(NAME+'-userns-staging-r4')
-PROFILE=Path('/etc/apparmor.d/biogenius-isocheck-c0465ef9')
+PROFILE=Path('/etc/apparmor.d/biomni-isocheck-c0465ef9')
 PROFILES=Path('/sys/kernel/security/apparmor/profiles')
 POLICY=Path('/etc/apparmor.d/unprivileged_userns')
 PARSER='/usr/sbin/apparmor_parser'
@@ -31,7 +31,7 @@ def verified_source(path):
     return path
 def state_root_problem():
     if pwd is None: return 'state_root_identity_unavailable'
-    try: identity=pwd.getpwnam('biogenius-isocheck')
+    try: identity=pwd.getpwnam('biomni-isocheck')
     except Exception: return 'state_root_identity_unavailable'
     try:
         info=STATE.lstat()
@@ -96,7 +96,7 @@ def main():
                 audit_errors.append('partial_profile_file_preserved')
         else:
             audit_errors.append('canonical_profile_file_not_safe_to_move')
-    staged=STAGE/'biogenius-isocheck-c0465ef9.profile'
+    staged=STAGE/'biomni-isocheck-c0465ef9.profile'
     fallback=None
     if staged.exists() or staged.is_symlink():
         try:

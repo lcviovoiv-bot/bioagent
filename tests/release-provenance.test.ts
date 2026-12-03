@@ -7,6 +7,14 @@ import { join, resolve } from "node:path";
 
 const helper = resolve("deploy/tencent-cloud/release-provenance.mjs");
 
+// MSYS/GNU tar reads `D:\path` as `host:path` and tries to reach host "D", so
+// hand it a POSIX-shaped path on Windows. The shipped script copies with fs
+// (deliberately, to avoid tar quirks); only this test shells out to tar.
+const tarPath = (p: string) =>
+  process.platform === "win32"
+    ? p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, drive: string) => `/${drive.toLowerCase()}`)
+    : p;
+
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), "release-provenance-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -132,8 +140,8 @@ test("verified staging and actual tar preserve nested cache and exclude root cac
   const archive = join(f.root, "node_modules/payload.tar");
   const extracted = join(f.root, "node_modules/extracted");
   mkdirSync(extracted);
-  execFileSync("tar", ["cf", archive, "-C", stage, "."]);
-  execFileSync("tar", ["xf", archive, "-C", extracted]);
+  execFileSync("tar", ["cf", tarPath(archive), "-C", tarPath(stage), "."]);
+  execFileSync("tar", ["xf", tarPath(archive), "-C", tarPath(extracted)]);
   assert.equal(existsSync(join(stage, "cache")), false);
   assert.equal(existsSync(join(stage, "release-provenance.json.tmp")), false);
   assert.equal(readFileSync(join(stage, "server/cache/runtime.js"), "utf8"), "nested runtime");
@@ -198,7 +206,7 @@ const commit = (git: ReturnType<typeof fixture>["git"], message: string) => git(
 test("lineage guard accepts a live commit that is an ancestor of HEAD", (t) => {
   const f = fixture(t);
   const head = f.git("rev-parse", "HEAD").toString().trim();
-  const build = f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: head });
+  const build = f.run("build", { BIOMNI_RELEASE_DEPLOYED_SHA: head });
   assert.equal(build.status, 0, build.stderr);
   const manifest = JSON.parse(readFileSync(f.marker, "utf8"));
   assert.deepEqual(manifest.lineage, { deployedSha: head, relation: "ancestor" });
@@ -220,7 +228,7 @@ test("lineage guard refuses a build that would drop a live commit", (t) => {
   commit(f.git, "later work");
   assert.notEqual(f.git("rev-parse", "HEAD").toString().trim(), live);
 
-  const build = f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: live });
+  const build = f.run("build", { BIOMNI_RELEASE_DEPLOYED_SHA: live });
   assert.notEqual(build.status, 0);
   assert.match(build.stderr, /release_lineage_diverged/);
   assert.match(build.stderr, /live hotfix/, "the dropped commit must be listed");
@@ -229,19 +237,19 @@ test("lineage guard refuses a build that would drop a live commit", (t) => {
 
 test("lineage guard rejects malformed and unknown commits", (t) => {
   const f = fixture(t);
-  assert.match(f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: "deadbeef" }).stderr, /release_deployed_sha_invalid/);
-  assert.match(f.run("build", { BIOGENIUS_RELEASE_DEPLOYED_SHA: "a".repeat(40) }).stderr, /release_deployed_sha_unknown/);
+  assert.match(f.run("build", { BIOMNI_RELEASE_DEPLOYED_SHA: "deadbeef" }).stderr, /release_deployed_sha_invalid/);
+  assert.match(f.run("build", { BIOMNI_RELEASE_DEPLOYED_SHA: "a".repeat(40) }).stderr, /release_deployed_sha_unknown/);
   assert.equal(existsSync(f.marker), false);
 });
 
 test("verify-lineage reports the relation without building", (t) => {
   const f = fixture(t);
   const head = f.git("rev-parse", "HEAD").toString().trim();
-  const ok = f.run("verify-lineage", { BIOGENIUS_RELEASE_DEPLOYED_SHA: head });
+  const ok = f.run("verify-lineage", { BIOMNI_RELEASE_DEPLOYED_SHA: head });
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /lineage=ancestor/);
   assert.equal(existsSync(join(f.root, ".next")), false, "verify-lineage must not build");
-  const missing = f.run("verify-lineage", { BIOGENIUS_RELEASE_DEPLOYED_SHA: "" });
+  const missing = f.run("verify-lineage", { BIOMNI_RELEASE_DEPLOYED_SHA: "" });
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /release_deployed_sha_required/);
 });

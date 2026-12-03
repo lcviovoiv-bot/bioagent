@@ -1,36 +1,57 @@
-"""Record A-batch oracle execution receipts for the tool coverage matrix (WP4 / B2).
+"""Record oracle execution receipts for the BioAgent tool coverage matrix (WP4 / B2 + A11).
 
-Runs every case declared by the ``test_oracle_<module>.py`` files in this
-directory and writes ``data/biomni-tools/tool-oracle-receipts.json``. The tool
-matrix generator (``scripts/biomni-tool-matrix.ts``) turns these receipts into
+Runs every suite declared by the ``test_oracle_*.py`` files in this directory
+and writes ``data/biomni-tools/tool-oracle-receipts.json``. The tool matrix
+generator (``scripts/biomni-tool-matrix.ts``) turns these receipts into
 ``runnable`` / ``validated`` flags, but only when the recorded source hashes
-still match the working tree - a stale receipt can never validate a tool.
+still match the working tree — a stale receipt can never validate a tool.
 
-Usage (inside the pinned worker image, from the repo root):
+Supported suite exports in ``test_oracle_*.py``:
+- ``CASES``: A-batch mirror parity cases (pinned upstream vs ``offline_tools.py``)
+  executed via ``oracle_support.run_case``.
+- ``UPSTREAM_CASES``: Pinned upstream direct execution cases (real offline
+  execution with deterministic assertions -> ``exact``/``validated``, or honest
+  fail-closed dependency verification -> ``raises``/``runnable`` only).
+- ``MOCKED_CASES``: Deterministic mocked-HTTP contract cases with sockets
+  disabled (``mocked`` -> ``runnable`` only, never ``validated``).
+- ``ORACLE_SUITE_KIND``: Non-matrix verification suites (e.g. ``ext_tools``,
+  ``param_alignment``) whose ``unittest`` suite is executed and summarized under
+  ``extensionSuites``.
+
+Usage (from the repo root):
 
     python -B services/biomni-worker/record_oracle_receipts.py
-
-    # or to write somewhere else
-    python -B services/biomni-worker/record_oracle_receipts.py --output data/biomni-tools/tool-oracle-receipts.json
-
-This script is deliberately separate from the unittest files: the tests are the
-assertions, the receipts are the portable execution evidence.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as datetime_module
 import importlib.util
 import json
 import os
 import platform
 import sys
+import types
+import unittest
 from pathlib import Path
+from typing import Any
+
+# Pre-import pandas before any test activates frozen_datetime() so Python 3.12
+# on Windows never enters zoneinfo import recursion while datetime is patched.
+try:
+    import pandas as _preloaded_pandas  # noqa: F401
+except ModuleNotFoundError:
+    pass
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+UPSTREAM_ROOT = REPO / "upstream" / "biomni"
+if UPSTREAM_ROOT.is_dir() and str(UPSTREAM_ROOT) not in sys.path:
+    sys.path.insert(0, str(UPSTREAM_ROOT))
 
 import oracle_support as oracle  # noqa: E402
 
@@ -46,78 +67,317 @@ def discover_test_modules() -> list[Path]:
     )
 
 
-def load_cases(path: Path) -> list[dict]:
+def load_test_module(path: Path) -> types.ModuleType:
     module_name = f"b2_receipt_{path.stem}"
     spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = module
     spec.loader.exec_module(module)
+    return module
+
+
+def load_cases(path: Path) -> list[dict]:
+    module = load_test_module(path)
     cases = getattr(module, "CASES", None)
     if not cases:
-        raise SystemExit(f"{path} defines no CASES; refusing to record an empty receipt set")
+        return []
     return list(cases)
 
 
+@contextlib.contextmanager
+def _temporary_module_stubs(stubs: dict[str, Any] | None):
+    if not stubs:
+        yield
+        return
+    saved: dict[str, Any] = {}
+    for mod_name, stub_obj in stubs.items():
+        saved[mod_name] = sys.modules.get(mod_name)
+        sys.modules[mod_name] = stub_obj
+    try:
+        yield
+    finally:
+        for mod_name, orig in saved.items():
+            if orig is None:
+                sys.modules.pop(mod_name, None)
+            else:
+                sys.modules[mod_name] = orig
+
+
+def _load_upstream_for_case(module_name: str, stubs: dict[str, Any] | None = None):
+    if not stubs:
+        return oracle.load_upstream_module(module_name)
+    path = oracle.UPSTREAM_TOOL_DIR / f"{module_name}.py"
+    if not path.is_file():
+        raise oracle.UpstreamImportUnavailable(f"no upstream module file at {path}")
+    key = f"b2_oracle_stubbed_{module_name}"
+    with _temporary_module_stubs(stubs):
+        sys.modules.pop(key, None)
+        return oracle._load_file(key, path)
+
+
+def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
+    """Run a pinned upstream-direct case (exact execution or fail-closed raises)."""
+    module_name = case["module"]
+    func_name = case["function"]
+    mode = case.get("parity", "exact")
+    result: dict[str, Any] = {
+        "id": case["id"],
+        "module": module_name,
+        "function": func_name,
+        "tool": case.get("tool") or f"{module_name}.{func_name}",
+        "parity": mode,
+        "status": "fail",
+        "detail": [],
+        "upstream": {"ok": False, "errorType": None},
+        "mirror": {"ok": False, "errorType": None},
+    }
+    sha = oracle.upstream_module_sha256(module_name)
+    result["upstreamModuleSha256"] = sha
+    stubs = case.get("stub_modules")
+
+    try:
+        upstream_module = _load_upstream_for_case(module_name, stubs)
+    except oracle.UpstreamImportUnavailable as exc:
+        if mode == "raises":
+            expected_type = case.get("expected_exception_type", "ModuleNotFoundError")
+            expected_substr = case.get("expected_error_contains")
+            exc_msg = str(exc)
+            if expected_type == "ModuleNotFoundError" and (
+                not expected_substr or expected_substr in exc_msg
+            ):
+                result["status"] = "pass"
+                result["upstream"] = {"ok": False, "errorType": "ModuleNotFoundError"}
+                return result
+        result["status"] = "skip"
+        result["detail"] = [f"upstream module not importable: {exc}"]
+        return result
+
+    fn = getattr(upstream_module, func_name, None)
+    if fn is None:
+        result["detail"] = [f"{module_name}.py has no function {func_name}"]
+        return result
+
+    with oracle.case_environment(case):
+        tmpdir = Path.cwd()
+        kwargs = dict(case.get("kwargs", {}))
+        if callable(case.get("kwargs_factory")):
+            kwargs.update(case["kwargs_factory"](tmpdir))
+        try:
+            value = fn(**kwargs)
+            call_ok = True
+            call_error_type = None
+            call_error = ""
+        except Exception as exc:  # noqa: BLE001
+            value = None
+            call_ok = False
+            call_error_type = type(exc).__name__
+            call_error = str(exc)
+
+        result["upstream"] = {"ok": call_ok, "errorType": call_error_type}
+
+        if mode == "raises":
+            if call_ok:
+                result["detail"].append("expected fail-closed exception, but upstream succeeded")
+                return result
+            expected_type = case.get("expected_exception_type")
+            if expected_type and call_error_type != expected_type:
+                result["detail"].append(
+                    f"raised {call_error_type}, expected {expected_type}: {call_error}"
+                )
+                return result
+            expected_substr = case.get("expected_error_contains")
+            if expected_substr and expected_substr not in call_error:
+                result["detail"].append(
+                    f"error {call_error!r} missing expected substring {expected_substr!r}"
+                )
+                return result
+            result["status"] = "pass"
+            return result
+
+        if not call_ok:
+            result["detail"].append(f"upstream raised {call_error_type}: {call_error}")
+            return result
+
+        assert_fn = case.get("assert_fn")
+        if callable(assert_fn):
+            try:
+                assert_fn(value, tmpdir)
+            except AssertionError as exc:
+                result["detail"].append(f"assertion failed: {exc}")
+                return result
+
+        result["mirror"] = {"ok": True, "errorType": None}
+        result["status"] = "pass"
+        return result
+
+
+def run_mocked_case(case: dict[str, Any]) -> dict[str, Any]:
+    """Run a deterministic mocked-HTTP contract case with sockets disabled."""
+    module_name = case["module"]
+    func_name = case["function"]
+    result: dict[str, Any] = {
+        "id": case["id"],
+        "module": module_name,
+        "function": func_name,
+        "tool": case.get("tool") or f"{module_name}.{func_name}",
+        "parity": "mocked",
+        "status": "fail",
+        "detail": [],
+        "upstream": {"ok": False, "errorType": None},
+        "mirror": {"ok": False, "errorType": None},
+        "upstreamModuleSha256": oracle.upstream_module_sha256(module_name),
+    }
+    runner = case.get("run_fn")
+    if not callable(runner):
+        result["detail"].append("mocked case missing callable run_fn")
+        return result
+    with oracle.case_environment(case):
+        try:
+            runner(Path.cwd())
+        except Exception as exc:  # noqa: BLE001
+            result["detail"].append(f"mocked case failed: {type(exc).__name__}: {exc}")
+            return result
+    result["status"] = "pass"
+    return result
+
+
+def _run_unittest_module(module: types.ModuleType, path: Path) -> dict[str, Any]:
+    suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+    runner = unittest.TextTestRunner(stream=open(os.devnull, "w", encoding="utf-8"), verbosity=0)
+    try:
+        res = runner.run(suite)
+    finally:
+        runner.stream.close()
+    return {
+        "testFile": f"services/biomni-worker/{path.name}",
+        "suiteKind": getattr(module, "ORACLE_SUITE_KIND", "unittest"),
+        "testsRun": res.testsRun,
+        "failures": len(res.failures),
+        "errors": len(res.errors),
+        "skipped": len(res.skipped),
+        "status": "pass" if res.wasSuccessful() and res.testsRun > 0 else "fail",
+    }
+
+
+def _record_outcome(
+    outcome: dict[str, Any],
+    *,
+    test_file: str,
+    executed: bool,
+    modules: dict[str, str],
+    per_tool: dict[str, dict[str, Any]],
+    case_records: list[dict[str, Any]],
+) -> None:
+    tool = outcome["tool"]
+    modules[outcome["module"]] = oracle.upstream_module_sha256(outcome["module"])
+    record = {
+        "case": outcome["id"],
+        "tool": tool,
+        "module": outcome["module"],
+        "function": outcome["function"],
+        "parity": outcome["parity"],
+        "status": outcome["status"],
+        "executed": executed,
+        "detail": outcome["detail"][:5],
+        "testFile": test_file,
+        "upstreamModuleSha256": outcome.get("upstreamModuleSha256"),
+    }
+    case_records.append(record)
+    entry = per_tool.setdefault(
+        tool,
+        {
+            "tool": tool,
+            "module": outcome["module"],
+            "function": outcome["function"],
+            "parity": [],
+            "statuses": [],
+            "executed": [],
+            "caseIds": [],
+            "testFiles": [],
+        },
+    )
+    entry["parity"].append(outcome["parity"])
+    entry["statuses"].append(outcome["status"])
+    entry["executed"].append(executed)
+    entry["caseIds"].append(outcome["id"])
+    if test_file not in entry["testFiles"]:
+        entry["testFiles"].append(test_file)
+
+
 def build_receipts(test_files: list[Path]) -> dict:
+    # Force local mirrors during mirror-parity checks so we genuinely compare
+    # pinned upstream code vs offline_tools.py rather than upstream vs itself.
+    os.environ.setdefault("BIOMNI_OFFLINE_TOOLS", "local")
+
     generated_at = datetime_module.datetime.now(datetime_module.UTC).replace(microsecond=0).isoformat()
     environment = {
         "python": sys.version.split()[0],
         "platform": platform.platform(),
-        "image": os.environ.get("B2_WORKER_IMAGE", "unknown-local-interpreter"),
+        "image": os.environ.get("B2_WORKER_IMAGE", "local-oracle-venv-py312"),
         "upstreamCommit": UPSTREAM_COMMIT,
         "recordedAt": generated_at,
     }
     per_tool: dict[str, dict] = {}
     modules: dict[str, str] = {}
     case_records: list[dict] = []
+    extension_suites: list[dict] = []
 
     for path in test_files:
-        cases = load_cases(path)
-        for case in cases:
-            outcome = oracle.run_case(case)
-            tool = outcome["tool"]
-            modules[case["module"]] = oracle.upstream_module_sha256(case["module"])
-            # `executed` is True only when BOTH paths really ran the tool and returned
-            # a value. A same-error fail-closed pair (e.g. "No module named 'cv2'")
-            # proves error parity, not that the tool works, so it must never validate.
-            executed = bool(outcome["upstream"]["ok"] and outcome["mirror"]["ok"])
-            record = {
-                "case": outcome["id"],
-                "tool": tool,
-                "module": outcome["module"],
-                "function": outcome["function"],
-                "parity": outcome["parity"],
-                "status": outcome["status"],
-                "executed": executed,
-                "detail": outcome["detail"][:5],
-                "testFile": f"services/biomni-worker/{path.name}",
-                "upstreamModuleSha256": outcome.get("upstreamModuleSha256"),
-            }
-            case_records.append(record)
-            entry = per_tool.setdefault(
-                tool,
-                {
-                    "tool": tool,
-                    "module": outcome["module"],
-                    "function": outcome["function"],
-                    "parity": [],
-                    "statuses": [],
-                    "executed": [],
-                    "caseIds": [],
-                    "testFiles": [],
-                },
+        module = load_test_module(path)
+        test_file = f"services/biomni-worker/{path.name}"
+        mirror_cases = getattr(module, "CASES", None) or []
+        upstream_cases = getattr(module, "UPSTREAM_CASES", None) or []
+        mocked_cases = getattr(module, "MOCKED_CASES", None) or []
+        suite_kind = getattr(module, "ORACLE_SUITE_KIND", None)
+
+        if not mirror_cases and not upstream_cases and not mocked_cases:
+            if suite_kind or path.name == "test_oracle_ext_tools.py":
+                extension_suites.append(_run_unittest_module(module, path))
+                continue
+            raise SystemExit(
+                f"{path} defines no CASES/UPSTREAM_CASES/MOCKED_CASES; refusing to record an empty receipt set"
             )
-            entry["parity"].append(outcome["parity"])
-            entry["statuses"].append(outcome["status"])
-            entry["executed"].append(executed)
-            entry["caseIds"].append(outcome["id"])
-            if record["testFile"] not in entry["testFiles"]:
-                entry["testFiles"].append(record["testFile"])
+
+        for case in mirror_cases:
+            outcome = oracle.run_case(case)
+            executed = bool(outcome["upstream"]["ok"] and outcome["mirror"]["ok"])
+            _record_outcome(
+                outcome,
+                test_file=test_file,
+                executed=executed,
+                modules=modules,
+                per_tool=per_tool,
+                case_records=case_records,
+            )
+
+        for case in upstream_cases:
+            outcome = run_upstream_case(case)
+            executed = bool(outcome["status"] == "pass" and outcome["parity"] == "exact" and outcome["upstream"]["ok"])
+            _record_outcome(
+                outcome,
+                test_file=test_file,
+                executed=executed,
+                modules=modules,
+                per_tool=per_tool,
+                case_records=case_records,
+            )
+
+        for case in mocked_cases:
+            outcome = run_mocked_case(case)
+            # Mocked HTTP tests prove offline contract behavior, never live upstream validation.
+            _record_outcome(
+                outcome,
+                test_file=test_file,
+                executed=False,
+                modules=modules,
+                per_tool=per_tool,
+                case_records=case_records,
+            )
 
     validated_parities = {"exact", "raises"}
-    # Partial offline mirrors (matrix_coverage="partial") must never be validated,
-    # even when an exact oracle case happens to match on the subset/heuristic path.
-    import offline_tools as offline_tools_mod  # local: HERE is already on sys.path
+    import offline_tools as offline_tools_mod
 
     partial_tools = {
         f"{entry['upstream_module'].removeprefix('biomni.tool.')}.{entry['name']}"
@@ -135,10 +395,6 @@ def build_receipts(test_files: list[Path]) -> dict:
         else:
             status = "skipped"
         parity_modes = sorted(set(entry["parity"]))
-        # A tool is validated only when at least one real (non-raising) exact-parity
-        # comparison executed and every executed exact comparison passed. A mixed
-        # suite (exact result + documented error-path case) still validates; a
-        # raises-only or structural/subset suite never does.
         exact_flags = [
             flag for flag, mode in zip(entry["executed"], entry["parity"]) if mode == "exact"
         ]
@@ -149,6 +405,12 @@ def build_receipts(test_files: list[Path]) -> dict:
             and set(parity_modes) <= validated_parities
             and tool not in partial_tools
         )
+        if executed_exact:
+            evidence_kind = "executed_result"
+        elif parity_modes == ["mocked"]:
+            evidence_kind = "mocked_http_contract"
+        else:
+            evidence_kind = "fail_closed_error"
         receipts.append(
             {
                 "tool": tool,
@@ -161,28 +423,33 @@ def build_receipts(test_files: list[Path]) -> dict:
                 "status": status,
                 "runnable": status == "pass",
                 "executed": executed_exact,
-                "executionEvidence": "executed_result" if executed_exact else "fail_closed_error",
+                "executionEvidence": evidence_kind,
                 "validated": validated,
                 "upstreamModuleSha256": modules.get(entry["module"]),
             }
         )
 
+    ext_failures = sum(s["failures"] + s["errors"] for s in extension_suites)
     counts = {
         "cases": len(case_records),
         "tools": len(receipts),
         "runnable": sum(1 for item in receipts if item["runnable"]),
         "validated": sum(1 for item in receipts if item["validated"]),
         "skipped": sum(1 for item in receipts if item["status"] == "skipped"),
-        "failed": sum(1 for item in receipts if item["status"] == "fail"),
+        "failed": sum(1 for item in receipts if item["status"] == "fail") + ext_failures,
+        "modulesCovered": len(modules),
+        "extensionSuites": len(extension_suites),
+        "extensionTestsRun": sum(s["testsRun"] for s in extension_suites),
     }
     return {
         "schemaVersion": 2,
         "generatedBy": "services/biomni-worker/record_oracle_receipts.py",
         "method": (
-            "A-batch oracle parity: the pinned upstream function (loaded from "
-            "upstream/biomni/biomni/tool/<module>.py by file path) and the BioAgent "
-            "call path (services/biomni-worker/offline_tools.py) run on the same input "
-            "with sockets disabled; floats compare at relative error 1e-9. "
+            "Oracle execution receipts: (1) A-batch mirror parity (pinned upstream "
+            "function vs services/biomni-worker/offline_tools.py with sockets disabled), "
+            "(2) pinned upstream direct deterministic execution (exact -> validated; "
+            "missing-dep raises -> runnable only), and (3) mocked-HTTP offline contract "
+            "verification (mocked -> runnable only, never validated). "
             "validated requires every case to pass in an exact/raises parity mode."
         ),
         "environment": environment,
@@ -191,6 +458,7 @@ def build_receipts(test_files: list[Path]) -> dict:
             "upstreamModules": modules,
         },
         "summary": counts,
+        "extensionSuites": extension_suites,
         "receipts": receipts,
         "cases": case_records,
     }
@@ -206,7 +474,11 @@ def main(argv: list[str] | None = None) -> int:
         help="explicit test_oracle_*.py files (default: every file in this directory)",
     )
     args = parser.parse_args(argv)
-    test_files = [Path(item) if Path(item).is_absolute() else HERE / item for item in args.tests] if args.tests else discover_test_modules()
+    test_files = (
+        [Path(item) if Path(item).is_absolute() else HERE / item for item in args.tests]
+        if args.tests
+        else discover_test_modules()
+    )
     if not test_files:
         raise SystemExit("no test_oracle_*.py files found")
     payload = build_receipts(test_files)

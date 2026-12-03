@@ -11,7 +11,7 @@
 import { refFor, resolveDataPath } from "@/lib/data-service/io";
 
 export const TIANHE_REF_ROOT_DEFAULT = "/vol8/home/hnyy_lc/zhisheng-test/ref";
-export const TIANHE_PIPELINE_ROOT_DEFAULT = "/vol8/home/hnyy_lc/biogenius-agent";
+export const TIANHE_PIPELINE_ROOT_DEFAULT = "/vol8/home/hnyy_lc/biomni-agent";
 
 export type GenomeSource = "explicit" | "query" | "project" | "accession" | "params" | "default";
 

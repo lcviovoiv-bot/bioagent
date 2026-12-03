@@ -38,8 +38,8 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
-/** Ids of the plan cards embedded in a persisted assistant result. */
-function planIdsFromCards(cards: unknown[]): string[] {
+/** Ids of the plan cards embedded in a persisted assistant result (a card id is a run id). */
+function runIdsFromCards(cards: unknown[]): string[] {
   const ids: string[] = [];
   for (const card of cards) {
     const entry = asRecord(card);
@@ -51,51 +51,48 @@ function planIdsFromCards(cards: unknown[]): string[] {
 }
 
 /**
- * Verify that every plan referenced by a durable assistant result really
- * belongs to this user and this conversation, binding any still-unclaimed plan
- * idempotently.
+ * Verify that every run referenced by a durable assistant result belongs to
+ * this user and this conversation, and claim a run that has no thread yet.
  *
- * A result is only replayable when its plans can be traced back to the owner
- * and thread that produced them. A missing plan, a plan owned by another
- * account, or a plan already bound to a different thread makes the result
- * untrustworthy, so the card must stay `processing`. Binding a `null` thread is
- * the same write the engine performs after drafting — never a re-draft, never a
- * usage record — so repeating it here is safe and idempotent.
+ * A result is only replayable when its runs can be traced back to the owner and
+ * the thread that produced them; a foreign owner or a run bound to a different
+ * conversation makes the result untrustworthy, so the card must stay
+ * `processing`.
+ *
+ * A run is normally sealed with its `conversationId` already set. It can still
+ * arrive thread-less (a direct submission minted before its thread, or a thread
+ * row removed by a crash), and re-drafting there would bill the user twice. The
+ * `conversationId: null` predicate makes the claim a CAS: losing it to a
+ * concurrent recovery is fine as long as the winner bound this same thread.
  */
-async function ensureResultPlansBound(input: {
+async function ensureResultRunsOwned(input: {
   userId: string;
   conversationId: string;
   cards: unknown[];
 }): Promise<boolean> {
-  const planIds = planIdsFromCards(input.cards);
-  if (!planIds.length) return true;
-  const plans = await prisma.analysisPlan.findMany({
-    where: { id: { in: planIds } },
+  const runIds = runIdsFromCards(input.cards);
+  if (!runIds.length) return true;
+  const runs = await prisma.agentRun.findMany({
+    where: { id: { in: runIds } },
     select: { id: true, userId: true, conversationId: true },
   });
-  const byId = new Map(plans.map((plan) => [plan.id, plan]));
-  for (const id of planIds) {
-    const plan = byId.get(id);
-    if (!plan) return false;
-    if (plan.userId !== input.userId) return false;
-    if (plan.conversationId !== null && plan.conversationId !== input.conversationId) return false;
-    if (plan.conversationId === null) {
-      const bound = await prisma.analysisPlan.updateMany({
-        where: { id, userId: input.userId, conversationId: null },
-        data: { conversationId: input.conversationId },
-      });
-      // A lost CAS is not automatically a failure: a concurrent recovery may
-      // have just bound this same plan to this same thread. Re-read and accept
-      // only that exact outcome — a foreign owner, a missing row, or a bind to a
-      // different conversation still fails closed.
-      if (bound.count !== 1) {
-        const winner = await prisma.analysisPlan.findUnique({
-          where: { id },
-          select: { userId: true, conversationId: true },
-        });
-        if (!winner || winner.userId !== input.userId || winner.conversationId !== input.conversationId) return false;
-      }
-    }
+  const byId = new Map(runs.map((run) => [run.id, run]));
+  for (const id of runIds) {
+    const run = byId.get(id);
+    if (!run) return false;
+    if (run.userId !== input.userId) return false;
+  }
+  for (const id of runIds) {
+    const run = byId.get(id)!;
+    if (run.conversationId === input.conversationId) continue;
+    // Bound to another thread: never steal it.
+    if (run.conversationId) return false;
+    await prisma.agentRun.updateMany({
+      where: { id, userId: input.userId, conversationId: null },
+      data: { conversationId: input.conversationId },
+    });
+    const bound = await prisma.agentRun.findUnique({ where: { id }, select: { conversationId: true } });
+    if (bound?.conversationId !== input.conversationId) return false;
   }
   return true;
 }
@@ -231,7 +228,7 @@ export async function recoverClarificationIfComplete(input: {
   // The marker alone is not proof of completion: the plan it references must be
   // really owned by this user and bound to this thread (or bindable without
   // re-drafting). A foreign/borrowed/missing plan keeps the card processing.
-  const owned = await ensureResultPlansBound({
+  const owned = await ensureResultRunsOwned({
     userId: input.userId,
     conversationId: input.conversationId,
     cards: result.cards,

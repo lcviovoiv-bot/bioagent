@@ -1,0 +1,59 @@
+{
+  "idea_name": "05-pseudo-label-consensus",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7535083039838567,
+  "macro_mae": 0.5722952174048137,
+  "macro_r2": 0.34760313220788674,
+  "macro_spearman": 0.5849502894773607,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8282596501060414,
+      "mae": 0.6413296191857558,
+      "r2": 0.31122107754664685,
+      "spearman": 0.5198634002252327,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5986678440811946,
+      "mae": 0.4573511814378264,
+      "r2": 0.3591309428858166,
+      "spearman": 0.6210174717368961,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8504103274558653,
+      "mae": 0.6068724521440552,
+      "r2": 0.20315962991899328,
+      "spearman": 0.4794384117720352,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7366953942923256,
+      "mae": 0.5836276168516175,
+      "r2": 0.5169008784800903,
+      "spearman": 0.7194818741752788,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Ensemble-consensus pseudo-labeling: the round-2 winner's 3 base models (chemprop D-MPNN 0.7425, fingerprint stack 0.7595, 2D+3D LightGBM 0.7635) predict pIC50 for 6,983 single-concentration compounds absent from both train and val (val-overlapping compounds excluded to prevent leakage). Per enzyme, compounds where all 3 pairwise model deltas are < 0.5 log units are kept; the pseudo-label is the round-2 OOF-fusion prediction (per-enzyme non-negative ridge on standardized base preds). The round-1 chemprop D-MPNN recipe (defaults, 60 epochs, seed 42, internal 80/10/10 split for checkpoint selection) is retrained on train + pseudo-labels with per-sample weight 0.3 for pseudo rows (chemprop MoleculeDatapoint weight, applied inside the masked MSE loss) and 1.0 for real rows; pseudo labels are per-enzyme masked where consensus failed.",
+  "seed": 42,
+  "epochs": 60,
+  "pseudo_weight": 0.3,
+  "n_train_real": 3924,
+  "n_pseudo": 6630,
+  "n_absent_pool": 6983,
+  "consensus_counts": {
+    "CYP1A2": 3421,
+    "CYP2C9": 4685,
+    "CYP2D6": 5459,
+    "CYP3A4": 3914
+  },
+  "consensus_threshold": 0.5,
+  "references": {
+    "single_dmpnn": 0.7425,
+    "r2_fusion": 0.7243,
+    "seed_baseline": 0.7838
+  }
+}

@@ -1,10 +1,6 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 认证
 
-> 创建 API 密钥，并为发往 Phylo API 的请求完成认证
+> 创建 API 密钥，并为发往 BioAgent API 的请求完成认证
 
 ## 套餐与计费
 
@@ -25,28 +21,28 @@ API 用量只消耗工作区的预付余额，不使用每日额度。要充值�
 
 ## 基础 URL
 
-对于自助平台，请使用：
+所有请求都使用这个基础 URL：
 
 ```
-https://api.phylo.bio/v1
+https://bioagent.cloud/api/v1
 ```
 
-如果你是企业客户，请联系你的 Phylo 代表获取 API 基础 URL。
+企业版或私有化部署可能使用不同的基础 URL，请以开通账号时提供给你的地址为准。
 
 ## 认证请求
 
 在 `Authorization` 头中以 **bearer token** 的形式发送密钥：
 
-```bash curl theme={null}
-curl https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY"
+```bash curl
+curl https://bioagent.cloud/api/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-```python Python theme={null}
+```python Python
 import os, requests
 
-BASE = "https://api.phylo.bio/v1"
-headers = {"Authorization": f"Bearer {os.environ['PHYLO_API_KEY']}"}
+BASE = "https://bioagent.cloud/api/v1"
+headers = {"Authorization": f"Bearer {os.environ['BIOAGENT_API_KEY']}"}
 
 resp = requests.get(f"{BASE}/projects", headers=headers)
 resp.raise_for_status()
@@ -61,11 +57,10 @@ print(resp.json())
 
 ## 下一步
 
-> [card] [快速开始](https://bioagent.cloud/docs/api/quickstart.md)
+> [card] [快速开始](https://bioagent.cloud/docs/api/quickstart)
 >
 > 从密钥到项目、任务、结果，端到端走一遍。
 
-> [card] [错误](https://bioagent.cloud/docs/api/errors.md)
+> [card] [错误](https://bioagent.cloud/docs/api/errors)
 >
 > 状态码、错误处理与重试。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

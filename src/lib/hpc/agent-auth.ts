@@ -1,11 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
 export function agentTokenConfigured() {
-  return Boolean(process.env.BIOGENIUS_AGENT_TOKEN?.trim());
+  return Boolean(process.env.BIOMNI_AGENT_TOKEN?.trim());
 }
 
 export function agentAuthorized(req: Request) {
-  const expected = process.env.BIOGENIUS_AGENT_TOKEN?.trim() || "";
+  const expected = process.env.BIOMNI_AGENT_TOKEN?.trim() || "";
   const actual = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() || "";
   if (!expected || !actual) return false;
   const a = Buffer.from(actual);
@@ -14,6 +14,6 @@ export function agentAuthorized(req: Request) {
 }
 
 export function agentIdAllowed(agentId: string) {
-  const configured = process.env.BIOGENIUS_AGENT_ID?.trim();
+  const configured = process.env.BIOMNI_AGENT_ID?.trim();
   return Boolean(configured && agentId && agentId === configured);
 }

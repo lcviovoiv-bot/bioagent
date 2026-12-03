@@ -712,7 +712,7 @@
 
 /* ---- target profile (full evidence view opened from the target detail drawer) ---- */
 .mjff-app-root .target-profile{display:flex; flex-direction:column; height:100%; min-height:0; overflow-y:auto; background:#F9FAFB; color:#2A3038;}
-.mjff-app-root .tp-topbar{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:14px; flex:0 0 auto; padding:12px 22px; border-bottom:1px solid #D6D9E1; background:rgba(247,246,242,.96);}
+.mjff-app-root .tp-topbar{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:14px; flex:0 0 auto; padding:12px 22px; border-bottom:1px solid #D6D9E1; background:rgba(249,250,251,.96);}
 .mjff-app-root .tp-back{border:1px solid #C8CCD6; border-radius:5px; background:#F9FAFD; color:#32353E; font-family:inherit; font-size:11.5px; line-height:1; padding:7px 10px; cursor:pointer;}
 .mjff-app-root .tp-back:hover{background:#F2F5FA; border-color:#B3B8C4;}
 .mjff-app-root .tp-kicker{color:#6B7280; font-size:10px; letter-spacing:.6px; text-transform:uppercase;}

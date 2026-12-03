@@ -1,0 +1,20 @@
+[Unit]
+Description=Biomni outbound HPC execution agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/biomni-agent
+EnvironmentFile=/etc/biomni-agent.env
+ExecStart=/usr/bin/python3 /opt/biomni-agent/biomni_hpc_agent.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/scratch/zhisheng
+
+[Install]
+WantedBy=default.target

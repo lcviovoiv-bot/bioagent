@@ -26,13 +26,13 @@ type apiClient struct {
 func sessionPath() string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" || home == "/" {
-		return "/tmp/biogenius-session"
+		return "/tmp/biomni-session"
 	}
-	return filepath.Join(home, ".biogenius", "session")
+	return filepath.Join(home, ".biomni", "session")
 }
 
 func apiBase() string {
-	if v := strings.TrimSpace(os.Getenv("BIOGENIUS_API")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("BIOMNI_API")); v != "" {
 		return strings.TrimRight(v, "/")
 	}
 	return "http://127.0.0.1:18080"

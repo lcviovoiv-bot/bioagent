@@ -2,15 +2,18 @@ name: ci-gcp
 
 # Required short gate for main and pull requests.
 #
-# biomni-a1 is one self-hosted runner ([self-hosted, Linux, X64, gcp-build])
-# and it runs a single job at a time. This workflow is the check branch
+# CI runs only on the GCP runners (biomni-a1 / -2 / -3, label gcp-build), and
+# each runner takes one job at a time. This workflow is the check branch
 # protection should require: typecheck, the authoring gates, and the curated
-# suites in scripts/ci-gcp-suites.txt (same list as scripts/ci-gcp.ps1 -Gate
-# curated). The long agent-guards workflow is nightly plus manual dispatch,
-# so it does not sit in front of every pull request.
+# suites in scripts/ci-gcp-suites.txt. The long agent-guards workflow is nightly
+# plus manual dispatch, so it does not sit in front of every pull request.
 #
-# The runner already carries the toolchain the Windows runners cannot provide
-# anymore: Go 1.24, Python 3.12, PostgreSQL 16 and Docker.
+# A drift back to a hosted label would queue forever on this private repo, so
+# scripts/check-ci-runners.mjs fails the build when any workflow leaves the
+# gcp-build label set.
+#
+# The runner carries the toolchain the workflows need: Go 1.24, Python 3.12,
+# PostgreSQL 16 and Docker.
 
 on:
   workflow_dispatch:
@@ -49,6 +52,7 @@ jobs:
           node scripts/check-public-brand-jsx.mjs
           node --test tests/public-brand-jsx.test.mjs
           node scripts/check-sku-matrix.mjs
+          node scripts/check-ci-runners.mjs
           npm run check:catalog-drift
           node scripts/check-reviewed-ci-coverage.mjs --strict
 

@@ -117,7 +117,7 @@ PEM 写法见 §5.2：公钥体单行最省事；平台证书要保留 `BEGIN CE
 
 ### 2.5 回调地址
 
-微信支付不需要在商户平台配置回调，下单时传 `notify_url`。本项目由 `BIOGENIUS_PUBLIC_URL` 拼出：
+微信支付不需要在商户平台配置回调，下单时传 `notify_url`。本项目由 `BIOMNI_PUBLIC_URL` 拼出：
 
 ```
 https://bioagent.cloud/api/payments/notify/wechat
@@ -164,24 +164,24 @@ https://bioagent.cloud/api/payments/notify/wechat
 | --- | --- | --- |
 | `LIVE_PAYMENTS` | `1` | 总闸门。填 `0` 时永远走沙箱 |
 | `PAYMENT_SANDBOX` | `0` | 生产必须 0。生产下只有显式设为 `1` 才会开沙箱入账（危险，部署脚本会拦截） |
-| `BIOGENIUS_PUBLIC_URL` | `https://bioagent.cloud` | 回调地址来源；缺了支付宝/微信下单直接报错 |
+| `BIOMNI_PUBLIC_URL` | `https://bioagent.cloud` | 回调地址来源；缺了支付宝/微信下单直接报错 |
 | `PAYMENT_NOTIFY_SECRET` | 随机 32 字节 hex | 沙箱 HMAC 密钥；生产也建议配上（对账脚本会用到） |
 
 ---
 
 ## 5. 服务器侧操作（运维）
 
-`/opt/biogenius/app` 由 `biogenius.service` + `biogenius-gateway.service` 运行，环境变量来自 systemd EnvironmentFile `/opt/biogenius/biogenius.env`（模板：`deploy/tencent-cloud/biogenius.env.example`）。
+`/opt/biomni/app` 由 `biomni.service` + `biomni-gateway.service` 运行，环境变量来自 systemd EnvironmentFile `/opt/biomni/biomni.env`（模板：`deploy/tencent-cloud/biomni.env.example`）。
 
 ### 5.1 步骤
 
 ```bash
-sudo cp /opt/biogenius/biogenius.env /opt/biogenius/biogenius.env.bak.$(date +%F)
+sudo cp /opt/biomni/biomni.env /opt/biomni/biomni.env.bak.$(date +%F)
 # 用编辑器填入 §4 的密钥（不要在命令行里 echo 密钥，会进 shell 历史）
-sudo nano /opt/biogenius/biogenius.env
-sudo chmod 600 /opt/biogenius/biogenius.env
-sudo systemctl restart biogenius biogenius-gateway
-sudo systemctl status biogenius --no-pager | head -20
+sudo nano /opt/biomni/biomni.env
+sudo chmod 600 /opt/biomni/biomni.env
+sudo systemctl restart biomni biomni-gateway
+sudo systemctl status biomni --no-pager | head -20
 ```
 
 密钥齐全后，最后才把 `LIVE_PAYMENTS=1` 打开并再次重启。
@@ -201,8 +201,8 @@ sudo systemctl status biogenius --no-pager | head -20
 ### 5.3 上线自检（推荐先跑）
 
 ```bash
-cd /opt/biogenius/app
-npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env
+cd /opt/biomni/app
+npx tsx scripts/payments-preflight.ts --env /opt/biomni/biomni.env
 ```
 
 只读脚本，不打印任何密钥内容：逐通道列出缺哪个变量、PEM 能不能解析、闸门与回调地址是否正确，末尾给出阻塞清单并设置退出码。全绿之后再打开 `LIVE_PAYMENTS=1`。
@@ -210,8 +210,8 @@ npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env
 ### 5.4 不打印值的快速检查
 
 ```bash
-sudo grep -c '^WECHAT_PAY_\|^ALIPAY_' /opt/biogenius/biogenius.env   # 只数行数
-sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/biogenius/biogenius.env
+sudo grep -c '^WECHAT_PAY_\|^ALIPAY_' /opt/biomni/biomni.env   # 只数行数
+sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOMNI_PUBLIC_URL)=' /opt/biomni/biomni.env
 ```
 
 ---
@@ -220,7 +220,7 @@ sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/bioge
 
 **A. 配置就绪（不涉及资金）**
 
-- [ ] `LIVE_PAYMENTS=1`、`PAYMENT_SANDBOX=0`、`BIOGENIUS_PUBLIC_URL=https://bioagent.cloud`
+- [ ] `LIVE_PAYMENTS=1`、`PAYMENT_SANDBOX=0`、`BIOMNI_PUBLIC_URL=https://bioagent.cloud`
 - [ ] 目标通道的变量全部存在（§4），PEM 无损坏
 - [ ] 服务重启成功，`curl -sS https://bioagent.cloud/api/health`（或现有健康检查）返回正常
 - [ ] 外网可访问回调地址：`curl -i https://bioagent.cloud/api/payments/notify/wechat`（预期非 501；无签名会被 401）
@@ -253,10 +253,10 @@ sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/bioge
 | 现象 | 可能原因 | 处理 |
 | --- | --- | --- |
 | 页面下单后提示沙箱 | `LIVE_PAYMENTS≠1` 或缺该通道某个密钥 | 按 §4 补齐后重启 |
-| 密钥都填了、下单仍是沙箱 | 缺任意一个变量 → `liveChannelConfigured=false`，会静默退回沙箱 | 跑 `npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env`，它会列出缺哪个 |
+| 密钥都填了、下单仍是沙箱 | 缺任意一个变量 → `liveChannelConfigured=false`，会静默退回沙箱 | 跑 `npx tsx scripts/payments-preflight.ts --env /opt/biomni/biomni.env`，它会列出缺哪个 |
 | 预检报「无法解析为公钥/私钥」 | PEM 粘贴方式不对：字面量 `\n`、漏掉证书的 `BEGIN CERTIFICATE` 头、只复制了一部分 | 按 §5.2 重新粘贴后重跑预检 |
 | 报「缺少 WECHAT_PAY_PLATFORM_CERT / WECHAT_PAY_PUBLIC_KEY」 | 未配置回调验签密钥 | 按 §2.4 获取并配置（这是有意设计的拒单） |
-| 报「缺少 BIOGENIUS_PUBLIC_URL」 | 公网地址未设 | 设为 `https://bioagent.cloud` |
+| 报「缺少 BIOMNI_PUBLIC_URL」 | 公网地址未设 | 设为 `https://bioagent.cloud` |
 | 微信回调查 401 signature mismatch | 平台证书/公钥配错，或配了不匹配的 `WECHAT_PAY_PLATFORM_SERIAL` | 重新下载平台公钥；不确定就先删掉 `WECHAT_PAY_PLATFORM_SERIAL` |
 | 灰度期间「大部分回调正常、少数回调 401」 | 只配了一种验签密钥，灰度里另一种签名验不过 | 按 §2.4 把平台证书与公钥都配上，白名单里也把两个标识都列上 |
 | 「应答使用公钥比例」长期 0% | 下单请求没带 `Wechatpay-Serial: PUB_KEY_ID_...` | 把公钥 ID 写进 `WECHAT_PAY_PLATFORM_SERIAL`，代码会自动带上该请求头 |

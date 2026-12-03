@@ -1,11 +1,11 @@
 from pathlib import Path
 import os,sys,json,hashlib
-sys.path.insert(0,'/opt/biogenius-acceptance-20261025/code/services/biomni-worker')
+sys.path.insert(0,'/opt/biomni-acceptance-20261025/code/services/biomni-worker')
 import sandbox_backend as b
 import a1_control_runner as runner
-root=Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service');state=Path('/var/lib/biogenius-acceptance-v46').resolve()
+root=Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service');state=Path('/var/lib/biomni-acceptance-v46').resolve()
 (root/'cgroup.subtree_control').write_text('+cpu +memory +pids')
-base=b.SandboxConfig(root,Path('/opt/biogenius-acceptance-20261025/code/upstream/biomni'),Path('/opt/biogenius-acceptance-20261025/runtime/bin/python'),Path('/opt/biogenius-acceptance-20261025/runtime'),timeout_seconds=150,max_pids=32,bwrap_executable=Path('/opt/biogenius-acceptance-20261025/bin/bwrap'))
+base=b.SandboxConfig(root,Path('/opt/biomni-acceptance-20261025/code/upstream/biomni'),Path('/opt/biomni-acceptance-20261025/runtime/bin/python'),Path('/opt/biomni-acceptance-20261025/runtime'),timeout_seconds=150,max_pids=32,bwrap_executable=Path('/opt/biomni-acceptance-20261025/bin/bwrap'))
 sequence='ACGTGCAAGTTC';expected=hashlib.sha256(sequence.encode()).hexdigest()
 report={'scope':'bounded_real_model_official_a1_isolated_code_smoke','provider_called':True,'scientific_airway_acceptance':False,'production_flags_enabled':False,'completion_token_reservation_cap':8192,'model_request_cap':4}
 try:

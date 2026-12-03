@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # MCP 连接器
 
 > 连接外部工具与服务，让智能体可以在你的任务中使用它们
@@ -34,7 +30,8 @@ Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标
 >
 > 会弹出一个窗口打开服务的登录页。批准访问后，弹窗会自动关闭。该行会更新为显示 **已连接** 徽标，以及你关联的账户。
 >
-> ![设置连接器面板，显示 MCP 连接器卡片，GitHub 处于已连接状态](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-connect.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ad2e60cc4d3d29d155b4285f3499d0b)
+> > [!NOTE]
+> **界面说明：** 设置连接器面板，显示 MCP 连接器卡片，GitHub 处于已连接状态
 >
 > > [!NOTE]
 > >
@@ -44,13 +41,14 @@ Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标
 >
 > 部分自定义连接器要求令牌而不是弹窗。请粘贴该服务的个人访问令牌并点击 **连接**。你的令牌会加密存储，仅用于代表你调用该服务器的工具。
 >
-> ![连接对话框，包含个人访问令牌字段](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-pat-dialog.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=1ec340832dd1b3d7b3f9e45d5d95bc3e)
+> > [!NOTE]
+> **界面说明：** 连接对话框，包含个人访问令牌字段
 
 ## 在任务中使用连接器工具
 
 连接之后，只需描述你想要什么——智能体会自动选择合适的工具。你不需要用 `@` 提及任何内容。
 
-```text theme={null}
+```text
 在 acme/genome-pipeline 中创建一个标题为 "Add a QC step" 的 GitHub issue，
 并总结最近三个开放 issue。
 ```
@@ -61,7 +59,8 @@ Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标
 
 每个已连接的服务器都会暴露一组工具。在已连接的行上展开 **工具** 即可查看，它们分为 **只读** 与 **写入**。每个工具都有一个开关——关闭某个开关即可阻止智能体使用该工具。
 
-![展开的工具面板，包含逐工具开关与刷新按钮](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-tools.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=f16f8dde68467cdd3047eff1557c9e40)
+> [!NOTE]
+> **界面说明：** 展开的工具面板，包含逐工具开关与刷新按钮
 
 > [!TIP]
 >
@@ -85,7 +84,8 @@ Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标
 
 打开连接器的开关，即可让成员使用。之后成员会在 **设置 → 连接器** 下看到它，并可以连接自己的账户。关闭开关即可再次隐藏。
 
-![管理员连接器列表，包含启用开关与添加自定义连接器按钮](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-admin.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=ef83a4d2498b6dd3e9c900821c2880ae)
+> [!NOTE]
+> **界面说明：** 管理员连接器列表，包含启用开关与添加自定义连接器按钮
 
 ### 添加自定义连接器
 
@@ -101,7 +101,8 @@ Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标
    * **描述** *（可选）*
 3. 点击 **添加连接器**。
 
-![添加自定义 MCP 服务器对话框，包含名称、服务器 URL 与认证方式字段](https://mintcdn.com/phylo/qgDLbyvgnfIr4cVG/images/connectors-add-custom.png?fit=max\&auto=format\&n=qgDLbyvgnfIr4cVG\&q=85\&s=59d505662558c319dfbf419221c93262)
+> [!NOTE]
+> **界面说明：** 添加自定义 MCP 服务器对话框，包含名称、服务器 URL 与认证方式字段
 
 该连接器会以 **自定义** 徽标出现在列表中，成员可以开始连接。
 
@@ -121,4 +122,3 @@ Model Context Protocol（MCP）是连接 AI 智能体与外部工具的开放标
 * **控制权在你手中。** 你可以随时禁用单个工具或断开连接。管理员控制组织内存在哪些连接器。
 
 切勿把外部服务的凭据粘贴到任务消息或个人指令中。请只在连接器的凭据流程中输入。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

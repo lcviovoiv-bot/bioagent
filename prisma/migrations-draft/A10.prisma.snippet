@@ -1,0 +1,159 @@
+// ============================================================================
+// A10 — HPC/GPU 调度 附加列草案（**不要直接粘贴进 prisma/schema.prisma**）
+//
+// 为什么是草案：`prisma/schema.prisma` 由另一个工作流独占（A10 的写入白名单不含它）。
+// 本文件只声明"要落地时需要加什么"，并给出对应 SQL，供人工迁移。
+//
+// 现状：A10 的代码**不需要**这些列就能跑。
+//   - 作业/流水线落在既有 `Job` 表上，扩展字段序列化进 `Job.workflowMetaJson`
+//     （见 src/lib/hpc/prisma-store.ts 的 HpcJobMeta / HpcPipelineMeta）。
+//   - 两个账号开关（gpu_access / hpc_pipeline_access）由
+//     `resolveHpcEntitlement({ readSwitch })` 预留了数据库读取接缝，未接时走 env。
+// 所以本草案是"让字段可被查询/索引"的升级，不是功能的前置条件。
+//
+// 依据：INV-05 §1.7（配额 1/1/16 与两个账号布尔）、§4.6（两个布尔是账号级，不是组织级）。
+// ============================================================================
+
+// --- 1. 账号级开关（INV-05 §4.6）--------------------------------------------
+// 放在 User 上而不是 Organization 上：上游两个布尔来自 user 对象。
+model User {
+  // ...existing fields...
+
+  /// `user.gpu_access` —— 门控 GPU 类工具与「GPU available」徽标。
+  /// 默认 false：错发的 GPU 时间比错藏的按钮贵得多。
+  gpuAccess         Boolean @default(false)
+  /// `user.hpc_pipeline_access` —— 门控 /hpc-pipelines 整个面。
+  /// 与 gpuAccess 独立：只跑 CPU 工具但只给付费账号开 Nextflow 是合法组合。
+  hpcPipelineAccess Boolean @default(false)
+
+  @@index([gpuAccess])
+}
+
+// --- 2. 可选：把作业从 Job 表里分出来 --------------------------------------
+// 只有当一个账号的作业量让 `Job` 表的查询开始变慢时才值得做；在那之前复用 Job
+// 是更小的改动面（同一套 bill/ledger/claim 权限已经在那儿了）。
+// 注意 Job.agentId 被 pull 式 claim 路径按值筛选，所以**不能**把 HPC 行塞进 agentId。
+model HpcJob {
+  id        String   @id
+  userId    String
+  sessionId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// canonical hpcToolId（见 src/lib/hpc/tool-catalog.ts），绝不存显示名
+  toolId      String
+  status      String // queued | running | paused | succeeded | failed | cancelled
+  adapter     String // mock | docker-gpu | k8s-gpu | modal | elastic-cloud-gpu
+  externalId  String @default("")
+  cpus        Int
+  memMb       Int
+  timeSec     Int
+  accelerator String // gpu | cpu | either
+
+  /// 产物一律在 /mnt/results/ 下；不用 outputs[] 结构化（INV-05 §1.6）
+  resultsPath String
+  resultsJson String @default("[]")
+  logTail     String @default("")
+  error       String @default("")
+  seedPrompt  String @default("")
+  paramsJson  String @default("{}")
+
+  cancelRequestedAt DateTime?
+  createdAt         DateTime  @default(now())
+  startedAt         DateTime?
+  endedAt           DateTime?
+
+  @@index([sessionId, userId, createdAt])
+  @@index([userId, status])
+}
+
+model HpcPipeline {
+  id        String @id
+  userId    String
+  sessionId String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// nf-core workflow 名，如 rnaseq
+  name        String
+  pipelineUrl String
+  revision    String
+  status      String
+  adapter     String
+  externalId  String  @default("")
+  workDir     String
+  resultsPath String
+  dagJson     String?
+  tasksJson   String  @default("[]")
+  reportsJson String  @default("[]")
+  logTail     String  @default("")
+  error       String  @default("")
+
+  cancelRequestedAt DateTime?
+  createdAt         DateTime  @default(now())
+  startedAt         DateTime?
+  endedAt           DateTime?
+
+  @@index([sessionId, userId, createdAt])
+  @@index([userId, status])
+}
+
+// ============================================================================
+// 对应 SQL（本项目手工迁移；`*_create.sql` 必须带 IF NOT EXISTS，FK 写进 CREATE TABLE）
+// 放 prisma/sql/ 下，先发版再执行 —— 见发布链约定。
+// ============================================================================
+//
+// ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "gpuAccess" BOOLEAN NOT NULL DEFAULT false;
+// ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "hpcPipelineAccess" BOOLEAN NOT NULL DEFAULT false;
+// CREATE INDEX IF NOT EXISTS "User_gpuAccess_idx" ON "User"("gpuAccess");
+//
+// CREATE TABLE IF NOT EXISTS "HpcJob" (
+//   "id" TEXT NOT NULL PRIMARY KEY,
+//   "userId" TEXT NOT NULL,
+//   "sessionId" TEXT NOT NULL,
+//   "toolId" TEXT NOT NULL,
+//   "status" TEXT NOT NULL,
+//   "adapter" TEXT NOT NULL,
+//   "externalId" TEXT NOT NULL DEFAULT '',
+//   "cpus" INTEGER NOT NULL,
+//   "memMb" INTEGER NOT NULL,
+//   "timeSec" INTEGER NOT NULL,
+//   "accelerator" TEXT NOT NULL,
+//   "resultsPath" TEXT NOT NULL,
+//   "resultsJson" TEXT NOT NULL DEFAULT '[]',
+//   "logTail" TEXT NOT NULL DEFAULT '',
+//   "error" TEXT NOT NULL DEFAULT '',
+//   "seedPrompt" TEXT NOT NULL DEFAULT '',
+//   "paramsJson" TEXT NOT NULL DEFAULT '{}',
+//   "cancelRequestedAt" DATETIME,
+//   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   "startedAt" DATETIME,
+//   "endedAt" DATETIME,
+//   CONSTRAINT "HpcJob_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+// );
+// CREATE INDEX IF NOT EXISTS "HpcJob_sessionId_userId_createdAt_idx" ON "HpcJob"("sessionId","userId","createdAt");
+// CREATE INDEX IF NOT EXISTS "HpcJob_userId_status_idx" ON "HpcJob"("userId","status");
+//
+// CREATE TABLE IF NOT EXISTS "HpcPipeline" (
+//   "id" TEXT NOT NULL PRIMARY KEY,
+//   "userId" TEXT NOT NULL,
+//   "sessionId" TEXT NOT NULL,
+//   "name" TEXT NOT NULL,
+//   "pipelineUrl" TEXT NOT NULL,
+//   "revision" TEXT NOT NULL,
+//   "status" TEXT NOT NULL,
+//   "adapter" TEXT NOT NULL,
+//   "externalId" TEXT NOT NULL DEFAULT '',
+//   "workDir" TEXT NOT NULL,
+//   "resultsPath" TEXT NOT NULL,
+//   "dagJson" TEXT,
+//   "tasksJson" TEXT NOT NULL DEFAULT '[]',
+//   "reportsJson" TEXT NOT NULL DEFAULT '[]',
+//   "logTail" TEXT NOT NULL DEFAULT '',
+//   "error" TEXT NOT NULL DEFAULT '',
+//   "cancelRequestedAt" DATETIME,
+//   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   "startedAt" DATETIME,
+//   "endedAt" DATETIME,
+//   CONSTRAINT "HpcPipeline_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+// );
+// CREATE INDEX IF NOT EXISTS "HpcPipeline_sessionId_userId_createdAt_idx" ON "HpcPipeline"("sessionId","userId","createdAt");
+// CREATE INDEX IF NOT EXISTS "HpcPipeline_userId_status_idx" ON "HpcPipeline"("userId","status");

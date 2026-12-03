@@ -1,0 +1,270 @@
+{
+ "requested": "https://bioagent.cloud/blog",
+ "ts": "2026-11-18T08:37:55.553Z",
+ "docStatus": [
+  200,
+  404,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200
+ ],
+ "url": "https://bioagent.cloud/blog",
+ "title": "博客 | BioAgent · 智生云算 BioAgent",
+ "ready": "interactive",
+ "htmlLen": 91259,
+ "bodyKids": 9,
+ "scripts": 14,
+ "chars": 2897,
+ "head": "BioAgent\n文档\n博客\n打开 BioAgent\n\n新闻与动态\n\n博客\n\n阅读 BioAgent 团队的最新动态、更新与文章。\n\nBioAgent API 发布：用代码调用智能体科研能力\n\n在自己的代码里运行 BioAgent 智能体：BioAgent API 现已面向 Pro 用户开放测试。\n\n11月5日\n阅读约 3 分钟\nBioAgent 与拜耳达成合作：把智能体 AI 平台用于科研与分析\n\nBioAgent 与拜耳合作，将智能体 AI 平台部署到科学研究与评估流程中。\n\n10月22日\n阅读约 2 分钟\nBioAgent 流水线发布：让分析步骤可复用\n\n流水线把一次分析固化为带明确输入与参数的计算步骤序列，兼顾智能体推理与确定性执行。\n\n10月19日\n阅读约 4 分钟\nTarget Atlas：跨疾病统一的证据层\n\nTarget Atlas 是 BioAgent 的靶点优先级应用，首发即包含数千条靶点—疾病评估，并与 Michael J. Fox 基金会 T2T 计划合作推出帕金森病专版。\n\n9月27日\n阅读约 8 分钟\nBioAgent 与中外制药合作：把 AI 智能体引入药物发现\n\nBioAgent 与中外制药（Chugai）合作，将面向生物医学研究的智能体 AI 平台部署到其药物发现流程中。\n\n8月4日\n阅读约 3 分钟\n自主构建前沿生物学 AI 模型\n\nBioAgent 与 TusoAI 合作，仅凭一句自然语言即可自主构建用于遗传扰动预测和增强子—基因关联的前沿模型。\n\n7月30日\n阅读约 5 分钟\n小野制药携手 BioAgent：让每位发现科学家都用上智能体 AI\n\n小野制药与 BioAgent 开展合作，把面向生物医学研究的智能体 AI 平台交到其药物发现科学家手中。\n\n7月28日\n阅读约 3 分钟\nBioAgent × Scale Labs：DrugD",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "博客",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "打开 BioAgent",
+   "href": "/new",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent API 发布：用代码调用智能体科研能力\n\n在自己的代码里运行 BioAgent 智能体：BioAgen",
+   "href": "/blog/bioagent-lab-api",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 与拜耳达成合作：把智能体 AI 平台用于科研与分析\n\nBioAgent 与拜耳合作，将智能体 AI 平",
+   "href": "/blog/bayer-partnership",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 流水线发布：让分析步骤可复用\n\n流水线把一次分析固化为带明确输入与参数的计算步骤序列，兼顾智能体推理与",
+   "href": "/blog/pipelines",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Target Atlas：跨疾病统一的证据层\n\nTarget Atlas 是 BioAgent 的靶点优先级应用，首发即",
+   "href": "/blog/target-atlas-mjff",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 与中外制药合作：把 AI 智能体引入药物发现\n\nBioAgent 与中外制药（Chugai）合作，将面",
+   "href": "/blog/chugai-partnership",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "自主构建前沿生物学 AI 模型\n\nBioAgent 与 TusoAI 合作，仅凭一句自然语言即可自主构建用于遗传扰动预测",
+   "href": "/blog/bioagent-tuso",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "小野制药携手 BioAgent：让每位发现科学家都用上智能体 AI\n\n小野制药与 BioAgent 开展合作，把面向生物",
+   "href": "/blog/ono-partnership",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent × Scale Labs：DrugDiscoveryBench 证明药物发现不能只靠 LLM\n\n与 S",
+   "href": "/blog/drugdiscoverybench",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent Everywhere 发布：把实验室带到桌面、手机与常用智能体\n\nBioAgent Everywher",
+   "href": "/blog/bioagent-everywhere",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 接入 NVIDIA BioNeMo 生态\n\nBioAgent 引入 NVIDIA BioNeMo 生态",
+   "href": "/blog/bionemo",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent × Boltz：一句话完成设计与筛选\n\n配置自己的 Boltz API Key 后，BioAgent ",
+   "href": "/blog/boltz-partnership",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent × Biohub：集成 ESMC-6B 与 ESMFold2\n\nBiohub 的 ESMC-6B 与 ",
+   "href": "/blog/biohub-partnership",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent × ZS：把智能体 AI 扩展到企业研发\n\nZS 与 BioAgent 合作，结合双方在发现、数据与 ",
+   "href": "/blog/zs-partnership",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "用 AI 智能体把 UK Biobank 50 万人队列转化为治疗假设\n\n与 Stanford 的 Manuel Riv",
+   "href": "/blog/turning-uk-biobank-500000-person-cohort-into-therapeutic-hypotheses-with-an-ai-agent",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "面向科研工作负载的智能体托管沙箱\n\nBioAgent 的 manageMachine 工具让智能体能够动态创建、删除并编",
+   "href": "/blog/agent-managed-sandboxes-for-scientific-workloads",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent × GeneCards：基于整合知识库的可靠生物医学查询\n\nBioAgent 集成 GeneCards",
+   "href": "/blog/bioagent-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "AI 智能体构建 AI 生物学模型\n\nBioAgent 让智能体能够自主适配并构建生物学基础模型，把过去只有少数专家能做",
+   "href": "/blog/ai-agents-build-ai-biology-models",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 学术实验室计划发布\n\n学术实验室计划提供六个月的免费 BioAgent Lab 使用权、抢先体验功能、",
+   "href": "/blog/academic-lab-program",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "用人类单细胞数据验证小鼠模型发现\n\n一位单细胞基因组学资深研究者讲述如何借助 BioAgent 把小鼠模型结论放到人类单",
+   "href": "/blog/cross-species-validation",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 智能体如何把高性能计算用于生物学\n\n介绍 BioAgent 如何接入高性能计算，使其获得远超单机笔记本",
+   "href": "/blog/how-the-bioagent-agent-uses-high-performance-computing-for-biology",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "在 Mount Sinai 用真实世界 EHR 数据扩展智能体临床试验模拟\n\nMount Sinai 的研究者用 Bio",
+   "href": "/blog/scaling-agentic-clinical",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "如何评估生物学 AI 智能体\n\n分析现有基准在生物学场景的不足，分享 BixBench 的经验，并介绍按分析过程评分的 ",
+   "href": "/blog/evaluating-ai-agents-in-biology",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent 与 BioAgent Lab 发布\n\n正式发布 BioAgent 与首个整合生物学环境 BioAgen",
+   "href": "/blog/company-fundraising-announcement",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Ginkgo × BioAgent：让复杂转录组与细胞成像数据快速可读\n\nBioAgent 与 Ginkgo Datap",
+   "href": "/blog/ginkgo-bioagent-lab-bioagent-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "整合生物学环境：生物学家的新工作方式\n\n整合生物学环境（IBE）是我们对新型科研工作方式的概括：与协作式、严谨、个性化且",
+   "href": "/blog/the-integrated-biology-environment-a-new-way-biologists-work",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "整合生物学环境：我们的愿景\n\n我们构建整合生物学环境的愿景：以实用为先，让每一位生物医学科学家都能立即受益于 AI。\n\n",
+   "href": "/blog/vision",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 30
+}

@@ -11,6 +11,7 @@ import { ensureProject } from "@/lib/hpc/jobs";
 import {
   ABSOLUTE_MAX_BYTES,
   chooseUploadStrategy,
+  DIRECT_MAX_BYTES,
   OK_UPLOAD_EXTS,
   type UploadMethod,
 } from "@/lib/uploads/strategy";
@@ -27,7 +28,7 @@ export class UploadError extends Error {
 
 // Invalid configuration fails closed instead of silently relaxing the limit.
 export function uploadMaxBytes(): number {
-  const raw = process.env.BIOGENIUS_MAX_UPLOAD_BYTES;
+  const raw = process.env.BIOMNI_MAX_UPLOAD_BYTES;
   if (raw === undefined) return 50 * 1024 * 1024;
   if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("上传限额配置无效", 500);
   const value = Number(raw);
@@ -36,6 +37,33 @@ export function uploadMaxBytes(): number {
 }
 export function enforceUploadCap(size: number | bigint): void {
   if (BigInt(size) > BigInt(uploadMaxBytes())) throw new UploadError("文件超过上传限额", 413);
+}
+
+/**
+ * 分片通道的单文件上限。
+ *
+ * 默认继承 `uploadMaxBytes()`（50MB，fail-closed）：公开部署在不显式放开
+ * 分片限额时，不能因为走分片通道而绕过 50MB 落盘红线（`tests/uploads.test.ts`
+ * 与 `tests/public-upload-cap.test.ts` 共同钉死）。具备大盘或对象存储的部署
+ * 可显式设置 `BIOMNI_MAX_MULTIPART_BYTES`（范围 `[uploadMaxBytes(), 50GB]`，
+ * `INV-03` §4.6：比上游 100GiB 更保守，符合本项目磁盘现实），同时直传通道
+ * 仍受 `uploadMaxBytes()`（≤50MB）约束。
+ *
+ * 两者都 fail closed：环境变量非法直接 500，不静默放宽。
+ */
+export function multipartMaxBytes(): number {
+  const base = uploadMaxBytes();
+  const raw = process.env.BIOMNI_MAX_MULTIPART_BYTES;
+  if (raw === undefined) return base;
+  if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("分片限额配置无效", 500);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < base || value > ABSOLUTE_MAX_BYTES) {
+    throw new UploadError("分片限额配置无效", 500);
+  }
+  return value;
+}
+export function enforceMultipartCap(size: number | bigint): void {
+  if (BigInt(size) > BigInt(multipartMaxBytes())) throw new UploadError("文件超过分片上传限额", 413);
 }
 
 export type DirectUploadProfile = {
@@ -81,6 +109,7 @@ export function serializeFile(rec: {
   size: bigint | number;
   sha256: string;
   uploadMethod?: string;
+  byteFidelity?: string;
   createdAt: Date;
 }) {
   return {
@@ -88,6 +117,7 @@ export function serializeFile(rec: {
     size: typeof rec.size === "bigint" ? Number(rec.size) : rec.size,
     sizeBytes: String(rec.size),
     uploadMethod: rec.uploadMethod || "direct",
+    byteFidelity: rec.byteFidelity || "",
   };
 }
 
@@ -140,27 +170,56 @@ export function publicProfile(profile: FileProfile | null, cleaned: boolean): Di
   };
 }
 
+export async function ownedUploadProject(userId: string, projectId?: string) {
+  if (projectId === undefined) return ensureProject(userId);
+  if (typeof projectId !== "string" || !projectId) throw new UploadError("invalid_project");
+  const project = await prisma.project.findFirst({ where: { id: projectId, userId } });
+  if (!project) throw new UploadError("project_not_found", 404);
+  return project;
+}
+
+function uploadDisplayName(name: string) {
+  if (name.length > 1024 || /[\\:\x00-\x1f\x7f]/.test(name) ||
+      name.split("/").some(part => !part || part === "." || part === ".." || part.length > 255)) {
+    throw new UploadError("invalid_file_name");
+  }
+  return name;
+}
+
 export async function initUploadSession(input: {
   userId: string;
   name: string;
   sizeBytes: number;
   mime?: string;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
+  /**
+   * 显式会话 id。批量上传用它承载 `idempotency_key`（见 `uploads/batch.ts`
+   * 的 `deterministicUploadId`）：同一个 key 重发必得同一个会话，已传分片
+   * 不会变成孤儿。缺省仍是随机 id，旧调用方行为不变。
+   */
+  id?: string;
 }) {
+  uploadDisplayName(input.name);
   const sizeBytes = input.sizeBytes;
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
     throw new UploadError("请提供有效的文件大小");
   }
-  enforceUploadCap(sizeBytes);
+  // 通道决定上限：直传受公开 50MB 限额；分片受 `multipartMaxBytes()`（默认
+  // 继承 `uploadMaxBytes()`，仅在显式配置 `BIOMNI_MAX_MULTIPART_BYTES` 时放宽
+  // 到 ≤50GB）。先判上限再选通道，确保超限统一回 413。
+  if (sizeBytes <= DIRECT_MAX_BYTES) enforceUploadCap(sizeBytes);
+  else enforceMultipartCap(sizeBytes);
   if (sizeBytes > ABSOLUTE_MAX_BYTES) {
-    throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`);
+    throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`, 413);
   }
+  const strategy = chooseUploadStrategy(sizeBytes);
   if (!extAllowed(input.name)) {
     throw new UploadError("暂不支持该扩展名");
   }
 
-  const strategy = chooseUploadStrategy(sizeBytes);
-  const project = await ensureProject(input.userId);
-  const id = newId("upl");
+  const project = await ensureProject(input.userId, { projectId: input.projectId });
+  const id = input.id || newId("upl");
   const stagingRel = `${input.userId}/${project.id}/staging/${id}`;
 
   if (strategy.method !== "direct") {
@@ -190,7 +249,8 @@ export function validateUploadPartSession(
   session: UploadSession | null, userId: string, partNumber: number,
 ): asserts session is UploadSession {
   if (!session || session.userId !== userId) throw new UploadError("上传会话不存在", 404);
-  enforceUploadCap(session.sizeBytes);
+  // 分片通道的上限是 `multipartMaxBytes()`（50GB），不是公开直传的 50MB。
+  enforceMultipartCap(session.sizeBytes);
   if (session.status === "completed") throw new UploadError("上传已完成");
   if (session.method !== "chunked" && session.method !== "object_store") {
     throw new UploadError("直传会话请走 /api/files");
@@ -354,7 +414,7 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   }
   const replay = await completedUploadResult(session);
   if (replay) return replay;
-  enforceUploadCap(session.sizeBytes);
+  enforceMultipartCap(session.sizeBytes);
   if (session.method === "direct") {
     throw new UploadError("直传请使用 /api/files");
   }
@@ -435,7 +495,15 @@ export async function saveDirectUpload(input: {
   userId: string;
   file: File;
   preserveBytes?: boolean;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
+  /** 云盘目录：上传后直接落进该目录，而不是先传根目录再搬移。 */
+  folderId?: string;
+  /** 浏览器给出的相对路径（整目录上传时保留子目录结构）。 */
+  relativePath?: string;
 }): Promise<DirectUploadResult> {
+  const name = uploadDisplayName(input.relativePath ?? input.file.name);
+  if (input.relativePath && name.split("/").at(-1) !== input.file.name) throw new UploadError("invalid_relative_path");
   const size = input.file.size;
   if (!Number.isSafeInteger(size) || size <= 0) throw new UploadError("请提供有效的文件大小", 400);
   enforceUploadCap(size);
@@ -443,61 +511,85 @@ export async function saveDirectUpload(input: {
   if (strategy.method !== "direct") {
     throw new UploadError(`体积 ${size} 请先 POST /api/uploads/init 走 ${strategy.method}`);
   }
-  if (!extAllowed(input.file.name)) {
+  if (!extAllowed(name)) {
     throw new UploadError("首期扩展名受限");
   }
-  const project = await ensureProject(input.userId);
-  let buf = Buffer.from(await input.file.arrayBuffer());
-  let kind = inferInputKind(input.file.name);
+  const project = await ensureProject(input.userId, { projectId: input.projectId });
+  const folder = input.folderId ? await prisma.projectFile.findFirst({
+    where: { id: input.folderId, projectId: project.id, kind: "folder" }, select: { relPath: true },
+  }) : null;
+  if (input.folderId && !folder) throw new UploadError("folder_not_found", 404);
+  const directory = folder?.relPath ?? [input.userId, project.id, "in"].join("/");
+  // P0-1: the bytes on disk are the bytes the user sent. Profiling is derived
+  // data (cached in `profileJson`); it must never replace the original file —
+  // that is what turned commas into tabs and `id` into `sample` on download.
+  const buf = Buffer.from(await input.file.arrayBuffer());
+  let kind = inferInputKind(name);
   let profile: FileProfile | null = null;
-  let cleaned = false;
 
-  if (/\.(tsv|csv|txt)$/i.test(input.file.name)) {
+  if (/\.(tsv|csv|txt)$/i.test(name)) {
     const raw = buf.toString("utf8");
-    profile = profileTableFile({ name: input.file.name, text: raw, declaredKind: kind as InputKind });
+    profile = profileTableFile({ name, text: raw, declaredKind: kind as InputKind });
     kind = profile.detectedKind;
-    if (input.preserveBytes !== true && profile.cleanedText && profile.cleanedText !== raw) {
-      buf = Buffer.from(profile.cleanedText, "utf8");
-      cleaned = true;
-    }
   }
 
-  const id = sha256(buf).slice(0, 12);
   const digest = sha256(buf);
-  const ext = extname(input.file.name || "").toLowerCase();
-  const stored = `${id}${ext || ".tsv"}`;
-  const rel = `${input.userId}/${project.id}/in/${stored}`;
-  // Content-addressed idempotency: re-uploading the same bytes into the same
-  // project must not create a duplicate list entry (the row id is a generated
-  // cuid, so without this guard every re-upload piled up duplicates).
-  // The hit is not a no-op: the existing row is bumped to the top, because a
-  // silent 200 with an older row left the upload looking broken — the row it
-  // matched sits far below newer results in a list sorted by createdAt.
-  const existing = await prisma.projectFile.findFirst({
-    where: { projectId: project.id, sha256: digest },
+  const id = digest.slice(0, 12);
+  const ext = extname(name || "").toLowerCase();
+  // Different display names may have identical bytes. Each new logical input
+  // owns its blob so deleting one cannot invalidate a sibling's attachment.
+  const stored = id + "-" + createHash("sha256").update(name).digest("hex").slice(0, 16) + (ext || ".tsv");
+  const rel = directory + "/" + stored;
+  const profileJson = profile ? JSON.stringify(publicProfile(profile, false)) : "";
+  // One visible row per file name: re-uploading the same bytes bumps it, and
+  // uploading different bytes under the same name replaces it (Biomni keeps a
+  // single row for `qa_duplicate.txt`). Different names are separate rows even
+  // when the content matches, so a renamed copy stays findable by its own name.
+  const candidates = await prisma.projectFile.findMany({
+    where: { projectId: project.id, name, uploadMethod: "direct", relPath: { startsWith: directory + "/" } },
     orderBy: { createdAt: "desc" },
   });
-  if (existing) {
+  const sameName = candidates.find(row => row.relPath.slice(0, row.relPath.lastIndexOf("/")) === directory);
+  if (sameName && sameName.sha256 === digest) {
     const bumped = await prisma.projectFile.update({
-      where: { id: existing.id },
-      data: { createdAt: new Date() },
+      where: { id: sameName.id },
+      data: { createdAt: new Date(), profileJson, byteFidelity: "exact" },
     });
-    return { file: serializeFile(bumped), profile: publicProfile(profile, cleaned), duplicate: true };
+    return { file: serializeFile(bumped), profile: publicProfile(profile, false), duplicate: true };
   }
-  await writeBlob([input.userId, project.id, "in", stored], buf);
+  if (sameName) {
+    await writeBlob([rel], buf);
+    const replaced = await prisma.projectFile.update({
+      where: { id: sameName.id },
+      data: {
+        kind,
+        relPath: rel,
+        mime: input.file.type || "text/plain",
+        size: BigInt(buf.length),
+        sha256: digest,
+        byteFidelity: "exact",
+        profileJson,
+        createdAt: new Date(),
+      },
+    });
+    return { file: serializeFile(replaced), profile: publicProfile(profile, false), duplicate: false };
+  }
+  await writeBlob([rel], buf);
   const rec = await prisma.projectFile.create({
     data: {
       projectId: project.id,
       kind,
-      name: input.file.name,
+      name,
       relPath: rel,
       mime: input.file.type || "text/plain",
       size: BigInt(buf.length),
       sha256: digest,
       uploadMethod: "direct",
+      byteFidelity: "exact",
+      profileJson,
     },
   });
-  return { file: serializeFile(rec), profile: publicProfile(profile, cleaned), duplicate: false };
+  return { file: serializeFile(rec), profile: publicProfile(profile, false), duplicate: false };
 }
 
 /** Delete an uploaded file: the DB row is the source of truth, the blob

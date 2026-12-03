@@ -23,7 +23,9 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
-CONTAINER_RUNTIME_ENV = "BIOGENIUS_A1_CONTAINER_RUNTIME"
+from a1_languages import LANGUAGES
+
+CONTAINER_RUNTIME_ENV = "BIOMNI_A1_CONTAINER_RUNTIME"
 DATA_LAKE_ROOT = "/data"
 DATA_LAKE_MOUNT = "/data"
 CONTAINER_USER = "65534:65534"
@@ -139,11 +141,11 @@ def build_spec_from_request(
     closed instead of falling back to a shared boundary.
     """
     environment = _env(env)
-    organization_id = environment.get("BIOGENIUS_ORGANIZATION_ID") or request.get("organizationId")
-    image = (environment.get("BIOGENIUS_A1_TENANT_IMAGE")
+    organization_id = environment.get("BIOMNI_ORGANIZATION_ID") or request.get("organizationId")
+    image = (environment.get("BIOMNI_A1_TENANT_IMAGE")
              or request.get("organizationImage") or request.get("tenantImage"))
     wall = timeout_seconds or request.get("timeoutSeconds") or budget.get("cpuSeconds")
-    raw_cpus = environment.get("BIOGENIUS_A1_TENANT_CPUS")
+    raw_cpus = environment.get("BIOMNI_A1_TENANT_CPUS")
     try:
         cpus = float(raw_cpus) if raw_cpus not in (None, "") else None
     except ValueError:
@@ -497,7 +499,7 @@ class ContainerExecutionSession:
             return self._calls
 
     def execute(self, language: str, code: str, timeout_seconds: int = 600) -> dict:
-        if (language not in {"python", "bash", "r"} or not isinstance(code, str)
+        if (language not in LANGUAGES or not isinstance(code, str)
                 or len(code.encode("utf-8")) > 512_000 or isinstance(timeout_seconds, bool)
                 or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 3600):
             raise ContainerRuntimeError("container_execution_request_invalid")

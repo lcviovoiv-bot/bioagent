@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: BioGenius Control Plane
+  title: Biomni Control Plane
   version: 0.7.0-p7
 paths:
   /health:
@@ -301,7 +301,7 @@ paths:
     post:
       summary: Credit a wallet by phone (service token, idempotent)
       parameters:
-        - name: X-Biogenius-Service-Token
+        - name: X-Biomni-Service-Token
           in: header
           required: true
           schema: { type: string }
@@ -323,12 +323,12 @@ paths:
         "401":
           description: Bad service token
         "503":
-          description: BIOGENIUS_CONTROL_SERVICE_TOKEN unset
+          description: BIOMNI_CONTROL_SERVICE_TOKEN unset
   /v1/internal/wallet/adjust:
     post:
       summary: Ops adjust available balance by phone (never touches frozen)
       parameters:
-        - name: X-Biogenius-Service-Token
+        - name: X-Biomni-Service-Token
           in: header
           required: true
           schema: { type: string }
@@ -356,7 +356,7 @@ paths:
           in: path
           required: true
           schema: { type: string }
-        - name: X-Biogenius-Service-Token
+        - name: X-Biomni-Service-Token
           in: header
           required: true
           schema: { type: string }
@@ -373,7 +373,7 @@ paths:
           in: path
           required: true
           schema: { type: string }
-        - name: X-Biogenius-Service-Token
+        - name: X-Biomni-Service-Token
           in: header
           required: true
           schema: { type: string }
@@ -396,4 +396,4 @@ components:
     ControlService:
       type: apiKey
       in: header
-      name: X-Biogenius-Service-Token
+      name: X-Biomni-Service-Token

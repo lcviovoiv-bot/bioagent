@@ -9,7 +9,7 @@ import type { Owner } from "@/lib/payments/reconcile-store";
 export const runtime = "nodejs";
 const reply = (payload: unknown, status = 200) => NextResponse.json(payload, {status, headers:{"Cache-Control":"no-store"}});
 function allowedOrigin(req: Request) {
-  try { const configured = new URL(process.env.BIOGENIUS_PUBLIC_URL || ""); return configured.protocol === "https:" && configured.username === "" && configured.password === "" && configured.pathname === "/" && !configured.search && !configured.hash && req.headers.get("origin") === configured.origin; }
+  try { const configured = new URL(process.env.BIOMNI_PUBLIC_URL || ""); return configured.protocol === "https:" && configured.username === "" && configured.password === "" && configured.pathname === "/" && !configured.search && !configured.hash && req.headers.get("origin") === configured.origin; }
   catch { return false; }
 }
 export async function POST(req: Request, ctx: {params: Promise<{id: string}>}) {

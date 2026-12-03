@@ -12,6 +12,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ProCycle } from "@/lib/billing/pro-plans";
+import {
+  upgradeCopyKeys,
+  upgradeHref,
+  upgradeTrackEvent,
+  type UpgradeEntryPoint,
+} from "@/components/billing/upgrade-entry";
 
 const PRO_FEATURES = {
   zh: [
@@ -39,21 +45,36 @@ export function ProUpgradeDialog({
   open,
   onOpenChange,
   activeUntil,
+  entryPoint = "settings",
+  onTrack,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** ISO date when an active Pro term ends; null for Free. */
   activeUntil?: string | null;
+  /** Unified upgrade entry point (drives analytics event + `/upgrade?entry=...`). */
+  entryPoint?: UpgradeEntryPoint;
+  onTrack?: (event: string) => void;
 }) {
   const router = useRouter();
   const { locale } = useI18n();
   const en = locale === "en";
   const [cycle, setCycle] = useState<ProCycle>("monthly");
   const active = Boolean(activeUntil);
+  const trackEvent = upgradeTrackEvent(entryPoint);
+  const copyKeys = upgradeCopyKeys(entryPoint);
 
   function goToCheckout() {
+    onTrack?.(trackEvent);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("bioagent:upgrade-track", {
+          detail: { entryPoint, event: trackEvent, cycle },
+        }),
+      );
+    }
     onOpenChange(false);
-    router.push(`/upgrade?cycle=${cycle}`);
+    router.push(upgradeHref(entryPoint, { cycle }));
   }
 
   return (
@@ -151,6 +172,30 @@ export function ProUpgradeDialog({
           </p>
         ) : null}
 
+        {/* 计费口径放在价格旁边：含税、自然月、不结转、可退款，这四条是用户
+            在付款前真正会问的问题，不该只写在服务条款里。 */}
+        <ul className="space-y-1 text-xs text-muted-foreground">
+          {(en
+            ? [
+                "Prices include tax; the invoice is issued automatically after payment.",
+                "A billing month follows the calendar month of purchase, not the signup date.",
+                "Unused quota does not roll over to the next month.",
+                "Unused days in the current period can be refunded pro rata by contacting support.",
+              ]
+            : [
+                "价格为含税价，付款后自动开具发票。",
+                "计费按自然月（或自然年）计算，以购买日期所在月份起算。",
+                "当期未用完的额度不结转到下期。",
+                "当期未使用天数可按比例退款，联系客服办理。",
+              ]
+          ).map((line) => (
+            <li key={line} className="flex items-start gap-1.5">
+              <span aria-hidden="true">·</span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+
         <div className="flex flex-col-reverse gap-2 sm:grid sm:w-full sm:grid-cols-[0.7fr_1.25fr_1.55fr] sm:gap-2">
           <button
             type="button"
@@ -161,6 +206,10 @@ export function ProUpgradeDialog({
           </button>
           <button
             type="button"
+            data-testid="pro-upgrade-checkout"
+            data-upgrade-entry={entryPoint}
+            data-upgrade-event={trackEvent}
+            data-upgrade-copy-key={copyKeys.action}
             onClick={goToCheckout}
             className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/70 sm:col-span-2"
           >

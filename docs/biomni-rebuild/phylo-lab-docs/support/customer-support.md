@@ -1,47 +1,65 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# Contact support
 
-# Customer Support
+> Get help with the product, your account, billing or a technical problem
 
-> Get product, account, billing, or technical help
+Select **Help** in the BioAgent sidebar to see the support options for your
+workspace. We can help with account setup, product usage, unexpected behavior,
+analysis workflows, billing and workspace administration.
 
-Select **Help** in the BioAgent sidebar to see the support options available
-for your workspace.
-
-## Live Chat
-
-Choose **Help → Live Chat** for product and technical questions. Include the
-affected task, the approximate time of the issue, and what you expected to
-happen.
-
-## Email
-
-> [card] [Email Phylo Support](mailto:support@phylo.bio)
+> [!NOTE]
 >
-> [support@phylo.bio](mailto:support@phylo.bio)
+> Live Chat isn't available on the Free plan or during a trial. There, the
+> **Help** menu shows **Support** instead, which opens an email to
+> [support@bioagent.cloud](mailto:support@bioagent.cloud).
 
-Email is useful for account, billing, access, and longer support requests. Do not
-send passwords, API keys, tokens, or private keys.
+## Use Live Chat
 
-## Community Slack
+Live Chat is best for product and technical questions.
 
-The public BioAgent community is available on self-serve workspaces through
-**Help → Join Slack**.
+1. Select **Help** in the sidebar.
+2. Select **Live Chat**.
+3. Describe the problem. Include the affected task, the approximate time, and
+   what you expected to happen.
 
-> [card] [Join the BioAgent community](https://bioagent.cloud)
+## Email support
+
+> [card] [Email BioAgent Support](mailto:support@bioagent.cloud)
+>
+> [support@bioagent.cloud](mailto:support@bioagent.cloud)
+
+Email works well for account, billing, access and longer requests. Don't send
+passwords, API keys, tokens or private keys.
+
+## Join the community Slack
+
+Self-serve workspaces can join the public BioAgent community.
+
+1. Select **Help** in the sidebar.
+2. Select **Join Slack**.
+
+> [card] [Join the BioAgent community](/docs/support/customer-support)
 >
 > Ask usage questions and learn from other researchers.
 
-## Before contacting support
+## Before you contact support
 
-1. Check the task status and expand the relevant error or tool trace.
-2. Retry only if doing so cannot duplicate an external write or expensive job.
-3. Record the task, time, client, and steps that led to the problem.
-4. Use [Report a Bug](https://bioagent.cloud/docs/support/bug-reporting.md) for reproducible product defects.
+1. Check the task status, and expand the error or tool trace.
+2. Retry only if it can't duplicate an external write or an expensive job.
+3. Note the task, the time, your browser or client, and the steps that led to
+   the problem.
+4. For a product defect you can reproduce, [report a bug](/docs/support/bug-reporting)
+   instead.
 
-We can help with account setup, product usage, unexpected behavior, analysis
-workflow questions, billing, and workspace administration.
+## Related guides
 
+> [card] [Report a bug](/docs/support/bug-reporting)
+>
+> Send the details the team needs to investigate a product issue.
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+> [card] [Manage your account and usage](/docs/account/manage-account)
+>
+> Settings, usage limits, plans and privacy.
+
+> [card] [FAQ](/docs/faq)
+>
+> Quick answers to common questions.

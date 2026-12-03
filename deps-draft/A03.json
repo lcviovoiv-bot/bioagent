@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json.schemastore.org/package.json#dependencies",
+  "agent": "A03",
+  "wave": "align/a03-chem-closed-loop",
+  "base": "3e9a29b6",
+  "add": {},
+  "remove": {},
+  "reused": {
+    "@rdkit/rdkit": "2026.9.2",
+    "ketcher-core": "3.18.0",
+    "ketcher-react": "3.18.0",
+    "ketcher-standalone": "3.18.0"
+  },
+  "deferred": {
+    "viewer3d": {
+      "packages": [],
+      "reason": "3D 视图只钉 adapter 接口（src/lib/chem/viewer3d.ts）：Structure3dViewer.mount(container, source) → handle。未接入任何 3D 库，因此 3D 档位在 unavailable3dReason() 非 null 时置灰 + tooltip，与上游缺坐标时的降级形态一致。若后续要接入，3dmol / NGL / Mol* 任一都能实现该接口；届时在此登记并改 package.json（本卡禁止改）。"
+    }
+  },
+  "notes": [
+    "package.json / package-lock.json 未改动。",
+    "3D 库为零新增依赖，3D 入口按契约降级。",
+    "src/lib/uploads/strategy.ts 的 OK_UPLOAD_EXTS 白名单（归 A06）仍需放行 .mol/.sdf/.mol2/.pdb/.cif/.mmcif/.pdbqt/.smiles，本卡只在 src/lib/chem/mol-format.ts 提供 isMoleculeFileExtension() 判据。"
+  ]
+}

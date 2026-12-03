@@ -12,10 +12,10 @@
   "cluster_stopped_and_removed": true,
   "exit_code": 0,
   "packages": [
-    "github.com/lcviovoiv-bot/BioGenius/control/internal/auth",
-    "github.com/lcviovoiv-bot/BioGenius/control/internal/billing",
-    "github.com/lcviovoiv-bot/BioGenius/control/internal/catalog",
-    "github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
+    "github.com/lcviovoiv-bot/Biomni/control/internal/auth",
+    "github.com/lcviovoiv-bot/Biomni/control/internal/billing",
+    "github.com/lcviovoiv-bot/Biomni/control/internal/catalog",
+    "github.com/lcviovoiv-bot/Biomni/control/internal/jobs"
   ],
   "command": "py -3 -B scripts/ci-owned-postgres.py --pg-bin E:\\ResDomain\\_tools\\PostgreSQL-17\\pgsql\\bin --cwd control -- E:\\ResDomain\\_tools\\Go\\go\\bin\\go.exe test -p 1 ./internal/auth/ ./internal/billing/ ./internal/catalog/ ./internal/jobs/ -count=1",
   "log": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\go-owned-postgres.log"

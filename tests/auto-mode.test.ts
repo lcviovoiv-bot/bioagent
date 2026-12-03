@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { envAutoStartDefault, resolveAutoStart } from "../src/lib/runtime/auto-mode";
 
-test("the env default follows BIOGENIUS_CHAT_AUTO_START", () => {
+test("the env default follows BIOMNI_CHAT_AUTO_START", () => {
   assert.equal(envAutoStartDefault({}), true);
-  assert.equal(envAutoStartDefault({ BIOGENIUS_CHAT_AUTO_START: "1" }), true);
-  assert.equal(envAutoStartDefault({ BIOGENIUS_CHAT_AUTO_START: "0" }), false);
+  assert.equal(envAutoStartDefault({ BIOMNI_CHAT_AUTO_START: "1" }), true);
+  assert.equal(envAutoStartDefault({ BIOMNI_CHAT_AUTO_START: "0" }), false);
 });
 
 test("a client boolean wins when the capability is on", () => {

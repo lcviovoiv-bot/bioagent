@@ -18,7 +18,7 @@ import { callControl, jsonWithSetCookies, passthrough, transportFailure, type Co
  */
 function serviceTokenHeaders(): Record<string, string> | undefined {
   const token = controlServiceToken();
-  return token ? { "X-Biogenius-Service-Token": token } : undefined;
+  return token ? { "X-Biomni-Service-Token": token } : undefined;
 }
 
 function upstreamError(up: ControlUpstream): NextResponse | null {
@@ -47,10 +47,16 @@ async function proxyAuthSession(
 ) {
   // `"body" in init` makes callControl skip reading the incoming request, so an
   // absent bodyJson must leave the key out rather than send `body: undefined`
-  // (that forwarded an empty POST to biogeniusd on /api/auth/login).
+  // (that forwarded an empty POST to biomnid on /api/auth/login).
   const init: { method: string; body?: string; headers?: Record<string, string> } = { method: "POST" };
   if (bodyJson !== undefined) init.body = bodyJson;
   const headers = withServiceToken ? serviceTokenHeaders() : undefined;
+  // Fail closed: register/reset authenticate to biomnid with the service
+  // credential. Sending the call without it just produces an opaque upstream
+  // rejection, so the request must not leave the process at all.
+  if (withServiceToken && !headers) {
+    return NextResponse.json({ error: "control_service_token_required" }, { status: 503 });
+  }
   if (headers) init.headers = headers;
   const up = await callControl(req, path, init);
   const http = httpOk(up);
@@ -78,11 +84,16 @@ export function proxyAuthRegister(req: Request, body?: string) {
   return proxyAuthSession(req, "/v1/auth/register", body, true);
 }
 
-export function proxyAuthPasswordReset(req: Request, body?: string) {
+export async function proxyAuthPasswordReset(req: Request, body?: string) {
   const init: { method: string; body?: string; headers?: Record<string, string> } = { method: "POST" };
   if (body !== undefined) init.body = body;
   const headers = serviceTokenHeaders();
-  if (headers) init.headers = headers;
+  // Same fail-closed rule as registration: rotating a credential without the
+  // service credential can only be rejected upstream, so do not dispatch it.
+  if (!headers) {
+    return NextResponse.json({ error: "control_service_token_required" }, { status: 503 });
+  }
+  init.headers = headers;
   return callControl(req, "/v1/auth/password-reset", init).then((up) => {
     const http = httpOk(up);
     if (http instanceof NextResponse) return http;

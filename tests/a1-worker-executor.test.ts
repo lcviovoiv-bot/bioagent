@@ -27,7 +27,9 @@ describe("worker-backed A1 executor", () => {
     assert.equal(body.sessionId, "conv_1");
     assert.equal(body.language, "r");
     assert.equal(body.code, "print(42)");
-    assert.equal(body.timeoutSeconds, 900);
+    // 配置未给 timeoutMs 时走上游 BiomniConfig.timeout_seconds 默认值（600s），
+    // 不是本地另立的 900s。
+    assert.equal(body.timeoutSeconds, 600);
     assert.equal((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${"x".repeat(32)}`);
   });
 

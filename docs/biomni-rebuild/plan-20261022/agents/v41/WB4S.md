@@ -14,7 +14,7 @@ owner WorkBuddy-4；优先级P0；仅任务书已签发，等待真实申领。
 
 3. 把Go全包和真实HTTP契约上传天河ft_test作业执行，记录工具版本/源码SHA/安装来源hash/jobid/exit/skip。先返回上传清单和运行命令，避免复制凭据或整个现有数据库。
 
-4. 向主控/WB3交付真实biogeniusd测试启动约定（端口、seed session和随机服务token均不入日志）。只通过主控协调，不修改WB3测试与TS文件。
+4. 向主控/WB3交付真实biomnid测试启动约定（端口、seed session和随机服务token均不入日志）。只通过主控协调，不修改WB3测试与TS文件。
 
 ## 验收
 

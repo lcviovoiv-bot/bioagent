@@ -58,8 +58,8 @@ describe("batch F fail-closed runners", () => {
   });
 
   it("fails closed when PubMed is disabled and does not invent papers", async () => {
-    const prev = process.env.BIOGENIUS_EXTERNAL_DBS;
-    delete process.env.BIOGENIUS_EXTERNAL_DBS;
+    const prev = process.env.BIOMNI_EXTERNAL_DBS;
+    delete process.env.BIOMNI_EXTERNAL_DBS;
     const workDir = await mkdtemp(join(tmpdir(), "batch-f-lit-"));
     try {
       assert.equal(await stageServerRunnerDemo("literature-search-v1", join(workDir, "in")), true);
@@ -69,15 +69,15 @@ describe("batch F fail-closed runners", () => {
         return true;
       });
     } finally {
-      if (prev === undefined) delete process.env.BIOGENIUS_EXTERNAL_DBS;
-      else process.env.BIOGENIUS_EXTERNAL_DBS = prev;
+      if (prev === undefined) delete process.env.BIOMNI_EXTERNAL_DBS;
+      else process.env.BIOMNI_EXTERNAL_DBS = prev;
       await rm(workDir, { recursive: true, force: true });
     }
   });
 
   it("reads PubMed with GET esearch and efetch only", async () => {
-    const prev = process.env.BIOGENIUS_EXTERNAL_DBS;
-    process.env.BIOGENIUS_EXTERNAL_DBS = "1";
+    const prev = process.env.BIOMNI_EXTERNAL_DBS;
+    process.env.BIOMNI_EXTERNAL_DBS = "1";
     const original = globalThis.fetch;
     const urls: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -111,8 +111,8 @@ describe("batch F fail-closed runners", () => {
       );
     } finally {
       globalThis.fetch = original;
-      if (prev === undefined) delete process.env.BIOGENIUS_EXTERNAL_DBS;
-      else process.env.BIOGENIUS_EXTERNAL_DBS = prev;
+      if (prev === undefined) delete process.env.BIOMNI_EXTERNAL_DBS;
+      else process.env.BIOMNI_EXTERNAL_DBS = prev;
       await rm(workDir, { recursive: true, force: true });
     }
   });

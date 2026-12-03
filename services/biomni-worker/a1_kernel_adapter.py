@@ -1,6 +1,6 @@
 """Production adapter that runs the real upstream Biomni A1 kernel.
 
-Flag-gated via BIOGENIUS_A1_KERNEL=upstream. When that flag is on, the Node
+Flag-gated via BIOMNI_A1_KERNEL=upstream. When that flag is on, the Node
 engine (src/lib/agent/biomni/a1-turn.ts) talks to a1_kernel_server.py over SSE
 and this module drives upstream biomni/agent/a1.py instead of the TypeScript
 loop in src/lib/agent/biomni/a1-loop.ts.
@@ -39,6 +39,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -54,7 +55,7 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 import kernel_extensions
 import mcp_config
 
-FLAG_ENV = "BIOGENIUS_A1_KERNEL"
+FLAG_ENV = "BIOMNI_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
 
 # The exact correction upstream appends after a malformed model response. It is
@@ -205,6 +206,7 @@ class KernelTurnResult:
     mcp: dict[str, Any] | None = None
     extensions: dict[str, Any] | None = None
     turn_inputs: dict[str, Any] | None = None
+    project_settings: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -222,6 +224,7 @@ class KernelTurnResult:
             "mcp": self.mcp,
             "extensions": self.extensions,
             "turnInputs": self.turn_inputs,
+            "projectSettings": self.project_settings,
         }
 
 
@@ -273,7 +276,7 @@ def kernel_temperature(
     source = env if env is not None else os.environ
     raw = (source.get("BIOMNI_A1_KERNEL_TEMPERATURE") or source.get("BIOMNI_TEMPERATURE") or "").strip()
     if not raw:
-        return (upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))).temperature
+        return (upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT"))).temperature
     try:
         value = float(raw)
     except ValueError as error:
@@ -308,7 +311,7 @@ class KernelAgentOptions:
     # = True on 2026-11-09. Upstream ToolRetriever is prompt-based: retriever.py
     # __init__ is empty, and each turn adds one LLM call that narrows tools, data
     # lake and know-how. No embedding model, only tokens. Set
-    # BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false to skip that call.
+    # BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER=false to skip that call.
     use_tool_retriever: bool = True
     # a1.py __init__ arg. Upstream default_config.commercial_mode is False. When
     # True upstream itself calls _filter_know_how_for_commercial_mode() in
@@ -321,7 +324,7 @@ class KernelAgentOptions:
     # a1.py __init__ arg. Upstream passes None, which makes the constructor check
     # and download the whole data lake from S3 (tens of GB) before the first
     # turn. The kernel pins [] so startup stays offline and fast; set
-    # BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD=true for upstream behaviour.
+    # BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD=true for upstream behaviour.
     download_data_lake: bool = False
     # Kernel-only extension: when set, save_conversation_history() runs after a
     # successful turn. Upstream save_conversation_history() writes PDF only.
@@ -335,32 +338,32 @@ class KernelAgentOptions:
         upstream_defaults: UpstreamConfigDefaults | None = None,
     ) -> "KernelAgentOptions":
         source = env if env is not None else os.environ
-        defaults = upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))
+        defaults = upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT"))
         use_tool_retriever = defaults.use_tool_retriever
         commercial_mode = defaults.commercial_mode
         self_critic = False
         test_time_scale_round = 0
         download_data_lake = False
-        raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER", source.get("BIOMNI_USE_TOOL_RETRIEVER"))
+        raw_retriever = source.get("BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER", source.get("BIOMNI_USE_TOOL_RETRIEVER"))
         if raw_retriever is not None:
             use_tool_retriever = _parse_bool(raw_retriever, "a1_kernel_use_tool_retriever_invalid")
-        raw_commercial = source.get("BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE", source.get("BIOMNI_COMMERCIAL_MODE"))
+        raw_commercial = source.get("BIOMNI_A1_KERNEL_COMMERCIAL_MODE", source.get("BIOMNI_COMMERCIAL_MODE"))
         if raw_commercial is not None:
             commercial_mode = _parse_bool(raw_commercial, "a1_kernel_commercial_mode_invalid")
-        raw_self_critic = source.get("BIOGENIUS_A1_KERNEL_SELF_CRITIC")
+        raw_self_critic = source.get("BIOMNI_A1_KERNEL_SELF_CRITIC")
         if raw_self_critic is not None:
             self_critic = _parse_bool(raw_self_critic, "a1_kernel_self_critic_invalid")
-        raw_rounds = source.get("BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND")
+        raw_rounds = source.get("BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND")
         if raw_rounds is not None:
             if not re.fullmatch(r"\d{1,2}", raw_rounds.strip()):
                 raise ValueError("a1_kernel_test_time_scale_round_invalid")
             test_time_scale_round = int(raw_rounds.strip())
             if test_time_scale_round > 10:
                 raise ValueError("a1_kernel_test_time_scale_round_invalid")
-        raw_download = source.get("BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD")
+        raw_download = source.get("BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD")
         if raw_download is not None:
             download_data_lake = _parse_bool(raw_download, "a1_kernel_data_lake_download_invalid")
-        export_dir = (source.get("BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
+        export_dir = (source.get("BIOMNI_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
         return cls(
             use_tool_retriever=use_tool_retriever,
             commercial_mode=commercial_mode,
@@ -466,6 +469,28 @@ class SubprocessPythonExecutor:
             }
 
 
+RSCRIPT_ENV = "BIOMNI_SANDBOX_RSCRIPT"
+
+
+def _resolve_rscript() -> str:
+    """Pick the R interpreter that ``#!R`` blocks run with.
+
+    ``Rscript`` on PATH is the wrong interpreter on the production host:
+    /usr/bin/Rscript is R 4.1.2 and has no clusterProfiler, so every GO
+    enrichment script dies with "there is no package called 'clusterProfiler'".
+    The verified runtime is the standalone R 4.4.3 build that
+    BIOMNI_SANDBOX_RSCRIPT names (DESeq2, apeglm, clusterProfiler, org.Hs.eg.db,
+    ggplot2), so the configured path wins when it really is an executable.
+
+    Fall back to PATH instead of raising: a host without R must still be able to
+    run Python and Bash blocks, and the executor reports the R failure per turn.
+    """
+    configured = os.environ.get(RSCRIPT_ENV, "").strip()
+    if configured and os.path.isfile(configured) and os.access(configured, os.X_OK):
+        return configured
+    return shutil.which("Rscript") or "Rscript"
+
+
 class PersistentPythonExecutor:
     """Biomni-faithful Python REPL + cwd commands for R/Bash.
 
@@ -478,6 +503,9 @@ class PersistentPythonExecutor:
     def __init__(self, cwd: str | None = None):
         self.cwd = str(cwd) if cwd else None
         self.namespace: dict[str, Any] = {}
+        # Resolved once per executor: the R path must not depend on the PATH of
+        # whatever process the kernel happened to inherit.
+        self.rscript = _resolve_rscript()
 
     def close(self) -> None:
         self.namespace.clear()
@@ -486,7 +514,7 @@ class PersistentPythonExecutor:
         if runtime == "bash":
             return ["bash", "-lc", code]
         if runtime == "r":
-            return ["Rscript", "-e", code]
+            return [self.rscript, "-e", code]
         return None
 
     def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
@@ -758,7 +786,7 @@ def _apply_mcp_to_agent(agent: Any, plan: "mcp_config.McpLoadPlan") -> dict[str,
     """Load operator MCP servers through the upstream ``A1.add_mcp``.
 
     Returns the MCP state recorded on the turn, or ``None`` when MCP is simply
-    off (``BIOGENIUS_A1_MCP_CONFIG`` unset). A rejected document or a failing
+    off (``BIOMNI_A1_MCP_CONFIG`` unset). A rejected document or a failing
     upstream ``add_mcp`` never raises: MCP is fail-closed, the turn is not.
     """
     if not plan.enabled and plan.config_path is None and not plan.errors:
@@ -992,6 +1020,136 @@ def _register_turn_inputs(agent: Any, work_dir: str, input_files: Sequence[str] 
     return state
 
 
+A1_KERNEL_CONTRACT_OPEN = "[A1_KERNEL_CONTRACT]"
+A1_KERNEL_CONTRACT_CLOSE = "[/A1_KERNEL_CONTRACT]"
+
+# Upstream builds the whole system prompt in _generate_system_prompt() and it is
+# a software blurb (today: one DESeq2 paragraph). It names no interpreter, no
+# statistical ground rule and no capability boundary, so the model freely writes
+# a log2CPM + t-test and calls the result DESeq2. The block below is the
+# operator-agreed contract; it is inserted verbatim, only {rscript} is
+# substituted. Do not reword it: every bullet there is a checked failure mode.
+_KERNEL_CONTRACT_BODY = """\
+runtime:
+- R is installed at {rscript} (R 4.4.3). Run R with the #!R marker.
+  Verified R packages: DESeq2, apeglm, clusterProfiler, org.Hs.eg.db, ggplot2.
+  Python has no R bindings: never emulate an R package in Python.
+- Skills are staged under ./skills/<skillId>/ in your working directory. When that
+  directory is non-empty, read ./skills/<skillId>/SKILL.md first and follow it,
+  then run its scripts exactly as SKILL.md's "执行" section specifies — normally
+  `Rscript ./skills/<skillId>/scripts/<name>.R <args...>` with the documented
+  arguments. Never rewrite the analysis inline: those scripts are reviewed.
+
+bulk RNA-seq differential expression (non-negotiable):
+- Use DESeq2 through the staged skill script. Hand-written log2CPM + t-test (or
+  limma-style) code is a different statistical model, does not shrink LFCs, and
+  will not reproduce the published numbers.
+- The design formula MUST include the pairing/donor covariate when the metadata
+  has one, e.g. ~ cell + condition, never ~ condition alone.
+- Resolve the coefficient by NAME (e.g. "conditiontrt_vs_untrt"). Never index
+  resultsNames(dds)[2]: in a paired design that position is a covariate contrast,
+  so the "treatment effect" silently becomes a donor/sex contrast.
+- Pin alpha explicitly. DESeq2 results() defaults to alpha = 0.10 and the
+  independent-filtering optimum moves with it.
+- Call significance on the apeglm-shrunk LFC and keep the MLE LFC only as a
+  cross-check column. Do not gate on |shrunk LFC| >= 1: true positives shrink
+  below it (SGK1 reaches padj ~9.5e-05 with shrunk LFC ~0.52).
+- Write de_calls.csv as the authoritative table.
+
+capability boundary:
+- This session runs without a sandbox, so the network is reachable: KEGG
+  (rest.kegg.jp) works and enrichment.R fetches it. GO runs locally through
+  org.Hs.eg.db + clusterProfiler. If a fetch fails, print
+  KEGG_status=NOT_AVAILABLE and write no KEGG files — never invent enrichment
+  rows, and never report a status you did not observe.
+- No GPU. The data lake holds only this conversation's uploaded inputs. Never
+  claim a tool ran unless the observation shows it.
+"""
+
+
+def _kernel_contract_block(rscript: str) -> str:
+    """The contract block with the resolved R interpreter substituted in."""
+    body = _KERNEL_CONTRACT_BODY.replace("{rscript}", rscript)
+    return A1_KERNEL_CONTRACT_OPEN + "\n" + body + A1_KERNEL_CONTRACT_CLOSE
+
+
+A1_PROJECT_CONTEXT_OPEN = "[PROJECT_SETTINGS]"
+A1_PROJECT_CONTEXT_CLOSE = "[/PROJECT_SETTINGS]"
+
+
+def _project_context_block(text: str) -> str:
+    """The project-settings block, with the closing marker neutralised.
+
+    The block body is workspace-owner text; a literal ``[/PROJECT_SETTINGS]``
+    inside it could otherwise close the fence early and promote the rest of the
+    text to top-level instructions.
+    """
+    body = text.replace(A1_PROJECT_CONTEXT_CLOSE, "").strip("\n")
+    return A1_PROJECT_CONTEXT_OPEN + "\n" + body + "\n" + A1_PROJECT_CONTEXT_CLOSE
+
+
+def _apply_project_context(agent: Any, text: str) -> dict[str, Any]:
+    """Append the project-settings block to the agent's system prompt.
+
+    Same slot as ``_apply_kernel_contract``: called after
+    ``_register_turn_inputs`` and before the graph streams, because
+    ``A1.__init__`` -> ``_generate_system_prompt()`` is the only other writer of
+    ``system_prompt``. Runs *after* the contract so the scientific ground rules
+    stay the last word on method; the project block speaks about the workspace
+    (what the cohort is, how the lab wants answers), not about statistics.
+
+    Idempotent and fail-open: project settings are configuration, never turn
+    control, so a missing prompt must not fail an analysis.
+    """
+    state: dict[str, Any] = {"appended": False, "chars": 0}
+    if not text or not text.strip():
+        return state
+    try:
+        prompt = getattr(agent, "system_prompt", None)
+        if not isinstance(prompt, str):
+            state["error"] = "system_prompt_unavailable"
+            return state
+        if A1_PROJECT_CONTEXT_OPEN in prompt:
+            return state
+        block = _project_context_block(text)
+        agent.system_prompt = prompt.rstrip() + "\n\n" + block
+        state["appended"] = True
+        state["chars"] = len(block)
+    except Exception as error:  # noqa: BLE001 - project context must not fail a turn
+        state["error"] = f"project_context_apply_failed:{type(error).__name__}"
+    return state
+
+
+def _apply_kernel_contract(agent: Any, rscript: str | None = None) -> dict[str, Any]:
+    """Append the A1 scientific contract to the agent's system prompt.
+
+    Called after _register_turn_inputs() and before the graph streams: run_turn()
+    drives agent.app.stream() directly (it never calls upstream go()/go_stream()),
+    so A1.__init__ -> _generate_system_prompt() is the only writer of
+    system_prompt for the turn and this append is the last prompt mutation the
+    model reads.
+
+    Idempotent and fail-open: a missing or already-contracted prompt never raises,
+    because the contract is guidance, not turn control (same style as
+    _register_turn_inputs / _apply_mcp_to_agent).
+    """
+    state: dict[str, Any] = {"appended": False, "chars": 0}
+    try:
+        prompt = getattr(agent, "system_prompt", None)
+        if not isinstance(prompt, str):
+            state["error"] = "system_prompt_unavailable"
+            return state
+        if A1_KERNEL_CONTRACT_OPEN in prompt:
+            return state
+        block = _kernel_contract_block(rscript if rscript is not None else _resolve_rscript())
+        agent.system_prompt = prompt.rstrip() + "\n\n" + block
+        state["appended"] = True
+        state["chars"] = len(block)
+    except Exception as error:  # noqa: BLE001 - the contract must not fail a turn
+        state["error"] = f"{type(error).__name__}: {error}"
+    return state
+
+
 def _runtime_for(func: Any) -> str:
     name = getattr(func, "__name__", "")
     if name == "run_r_code":
@@ -1094,6 +1252,7 @@ def run_turn(
     cancel_event: threading.Event | None = None,
     options: KernelAgentOptions | None = None,
     input_files: Sequence[str] | None = None,
+    project_context: str = "",
 ) -> KernelTurnResult:
     """Run one real upstream A1 turn with a scripted model.
 
@@ -1103,7 +1262,7 @@ def run_turn(
     upstream ``A1.add_data`` (A5-b) and the caller prunes everything else.
 
     Raises KernelDisabledError unless the feature flag is explicitly on
-    (enabled=True or BIOGENIUS_A1_KERNEL set to an enabled value).
+    (enabled=True or BIOMNI_A1_KERNEL set to an enabled value).
     """
     if enabled is None:
         enabled = upstream_kernel_enabled()
@@ -1149,6 +1308,7 @@ def run_turn(
     mcp_state: dict[str, Any] | None = None
     extensions_state: dict[str, Any] | None = None
     turn_inputs_state: dict[str, Any] | None = None
+    project_settings_state: dict[str, Any] | None = None
     model_guard = contextlib.ExitStack()
     try:
         agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
@@ -1159,6 +1319,12 @@ def run_turn(
         # A5-b: this turn's staged data-lake files, registered with upstream
         # add_data. The work dir was prepared/pruned by the caller.
         turn_inputs_state = _register_turn_inputs(agent, work, input_files)
+        # Last prompt mutation of the turn: the contract names the R path, the
+        # staged skill scripts and the DESeq2/GO rules the model must follow.
+        _apply_kernel_contract(agent)
+        # 项目设置（Settings → Projects 三块）随建任务时的快照进来，追加在
+        # 契约之后：它描述工作区（队列、物种、回答偏好），不改统计方法。
+        project_settings_state = _apply_project_context(agent, project_context)
         # Operator-only MCP stdio servers (WP7-c). Validation happens before any
         # process can be spawned; a rejected document only disables MCP here.
         mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
@@ -1382,6 +1548,7 @@ def run_turn(
         mcp=mcp_state,
         extensions=extensions_state,
         turn_inputs=turn_inputs_state,
+        project_settings=project_settings_state,
     )
 
 
@@ -1451,7 +1618,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
-        upstream_root = args.upstream_root or os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT")
+        upstream_root = args.upstream_root or os.environ.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT")
         defaults = UpstreamConfigDefaults.load(upstream_root)
         timeout_override = os.environ.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or os.environ.get("BIOMNI_TIMEOUT_SECONDS")
         try:

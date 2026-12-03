@@ -1,9 +1,0 @@
-{
-  "source": "pr439-9458-node-integration.log",
-  "clarification": "README also mentions passing KMS transport tests. The two newly added adapter regressions are specifically the following; all three cases below passed.",
-  "passedCases": [
-    {"name":"does not turn a storage-error status into a recoverable terminal outcome","logLine":2800},
-    {"name":"preserves uncertainty for lost-response-then-duplicate without automatic retries","logLine":2836},
-    {"name":"preserves uncertainty for concurrent-ambiguous-commit without automatic retries","logLine":2842}
-  ]
-}

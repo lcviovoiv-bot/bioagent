@@ -1,1 +1,0 @@
-src/lib/agent/llm-client.ts(2,21): error TS2307: Cannot find module '../../../config/biomni-llm-profile.json' or its corresponding type declarations.

@@ -1,1 +1,0 @@
-7283306                  mbstage2     FAILED      1:0   00:00:09          cn6153         64         4G      trial    ft_test     normal 

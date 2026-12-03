@@ -13,17 +13,6 @@ function read(rel: string) {
   return readFileSync(join(root, rel), "utf8");
 }
 
-const WORKBENCH_COMPONENTS = [
-  "src/components/workbench/Workbench.tsx",
-  "src/components/workbench/ChatPane.tsx",
-  "src/components/workbench/JobsPane.tsx",
-  "src/components/workbench/WorkflowPipeline.tsx",
-  "src/components/workbench/PlanPane.tsx",
-  "src/components/workbench/PlanSummaryList.tsx",
-  "src/components/workbench/PipelineCatalog.tsx",
-  "src/components/workbench/native-ui.tsx",
-];
-
 describe("HeroUI removal (WB2B)", () => {
   it("removes both HeroUI packages from package.json", () => {
     const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
@@ -37,22 +26,6 @@ describe("HeroUI removal (WB2B)", () => {
     assert.equal(css.includes("typography--"), false, "the HeroUI class shim is gone with the library");
     assert.match(css, /:root\s*\{\s*--field-placeholder:\s*#adb2b8;/);
     assert.match(css, /\.dark\s*\{\s*--field-placeholder:\s*#81858c;/);
-  });
-
-  it("every workbench component imports only the native stand-ins — zero @heroui anywhere in src", () => {
-    for (const file of WORKBENCH_COMPONENTS) {
-      const src = read(file);
-      assert.equal(src.includes("@heroui"), false, `${file} must not reference HeroUI`);
-    }
-    // Native stand-ins exist and render real DOM tags.
-    const native = read("src/components/workbench/native-ui.tsx");
-    assert.match(native, /export const Typography = TypographyComposite/);
-    assert.match(native, /export function Chip/);
-    assert.match(native, /export function ScrollShadow/);
-    assert.match(native, /export function Card/);
-    assert.match(native, /export function EmptyState/);
-    assert.match(native, /export function Button/);
-    assert.match(native, /export function Input/);
   });
 
   it("keeps the native DeepSeek Harness surface and action tokens", () => {

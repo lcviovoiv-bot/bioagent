@@ -263,7 +263,7 @@
       "find_restriction_sites",
       "pcr_simple"
     ],
-    "cgroupRoot": "/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service",
+    "cgroupRoot": "/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service",
     "bwrap": "/usr/bin/bwrap",
     "independentDiskQuota": false
   },

@@ -1,4 +1,5 @@
 import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+import { removeTempDir } from "./support/temp-cleanup";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
@@ -12,12 +13,12 @@ import { execFileSync } from "node:child_process";
 const root = mkdtempSync(join(tmpdir(), "scientific-data-adapter-"));
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 process.env.SESSION_SECRET = "synthetic-scientific-adapter-session";
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(root, "artifacts");
+process.env.BIOMNI_ARTIFACT_ROOT = join(root, "artifacts");
 
 let prisma: typeof import("../src/lib/db").prisma;
 let server: Server;
@@ -68,11 +69,11 @@ before(async () => {
       requestOrder.push("execute");
       res.writeHead(202, { "content-type": "application/json" });
       res.end(JSON.stringify({ status: "accepted", runId: executeBody.runId, revision: executeBody.revision,
-        requestDigest: req.headers["x-biogenius-request-digest"], dispatchId: req.headers["x-biogenius-dispatch-id"] }));
+        requestDigest: req.headers["x-biomni-request-digest"], dispatchId: req.headers["x-biomni-dispatch-id"] }));
       return;
     }
     if (req.method === "POST") {
-      const encoded = String(req.headers["x-biogenius-input-metadata"] || "");
+      const encoded = String(req.headers["x-biomni-input-metadata"] || "");
       const metadata = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")) as Record<string, unknown>;
       uploaded.push({ metadata, bytes, length: req.headers["content-length"] });
       res.writeHead(201, { "content-type": "application/json" });
@@ -80,7 +81,7 @@ before(async () => {
       return;
     }
     if (req.method === "GET") {
-      if (req.headers["x-biogenius-artifact-digest"] !== artifactIdentityDigest) {
+      if (req.headers["x-biomni-artifact-digest"] !== artifactIdentityDigest) {
         res.writeHead(403).end();
         return;
       }
@@ -92,16 +93,19 @@ before(async () => {
   });
   await new Promise<void>((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
   endpoint = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  process.env.BIOGENIUS_A1_WORKER_URL = endpoint;
-  process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  process.env.BIOMNI_A1_WORKER_URL = endpoint;
+  process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
 });
 
 after(async () => {
   if (server) await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
   await prisma?.$disconnect();
-  for (const path of ownedBlobRoots) await rm(path, { recursive: true, force: true });
-  await rm(root, { recursive: true, force: true });
+  // `blobs/**` sits under the checkout, where the platform's safe-delete shim
+  // routes directory removal through the trash and refuses trees it cannot fully
+  // enumerate. Cleanup is not under test here; a refusal is logged, not fatal.
+  for (const path of ownedBlobRoots) await removeTempDir(path);
+  await removeTempDir(root);
 });
 
 async function createFixture() {
@@ -173,13 +177,13 @@ test("frozen snapshot mismatch and undeclared output fail closed", async () => {
 });
 
 test("loopback authorized client accepts only a completed sandbox observation", async () => {
-  const previous = process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
-  process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE = "loopback";
+  const previous = process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE;
+  process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE = "loopback";
   const { createServer: createLocalServer } = await import("node:http");
   const runId = randomUUID();
   const input = {
     runId, inputHash: "d".repeat(64), revision: 1, budget: { cpuSeconds: 2, memoryMb: 128, maxToolCalls: 1 },
-    plan: { planId: "plan", pipelineId: "pipe", params: { execution: "a1", inputFileIds: ["sample1"], outputFiles: [] } },
+    plan: { specId: "plan", pipelineId: "pipe", params: { execution: "a1", inputFileIds: ["sample1"], outputFiles: [] } },
     userId: "owner1", projectId: "project1", signal: new AbortController().signal, onEvent: async () => undefined,
   };
   const wire = {
@@ -211,23 +215,23 @@ test("loopback authorized client accepts only a completed sandbox observation", 
     const result = await scientific.executeLoopbackAuthorizedRun(input, wire, observed.base, "token", digest);
     assert.match(result.text, /\/inputs\/f_sample1/);
     await observed.close();
-    delete process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
+    delete process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE;
     await assert.rejects(scientific.executeLoopbackAuthorizedRun(input, wire, "http://127.0.0.1:9", "token", digest), /authorized_dispatch_unavailable/);
   } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
-    else process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE = previous;
+    if (previous === undefined) delete process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE;
+    else process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE = previous;
   }
 });
 
 test("policy gate recognizes only the explicitly selected wire contract", () => {
-  const saved = process.env.BIOGENIUS_A1_DATA_POLICY;
-  delete process.env.BIOGENIUS_A1_DATA_POLICY;
+  const saved = process.env.BIOMNI_A1_DATA_POLICY;
+  delete process.env.BIOMNI_A1_DATA_POLICY;
   assert.equal(scientific.scientificDataPolicyEnabled(), false);
-  process.env.BIOGENIUS_A1_DATA_POLICY = "some-other-policy";
+  process.env.BIOMNI_A1_DATA_POLICY = "some-other-policy";
   assert.equal(scientific.scientificDataPolicyEnabled(), false);
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
   assert.equal(scientific.scientificDataPolicyEnabled(), true);
-  if (saved === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = saved;
+  if (saved === undefined) delete process.env.BIOMNI_A1_DATA_POLICY; else process.env.BIOMNI_A1_DATA_POLICY = saved;
 });
 
 test("A1 adapter includes empty approved input context and persists its receipt before execute POST", async () => {
@@ -245,10 +249,10 @@ test("A1 adapter includes empty approved input context and persists its receipt 
   const { PROVENANCE_DDL, PROVENANCE_TRIGGERS } = await import("../src/lib/agent/runtime/runtime-execution-provenance");
   const db = new DatabaseSync(join(root, `dispatch-${runId}.db`));
   db.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,
-    cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,billingJobId TEXT,planId TEXT);
+    cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,billingJobId TEXT);
     CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,
     planJson TEXT,budgetJson TEXT,inputHash TEXT,revision INTEGER);
-    CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,planId TEXT,adapter TEXT,externalId TEXT,workflowMetaJson TEXT);
+    CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,adapter TEXT,externalId TEXT,workflowMetaJson TEXT);
     CREATE TABLE TaskBill(id TEXT PRIMARY KEY,jobId TEXT,userId TEXT,status TEXT,billingAuthority TEXT,controlBillId TEXT,frozenFen INTEGER);`);
   db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSING_SEAL_DDL); for (const ddl of CLOSING_SEAL_TRIGGERS) db.exec(ddl);
   db.exec(CLOSE_EVIDENCE_DDL); db.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
@@ -258,9 +262,9 @@ test("A1 adapter includes empty approved input context and persists its receipt 
   db.exec(DISPATCH_EPOCH_DDL); db.exec("INSERT INTO A1DispatchEpoch VALUES(1,0)"); for (const ddl of DISPATCH_EPOCH_TRIGGERS) db.exec(ddl);
   db.exec(PROVENANCE_DDL); for (const ddl of PROVENANCE_TRIGGERS) db.exec(ddl);
   const revisionId = randomUUID(), lease = "synthetic-dispatch-lease", digest = "a".repeat(64);
-  db.prepare("INSERT INTO Job VALUES(?,?,?,?,?,?,?)").run("job1",snapshot.ownerId,snapshot.projectId,"plan1","agent-runtime",`agent-runtime:${runId}`,"{}");
+  db.prepare("INSERT INTO Job VALUES(?,?,?,?,?,?)").run("job1",snapshot.ownerId,snapshot.projectId,"agent-runtime",`agent-runtime:${runId}`,"{}");
   db.prepare("INSERT INTO TaskBill VALUES(?,?,?,?,?,?,?)").run("bill1","job1",snapshot.ownerId,"running","local","",100);
-  db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,?,?)").run(runId,snapshot.ownerId,snapshot.projectId,"running",revisionId,lease,900_000,"job1","plan1");
+  db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,?)").run(runId,snapshot.ownerId,snapshot.projectId,"running",revisionId,lease,900_000,"job1");
   db.prepare("INSERT INTO AgentPlanRevision VALUES(?,?,?,?,?,?,?,?,?)").run(revisionId,runId,"approved",snapshot.ownerId,1,"{}","{}",snapshot.inputHash,1);
   db.prepare("INSERT INTO RuntimeExecutionProvenance VALUES(?,?,?,?,?)").run(runId,snapshot.ownerId,snapshot.projectId,"dispatch-provenance-v1","pristine");
   const binding = { runId, revisionId, userId: snapshot.ownerId, projectId: snapshot.projectId };
@@ -305,23 +309,22 @@ test("A1 adapter includes empty approved input context and persists its receipt 
 
 test("A1 dispatch is blocked before any broker upload until model registration is acknowledged", async () => {
   const runtime = await import("../services/biomni-worker/worker");
-  const store = await import("../src/lib/agent/runtime/store");
+  const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const { freezeA1ModelPolicy } = await import("../src/lib/agent/runtime/a1-model-policy");
   const originalFetch = globalThis.fetch;
-  const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  const originalPolicy = process.env.BIOMNI_A1_DATA_POLICY;
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
   const fixture = await createFixture();
   const runId = fixture.runId;
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
-    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
-  } });
-  const inputHash = await store.hashPlanInputs(plan);
-  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params),
+    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = await hashRunSpec(spec);
+  const approvedPlan = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
   const revision = await prisma.agentPlanRevision.create({ data: {
@@ -330,14 +333,14 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   } });
   const jobId = `ar_${runId}`;
   await prisma.job.create({ data: {
-    id: jobId, userId, projectId, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+    id: jobId, userId, projectId, pipelineId: plan.pipelineId, adapter: "agent-runtime",
     externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute",
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }), cpus: 1, memMb: 512, timeSec: 30,
   } });
   await prisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99_000, frozenFen: 1_000 } });
   await prisma.agentRun.create({ data: {
-    id: runId, userId, projectId, planId: plan.id, status: "queued", engineVersion: "biogenius-biomni-runtime-v1",
+    id: runId, userId, projectId, status: "queued", engineVersion: "biomni-biomni-runtime-v1",
     idempotencyKey: `scientific-registration-gate-${randomUUID()}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
     budgetJson: JSON.stringify({ maxCostFen: 1000 }),
   } });
@@ -365,7 +368,7 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   try { assert.equal(await runtime.workOneAgentRun(), true); }
   finally {
     globalThis.fetch = originalFetch;
-    if (originalPolicy === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = originalPolicy;
+    if (originalPolicy === undefined) delete process.env.BIOMNI_A1_DATA_POLICY; else process.env.BIOMNI_A1_DATA_POLICY = originalPolicy;
   }
   const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
   assert.equal(run.status, "failed");
@@ -387,21 +390,20 @@ test("A1 dispatch is blocked before any broker upload until model registration i
 
 test("scientific input upload refusal sends no execute request and leaves no dispatch receipt", async () => {
   const adapter = await import("../services/biomni-worker/adapter");
-  const store = await import("../src/lib/agent/runtime/store");
+  const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const originalFetch = globalThis.fetch;
-  const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  const originalPolicy = process.env.BIOMNI_A1_DATA_POLICY;
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
   const fixture = await createFixture();
   const runId = fixture.runId;
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
-    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
-  } });
-  const inputHash = await store.hashPlanInputs(plan);
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params),
+    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = await hashRunSpec(spec);
   const relPath = `${userId}/${projectId}/in/sequence.fasta`;
   const sourcePath = resolve("blobs", relPath);
   ownedBlobRoots.push(resolve("blobs", userId));
@@ -411,7 +413,7 @@ test("scientific input upload refusal sends no execute request and leaves no dis
   const stagedSnapshot = (await staged.stageApprovedInputs({
     runId, ownerId: userId, projectId, inputHash, revision: 1, params, blobsRoot: resolve("blobs"),
   })).snapshot;
-  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
+  const approvedPlan = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
   let executeRequests = 0;
@@ -434,7 +436,7 @@ test("scientific input upload refusal sends no execute request and leaves no dis
     );
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalPolicy === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = originalPolicy;
+    if (originalPolicy === undefined) delete process.env.BIOMNI_A1_DATA_POLICY; else process.env.BIOMNI_A1_DATA_POLICY = originalPolicy;
   }
   assert.equal(uploadRequests, 1, "the refused upload must be attempted exactly once");
   assert.equal(executeRequests, 0, "broker upload rejection is known to precede execute HTTP");
@@ -486,29 +488,30 @@ test("scientific recovery settles a retired cancellation tombstone only on local
 
 test("scientific controller failure stays unknown until authorized-v2 terminal evidence is integrated", async () => {
   const runtime = await import("../services/biomni-worker/worker");
-  const store = await import("../src/lib/agent/runtime/store");
+  const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const adapter = await import("../services/biomni-worker/adapter");
   const fixture = await createFixture();
   const runId = fixture.runId, userId = fixture.user.id, projectId = fixture.project.id;
   const params = { execution: "a1", goal: "approved computation", inputFileIds: [], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId, pipelineId: "biogenius-v1", status: "locked",
-    paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000 } });
-  const inputHash = await store.hashPlanInputs(plan);
-  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: 1, memMb: 512, timeSec: 30,
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biomni-v1",
+    paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = await hashRunSpec(spec);
+  const approvedPlan = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: 1, memMb: 512, timeSec: 30, sampleCount: plan.sampleCount,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
   const revision = await prisma.agentPlanRevision.create({ data: { runId, revision: 1, status: "approved",
     planJson: JSON.stringify(approvedPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId } });
   const jobId = `ar_${runId}`;
-  await prisma.job.create({ data: { id: jobId, userId, projectId, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+  await prisma.job.create({ data: { id: jobId, userId, projectId, pipelineId: plan.pipelineId, adapter: "agent-runtime",
     externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute", cpus: 1, memMb: 512, timeSec: 30,
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }) } });
   await prisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99000, frozenFen: 1000 } });
   const startedAt = new Date(Date.now() - 10000);
-  await prisma.agentRun.create({ data: { id: runId, userId, projectId, planId: plan.id, status: "execution_unknown",
-    engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
+  await prisma.agentRun.create({ data: { id: runId, userId, projectId, status: "execution_unknown",
+    engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
     approvedPlanRevisionId: revision.id, billingJobId: jobId, startedAt, budgetJson: JSON.stringify(budget) } });
   // Synthetic recovery history in this private DB, not production evidence.
   await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance(runId,userId,projectId,protocol,state) VALUES (?,?,?,'dispatch-provenance-v1','started')", runId, userId, projectId);

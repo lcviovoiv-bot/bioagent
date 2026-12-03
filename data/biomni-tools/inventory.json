@@ -3,7 +3,7 @@
   "generatedBy": "scripts/biomni-tool-inventory.py",
   "method": "Python standard-library AST and ast.literal_eval only; no upstream code execution/import/unpickle",
   "comparison": {
-    "sourceVersionHashesMatch": true,
+    "sourceVersionHashesMatch": false,
     "statusCounts": {
       "matched_static_schema": 224
     },
@@ -1135,8 +1135,8 @@
       "source": {
         "label": "upstream/biomni",
         "pathHint": "upstream/biomni",
-        "commit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-        "versionHash": "7d860b03fa7324193aeecd1441f660c10b167a706155ba0af50a8620413c4ca8",
+        "commit": "77488682d7f687486742a19f5177a1ea37cfb698",
+        "versionHash": "a11cac2da2a04b8671805e3a2394397105be590850145373f6f7f1c8626ca988",
         "license": "Apache-2.0",
         "licenseFile": "LICENSE",
         "inventoryInputs": 49
@@ -2941,7 +2941,7 @@
           ],
           "descriptionPresent": true,
           "functionDefinedInMatchingModule": true,
-          "implementationAstHash": "9dab146522f66c1dce7068d5643070479b30c92921b46cd2c8f080a6cf0a1ed5",
+          "implementationAstHash": "70d8fcca109ed680a0fdccfd9fe802bd1f94092958863227bbcb0d00620568d9",
           "executionStatus": "static_function_present_not_executed"
         },
         {
@@ -3140,7 +3140,7 @@
           ],
           "descriptionPresent": true,
           "functionDefinedInMatchingModule": true,
-          "implementationAstHash": "77916d5ea7b9e1c5b4ba8c62890df15eeef86e6feb3ca1209c66a1edfa4eda39",
+          "implementationAstHash": "58771477bb9eb9bb6ef794fc466296aea1c8cd1f9007ef65c9248153211d0560",
           "executionStatus": "static_function_present_not_executed"
         },
         {
@@ -3219,7 +3219,7 @@
           ],
           "descriptionPresent": true,
           "functionDefinedInMatchingModule": true,
-          "implementationAstHash": "6d3c874afc3f46a0fe504fbd49af7340c93f6d4f216ec639b06055b81c592cb8",
+          "implementationAstHash": "83c9da89464e30f4301172954b59e2c6c2c2319a70ec7c17e169bb3edbf1b6b3",
           "executionStatus": "static_function_present_not_executed"
         },
         {

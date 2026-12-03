@@ -1,0 +1,50 @@
+{
+  "idea_name": "09-dmpnn-aux-assay-tasks",
+  "round": "round2",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7484412259495867,
+  "macro_mae": 0.5501716276833919,
+  "macro_r2": 0.355300943834329,
+  "macro_spearman": 0.6049564409629846,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8409742689685042,
+      "mae": 0.6205737638288591,
+      "r2": 0.28991186571242833,
+      "spearman": 0.5358872557588635,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.590524788059141,
+      "mae": 0.4486562594551971,
+      "r2": 0.37644652403870615,
+      "spearman": 0.6472234194211451,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8457981391170805,
+      "mae": 0.5890719136405228,
+      "r2": 0.21177949636920979,
+      "spearman": 0.48854469325509886,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7164677076536214,
+      "mae": 0.5423845738089887,
+      "r2": 0.5430658892169717,
+      "spearman": 0.7481703954168306,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "12-target multitask Chemprop D-MPNN (chemprop 2.2.4): 4 direct pIC50 heads plus 4 TDI-condition pIC50 and 4 EmaxVsPosCtrl (TDI condition) auxiliary heads from tdi_emax_train.csv (train-molecule rows only; val rows of that file never used). NaN labels masked per task. Identical protocol to the round-1 4-task winner: default hyperparameters (hidden 300, depth 3, ffn 300x2, dropout 0.0, mean agg), 60 epochs, MSE loss, seed 42 (pytorch+data), internal 80/10/10 split for model selection. Trained on train split only (n=3924). Auxiliary TDI pIC50 correlates 0.90-0.99 with direct pIC50; Emax is a distinct endpoint.",
+  "epochs": 60,
+  "seed": 42,
+  "n_train": 3924,
+  "n_tasks": 12,
+  "aux_tasks": [
+    "TDI-condition pIC50 x4",
+    "EmaxVsPosCtrl x4"
+  ],
+  "model_artifact": "model12/best.pt"
+}

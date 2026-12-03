@@ -1,0 +1,47 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "predict_rna_secondary_structure",
+ "upstream": "biomni.tool.microbiology.predict_rna_secondary_structure",
+ "generatedAt": "2026-11-14T03:56:59.880802+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "9bb688f76f1797fcc146a509f3eae99219490224be7b9bafc38fdcdba03b2983",
+   "seed": 1,
+   "outputSha256": "9bb688f76f1797fcc146a509f3eae99219490224be7b9bafc38fdcdba03b2983"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 1,
+  "passed": 1,
+  "failed": 0
+ },
+ "outputSha256": "3ecb3a304fffbd08e7ca57ef52a04726f946c6b0f9cf8dad12d13aa4b6b5e082"
+}

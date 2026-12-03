@@ -18,6 +18,8 @@ import threading
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
+from a1_languages import LANGUAGES
+
 
 _LANGUAGES = {"run_python_repl": "python", "run_r_code": "r", "run_bash_script": "bash"}
 _MODEL = re.compile(r"deepseek-[a-z0-9][a-z0-9._-]{0,63}\Z")
@@ -65,7 +67,7 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
     # approved budget never exceeds 100, so this is only headroom for biomni.
     if isinstance(max_calls, bool) or not isinstance(max_calls, int) or not 1 <= max_calls <= 500:
         raise A1ControlError("a1_execution_budget_invalid")
-    if getattr(a1_module, "_biogenius_isolated_execution", None) is not None:
+    if getattr(a1_module, "_biomni_isolated_execution", None) is not None:
         raise A1ControlError("a1_execution_adapter_already_installed")
     if not callable(getattr(session, "execute", None)):
         raise A1ControlError("a1_isolated_session_unavailable")
@@ -84,7 +86,7 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
     state = IsolatedExecution(max_calls, lambda *_: "", lock)
 
     def execute(language: str, code: Any, timeout: Any) -> str:
-        if (language not in {"python", "r", "bash"} or not isinstance(code, str)
+        if (language not in LANGUAGES or not isinstance(code, str)
                 or len(code.encode("utf-8")) > 512_000 or isinstance(timeout, bool)
                 or not isinstance(timeout, int) or not 1 <= timeout <= 3600):
             raise A1ControlError("a1_execution_request_invalid")
@@ -141,7 +143,7 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
     a1_module.run_with_timeout = run_with_timeout
     for name, direct in direct_wrappers.items():
         setattr(a1_module, name, direct)
-    a1_module._biogenius_isolated_execution = state
+    a1_module._biomni_isolated_execution = state
     return state
 
 

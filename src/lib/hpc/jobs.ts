@@ -1,11 +1,12 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { genomeBases, resolveGenome } from "@/lib/genomes/reference";
-import { planReferenceField } from "@/lib/plan/species";
+import { referenceField } from "@/lib/execution/species";
 import { writeGenomeBundle } from "@/lib/genomes/stage";
-import { platformRevision } from "@/lib/plan/platform-revision";
+import { platformRevision } from "@/lib/execution/platform-revision";
 import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
+import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
 import { recordSubscriptionUsage, getActiveProSubscription, PRO_HPC_PRIORITY, setJobPriority } from "@/lib/billing/pro-subscription";
 import { tickWatchdog } from "@/lib/billing/watchdog";
@@ -29,15 +30,53 @@ import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
 import { effectiveThreads, planHaplotypeCalling } from "@/lib/hpc/parallelism";
 import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/hpc/tianhe";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
+import { describeStagedInput, isTabularStagedName, stageTabularInput, writeStageManifest, type StagedInputNote } from "@/lib/hpc/stage-tabular";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
-import { biogeniusPlan, type BiogeniusChainStep } from "@/lib/biogenius/client";
-import { BIOGENIUS_DEMO_TEMPLATE_ID, biogeniusDemoChainSteps } from "@/lib/biogenius/demo-plan";
-import { advanceBiogeniusOrchestration } from "@/lib/hpc/orchestration";
+import { advanceBiomniOrchestration } from "@/lib/hpc/orchestration";
+import { inferFailureStage, type FailureStage } from "@/lib/agent/error-registry";
+import { buildManifest, type ManifestArtifact, type RunManifestV1 } from "@/lib/runs/manifest";
+import { parseArtifactEnvelope } from "@/lib/hpc/agent-channel";
+import { requireWritableProject } from "@/lib/projects/access";
+
+type ChainStepRef = { sku?: string };
+
+/**
+ * The stage a failed job stopped in (W3). A known error code already carries its
+ * stage in `error-registry`; a prose adapter error does not, so each call site
+ * states the stage it knows and the registry wins when it has an opinion.
+ */
+function jobFailureStage(code: string | null | undefined, fallback: FailureStage): string {
+  return inferFailureStage(code) ?? fallback;
+}
+
+/**
+ * The Job-channel manifest (W4) embedded in `workflowMetaJson.manifest` — the
+ * job table has no manifest column and does not need one. It records the engine
+ * identity, the delivered artifacts the agent verified, and the claims in the
+ * failure note, so a report and its files can be compared after the fact.
+ */
+async function jobManifest(job: FinalizableJob, note: string): Promise<RunManifestV1> {
+  const envelope = parseArtifactEnvelope(job.agentArtifactsJson ?? "");
+  const artifacts: ManifestArtifact[] = [];
+  for (const entry of envelope?.manifest ?? []) {
+    const sha256 = String(entry.sha256 ?? "").toLowerCase();
+    const path = String(entry.path ?? "");
+    if (!/^[a-f0-9]{64}$/.test(sha256) || !path) continue;
+    artifacts.push({
+      name: path.split("/").filter(Boolean).pop() || path,
+      sha256,
+      bytes: Math.max(0, Number(entry.sizeBytes ?? 0)),
+    });
+  }
+  return buildManifest({
+    engine: { name: job.pipelineId, version: await platformRevision() },
+    artifacts,
+    narrativeText: note,
+  });
+}
+
 import {
-  assertCanConfirm,
-  assertCanSubmit,
-  initialWorkflowStage,
   isAgentDryRun,
   parseWorkflowMeta,
   serializeWorkflowMeta,
@@ -72,7 +111,7 @@ import {
   figureTaskParams,
   publishAnalysisCode,
   writeAnalysisBundle,
-} from "@/lib/plan/analysis-script";
+} from "@/lib/execution/analysis-script";
 import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
@@ -84,11 +123,10 @@ import { buildDataContract } from "@/lib/data/profile";
 import { bindingHintFromParams, selectAutoBoundFiles } from "@/lib/uploads/project-files";
 import {
   collapseByStageName,
-  healAnalysisPlan,
   STALE_INPUT_BINDING_CODE,
   STALE_INPUT_CLEARED_MESSAGE,
   writeBindingParams,
-} from "@/lib/plan/input-binding";
+} from "@/lib/execution/input-binding";
 
 /**
  * Map a staged input manifest onto the { uri, sizeBytes } shape choosePlacement
@@ -117,10 +155,29 @@ export function commandDigestPath(workDir: string) {
   return join(workDir, ".command-digest");
 }
 
-export async function ensureProject(userId: string, name = "默认项目") {
+export { ProjectScopeError } from "@/lib/projects/access";
+
+/**
+ * 「这次写到哪个项目」的唯一默认值来源。
+ *
+ * 两种调用形态：
+ *   ensureProject(userId)                        —— 旧行为：最早创建的项目，没有再建默认项目。
+ *   ensureProject(userId, { projectId })          —— 显式目标：必须是自己的可写项目，
+ *                                                   否则抛 `ProjectScopeError`（404/403），
+ *                                                   **绝不**回落到默认项目。
+ *
+ * 第二个位置参数仍接受旧的 `name` 字符串，避免已有调用点 / 外部脚本一起改。
+ * 显式 projectId 时 `name` 无意义（不会新建项目）。
+ */
+export async function ensureProject(
+  userId: string,
+  options?: string | { projectId?: string | null; name?: string },
+) {
+  const opts = typeof options === "string" ? { name: options } : (options ?? {});
+  if (opts.projectId) return requireWritableProject(userId, opts.projectId);
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   if (existing) return existing;
-  return prisma.project.create({ data: { userId, name } });
+  return prisma.project.create({ data: { userId, name: opts.name ?? "默认项目" } });
 }
 
 /** Filesystem GPU/weight gate. Catalog's copy is client-safe and does not stat paths. */
@@ -129,7 +186,7 @@ function assertGpuWeightGate(id: string): void {
   if (refusal) throw new Error(refusal);
 }
 
-export async function createDraftPlan(input: {
+export type PlanSpecInput = {
   userId: string;
   projectId: string;
   pipelineId: string;
@@ -140,11 +197,33 @@ export async function createDraftPlan(input: {
   timeSec?: number;
   /** Optional route provenance (BioMaster selected_route_id parity). */
   routeSource?: string;
-  /** Owning chat thread, so the sidebar can list the task that produced this plan. */
-  conversationId?: string;
   /** User message, so a named file or job id can be bound even when it is old. */
   message?: string;
-}) {
+};
+
+/** Everything a run needs in order to be hashed, priced and dispatched. */
+export type ResolvedPlanSpec = {
+  pipelineId: string;
+  params: Record<string, unknown>;
+  species: string;
+  genomeBuild: string;
+  cpus: number;
+  memMb: number;
+  timeSec: number;
+  sampleCount: number;
+  estimateFen: number;
+};
+
+/**
+ * Resolve a submittable spec **without** any intermediate plan row.
+ *
+ * The draft path used to compute the whole spec and persist it in one pass,
+ * which made the plan row the only place a run's inputs could live. Splitting
+ * the computation out lets `POST /api/runs` submit straight to the runtime:
+ * the same input binding, genome resolution, GPU gate and price ceiling, just
+ * carried on the run instead of on an intermediate plan object.
+ */
+export async function resolvePlanSpec(input: PlanSpecInput): Promise<ResolvedPlanSpec> {
   const params: Record<string, unknown> = {
     ...hubHierarchyParams(input.pipelineId, input.params),
     ...(input.params || {}),
@@ -264,191 +343,17 @@ export async function createDraftPlan(input: {
     timeSec,
     tokenEstimateFen: 15,
   });
-  return prisma.analysisPlan.create({
-    data: {
-      userId: input.userId,
-      projectId: input.projectId,
-      pipelineId: pipe.id,
-      species: genome.species,
-      genomeBuild: genome.build,
-      conversationId: input.conversationId || null,
-      status: "draft",
-      paramsJson: JSON.stringify(params),
-      cpus,
-      memMb,
-      timeSec,
-      sampleCount,
-      estimateFen,
-      workflowStage: initialWorkflowStage(),
-    },
-  });
-}
-
-/** Cancelled and failed jobs must never be replayed as the result of approve. */
-async function existingJobForPlan(planId: string, userId: string) {
-  return prisma.job.findFirst({
-    where: { planId, userId, status: { notIn: ["cancelled", "failed"] } },
-    orderBy: { createdAt: "desc" },
-  });
-}
-
-/**
- * Give a freshly drafted plan BioMaster-style step contracts and a run state.
- *
- * BioGenius plans used to carry only human step labels, so "how far along is
- * this run" was unfalsifiable and nothing could gate it. This writes into the
- * plan's own `paramsJson`, so no schema change is needed:
- *
- *   - `stepContracts` — each step's objective, expected outputs, and
- *     machine-evaluable acceptance criteria;
- *   - `runState` — the intake → plan → execute → debug → check state machine
- *     that refuses to advance a step whose acceptance criteria are not met.
- *
- * Best-effort by design: a plan without a run is still draftable and
- * submittable, so a failure here must never block drafting.
- */
-export async function attachPlanRun(planId: string, labels: string[]) {
-  if (!labels.length) return null;
-  const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
-  if (!plan) return null;
-  let params: Record<string, unknown> = {};
-  try {
-    params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
-  } catch {
-    params = {};
-  }
-  const stepContracts = toPlanSteps(labels);
-  const run = createRun({ runId: `run_${planId}`, steps: stepContracts });
-  await prisma.analysisPlan.update({
-    where: { id: planId },
-    data: { paramsJson: JSON.stringify(withRun({ ...params, stepContracts }, run)) },
-  });
-  return run;
-}
-
-async function revertPlanToDraft(
-  planId: string,
-  workflowStage = "plan",
-  fromStatuses: readonly string[] = ["confirming"],
-) {
-  const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
-  let locked = false;
-  if (plan?.paramsJson) {
-    try {
-      const params = JSON.parse(plan.paramsJson) as { planLocked?: boolean; lockedSummary?: unknown };
-      locked = params.planLocked === true || Boolean(params.lockedSummary);
-    } catch {
-      locked = false;
-    }
-  }
-  const stage =
-    locked && plan?.workflowStage === "revise_draft"
-      ? "revise_draft"
-      : locked
-        ? "plan"
-        : workflowStage;
-  await prisma.analysisPlan.updateMany({
-    where: { id: planId, status: { in: [...fromStatuses] } },
-    data: { status: locked ? "locked" : "draft", workflowStage: stage },
-  });
-}
-
-/**
- * A confirm that is still `confirming` this long after the claim, with no
- * scheduler id, was interrupted (process restart) rather than merely slow.
- * Live Tianhe submits can sit without an external id for a while; don't
- * refund those out from under an in-flight approve.
- */
-export const INTERRUPTED_CONFIRM_MS = 5 * 60 * 1000;
-
-/**
- * Crash recovery for plans left in `confirming`.
- *
- * - cancelled / failed job: revert to the approvable locked (or draft) state
- *   and release any freeze the dead job still holds.
- * - no job, or a job that never received a scheduler id, past the timeout:
- *   same — the confirm died after the claim (and possibly after the freeze).
- * - scheduler id already stored: the submit landed and only the plan flip
- *   was lost. Mark the plan confirmed and keep the freeze.
- */
-export async function recoverStuckConfirmations(opts?: { planId?: string; now?: number }) {
-  const now = opts?.now ?? Date.now();
-  const plans = await prisma.analysisPlan.findMany({
-    where: { status: "confirming", ...(opts?.planId ? { id: opts.planId } : {}) },
-    select: { id: true, updatedAt: true },
-  });
-  let recovered = 0;
-  for (const plan of plans) {
-    if (await recoverConfirmingPlan(plan.id, plan.updatedAt, now)) recovered += 1;
-  }
-  return recovered;
-}
-
-async function recoverConfirmingPlan(planId: string, updatedAt: Date, now: number): Promise<boolean> {
-  const jobs = await prisma.job.findMany({
-    where: { planId },
-    orderBy: { createdAt: "desc" },
-    include: { bill: true, plan: true },
-  });
-  // Generic confirmation recovery cannot prove runtime execution has stopped.
-  // Check every sibling, including old terminal jobs, before any mutation.
-  const { runtimeWatchdogIntent, runtimeWatchdogDatabase } = await import("@/lib/billing/runtime-watchdog");
-  for (const job of jobs) {
-    try {
-      if (await runtimeWatchdogIntent(runtimeWatchdogDatabase(prisma), job.id, false) !== "ordinary") return false;
-    } catch { return false; }
-  }
-  const ageMs = now - updatedAt.getTime();
-  const live = jobs.find((job) =>
-    ["queued", "planning", "orchestrating", "running", "staging_out", "needs_review"].includes(job.status),
-  );
-  // Newest submitted job wins: a cancelled sibling must not refund work the
-  // scheduler already accepted.
-  if (live?.externalId) {
-    if (ageMs < 30_000) return false;
-    const healed = await prisma.analysisPlan.updateMany({
-      where: { id: planId, status: "confirming" },
-      data: { status: "confirmed", workflowStage: "execute" },
-    });
-    return healed.count === 1;
-  }
-
-  const deadJobs = jobs.filter((job) => job.status === "cancelled" || job.status === "failed");
-  const stale = ageMs >= INTERRUPTED_CONFIRM_MS;
-  if (live && !stale) return false;
-  if (!live && deadJobs.length === 0 && !stale) return false;
-
-  if (live) {
-    await prisma.job.update({
-      where: { id: live.id },
-      data: { status: "failed", endedAt: new Date(), error: "确认中断，未提交到超算" },
-    });
-    live.status = "failed";
-    live.endedAt = live.endedAt ?? new Date();
-  }
-  for (const job of jobs) {
-    if ((job.status === "failed" || job.status === "cancelled") && !job.endedAt) {
-      await prisma.job.update({
-        where: { id: job.id },
-        data: { endedAt: new Date() },
-      });
-    }
-    if (job.bill?.status !== "running") continue;
-    if (job.startedAt) {
-      await finalizeTerminalJob(job);
-    } else {
-      await closeJobBill({
-        billId: job.bill.id,
-        jobId: job.id,
-        workflowMetaJson: job.workflowMetaJson,
-        actualFen: 0,
-        note: "确认中断，已解冻",
-        mode: "settle",
-      });
-    }
-  }
-  await revertPlanToDraft(planId);
-  return true;
+  return {
+    pipelineId: pipe.id,
+    params,
+    species: genome.species,
+    genomeBuild: genome.build,
+    cpus,
+    memMb,
+    timeSec,
+    sampleCount,
+    estimateFen,
+  };
 }
 
 /** Close running bills on jobs that are already terminal. Idempotent. */
@@ -459,7 +364,7 @@ export async function finalizeOpenTerminalBills(jobId?: string) {
       status: { in: ["failed", "cancelled", "completed", "paused_forfeit"] },
       bill: { is: { status: "running" } },
     },
-    include: { bill: true, plan: true },
+    include: { bill: true },
     take: jobId ? 1 : 25,
     orderBy: { updatedAt: "asc" },
   });
@@ -496,7 +401,13 @@ async function abandonUnsubmittedJob(jobId: string, request?: Request) {
   if (job.status === "queued" || job.status === "running" || job.status === "staging_out") {
     await prisma.job.update({
       where: { id: jobId },
-      data: { status: "failed", endedAt: new Date(), error: job.error || "确认失败" },
+      data: {
+        status: "failed",
+        endedAt: new Date(),
+        error: job.error || "确认失败",
+        // Never submitted: the freeze/start stage refused, not the sandbox.
+        failureStage: jobFailureStage(job.error, "plan_create_billing"),
+      },
     });
   }
   return true;
@@ -514,568 +425,23 @@ async function publishJobCode(adapter: string, workDir: string) {
   await publishAnalysisCode(workDir);
 }
 
-/** Write the customer-readable analysis program before the adapter sees the job. */
-async function attachAnalysisBundle(
-  workDir: string,
-  plan: { id: string; pipelineId: string; sampleCount: number; estimateFen: number },
-  params: Record<string, unknown>,
-) {
-  const bundle = await writeAnalysisBundle(
-    workDir,
-    analysisInputFromPlan({
-      id: plan.id,
-      pipelineId: plan.pipelineId,
-      sampleCount: plan.sampleCount,
-      estimateFen: plan.estimateFen,
-      paramsJson: JSON.stringify(params),
-    }),
-  );
-  params.analysisScript = "code/analysis.py";
-  params.analysisSeed = bundle.seed;
-}
-
-export async function confirmAndSubmit(
-  planId: string,
-  userId: string,
-  opts?: {
-    useDemoData?: boolean;
-    conversationId?: string;
-    billingRequest?: Request;
-    /** Replace stored file ids before healing. Cross-project ids are dropped. */
-    inputFileIds?: string[];
-  },
-) {
-  let plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
-  if (!plan) throw new Error("计划不存在");
-
-  if (plan.status === "confirming") {
-    await recoverStuckConfirmations({ planId: plan.id });
-    plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
-    if (!plan) throw new Error("计划不存在");
-  }
-
-  if (plan.status === "confirmed" || plan.status === "confirming") {
-    const existing = await existingJobForPlan(plan.id, userId);
-    if (existing) return existing;
-    // In-flight claim with no live job yet (the row has not been inserted).
-    if (plan.status === "confirming") throw new Error("计划正在提交，请稍后刷新");
-    const dead = await prisma.job.findFirst({
-      where: { planId: plan.id, userId },
-      orderBy: { createdAt: "desc" },
-    });
-    // A job that actually started and then failed is not re-approved in place.
-    // Cancel, and failure before start, both return the plan to an approvable lock.
-    if (dead?.status === "failed" && dead.startedAt) {
-      throw new Error("任务已失败。请重新起草后再批准。");
-    }
-    await revertPlanToDraft(plan.id, "plan", ["confirmed"]);
-    plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
-    if (!plan) throw new Error("计划不存在");
-  }
-
-  const planStage = (plan.workflowStage || "plan") as import("@/lib/workflow/stages").WorkflowStage;
-  assertCanConfirm(plan.status, planStage);
-
-  // Heal while the plan is still draft/locked. Confirm used to reject the
-  // whole submit when any stored id was missing, including when demo data was
-  // selected and when indexOutputs had recreated the same output path.
-  let current = plan;
-  if (opts?.inputFileIds && (plan.status === "draft" || plan.status === "locked")) {
-    let rebound: Record<string, unknown> = {};
-    try {
-      rebound = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
-    } catch {
-      rebound = {};
-    }
-    rebound.inputFileIds = opts.inputFileIds;
-    delete rebound.inputBindings;
-    current = await prisma.analysisPlan.update({
-      where: { id: plan.id },
-      data: { paramsJson: JSON.stringify(rebound) },
-    });
-  }
-  const healed = await healAnalysisPlan(current);
-
-  const claimed = await prisma.analysisPlan.updateMany({
-    where: { id: planId, userId, status: { in: ["draft", "locked"] } },
-    data: { status: "confirming", workflowStage: "confirm" },
+/**
+ * Samples to bill this job for. The count comes from the run's sealed revision
+ * 1; a job with no run behind it (control-billed or legacy) bills one sample.
+ */
+async function sampleCountForJob(job: { id: string }): Promise<number> {
+  const run = await prisma.agentRun.findFirst({ where: { billingJobId: job.id }, select: { id: true } });
+  if (!run) return 1;
+  const revision = await prisma.agentPlanRevision.findUnique({
+    where: { runId_revision: { runId: run.id, revision: 1 } },
+    select: { planJson: true },
   });
-  if (claimed.count === 0) {
-    const existing = await existingJobForPlan(planId, userId);
-    if (existing) return existing;
-    const fresh = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
-    if (fresh?.status === "confirming") {
-      const ageMs = Date.now() - fresh.updatedAt.getTime();
-      if (ageMs < 30_000) throw new Error("计划正在提交，请稍后刷新");
-      await revertPlanToDraft(planId);
-      throw new Error("上次提交中断，请重试");
-    }
-    throw new Error("计划无法提交");
-  }
-
-  const planParams: Record<string, unknown> = {
-    ...(JSON.parse(healed.plan.paramsJson || "{}") as Record<string, unknown>),
-    ...(opts?.useDemoData ? { useDemoData: true } : {}),
-  };
-  const chainSteps = Array.isArray(planParams.chainSteps)
-    ? (planParams.chainSteps as BiogeniusChainStep[])
-    : null;
+  if (!revision) return 1;
   try {
-    assertLegacyHpcDoesNotSubmitNextflow(planParams);
-    const references = await preflightReferenceBindings({
-      bindings: planParams.referenceBindings,
-      ownerScope: { ownerId: userId, projectId: plan.projectId },
-    });
-    if (references.bindings.length) {
-      // Legacy runners do not yet consume immutable resource mount contracts.
-      // Never validate a resource and then silently run with an unrelated index.
-      throw new InputBindingError("当前流程尚未支持固定版本参考库挂载，未提交计算。请使用已验证的参考配置。");
-    }
-    if (planParams.organizationId !== undefined && (typeof planParams.organizationId !== "string" || !planParams.organizationId)) {
-      throw new InputBindingError("organizationId 必须为已授权组织标识");
-    }
-    assertGpuWeightGate(plan.pipelineId);
-    assertPipelineSubmittable(plan.pipelineId, planParams);
-    if (!opts?.useDemoData) {
-      const chainSkuIds = chainSteps?.map((s) => String(s.sku)).filter(Boolean);
-      assertExternalDepsConfigured(plan.pipelineId, externalDepsOfSku(plan.pipelineId), {
-        chainSkuIds,
-      });
-    }
-    const blocked = productionClusterBlocker(plan.pipelineId);
-    if (blocked) throw new Error(blocked);
-  } catch (e) {
-    await revertPlanToDraft(plan.id);
-    throw e;
-  }
-  const chainOrchestration = Boolean(chainSteps?.length && usesStepOrchestration(plan.pipelineId));
-  let adapterName: AdapterName;
-  try {
-    adapterName = resolveApproveAdapter({
-      pipelineId: plan.pipelineId,
-      chainOrchestration,
-    });
-  } catch (e) {
-    await revertPlanToDraft(plan.id);
-    throw e;
-  }
-  const cap = maxRunningPerUser(adapterName);
-  const running = await prisma.job.count({
-    where: { userId, status: { in: [...ACTIVE_JOB_STATUSES] } },
-  });
-  if (running >= cap) {
-    await revertPlanToDraft(plan.id);
-    throw new RunningJobCapError(cap);
-  }
-  // Credits are frozen at submit time, so a fleet-wide flood is worse than a
-  // single user's: cap the platform total on top of the per-user cap.
-  const totalCap = maxRunningTotal();
-  const totalRunning = await prisma.job.count({
-    where: { status: { in: [...ACTIVE_JOB_STATUSES] } },
-  });
-  if (totalRunning >= totalCap) {
-    await revertPlanToDraft(plan.id);
-    throw new RunningJobCapError(totalCap, "platform");
-  }
-
-  const jobId = newId("job");
-  const workDir = jobWorkDir(userId, plan.projectId, jobId);
-  const confirmToken = nanoid(24);
-  const orchestration = usesStepOrchestration(plan.pipelineId) || chainOrchestration;
-  const workflowMeta: WorkflowMeta = {
-    confirmToken,
-    organizationId: typeof planParams.organizationId === "string" ? planParams.organizationId : undefined,
-    orchestration,
-    capabilityStatus: pipelineCapabilityStatus(plan.pipelineId),
-    evidenceKind: pipelineEvidenceKind(plan.pipelineId),
-    falseCompletionGuard: "blocked",
-    chainTemplateId: typeof planParams.chainTemplateId === "string" ? planParams.chainTemplateId : undefined,
-    totalSteps:
-      plan.pipelineId === "biogenius-v1" || chainOrchestration
-        ? chainSteps?.length ??
-          (Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
-            ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? undefined)
-            : undefined)
-        : 1,
-  };
-  try {
-    await mkdir(join(workDir, "in"), { recursive: true });
-    await mkdir(join(workDir, "out"), { recursive: true });
-    let inputManifest;
-    try {
-      inputManifest = await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
-        allowExternalPaths: adapterName === "hpc-agent",
-      });
-    } catch (e) {
-      if (e instanceof MissingInputError && healed.dropped > 0) {
-        throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
-      }
-      throw e;
-    }
-    planParams.inputManifest = inputManifest;
-    const placement = choosePlacement(placementInputsFromManifest(inputManifest), {
-      preferredQueue: typeof planParams.queue === "string" ? planParams.queue : undefined,
-    });
-    planParams.placement = placement;
-    const dataContract = buildDataContract(
-      inputManifest
-        .filter((entry) => ["counts", "metadata", "table"].includes(String(entry.kind)))
-        .map((entry) => ({
-          name: String(entry.name),
-          declaredKind: String(entry.kind) as "counts" | "metadata" | "table",
-          detectedKind: String(entry.kind) as "counts" | "metadata" | "table",
-          kindChanged: false,
-          rows: 1,
-          cols: 1,
-          headers: [],
-          issues: [],
-          summary: `${String(entry.name)} bound`,
-        })),
-      Object.fromEntries(inputManifest.map((entry) => [String(entry.name), String(entry.sha256 || "")])),
-    );
-    planParams.dataContract = dataContract;
-    if (!opts?.useDemoData && dataContract.blockingIssues.length) {
-      await revertPlanToDraft(plan.id);
-      throw new InputBindingError(
-        `数据合同未通过：${dataContract.blockingIssues.map((issue) => issue.message).join("；")}`,
-      );
-    }
-
-    /**
-     * Read-consuming pipelines: refuse BEFORE the job row and the credit freeze
-     * exist when no mate-1 FASTQ actually landed in `in/`. The batch script only
-     * notices this on the node ("no R1 FASTQ in in/") — by then the user has
-     * waited on the queue and the credits are frozen.
-     */
-    // Dataset objects live on the cluster (hpc:///…): they are referenced, not
-    // copied, so a local `in/` is legitimately empty for them.
-    const hasRemoteInputs = inputManifest.some((entry) => entry.source === "dataset_object");
-    if (pipelineRequiresFastqReads(plan.pipelineId) && !hasRemoteInputs) {
-      const staged = await readdir(join(workDir, "in")).catch(() => [] as string[]);
-      const hasR1 = staged.some((name) => isFastqFilename(name) && /[._-](r?1)(\.|$)/i.test(name));
-      if (!hasR1) {
-        await revertPlanToDraft(plan.id);
-        const onlyR2 = staged.some((name) => isFastqFilename(name));
-        throw new InputBindingError(
-          onlyR2
-            ? "缺少 R1（_1/_R1）读段：只上传了 R2 文件，配对 FASTQ 无法比对。请补齐 _1/_2 两个文件后重新批准。"
-            : "未检测到 FASTQ 读段：该流程需要 _1/_2 配对的 FASTQ（.fastq/.fq/.gz）。请上传原始读段，或勾选「使用演示数据」后重新批准。",
-        );
-      }
-    }
-
-    const hpcPriority = (await getActiveProSubscription(userId)) ? PRO_HPC_PRIORITY : 0;
-    await prisma.job.create({
-      data: {
-        id: jobId,
-        userId,
-        projectId: plan.projectId,
-        planId: plan.id,
-        pipelineId: plan.pipelineId,
-        adapter: adapterName,
-        status: "queued",
-        workflowStage: "execute",
-        workflowMetaJson: serializeWorkflowMeta(workflowMeta),
-        cpus: plan.cpus,
-        memMb: plan.memMb,
-        timeSec: plan.timeSec,
-      },
-    });
-    if (hpcPriority > 0) await setJobPriority(jobId, userId, hpcPriority);
-    await appendExecutionLedger({
-      jobId,
-      phase: "submit",
-      status: "queued",
-      adapter: adapterName,
-      inputManifest,
-      placement,
-      evidenceKind: workflowMeta.evidenceKind,
-    });
-
-    try {
-      if (workflowMeta.organizationId) {
-        await reserveOrganizationUsage({
-          organizationId: workflowMeta.organizationId, userId, jobId,
-          estimateFen: estimateFrozenFen({ pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec), cpus: plan.cpus, timeSec: plan.timeSec, tokenEstimateFen: 15 }),
-          cpus: plan.cpus, memMb: plan.memMb,
-        });
-      }
-      const frozen = await freezeForPlanConfirm(
-        {
-          userId,
-          jobId,
-          pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec),
-          cpus: plan.cpus,
-          timeSec: plan.timeSec,
-          tokenEstimateFen: 15,
-        },
-        { request: opts?.billingRequest },
-      );
-      workflowMeta.billingAuthority = frozen.authority;
-      workflowMeta.controlBilled = frozen.authority === "control";
-      if (frozen.controlBillId) workflowMeta.controlBillId = frozen.controlBillId;
-      await prisma.job.update({
-        where: { id: jobId },
-        data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta) },
-      });
-    } catch (e) {
-      await prisma.job.update({
-        where: { id: jobId },
-        data: { status: "failed", endedAt: new Date(), error: String(e instanceof Error ? e.message : e) },
-      });
-      await abandonUnsubmittedJob(jobId, opts?.billingRequest);
-      await revertPlanToDraft(plan.id);
-      throw e;
-    }
-
-    const adapter = getAdapter(adapterName);
-    const pin = pipelineRuntimePin(getPipeline(plan.pipelineId));
-    const queue = allowlistedQueue(
-      typeof planParams.queue === "string" ? planParams.queue : undefined,
-      // `pipelineRuntimePin` still emits the legacy `"normal"` default for SKUs
-      // without an explicit `defaultQueue`; that partition does not exist on
-      // ln2, so map it to the configured default here (same guard as
-      // `buildYhbatchSpec`) instead of submitting `-p normal` and failing.
-      pin.queue === "normal" ? defaultYhQueue() : pin.queue,
-    );
-    const stagedNames = await readdir(join(workDir, "in")).catch(() => [] as string[]);
-    const projectRow = await prisma.project.findUnique({
-      where: { id: plan.projectId },
-      select: { name: true },
-    });
-    const genome = resolveGenome({
-      // Params win. An empty species column on a legacy row falls through to paramsJson.
-      species: planReferenceField(plan.species, planParams.species) || planParams.species,
-      genomeBuild: planReferenceField(plan.genomeBuild, planParams.genomeBuild) || planParams.genomeBuild,
-      speciesSource: planParams.speciesSource,
-      projectName: projectRow?.name,
-      fileNames: stagedNames,
-      pipelineId: plan.pipelineId,
-    });
-    planParams.species = genome.species;
-    planParams.genomeBuild = genome.build;
-    planParams.genomeSource = genome.source;
-    planParams.projectName = projectRow?.name || "";
-    const method = String(planParams.method ?? planParams.tool ?? "").trim();
-    const mode = String(planParams.mode ?? "").trim();
-    const task = String(planParams.task ?? "").trim();
-    await writeGenomeBundle(workDir, genome, plan.pipelineId, {
-      ...(method ? { method } : {}),
-      ...(mode ? { mode } : {}),
-      ...(task ? { task } : {}),
-      seed: analysisSeed(plan.id),
-      figure: figureTaskParams(planParams),
-    });
-    await prisma.analysisPlan.update({
-      where: { id: plan.id },
-      data: { species: genome.species, genomeBuild: genome.build },
-    });
-    const params = { ...planParams };
-    params.files = inputManifest.map((file) => `${file.stagedPath}: ${file.name} (${file.kind}, sha256=${file.sha256})`);
-    if (plan.pipelineId === "biogenius-v1" || chainOrchestration) {
-      const { readdir } = await import("fs/promises");
-      try {
-        const names = await readdir(join(workDir, "in"));
-        params.files = [
-          ...(Array.isArray(params.files) ? (params.files as string[]) : []),
-          ...names.map((n) => `${join(workDir, "in", n)}: uploaded ${n}`),
-        ];
-      } catch {
-        /* staged files optional */
-      }
-    }
-
-    let submitted: { externalId: string };
-    try {
-      assertCanSubmit("confirming", "confirm");
-      if (orchestration && (plan.pipelineId === "biogenius-v1" || chainOrchestration)) {
-        const taskId = String(planParams.taskId || jobId.replace(/^job_/, "bm")).slice(0, 24);
-        workflowMeta.taskId = taskId;
-        const files = Array.isArray(params.files) ? (params.files as string[]) : [];
-        // Always call gateway /plan before confirm/execute when this job has no prior taskId.
-        // Catalog-drafted biogenius-v1 used to skip /plan and hit GET /jobs → "unknown task".
-        if (!planParams.taskId) {
-          const useDemo = opts?.useDemoData === true || planParams.useDemoData === true;
-          let stepsForPlan = chainSteps?.length ? chainSteps : null;
-          let templateId = String(planParams.chainTemplateId || "");
-          if (!stepsForPlan?.length && useDemo) {
-            stepsForPlan = biogeniusDemoChainSteps();
-            templateId = templateId || BIOGENIUS_DEMO_TEMPLATE_ID;
-          }
-          const bm = await biogeniusPlan({
-            goal: String(
-              planParams.goal ||
-                planParams.chainTemplateName ||
-                (useDemo ? "BioAgent BioAgent demo (template PLAN, no LLM)" : "BioAgent analysis"),
-            ),
-            files,
-            taskId,
-            ...(stepsForPlan?.length
-              ? { chainTemplateId: templateId, chainSteps: stepsForPlan }
-              : {}),
-          });
-          params.taskId = bm.taskId;
-          params.plan = bm.plan;
-          if (stepsForPlan?.length) {
-            params.chainSteps = stepsForPlan;
-            params.chainTemplateId = templateId;
-            workflowMeta.chainTemplateId = templateId;
-          }
-          workflowMeta.totalSteps = (bm.plan.plan || []).length || stepsForPlan?.length || 1;
-        } else {
-          workflowMeta.totalSteps = Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
-            ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
-            : chainSteps?.length ?? 1;
-        }
-        await attachAnalysisBundle(workDir, plan, params);
-        await prisma.job.update({
-          where: { id: jobId },
-          data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta), adapter: adapterName },
-        });
-        await prisma.analysisPlan.update({
-          where: { id: plan.id },
-          data: { paramsJson: JSON.stringify({ ...planParams, ...params }) },
-        });
-        await advanceBiogeniusOrchestration({
-          jobId,
-          userId,
-          taskId: String(params.taskId || taskId),
-          workDir,
-          files,
-          confirmToken,
-        });
-        submitted = { externalId: `biogenius-${String(params.taskId || taskId)}` };
-      } else {
-        await attachAnalysisBundle(workDir, plan, params);
-        if (adapter.stageIn && adapterName === "tianhe-yh") {
-          await adapter.stageIn({
-            userId,
-            jobId,
-            projectId: plan.projectId,
-            pipelineId: plan.pipelineId,
-            workDir,
-          });
-        }
-        submitted = await adapter.submit({
-          jobId,
-          pipelineId: plan.pipelineId,
-          cpus: plan.cpus,
-          memMb: plan.memMb,
-          timeSec: plan.timeSec,
-          workDir,
-          params: { ...params, confirmToken },
-          userId,
-          projectId: plan.projectId,
-          queue,
-        });
-        if (adapterName === "tianhe-yh" && "commandDigest" in submitted && submitted.commandDigest) {
-          try {
-            await writeFile(commandDigestPath(workDir), submitted.commandDigest as string, "utf8");
-          } catch {
-            // Non-critical metadata; do not block the submit.
-          }
-        }
-      }
-    } catch (e) {
-      const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
-      if (job?.bill && job.bill.status === "running") {
-        await closeJobBill({
-          billId: job.bill.id,
-          jobId,
-          workflowMetaJson: job.workflowMetaJson,
-          actualFen: 0,
-          note: "适配器提交失败，已解冻",
-          request: opts?.billingRequest,
-        });
-      }
-      // stageInputs can fail before the job row exists (no files, demo unchecked).
-      // Still revert the plan so the task-card 批准 can be retried.
-      if (job) {
-        await prisma.job.update({
-          where: { id: jobId },
-          data: {
-            status: "failed",
-            endedAt: new Date(),
-            error: String(e instanceof Error ? e.message : e),
-          },
-        });
-      }
-      await abandonUnsubmittedJob(jobId, opts?.billingRequest);
-      await revertPlanToDraft(plan.id);
-      throw e;
-    }
-
-    const raced = await prisma.job.findUnique({ where: { id: jobId }, select: { status: true } });
-    if (raced?.status === "cancelled" || raced?.status === "failed") {
-      await revertPlanToDraft(plan.id, "plan", ["confirming"]);
-      throw new Error(raced.status === "cancelled" ? "任务已取消" : "任务提交失败");
-    }
-
-    if (opts?.conversationId) {
-      await prisma.conversation.updateMany({
-        where: { id: opts.conversationId, userId },
-        data: { jobId },
-      });
-    } else {
-      const conv = await prisma.conversation.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
-      if (conv) await prisma.conversation.update({ where: { id: conv.id }, data: { jobId } });
-    }
-
-    const agentPending = adapterName === "hpc-agent";
-    // Persist the scheduler id before flipping the plan. A crash in between
-    // then looks like "submitted but plan still confirming", which recovery
-    // heals forward instead of refunding a job the cluster already accepted.
-    const jobAfterSubmit = await prisma.job.update({
-      where: { id: jobId },
-      data: agentPending
-        ? {
-            externalId: submitted.externalId,
-            status: "queued",
-            workflowStage: "execute",
-            adapterStatus: "queued",
-          }
-        : {
-            externalId: submitted.externalId,
-            status: "running",
-            workflowStage: "execute",
-            startedAt: new Date(),
-            adapterStatus: "running",
-          },
-    });
-    await prisma.analysisPlan.update({
-      where: { id: plan.id },
-      data: { status: "confirmed", workflowStage: "execute", paramsJson: JSON.stringify(params) },
-    });
-    await persistAdapterSnapshot({
-      externalId: submitted.externalId,
-      jobId,
-      status: agentPending ? "queued" : "running",
-      elapsedSec: 1,
-    });
-    return jobAfterSubmit;
-  } catch (e) {
-    try {
-      const submitted = await prisma.job.findUnique({
-        where: { id: jobId },
-        select: { externalId: true, status: true },
-      });
-      const accepted =
-        Boolean(submitted?.externalId) && submitted?.status !== "failed" && submitted?.status !== "cancelled";
-      if (accepted) {
-        // Adapter accepted the job and only the plan bookkeeping failed.
-        // Keep the freeze; a retry must return this job, not open another.
-        await prisma.analysisPlan.updateMany({
-          where: { id: plan.id, status: "confirming" },
-          data: { status: "confirmed", workflowStage: "execute" },
-        });
-      } else {
-        await abandonUnsubmittedJob(jobId, opts?.billingRequest);
-        await revertPlanToDraft(plan.id);
-      }
-    } catch (cleanupError) {
-      console.error("[confirm] cleanup failed", plan.id, cleanupError);
-    }
-    throw e;
+    const snapshot = JSON.parse(revision.planJson) as { sampleCount?: unknown };
+    return typeof snapshot.sampleCount === "number" && snapshot.sampleCount > 0 ? snapshot.sampleCount : 1;
+  } catch {
+    return 1;
   }
 }
 
@@ -1094,6 +460,10 @@ type BoundInput = {
   sha256: string;
   stagedPath: string;
   source: "project_file" | "dataset_object" | "demo";
+  /** Delimiter detected in the upload. `\t` means the staged copy is byte-exact. */
+  declaredDelimiter?: string;
+  /** True when `in/<name>` is a canonical TSV transcription, not the upload's bytes. */
+  transcoded?: boolean;
 };
 
 function selectedIds(params: Record<string, unknown>, key: "inputFileIds" | "datasetObjectIds") {
@@ -1143,6 +513,7 @@ async function stageInputs(
   }
   const destIn = join(workDir, "in");
   const manifest: BoundInput[] = [];
+  const stagedNotes: StagedInputNote[] = [];
   const targets = new Set<string>();
   for (const f of files) {
     const name = stageFileName(f.kind, f.name, pipelineId);
@@ -1156,9 +527,20 @@ async function stageInputs(
     const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
     const sha256 = sha256Buffer(buf);
     if (f.sha256 && f.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${f.name}`);
-    await writeFile(join(destIn, name), buf);
+    const staged = await stageTabularInput(destIn, name, buf, { kind: "file", name: f.name });
+    stagedNotes.push(staged.note);
     targets.add(name);
-    manifest.push({ id: f.id, name: f.name, kind: f.kind, sizeBytes: String(buf.length), sha256, stagedPath: join(destIn, name), source: "project_file" });
+    manifest.push({
+      id: f.id,
+      name: f.name,
+      kind: f.kind,
+      sizeBytes: String(buf.length),
+      sha256,
+      stagedPath: join(destIn, name),
+      source: "project_file",
+      declaredDelimiter: staged.declaredDelimiter,
+      transcoded: staged.transcoded,
+    });
   }
   const objects = selectedObjectIds.length
     ? await prisma.datasetObject.findMany({ where: { id: { in: selectedObjectIds }, dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } } })
@@ -1180,21 +562,46 @@ async function stageInputs(
       continue;
     }
     const size = await stageObjectToFile(obj.uri || obj.objectKey, join(destIn, destName));
-    const buf = await readFile(join(destIn, destName));
+    let buf: Buffer = await readFile(join(destIn, destName));
     const sha256 = sha256Buffer(buf);
     if (obj.sha256 && obj.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${obj.name}`);
-    manifest.push({ id: obj.id, name: obj.name, kind: obj.kind, sizeBytes: String(size), sha256, stagedPath: join(destIn, destName), source: "dataset_object" });
+    let declaredDelimiter: string | undefined;
+    let transcoded = false;
+    if (isTabularStagedName(destName)) {
+      const restaged = await stageTabularInput(destIn, destName, buf, { kind: "object", name: obj.name });
+      stagedNotes.push(restaged.note);
+      declaredDelimiter = restaged.declaredDelimiter;
+      transcoded = restaged.transcoded;
+      if (transcoded) buf = restaged.bytes;
+    } else {
+      stagedNotes.push(describeStagedInput(destName, { kind: "object", name: obj.name }, buf));
+    }
+    manifest.push({
+      id: obj.id,
+      name: obj.name,
+      kind: obj.kind,
+      sizeBytes: String(Math.max(size, buf.length)),
+      sha256,
+      stagedPath: join(destIn, destName),
+      source: "dataset_object",
+      declaredDelimiter,
+      transcoded,
+    });
     targets.add(destName);
   }
   const minInputs = getPipeline(pipelineId).deliverySpec?.minInputs ?? 0;
   if (!useDemo && minInputs > 0 && manifest.length < minInputs) {
     throw new InputBindingError(`${pipelineId} 需要至少 ${minInputs} 个显式输入，实际绑定 ${manifest.length} 个`);
   }
-  if (manifest.length) return manifest;
+  if (manifest.length) {
+    // Provenance for the run: which upload each `in/` file came from, and whether
+    // the staged copy differs from the bytes the user holds.
+    await writeStageManifest(destIn, pipelineId, stagedNotes);
+    return manifest;
+  }
   if (!useDemo) throw new MissingInputError();
   const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
   const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
-  const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
   try {
     const biomniDir = join(process.cwd(), "data/demo/biomni");
     let runnerStagedDemo = false;
@@ -1206,8 +613,8 @@ async function stageInputs(
       // A real runner's own demo is its complete input. The strict runners refuse
       // any extra file, so the generic BioAgent snippets must not be added next to it.
       runnerStagedDemo = true;
-    } else if (pipelineId === "biogenius-v1") {
-      await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
+    } else if (pipelineId === "biomni-v1") {
+      throw new Error("biomni_gateway_removed");
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
       // Real paired reads simulated from the plasmid the Tianhe STAR index is
       // built from (data/demo/ref/lentiCRISPRv2.fa). The previous 4-record demo
@@ -1275,6 +682,8 @@ async function holdOrFailEmptyTianheRetrieve(
       status: "failed",
       endedAt: new Date(),
       error: `${note}，已失败关闭。`,
+      // The compute finished; nothing was delivered — the artifact stage failed.
+      failureStage: jobFailureStage("artifact_publish_failed", "artifact_publish"),
       logTail: tail,
       workflowMetaJson: serializeWorkflowMeta({
         ...meta,
@@ -1285,7 +694,7 @@ async function holdOrFailEmptyTianheRetrieve(
   });
   const failed = await prisma.job.findUniqueOrThrow({
     where: { id: job.id },
-    include: { bill: true, plan: true },
+    include: { bill: true },
   });
   await finalizeTerminalJob(failed, opts);
 }
@@ -1310,41 +719,38 @@ async function terminalBillAmount(input: {
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
-  const runtimeJob = await prisma.job.findFirst({ where: { id: jobId, adapter: "agent-runtime" }, include: { bill: true, plan: true } });
+  const runtimeJob = await prisma.job.findFirst({ where: { id: jobId, adapter: "agent-runtime" }, include: { bill: true } });
   if (runtimeJob) {
     const { closeRuntimeBilling } = await import("@/lib/agent/runtime/billing");
     const run = await prisma.agentRun.findUnique({ where: { billingJobId: jobId } });
     if (run && ["completed", "failed", "cancelled"].includes(run.status)) {
       await closeRuntimeBilling(run.id, run.status as "completed" | "failed" | "cancelled", opts?.request);
     }
-    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
   }
 
   await tickWatchdog(jobId);
-  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
+  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
   if (!job) throw new Error("job missing");
   if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) {
     await finalizeTerminalJob(job, opts);
-    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
   }
 
   const meta = parseWorkflowMeta(job.workflowMetaJson);
-  const planParams = job.plan ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>) : {};
-  const hasChainSteps = Array.isArray(planParams.chainSteps) && planParams.chainSteps.length > 0;
-  if (
-    meta.orchestration &&
-    job.adapter === "biogenius" &&
-    (job.pipelineId === "biogenius-v1" || hasChainSteps)
-  ) {
-    const lease = await claimBiogeniusLease(job.id);
+  const planParams = (await frozenRunFactsForJob(job.id))?.params ?? {};
+  // Legacy gateway rows still fail closed here. No new run carries chain
+  // template params: the pre-baked chain orchestration was removed in S7.
+  if (meta.orchestration && job.adapter === "biomni" && job.pipelineId === "biomni-v1") {
+    const lease = await claimBiomniLease(job.id);
     if (!lease) {
-      return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+      return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     }
-    const taskId = String(planParams.taskId || job.externalId.replace(/^biogenius-/, "") || job.id).slice(0, 24);
+    const taskId = String(planParams.taskId || job.externalId.replace(/^biomni-/, "") || job.id).slice(0, 24);
     const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
     const workDir = jobWorkDir(job.userId, job.projectId, job.id);
     try {
-      await advanceBiogeniusOrchestration({
+      await advanceBiomniOrchestration({
         jobId: job.id,
         userId: job.userId,
         taskId,
@@ -1353,11 +759,11 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         confirmToken: meta.confirmToken || "",
       });
     } finally {
-      await releaseBiogeniusLease(job.id, lease);
+      await releaseBiomniLease(job.id, lease);
     }
-    const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     if (["completed", "failed", "cancelled"].includes(advanced.status)) await finalizeTerminalJob(advanced, opts);
-    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
   }
 
   const adapter = getAdapter(job.adapter);
@@ -1399,7 +805,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       } catch (error) {
         if (!(error instanceof TianheEmptyArtifactsError)) throw error;
         await holdOrFailEmptyTianheRetrieve(job, meta, st.logTail, opts);
-        return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+        return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
       }
     }
     await publishJobCode(job.adapter, workDir);
@@ -1412,6 +818,8 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
           status: "failed",
           endedAt: new Date(),
           error: `交付验收失败：必需产物缺失或为空 ${invalidOutputs.join(", ")}`,
+          // The run produced a package; the delivery gate refused it.
+          failureStage: jobFailureStage("artifact_publish_failed", "artifact_publish"),
           logTail: st.logTail,
         },
       });
@@ -1444,8 +852,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       data: { status: "needs_review", logTail: st.logTail, endedAt: new Date() },
     });
     if (job.bill) {
-      const plan = await prisma.analysisPlan.findUnique({ where: { id: job.planId || "" } });
-      const samples = plan?.sampleCount ?? 1;
+      const samples = await sampleCountForJob(job);
       const amount = await terminalBillAmount({
         pipelineId: job.pipelineId,
         userId: job.userId,
@@ -1475,16 +882,11 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       where: { id: job.id },
       data: { status: "completed", workflowStage: shortPathCompletedStage() },
     });
-    if (job.planId) {
-      await prisma.analysisPlan.update({
-        where: { id: job.planId },
-        data: { workflowStage: shortPathCompletedStage() },
-      });
-    }
     await writeDeliveryProvenance(job, { status: st.status, elapsedSec: st.elapsedSec });
     await indexJobOutputs(job.userId, job.projectId, job.id);
   } else if (st.status === "failed" || st.status === "cancelled") {
-    const revise = job.adapter === "biogenius";
+    const revise = job.adapter === "biomni";
+    const adapterError = userFacingAdapterError(st.logTail) || st.status;
     await prisma.job.update({
       where: { id: job.id },
       data: {
@@ -1492,25 +894,12 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         workflowStage: revise ? "revise_draft" : job.workflowStage,
         logTail: st.logTail,
         endedAt: new Date(),
-        error: userFacingAdapterError(st.logTail) || st.status,
+        error: adapterError,
+        // The scheduler/adapter reports failure during execution. A cancelled
+        // job did not fail, so it carries no stage.
+        failureStage: st.status === "failed" ? jobFailureStage(adapterError, "sandbox_execution") : "",
       },
     });
-    if (revise && job.planId) {
-      await prisma.analysisPlan.update({
-        where: { id: job.planId },
-        data: { status: "draft", workflowStage: "revise_draft" },
-      });
-    } else if (job.planId && (st.status === "cancelled" || !job.startedAt)) {
-      // Cancel, or failure before the job ever started (no startedAt): the plan
-      // goes back to an approvable lock instead of staying confirmed/confirming.
-      const replacement = await prisma.job.findFirst({
-        where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
-        select: { id: true },
-      });
-      if (!replacement) {
-        await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
-      }
-    }
     if (job.bill) {
       const amount = await terminalBillAmount({
         pipelineId: job.pipelineId,
@@ -1520,7 +909,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         cpus: job.cpus,
         elapsedSec: st.elapsedSec,
         tokenFen: job.bill.tokenFen,
-        sampleCount: job.plan?.sampleCount ?? 1,
+        sampleCount: (await frozenRunFactsForJob(job.id))?.sampleCount ?? 1,
         timeSec: job.timeSec,
         status: st.status,
       });
@@ -1540,18 +929,17 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       data: { status: st.status, logTail: st.logTail },
     });
   }
-  return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+  return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
 }
 
 /**
  * Minimal job shape for delivery provenance + terminal finalization. The
- * prisma Job (with bill/plan includes) satisfies this structurally.
+ * prisma Job (with the bill include) satisfies this structurally.
  */
 type FinalizableJob = {
   id: string;
   userId: string;
   projectId: string;
-  planId?: string | null;
   pipelineId: string;
   adapter: string;
   externalId: string;
@@ -1564,8 +952,9 @@ type FinalizableJob = {
   endedAt: Date | null;
   error?: string;
   workflowMetaJson: string | null;
+  /// Verified artifact envelope (manifest-first) written by the HPC agent upload.
+  agentArtifactsJson?: string;
   bill?: { id: string; status: string; tokenFen: number } | null;
-  plan?: { sampleCount: number; paramsJson: string } | null;
 };
 
 /**
@@ -1577,14 +966,7 @@ type FinalizableJob = {
 async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: string; elapsedSec: number }) {
   const pipe = getPipeline(job.pipelineId);
   const pin = pipelineRuntimePin(pipe);
-  let planParams: Record<string, unknown> = {};
-  if (job.plan?.paramsJson) {
-    try {
-      planParams = JSON.parse(job.plan.paramsJson) as Record<string, unknown>;
-    } catch {
-      planParams = {};
-    }
-  }
+  const planParams: Record<string, unknown> = (await frozenRunFactsForJob(job.id))?.params ?? {};
   const meta = parseWorkflowMeta(job.workflowMetaJson);
   const boundInputs = Array.isArray(planParams.inputManifest) ? planParams.inputManifest : [];
   const outDir = join(jobWorkDir(job.userId, job.projectId, job.id), "out");
@@ -1615,7 +997,7 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
     }
   }
   const provenance = {
-    schema: "biogenius.delivery-provenance/v1",
+    schema: "biomni.delivery-provenance/v1",
     jobId: job.id,
     pipelineId: job.pipelineId,
     pipelineName: pipe.name,
@@ -1713,7 +1095,7 @@ async function buildCheckReport(workDir: string, pipelineId: string): Promise<Ch
     }
   }
   return {
-    schema: "biogenius.check-report/v1",
+    schema: "biomni.check-report/v1",
     ok: missing.length === 0 && empty.length === 0,
     required,
     missing,
@@ -1749,6 +1131,8 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
         data: {
           status: "failed",
           error: `完成门禁失败：必需交付物缺失或为空：${invalidOutputs.join(", ")}`,
+          // Completed by the adapter, refused by the delivery gate.
+          failureStage: jobFailureStage("artifact_publish_failed", "artifact_publish"),
           workflowStage: "revise_draft",
           workflowMetaJson: serializeWorkflowMeta({
             ...meta,
@@ -1771,7 +1155,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       cpus: job.cpus,
       elapsedSec,
       tokenFen: job.bill.tokenFen,
-      sampleCount: job.plan?.sampleCount ?? 1,
+      sampleCount: (await frozenRunFactsForJob(job.id))?.sampleCount ?? 1,
       timeSec: job.timeSec,
       status: billAsStatus,
       dryRun,
@@ -1800,23 +1184,12 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       }
     }
   }
-  if (job.planId && (billAsStatus === "cancelled" || (billAsStatus === "failed" && !job.startedAt))) {
-    // A later approve may already have opened a new job on this plan. Reverting
-    // then would unlock a plan whose replacement job is live.
-    const replacement = await prisma.job.findFirst({
-      where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
-      select: { id: true },
-    });
-    if (!replacement) {
-      await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
-    }
-  }
   if (billAsStatus === "completed") {
     const checkReport =
       deliveryCheckReport ||
       (dryRun
         ? {
-            schema: "biogenius.check-report/v1" as const,
+            schema: "biomni.check-report/v1" as const,
             ok: true,
             required: [] as string[],
             missing: [] as string[],
@@ -1868,7 +1241,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       },
       cost: job.bill ? { tokenFen: job.bill.tokenFen } : undefined,
       checkReport: deliveryCheckReport || {
-        schema: "biogenius.check-report/v1",
+        schema: "biomni.check-report/v1",
         ok: false,
         required: [],
         missing: [],
@@ -1880,6 +1253,20 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
     const { ingestFailedJob } = await import("@/lib/ops/postmortem");
     await ingestFailedJob(job.id);
   }
+  // W4: the Job channel has no manifest column, so the manifest is embedded in
+  // workflowMetaJson. The meta is re-read first so a stage written while this
+  // function ran is not overwritten by a stale snapshot.
+  try {
+    const fresh = await prisma.job.findUnique({ where: { id: job.id }, select: { workflowMetaJson: true } });
+    const metaBase = parseWorkflowMeta(fresh?.workflowMetaJson ?? job.workflowMetaJson);
+    const manifest = await jobManifest(job, job.error || "");
+    await prisma.job.update({
+      where: { id: job.id },
+      data: { workflowMetaJson: JSON.stringify({ ...metaBase, manifest }) },
+    });
+  } catch {
+    // Provenance must never block terminal settlement.
+  }
   await prisma.job.updateMany({
     where: { id: job.id, endedAt: null },
     data: { endedAt: new Date() },
@@ -1890,14 +1277,14 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
  * Serialize gateway phase transitions across the worker and browser polling.
  * A lease expires after a process crash so a later worker can resume the task.
  */
-async function claimBiogeniusLease(jobId: string): Promise<string | null> {
+async function claimBiomniLease(jobId: string): Promise<string | null> {
   const token = nanoid(24);
   const now = new Date();
   const until = new Date(now.getTime() + 15 * 60 * 1000);
   const claimed = await prisma.job.updateMany({
     where: {
       id: jobId,
-      adapter: "biogenius",
+      adapter: "biomni",
       status: { in: ["queued", "running"] },
       OR: [{ workerLeaseUntil: null }, { workerLeaseUntil: { lt: now } }],
     },
@@ -1906,7 +1293,7 @@ async function claimBiogeniusLease(jobId: string): Promise<string | null> {
   return claimed.count === 1 ? token : null;
 }
 
-async function releaseBiogeniusLease(jobId: string, token: string) {
+async function releaseBiomniLease(jobId: string, token: string) {
   await prisma.job.updateMany({
     where: { id: jobId, workerLeaseToken: token },
     data: { workerLeaseUntil: null, workerLeaseToken: null },
@@ -1968,6 +1355,7 @@ export async function indexJobOutputs(userId: string, projectId: string, jobId: 
       mime,
       size: BigInt(info.size),
       sha256: hash,
+      byteFidelity: "generated",
     };
     const matches = existing.filter((row) => row.relPath === relPath);
     if (matches.length) {
@@ -2007,13 +1395,6 @@ export async function cancelJob(jobId: string, userId: string, opts?: { request?
       mode: "forfeit",
       request: opts?.request,
     });
-  }
-  // The plan was claimed as `confirming` before the adapter accepted the job,
-  // and stays `confirmed` after a successful submit. Either way a cancel must
-  // return it to the approvable locked/draft state so the next approve creates
-  // a new job instead of replaying this one.
-  if (job.planId) {
-    await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
   }
   return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
 }

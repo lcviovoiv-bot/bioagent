@@ -20,10 +20,10 @@ class LegacyGatewayDrainTest(unittest.TestCase):
                     CREATE TABLE Job (id TEXT, userId TEXT, adapter TEXT, status TEXT);
                     CREATE TABLE TaskBill (id TEXT, jobId TEXT, userId TEXT, status TEXT);
                     INSERT INTO Job VALUES
-                      ('active', 'owner', 'biogenius', 'running'),
-                      ('closed', 'owner', 'biogenius', 'completed'),
-                      ('missing', 'owner', 'biogenius', 'cancelled'),
-                      ('mismatch', 'owner', 'biogenius', 'failed'),
+                      ('active', 'owner', 'biomni', 'running'),
+                      ('closed', 'owner', 'biomni', 'completed'),
+                      ('missing', 'owner', 'biomni', 'cancelled'),
+                      ('mismatch', 'owner', 'biomni', 'failed'),
                       ('unrelated', 'owner', 'agent-runtime', 'running');
                     INSERT INTO TaskBill VALUES
                       ('open', 'active', 'owner', 'running'),

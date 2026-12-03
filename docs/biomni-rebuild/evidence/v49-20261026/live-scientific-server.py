@@ -13,13 +13,13 @@ from http.server import ThreadingHTTPServer
 from typing import Any
 
 
-BASE = Path("/opt/biogenius-acceptance-20261025")
+BASE = Path("/opt/biomni-acceptance-20261025")
 WORKER = BASE / "v49-code/services/biomni-worker"
-STATE_BASE = Path("/var/lib/private/biogenius-acceptance-v46")
-CGROUP = Path("/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service")
+STATE_BASE = Path("/var/lib/private/biomni-acceptance-v46")
+CGROUP = Path("/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service")
 BROKER_CLIENT = STATE_BASE / "v49-broker-client.json"
 RPC_TOKEN_FILE = STATE_BASE / "v49-rpc-token.txt"
-RROOT = Path("/opt/biogenius-acceptance-20261026/r-runtime")
+RROOT = Path("/opt/biomni-acceptance-20261026/r-runtime")
 METRICS = STATE_BASE / "v49-resource.jsonl"
 ADMISSION = STATE_BASE / 'v49-r-discovery-approval.json'
 ADMISSION_LOCK = threading.Lock()

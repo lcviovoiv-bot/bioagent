@@ -43,8 +43,8 @@ export function weightsReady(
 }
 
 function gpuTargetReady(env: NodeJS.ProcessEnv): { ok: boolean; detail: string } {
-  if (env.BIOGENIUS_GPU_PRESENT !== "1") {
-    return { ok: false, detail: "GPU（需要 BIOGENIUS_GPU_PRESENT=1；生产机进程默认不能加载 CUDA）" };
+  if (env.BIOMNI_GPU_PRESENT !== "1") {
+    return { ok: false, detail: "GPU（需要 BIOMNI_GPU_PRESENT=1；生产机进程默认不能加载 CUDA）" };
   }
   if (localProcessCanHoldCuda(env)) return { ok: true, detail: "本机 CUDA" };
   const queue = readTianheGpuQueue(env);
@@ -54,12 +54,12 @@ function gpuTargetReady(env: NodeJS.ProcessEnv): { ok: boolean; detail: string }
     return {
       ok: false,
       detail:
-        "已看到 CUDA 设备，但本进程不能加载 CUDA（未设置 BIOGENIUS_GPU_IN_PROCESS=1）。请设置 BIOGENIUS_TIANHE_GPU_QUEUE，不要改投 ft_test",
+        "已看到 CUDA 设备，但本进程不能加载 CUDA（未设置 BIOMNI_GPU_IN_PROCESS=1）。请设置 BIOMNI_TIANHE_GPU_QUEUE，不要改投 ft_test",
     };
   }
   return {
     ok: false,
-    detail: "GPU（需要 CUDA_VISIBLE_DEVICES 为具体设备，或 BIOGENIUS_TIANHE_GPU_QUEUE 指向天河 GPU 分区）",
+    detail: "GPU（需要 CUDA_VISIBLE_DEVICES 为具体设备，或 BIOMNI_TIANHE_GPU_QUEUE 指向天河 GPU 分区）",
   };
 }
 

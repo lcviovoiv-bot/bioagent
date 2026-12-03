@@ -33,6 +33,7 @@ import {
   runningTaskCapacity,
   runningTaskCapacityExceeded,
 } from "../src/lib/api-keys/concurrency";
+import { apiRateLimited } from "../src/lib/api-keys/auth";
 import { PAYMENT_REQUIRED_CODE, publicApiCreditsState } from "../src/lib/api-keys/credits";
 import {
   createPublicUploadIntent,
@@ -105,6 +106,46 @@ test("429 retry-after is derived from the window and never below one second", ()
   assert.equal(publicApiLimiter("smoke", "read").allowed, true);
 });
 
+/**
+ * 公开 API 曾因 apiRateLimited 把「allowed」也做成 429 而全站恒 429：24 个调用点
+ * 都靠 `if (limited) return limited` 兜底，只要有人删掉 `if (decision.allowed)`
+ * 这一行，线上立刻复发而测试不会红。这里把两个分支都钉住。
+ */
+test("an allowed decision never becomes a 429 response", () => {
+  const allowed = { allowed: true, remaining: 12, resetAt: 70_000 };
+  assert.equal(apiRateLimited(allowed), null);
+  // 额度边界：remaining=0 但 allowed 为真时也必须放行。
+  assert.equal(apiRateLimited({ allowed: true, remaining: 0, resetAt: 70_000 }), null);
+});
+
+test("an over-limit decision becomes a 429 with retry-after", async () => {
+  const denied = { allowed: false, remaining: 0, resetAt: 70_000 };
+  const limited = apiRateLimited(denied, 10_000);
+  assert.ok(limited, "denied decisions must produce a response");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "60");
+  const body = (await limited.json()) as { type?: string; error?: { type?: string; code?: string } };
+  assert.equal(body.type, "error");
+  assert.equal(body.error?.type, "rate_limit_error");
+  assert.equal(body.error?.code, "rate_limited");
+});
+
+test("a request inside the quota passes the admission gate, the next one is limited", () => {
+  let clock = 1_000;
+  const limiter = createPublicApiLimiter({ now: () => clock });
+  // 和路由里一样的准入写法：只有 limited 非空才拦。
+  const admit = (decision: { allowed: boolean; remaining: number; resetAt: number }) => {
+    const limited = apiRateLimited(decision, clock);
+    return limited ?? "passed";
+  };
+  for (let i = 0; i < PUBLIC_RATE_LIMITS.write; i++) {
+    assert.equal(admit(limiter("key-admit", "write")), "passed", `request ${i + 1} is inside the quota`);
+  }
+  const blocked = admit(limiter("key-admit", "write"));
+  assert.notEqual(blocked, "passed", "the request after the quota must be limited");
+  assert.equal((blocked as Response).status, 429);
+});
+
 test("the global concurrency cap is 10 running tasks and fails closed", async () => {
   assert.equal(PUBLIC_MAX_RUNNING_TASKS, 10);
   assert.deepEqual([...RUNNING_TASK_STATUSES], ["queued", "running"]);
@@ -137,7 +178,7 @@ test("a wallet below the prepaid floor refuses with payment_required", async () 
   assert.deepEqual(await publicApiCreditsState("u2", wallet(100)), { ok: true, availableFen: 100, floorFen: 100 });
   assert.deepEqual(await publicApiCreditsState("u3", wallet(5_000)), { ok: true, availableFen: 5_000, floorFen: 100 });
 
-  const env = { BIOGENIUS_A1_MIN_WALLET_BALANCE_FEN: "5000" } as NodeJS.ProcessEnv;
+  const env = { BIOMNI_A1_MIN_WALLET_BALANCE_FEN: "5000" } as NodeJS.ProcessEnv;
   assert.equal((await publicApiCreditsState("u3", wallet(5_000), env)).ok, true);
   assert.deepEqual(await publicApiCreditsState("u3", wallet(4_999), env), {
     ok: false, code: "payment_required", availableFen: 4_999, floorFen: 5_000,
@@ -282,22 +323,22 @@ test("upload intent creation refuses invalid sizes and unsupported extensions be
 });
 
 test("part URLs are capability-signed and tampering is rejected", () => {
-  const env = { BIOGENIUS_PUBLIC_API_UPLOAD_SECRET: "0123456789abcdef-test-secret" } as NodeJS.ProcessEnv;
+  const env = { BIOMNI_PUBLIC_API_UPLOAD_SECRET: "0123456789abcdef-test-secret" } as NodeJS.ProcessEnv;
   const token = signUploadPartToken("upl_1", 2, env);
   assert.equal(verifyUploadPartToken("upl_1", 2, token, env), true);
   assert.equal(verifyUploadPartToken("upl_1", 1, token, env), false, "part number is bound");
   assert.equal(verifyUploadPartToken("upl_2", 2, token, env), false, "session is bound");
   assert.equal(verifyUploadPartToken("upl_1", 2, `${token}x`, env), false);
   assert.equal(verifyUploadPartToken("upl_1", 2, null, env), false);
-  assert.notEqual(token, signUploadPartToken("upl_1", 2, { BIOGENIUS_PUBLIC_API_UPLOAD_SECRET: "a-different-secret-value" } as NodeJS.ProcessEnv));
+  assert.notEqual(token, signUploadPartToken("upl_1", 2, { BIOMNI_PUBLIC_API_UPLOAD_SECRET: "a-different-secret-value" } as NodeJS.ProcessEnv));
   assert.match(partUploadUrl("https://api.example.test", "upl_1", 2, token), /^https:\/\/api\.example\.test\/api\/v1\/experimental\/files\/upl_1\/parts\/2\?token=/);
   assert.equal(publicUploadOrigin(new Request("http://127.0.0.1:43127/x")), "http://127.0.0.1:43127");
   assert.equal(
-    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOGENIUS_PUBLIC_URL: "https://bioagent.example/" } as NodeJS.ProcessEnv),
+    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOMNI_PUBLIC_URL: "https://bioagent.example/" } as NodeJS.ProcessEnv),
     "https://bioagent.example",
   );
   assert.equal(
-    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOGENIUS_PUBLIC_URL: "not a url" } as NodeJS.ProcessEnv),
+    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOMNI_PUBLIC_URL: "not a url" } as NodeJS.ProcessEnv),
     "http://127.0.0.1:43127",
   );
 });
@@ -393,8 +434,8 @@ test("the shared secure blob reader is exported for both download surfaces", asy
   assert.equal(module.figureMediaType("a.PNG"), "image/png");
   assert.deepEqual(module.safeBlobSegments("u/p/in/a.txt"), ["u", "p", "in", "a.txt"]);
   assert.equal(module.safeBlobSegments("../etc/passwd"), null);
-  assert.equal(module.contentDisposition('a"b.txt'), 'attachment; filename="a_b.txt"');
-  assert.equal(module.contentDisposition("a.png", true), 'inline; filename="a.png"');
+  assert.equal(module.contentDisposition('a"b.txt'), 'attachment; filename="a_b.txt"; filename*=UTF-8\'\'a_b.txt');
+  assert.equal(module.contentDisposition("a.png", true), 'inline; filename="a.png"; filename*=UTF-8\'\'a.png');
   // The v1 content route and the product route share the helper (no duplicate boundary).
   const v1 = readFileSync(join(process.cwd(), "src", "app", "api", "v1", "experimental", "files", "[fileId]", "content", "route.ts"), "utf8");
   const product = readFileSync(join(process.cwd(), "src", "app", "api", "files", "[...path]", "route.ts"), "utf8");

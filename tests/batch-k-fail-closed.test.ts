@@ -37,10 +37,10 @@ describe("batch K imaging fail-closed", () => {
   });
 
   it("runs the 4×4 threshold prototype and says it is not nnU-Net", async () => {
-    const prevNn = process.env.BIOGENIUS_NNUNET_WEIGHTS;
-    const prevBio = process.env.BIOGENIUS_BIOIMAGING_WEIGHTS;
-    delete process.env.BIOGENIUS_NNUNET_WEIGHTS;
-    delete process.env.BIOGENIUS_BIOIMAGING_WEIGHTS;
+    const prevNn = process.env.BIOMNI_NNUNET_WEIGHTS;
+    const prevBio = process.env.BIOMNI_BIOIMAGING_WEIGHTS;
+    delete process.env.BIOMNI_NNUNET_WEIGHTS;
+    delete process.env.BIOMNI_BIOIMAGING_WEIGHTS;
     const workDir = await mkdtemp(join(tmpdir(), "batch-k-img-"));
     try {
       assert.equal(bioimagingGpuWeightsConfigured(), false);
@@ -54,19 +54,19 @@ describe("batch K imaging fail-closed", () => {
       assert.match(report, /不是刚体、仿射或形变配准/);
       assert.equal(report.includes("即将上线"), false);
     } finally {
-      if (prevNn === undefined) delete process.env.BIOGENIUS_NNUNET_WEIGHTS;
-      else process.env.BIOGENIUS_NNUNET_WEIGHTS = prevNn;
-      if (prevBio === undefined) delete process.env.BIOGENIUS_BIOIMAGING_WEIGHTS;
-      else process.env.BIOGENIUS_BIOIMAGING_WEIGHTS = prevBio;
+      if (prevNn === undefined) delete process.env.BIOMNI_NNUNET_WEIGHTS;
+      else process.env.BIOMNI_NNUNET_WEIGHTS = prevNn;
+      if (prevBio === undefined) delete process.env.BIOMNI_BIOIMAGING_WEIGHTS;
+      else process.env.BIOMNI_BIOIMAGING_WEIGHTS = prevBio;
       await rm(workDir, { recursive: true, force: true });
     }
   });
 
   it("refuses nnU-Net and registration with or without a weights path", async () => {
     const image = await readFile(join(process.cwd(), "data/demo/skus/bioimaging-seg-v1/image.tsv"), "utf8");
-    const prev = process.env.BIOGENIUS_NNUNET_WEIGHTS;
+    const prev = process.env.BIOMNI_NNUNET_WEIGHTS;
     try {
-      delete process.env.BIOGENIUS_NNUNET_WEIGHTS;
+      delete process.env.BIOMNI_NNUNET_WEIGHTS;
       assert.match(bioimagingFullSegRefusal(), /没有 GPU 权重/);
       const bare = await workDirWith({ "image.tsv": image });
       await assert.rejects(
@@ -83,7 +83,7 @@ describe("batch K imaging fail-closed", () => {
       );
       await rm(bare, { recursive: true, force: true });
 
-      process.env.BIOGENIUS_NNUNET_WEIGHTS = "/opt/weights/nnunet";
+      process.env.BIOMNI_NNUNET_WEIGHTS = "/opt/weights/nnunet";
       assert.equal(bioimagingGpuWeightsConfigured(), true);
       const armed = await workDirWith({ "image.tsv": image });
       await assert.rejects(
@@ -95,8 +95,8 @@ describe("batch K imaging fail-closed", () => {
       assert.match(report, /未加载 GPU 权重/);
       await rm(armed, { recursive: true, force: true });
     } finally {
-      if (prev === undefined) delete process.env.BIOGENIUS_NNUNET_WEIGHTS;
-      else process.env.BIOGENIUS_NNUNET_WEIGHTS = prev;
+      if (prev === undefined) delete process.env.BIOMNI_NNUNET_WEIGHTS;
+      else process.env.BIOMNI_NNUNET_WEIGHTS = prev;
     }
   });
 

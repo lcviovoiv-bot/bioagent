@@ -31,9 +31,9 @@ directory and rejects a checkout containing a Next development environment file
 or `prisma/.env`.
 
 ```powershell
-$env:BIOGENIUS_PLAYWRIGHT_DIR='C:/path/to/node_modules'
-$env:BIOGENIUS_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
-$env:BIOGENIUS_EVIDENCE_DIR='E:/path/to/a/new/empty/evidence-directory'
+$env:BIOMNI_PLAYWRIGHT_DIR='C:/path/to/node_modules'
+$env:BIOMNI_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
+$env:BIOMNI_EVIDENCE_DIR='E:/path/to/a/new/empty/evidence-directory'
 node tests/browser/real-clarification-20261028/browser-evidence.mjs
 ```
 

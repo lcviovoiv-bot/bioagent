@@ -1,0 +1,174 @@
+{
+  "idea_name": "09-heteroscedastic-noise-aware",
+  "round": "round1",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.9170602841728054,
+  "macro_mae": 0.6979912347286059,
+  "macro_r2": 0.04286372511347994,
+  "macro_spearman": 0.34269148232442953,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.9149579034604471,
+      "mae": 0.6771339264231027,
+      "r2": 0.15947803835048524,
+      "spearman": 0.3847872453066499,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.7532848743268667,
+      "mae": 0.5758386158721968,
+      "r2": -0.014649238551520227,
+      "spearman": 0.2524091326017527,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.9379742634929414,
+      "mae": 0.6582241280859356,
+      "r2": 0.030615387705254293,
+      "spearman": 0.3491746057307028,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 1.0620240954109663,
+      "mae": 0.8807682685331886,
+      "r2": -0.00398928705029955,
+      "spearman": 0.3843949456586127,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Descriptor-based multi-task MLP (Morgan count FP r=2/2048 bits + 20 RDKit physchem descriptors, train-standardized) with shared body 1024-512-256 (ReLU+BatchNorm+dropout 0.25) and two heads (mean, log-variance). Heteroscedastic Gaussian NLL with per-label variance floor = (assay std)^2 from train_with_split.csv: var = floor + exp(clamped logvar), so noisier measurements contribute less; missing labels masked out of the loss. Baseline: identical architecture/seed/schedule trained with plain MSE on the mean head. AdamW lr 5e-4, wd 1e-4, bs 128, 150 epochs, early stopping (patience 20) on a 15% internal train split, seed 42, train split only. KEY DECISION - calibration: raw out-of-fold predictions (5-fold CV within train) were massively over-dispersed (OOF std 2.0-2.4 vs label std 0.8-1.1; raw OOF RMSE 2.3-2.8 despite Spearman ~0.32-0.37), so per-enzyme linear calibration (slope/intercept) was fit on OOF predictions and applied to val predictions of the full-train-retrained models. No validation labels used for training, early stopping, or calibration. RESULTS (macro_rmse on val): hetero NLL = 0.9171, plain MSE = 0.9082 (macro_spearman 0.343 vs 0.352; per-enzyme and full metrics in metrics_both.json). HONEST CONCLUSION: after leakage-free calibration the assay-noise-aware NLL weighting gave NO improvement over plain MSE (difference 0.009, within run-to-run noise); both models only marginally beat a train-mean predictor (0.942). The learned variance floor mainly reweighted samples but the dominant error source is label noise/model capacity, not measurement-std heterogeneity. Raw uncalibrated hetero NLL was substantially worse (1.273) due to variance-inflation failure mode.",
+  "baseline_mse": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.9087444819645919,
+        "mae": 0.6767424441737097,
+        "r2": 0.1708551395521818,
+        "spearman": 0.39799013682877116,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.7314469038453894,
+        "mae": 0.5658010334061953,
+        "r2": 0.04332802565111815,
+        "spearman": 0.25616539026843044,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.9343543453517766,
+        "mae": 0.6576957572901887,
+        "r2": 0.03808322935086661,
+        "spearman": 0.3583365904881606,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 1.058056804158966,
+        "mae": 0.8789575596079595,
+        "r2": 0.0034976961101147452,
+        "spearman": 0.34643985951992196,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.908150633830181,
+    "macro_mae": 0.6947991986195132,
+    "macro_r2": 0.06394102266607032,
+    "macro_spearman": 0.3397329942763211
+  },
+  "internal_es_rmse": {
+    "hetero": {
+      "internal_es_rmse": 2.242642402648926,
+      "calibration": [
+        [
+          0.13286416322851646,
+          4.433423595592698
+        ],
+        [
+          0.10577535531317106,
+          4.2282050936896205
+        ],
+        [
+          0.08949174598251661,
+          4.463022302713206
+        ],
+        [
+          0.05912948285734171,
+          3.8949661741399546
+        ]
+      ],
+      "raw_oof_diagnostics": {
+        "CYP1A2": {
+          "oof_rmse": 2.5659375190734863,
+          "oof_spearman": 0.36473184563064487,
+          "oof_std": 2.4194564819335938,
+          "label_std": 1.0382550954818726
+        },
+        "CYP2C9": {
+          "oof_rmse": 2.321699857711792,
+          "oof_spearman": 0.31615657254799323,
+          "oof_std": 2.0036256313323975,
+          "label_std": 0.7911921739578247
+        },
+        "CYP2D6": {
+          "oof_rmse": 2.3912012577056885,
+          "oof_spearman": 0.3339130731707948,
+          "oof_std": 2.1466002464294434,
+          "label_std": 0.9055319428443909
+        },
+        "CYP3A4": {
+          "oof_rmse": 2.6301372051239014,
+          "oof_spearman": 0.36472602340866356,
+          "oof_std": 2.3106513023376465,
+          "label_std": 1.0997517108917236
+        }
+      }
+    },
+    "mse": {
+      "internal_es_rmse": 2.5047335624694824,
+      "calibration": [
+        [
+          0.13905104630808607,
+          4.423656149769449
+        ],
+        [
+          0.06912667487612341,
+          4.366876005335671
+        ],
+        [
+          0.09557989202776414,
+          4.451369083255463
+        ],
+        [
+          0.037041127692063816,
+          3.9682497255229303
+        ]
+      ],
+      "raw_oof_diagnostics": {
+        "CYP1A2": {
+          "oof_rmse": 2.498856782913208,
+          "oof_spearman": 0.3744223642054524,
+          "oof_std": 2.2720744609832764,
+          "label_std": 1.0382550954818726
+        },
+        "CYP2C9": {
+          "oof_rmse": 2.576258420944214,
+          "oof_spearman": 0.26519152221265035,
+          "oof_std": 2.0778279304504395,
+          "label_std": 0.7911921739578247
+        },
+        "CYP2D6": {
+          "oof_rmse": 2.4136266708374023,
+          "oof_spearman": 0.3507108128762138,
+          "oof_std": 2.1188981533050537,
+          "label_std": 0.9055319428443909
+        },
+        "CYP3A4": {
+          "oof_rmse": 2.7987775802612305,
+          "oof_spearman": 0.3489153060631903,
+          "oof_std": 2.395878791809082,
+          "label_std": 1.0997517108917236
+        }
+      }
+    }
+  }
+}
