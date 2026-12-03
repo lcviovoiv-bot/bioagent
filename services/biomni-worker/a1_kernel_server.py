@@ -1071,13 +1071,14 @@ def stage_input_chunk(
     return {"name": name, "size": offset + len(data), "sha256": digest, "complete": True}
 
 
-def _resolve_work_file(relative: str, conversation_id: str | None = None) -> Path | None:
+def _resolve_work_file(relative: str, conversation_id: str) -> Path | None:
     """Resolve a work-dir relative path for download, refusing escapes.
 
-    A5-b: when ``conversation_id`` is provided the file must live inside that
+    A5-b: ``conversation_id`` is required. The file must live inside that
     conversation's subtree, so one conversation cannot download another's
-    inputs or results. Without it the legacy whole-tree behaviour is kept for
-    operator tooling; the web client always sends the conversation id.
+    inputs or results. The work root is shared by every conversation on this
+    process; there is no user id in the path. Callers must pass the
+    conversation id they already authorized.
     """
     if not relative or len(relative) > 1024 or relative.startswith("/") or "\x00" in relative:
         return None
@@ -1090,14 +1091,13 @@ def _resolve_work_file(relative: str, conversation_id: str | None = None) -> Pat
         candidate.relative_to(root)
     except ValueError:
         return None
-    if conversation_id is not None:
-        conversation = conversation_root(conversation_id)
-        if conversation is None:
-            return None
-        try:
-            candidate.relative_to(conversation.resolve(strict=False))
-        except ValueError:
-            return None
+    conversation = conversation_root(conversation_id)
+    if conversation is None:
+        return None
+    try:
+        candidate.relative_to(conversation.resolve(strict=False))
+    except ValueError:
+        return None
     if candidate == root or not candidate.is_file() or candidate.is_symlink():
         return None
     try:
@@ -1202,12 +1202,10 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     return
                 query = parse_qs(urlsplit(self.path).query)
                 conversation_id = (query.get("conversationId") or [""])[0]
-                root: Path | None = _work_root()
-                if conversation_id:
-                    root = conversation_root(conversation_id)
-                    if root is None:
-                        self._send(422, {"code": "kernel_conversation_id_invalid"})
-                        return
+                root = conversation_root(conversation_id)
+                if root is None:
+                    self._send(422, {"code": "kernel_conversation_id_invalid"})
+                    return
                 files = []
                 if root is not None and root.is_dir():
                     for item in sorted(root.rglob("*")):
@@ -1232,10 +1230,10 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 query = parse_qs(urlsplit(self.path).query)
                 relative = (query.get("path") or [""])[0]
                 conversation_id = (query.get("conversationId") or [""])[0]
-                if conversation_id and conversation_root(conversation_id) is None:
+                if conversation_root(conversation_id) is None:
                     self._send(422, {"code": "kernel_conversation_id_invalid"})
                     return
-                target = _resolve_work_file(relative, conversation_id or None)
+                target = _resolve_work_file(relative, conversation_id)
                 if target is None:
                     self._send(404, {"code": "kernel_file_not_found"})
                     return
