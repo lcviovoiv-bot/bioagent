@@ -407,82 +407,86 @@ export function ProjectPicker({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const { locale } = useI18n();
   const { projects, defaultProjectId } = useProjects();
-  const english = locale === "en";
   // 侧栏「查看全部 / 所有最近任务」都指向项目任务表；没有项目上下文时退回项目页。
   const tasksHref = currentProjectId ? `/projects/${currentProjectId}/tasks` : "/workbench/projects";
   const others = projects.filter((project) => project.id !== defaultProjectId);
   const defaultName = projects.find((project) => project.id === defaultProjectId)?.name;
+  // 行样式逐条对上游 popover 的 cmdk-item：mx-1 px-3、rounded-sm、py-1.5 text-sm；
+  // 当前项目常亮 primary/30（上游同款，换主题后是蓝色而不是米黄），悬停加深；
+  // 其余项目只在选中态走 accent/50。footer 两条统一 px-2。
+  const rowBase =
+    "relative mx-1 flex cursor-default select-none items-center gap-2 rounded-sm px-3 py-1.5 text-sm outline-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
+  const rowCurrent = "bg-primary/40 hover:bg-primary/50";
+  const rowIdle = "hover:bg-accent/50";
+  const footerRow =
+    "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-accent/50";
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
         role="dialog"
         data-state="open"
         onClick={(e) => e.stopPropagation()}
-        className="fixed z-50 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md"
-        style={{ top: anchor.top + anchor.height + 4, left: anchor.left, width: 280 }}
+        className="fixed z-50 w-[280px] overflow-hidden rounded-xl border border-border bg-popover p-0 text-popover-foreground shadow-lg outline-none"
+        style={{ top: anchor.top + anchor.height + 4, left: anchor.left }}
       >
         <div className="flex h-full w-full flex-col overflow-hidden rounded-none bg-popover text-popover-foreground">
           <div id="project-switcher-options" role="listbox" className="max-h-80 overflow-y-auto overflow-x-hidden pt-1">
-            <button type="button"
+            <div
               role="option"
               aria-selected={currentProjectId === defaultProjectId}
+              title={defaultName || current}
               onClick={() => {
                 onClose();
                 router.push("/new");
               }}
-              className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+              className={cn(rowBase, currentProjectId === defaultProjectId ? rowCurrent : rowIdle)}
             >
               <span className="block max-w-[240px] truncate">
-                {defaultName === "默认项目" ? (english ? "Quick Tasks" : "快速任务") : defaultName || current}
+                {defaultName === "默认项目" ? <T>{"快速任务"}</T> : defaultName || current}
                 <span className="ml-1 text-muted-foreground"><T>{"(默认)"}</T></span>
               </span>
-            </button>
-            {others.length ? (
-              <div className="mt-1 px-2 py-1 text-[11px] font-medium text-muted-foreground">
-                {english ? "Projects" : "项目"}
-              </div>
-            ) : null}
+            </div>
             {others.map((project) => (
-              <button type="button"
+              <div
                 key={project.id}
                 role="option"
                 aria-selected={currentProjectId === project.id}
+                title={project.name}
                 onClick={() => {
                   onClose();
                   router.push(`/projects/${encodeURIComponent(project.id)}/tasks`);
                 }}
-                className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                className={cn(rowBase, currentProjectId === project.id ? rowCurrent : rowIdle)}
               >
                 <span className="block max-w-[240px] truncate">{project.name}</span>
-              </button>
+              </div>
             ))}
-          </div>
-          <div className="sticky bottom-0 mt-1 border-t border-border bg-popover p-1">
-            <div
-              role="option"
-              onClick={() => {
-                onClose();
-                router.push(tasksHref);
-              }}
-              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
-            >
-              <History className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate"><T>{"所有最近任务"}</T></span>
-            </div>
-          </div>
-          <div className="border-t border-border p-1">
-            <div
-              role="option"
-              onClick={() => {
-                onClose();
-                router.push("/workbench/projects");
-              }}
-              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
-            >
-              <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate"><T>{"创建新项目"}</T></span>
+            <div className="sticky bottom-0 mt-1 border-t border-border bg-popover p-1">
+              <div
+                role="option"
+                aria-selected={false}
+                onClick={() => {
+                  onClose();
+                  router.push(tasksHref);
+                }}
+                className={footerRow}
+              >
+                <History className="h-4 w-4 text-muted-foreground" />
+                <span className="truncate"><T>{"所有最近任务"}</T></span>
+              </div>
+              <div
+                role="option"
+                aria-selected={false}
+                onClick={() => {
+                  onClose();
+                  router.push("/workbench/projects");
+                }}
+                className={footerRow}
+              >
+                <Plus className="h-4 w-4 text-muted-foreground" />
+                <span className="truncate"><T>{"创建新项目"}</T></span>
+              </div>
             </div>
           </div>
         </div>
