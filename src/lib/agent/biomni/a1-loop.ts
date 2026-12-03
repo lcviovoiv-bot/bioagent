@@ -91,6 +91,12 @@ export type A1LoopInput = {
    * 追加在 A1 系统提示末尾，不改写既有规则段落。
    */
   userMemoryBlock?: string;
+  /**
+   * 项目设置（Settings → Projects）渲染成的一块文本，空串表示不注入。
+   * 与 kernel 传输同一份文本（`projectSettingsPromptBlock`），只是这里由本进程
+   * 拼进系统提示，不需要走 RPC。
+   */
+  projectContext?: string;
   complete: A1Completer;
   executor: A1Executor;
   signal?: AbortSignal;
@@ -111,6 +117,7 @@ export function buildA1SystemPrompt(input: {
   context?: Record<string, unknown>;
   extra?: string;
   userMemoryBlock?: string;
+  projectContext?: string;
 } = {}): string {
   // Project names/metadata are user-controlled. Keep them in one fenced JSON
   // block and escape "<" so a crafted file name cannot close the fence and issue
@@ -144,7 +151,7 @@ Rules:
 - Treat the capability boundary below as authoritative. If a request is not explicitly offline-usable, it is fail-closed: say what is missing and continue with an offline alternative. Never claim GPU, data-lake, external-network or external-binary access, and never claim full BioAgent parity.
 ${capabilityBoundary}
 ${toolCatalog}
-- When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}${input.userMemoryBlock ?? ""}`;
+- When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}${input.userMemoryBlock ?? ""}${input.projectContext ? "\n\n" + input.projectContext : ""}`;
 }
 
 function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event) {
@@ -157,7 +164,7 @@ function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event
 export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   const events: A1Event[] = [];
   const messages: A1Message[] = [
-    { role: "system", content: input.systemPrompt ?? buildA1SystemPrompt({ context: input.context, userMemoryBlock: input.userMemoryBlock }) },
+    { role: "system", content: input.systemPrompt ?? buildA1SystemPrompt({ context: input.context, userMemoryBlock: input.userMemoryBlock, projectContext: input.projectContext }) },
     ...(input.history ?? []),
     { role: "user", content: input.query },
   ];

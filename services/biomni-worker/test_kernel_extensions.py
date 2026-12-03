@@ -536,8 +536,20 @@ class ExtensionTurnBoundaryTest(unittest.TestCase):
         )
         self.assertEqual(
             sorted(request),
-            ["conversationId", "history", "inputFiles", "query", "timeoutSeconds", "turnId"],
+            [
+                "conversationId",
+                "history",
+                "inputFiles",
+                "projectContext",
+                "projectSkills",
+                "query",
+                "timeoutSeconds",
+                "turnId",
+            ],
         )
+        # 新增的两个键是**工作区配置**（Settings → Projects 建任务时的快照），
+        # 不是算子扩展：它们只能改提示词里的项目上下文与要落盘的技能，碰不到
+        # add_software / add_tool / MCP 那条算子通道。扩展字段仍然一律不收。
         for key in ("extensions", "tools", "data", "software", "add_software"):
             self.assertNotIn(key, request)
 

@@ -23,6 +23,7 @@
 import { prisma } from "@/lib/db";
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 import { canManageProject, resolveProjectAccess } from "@/lib/projects/access";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 
 export class ConversationHandoffError extends Error {
   constructor(
@@ -159,21 +160,24 @@ export async function handoffConversation(input: {
     });
 
     const label = nickname.get(targetUserId) || "另一位成员";
+    const payload = JSON.stringify({
+      handoff: {
+        fromUserId: previousOwnerUserId,
+        toUserId: targetUserId,
+        actorUserId: input.actorUserId,
+        projectId: conversation.projectId,
+        at: at.toISOString(),
+        runsTransferred: transferred.count,
+      },
+    });
+    const indexBase = await nextMessageIndexBase(conversation.id, tx);
     const message = await tx.message.create({
       data: {
         conversationId: conversation.id,
         role: "system",
         content: `任务已交接给 ${label}`,
-        payload: JSON.stringify({
-          handoff: {
-            fromUserId: previousOwnerUserId,
-            toUserId: targetUserId,
-            actorUserId: input.actorUserId,
-            projectId: conversation.projectId,
-            at: at.toISOString(),
-            runsTransferred: transferred.count,
-          },
-        }),
+        payload,
+        ...deriveMessageColumns(payload, { index: indexBase + 1 }),
       },
       select: { id: true },
     });

@@ -53,6 +53,8 @@ function fakeDb(initialContext = "{}") {
         return { id: args.where.id };
       },
     },
+    // 取号走参数化 SQL（message-columns.nextMessageIndexBase）。
+    $queryRawUnsafe: async () => [{ maxIndex: 0, total: 0 }],
     message: {
       create: async (args: { data: Omit<FakeMessage, "id" | "payload"> & { payload?: string } }) => {
         const row: FakeMessage = {

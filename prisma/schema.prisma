@@ -735,6 +735,27 @@ model Conversation {
   /// 是否在等子智能体（上游 `waiting_on_agents`）。与 `activeChildCount` 一起构成
   /// `hasActiveChildren`（E1-4）。
   waitingOnAgents        Boolean   @default(false)
+  /// 建会话请求里的 `auto_mode`（上游只在为真时带这个键，缺席即 false）。
+  /// 落库而不是只进 optionsJson，是因为「A/B 对比里的 auto 会话」必须可查询。
+  /// Added additively via prisma/sql/20261202_session_model_identity_additive.sql.
+  autoMode               Boolean   @default(false)
+  /// 请求里的 `agent_runtime`；空串 = 请求没带（不代调用方选运行时）。
+  agentRuntime           String    @default("")
+  /// 请求里的 `llm` 原值（tier 或完整 model id，受 SHOW_MODEL_SELECTOR 闸）。
+  /// 空串 = 请求没带 `llm`（此时模型身份走 `modelProfile`）。
+  requestedLlm           String    @default("")
+  /// `requestedLlm` 是否是档位（standard/fast/max/adaptive/premium）而不是 model id。
+  requestedLlmIsTier     Boolean   @default(false)
+  /// 请求里的 `model_profile` 原值；空串 = 请求没带，**不等于** standard。
+  modelProfile           String    @default("")
+  /// 服务端解析后实际落到的模型（上游 `registry_model_id`，如 `fireworks/…`）。
+  registryModelId        String    @default("")
+  /// `registryModelId` 的厂商/家族前缀（`a/b` → `a`；`gpt-6.1-sol-high` → `gpt`）。
+  modelFamily            String    @default("")
+  /// 档位 → 模型的解析快照：standard 档映射到的模型 id。
+  standardProfileModelId String    @default("")
+  /// 档位 → 模型的解析快照：Max 档（上游 wire 值 `premium`）映射到的模型 id。
+  maxProfileModelId      String    @default("")
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
@@ -756,6 +777,25 @@ model Message {
   role           String
   content        String
   payload        String       @default("{}")
+  /// 会话内单调序号（1 起）。0 = 迁移前旧行，读路径回退到 createdAt 排序。
+  /// Added additively via prisma/sql/20261202_message_columns_additive.sql.
+  messageIndex   Int          @default(0)
+  /// 上游 message_id（msg_<hex>）。跨系统对账 / 幂等重放的锚点；旧行 NULL。
+  externalId     String?
+  /// 上游 message_kind，与 role 正交；空串 = 未标注。
+  kind           String       @default("")
+  /// tool 消息回指的调用 id；非 tool 消息 NULL。
+  toolCallId     String?
+  /// 工具名（如 Write / Bash）；按工具聚合走列。
+  toolName       String?
+  /// 嵌套工具 / 子智能体调用树的父调用 id。
+  parentToolCallId String?
+  /// 消息级系统事件（session_interrupted / machines_hibernated）；空串 = 无。
+  systemEventType String      @default("")
+  /// 逐消息 token；0 = 未知 / 未计。结算口径仍在 ExecutionLedger / TaskBill。
+  tokensUsed     Int          @default(0)
+  /// 读路径默认过滤内部 trace；旧行默认可见。
+  isVisible      Boolean      @default(true)
   /// WP7-h AI disclosure marker. Empty means "no disclosure" (legacy rows).
   /// Added additively via prisma/sql/20261009_analysis_plan_species.sql.
   aiDisclosure   String       @default("")
@@ -2283,6 +2323,10 @@ model AgentSessionState {
   /// sessions/create 的透传参数（model_profile / auto_mode / agent_swarm …），
   /// 在对应列落地之前不丢字段。
   optionsJson    String       @default("{}")
+  /// 无活心跳的 cancel 分支写下的中断截止时间（上游 `cancel_cutoff_at`）。
+  /// NULL = 这个分支没发生过（有心跳的 cancel 不写，正常结束也不写）。
+  /// Added additively via prisma/sql/20261202_session_model_identity_additive.sql.
+  cancelCutoffAt DateTime?
   updatedAtMs    Int
 
   @@index([archivedAtMs])

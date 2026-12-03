@@ -1,0 +1,103 @@
+{
+  "version": "20261202",
+  "lastReviewed": "2026-12-02",
+  "rule": "biomni 上已有、bioagent 尚未整合的内容一律保留；本清单里的路径缺失即视为回退（tests/upstream-surface-retained.test.ts 会红）。status 说明的是接线进度，不是存在性。",
+  "source": "2026-12-02 指令：对齐 biomni，biomni 上有的内容都不能删除。本文件此前一直未入库（untracked），CI 上没有任何护栏；本次补提交。",
+  "landedWaves": [
+    { "pr": 798, "commit": "bbb63c95", "scope": "读表行数取上传时画像（profileJson），修掉大文件行数不一致", "group": "data-and-scale" },
+    { "pr": 799, "commit": "96334a39", "scope": "旧 real-runner.ts 改为委托活注册表，拆掉同名 API 静默返回空表", "group": "real-pipeline-branch" },
+    { "pr": 797, "commit": "3ace6825", "scope": "swarm 闸门收敛为 gate-client.ts 单一权威（两个组件只负责画）", "group": "unwired-ui" },
+    { "pr": 800, "commit": "a5c4f91f", "scope": "/capabilities 规模数字改由 publicScale() 供给", "group": "data-and-scale" }
+  ],
+  "ciGap": "tests/upstream-surface-retained.test.ts 尚未接入任何 workflow：ci.yml 是显式测试清单（无 glob）且属各线禁改的公共文件，要形成真门禁需单开一条只改 ci.yml 的线，并在 scripts/check-reviewed-ci-coverage.mjs 的 REVIEWED_TESTS 登记。",
+  "statusLegend": {
+    "wired": "已经接线并有测试守",
+    "partial": "部分接线，剩余项在本条 next 里",
+    "pending": "尚未接线，前提已核实成立",
+    "resolved-no-action": "核查后确认无需接线（前提不成立或已被替代实现覆盖），保留文件仅作溯源",
+    "forbidden": "接线会违反既有契约/测试，不应接"
+  },
+  "groups": [
+    {
+      "id": "target-atlas-ui",
+      "surface": "Target Atlas 原生界面（检索/证据/靶点详情）",
+      "biomni": "已有",
+      "bioagent": "实现完整但零引用；线上走 /bioagent-apps/atlas 采集包 iframe",
+      "status": "pending",
+      "next": "在 workbench/apps/[appId] 增加 native 渲染分支，用 atlas-app-split / captured-session-parity 做对拍后再切流",
+      "files": [
+        "src/components/workbench/biomni/atlas/AtlasSurface.tsx",
+        "src/components/workbench/biomni/atlas/AtlasTargetDetail.tsx",
+        "src/components/workbench/biomni/atlas/target-detail.ts",
+        "src/components/workbench/biomni/atlas/atlas-expression.ts",
+        "src/components/workbench/biomni/atlas/atlas-genetics.ts",
+        "src/components/workbench/biomni/atlas/atlas-numeric.ts"
+      ]
+    },
+    {
+      "id": "real-pipeline-branch",
+      "surface": "「真跑」管线分支（assay / 富集 / 分子生物学一条链）",
+      "biomni": "已有",
+      "bioagent": "前提不成立：16 个 pipelineId 全部已在 real/registry.ts（64 个）注册且 demo 能真跑；runners/phase1.ts 是上游 #107 以新接口重写后留下的死副本（0 export、无人 import）",
+      "status": "resolved-no-action",
+      "landed": "#799 96334a39",
+      "next": "已做：旧 real-runner.ts 改为委托活注册表，registerRunner 降级为 warn，避免同名 API 静默返回空表。不要再用 phase1 覆盖活实现——产物契约不同（旧 result.tsv vs 现 ora.tsv）",
+      "files": [
+        "src/lib/pipelines/runners/phase1.ts",
+        "src/lib/pipelines/real-runner.ts"
+      ]
+    },
+    {
+      "id": "plot-renderers",
+      "surface": "热图 / 生存曲线 / 箱线 / PCA 渲染器",
+      "biomni": "已有",
+      "bioagent": "功能与 real/plots.ts 重叠的旧副本；runners/phase1.ts 仍从 plot/extra 取四个 SVG 函数",
+      "status": "pending",
+      "next": "逐函数对拍后合并到 real/plots.ts，保留现有签名；合并前先把 phase1.ts 的 import 指向新位置，否则会断",
+      "files": [
+        "src/lib/plot/extra.ts"
+      ]
+    },
+    {
+      "id": "unwired-ui",
+      "surface": "应用外壳、帮助菜单、加入团队、swarm 免费档闸、邮箱登录、Skill 加载态、5 个 UI 原语",
+      "biomni": "已有",
+      "bioagent": "闸门逻辑已收敛为 gate-client.ts 单一权威（两个组件只负责画）；其余仍未接线",
+      "status": "partial",
+      "landed": "#797 3ace6825（闸门部分）",
+      "next": "app-shell / help-menu / join-team-view / biomni-email-login 按页面接线（需设计确认）；5 个 UI 原语在页面级替换时一并统一。SkillLoading 禁止接线——src/app/skills/** 引用它会让正文进 <div hidden>，tests/skill-detail-no-loading-shell.test.ts 会红",
+      "forbidden": [
+        {
+          "file": "src/components/workbench/biomni/SkillLoading.tsx",
+          "reason": "D1 契约：技能详情路由不得用客户端 loading 兜底，否则 notFound() 退化成 200 空壳"
+        }
+      ],
+      "files": [
+        "src/components/layout/app-shell.tsx",
+        "src/components/layout/help-menu.tsx",
+        "src/components/workbench/biomni/join-team-view.tsx",
+        "src/components/swarm/swarm-toggle.tsx",
+        "src/components/auth/biomni-email-login.tsx",
+        "src/components/workbench/biomni/SkillLoading.tsx",
+        "src/components/ui/card.tsx",
+        "src/components/ui/badge.tsx",
+        "src/components/ui/input.tsx",
+        "src/components/ui/textarea.tsx",
+        "src/components/ui/scroll-area.tsx"
+      ]
+    },
+    {
+      "id": "data-and-scale",
+      "surface": "文件画像缓存回填 + 对外规模数字",
+      "biomni": "已有",
+      "bioagent": "publicScale() 已接入 /capabilities；profile-cache 读路径已接进 read_uploaded_table",
+      "status": "partial",
+      "landed": "#798 bbb63c95、#800 a5c4f91f",
+      "next": "遗留一处同病症：src/lib/agent/biomni/a1-kernel-transport.ts:507 的 describeKernelInputs 显式 select 不含 profileJson，且用 split 行计数，带引号换行的 CSV 会与上传卡片不一致；改法相同（select 补列 + profileForProjectFile）",
+      "files": [
+        "src/lib/data/profile-cache.ts",
+        "src/lib/geo/scale.ts"
+      ]
+    }
+  ]
+}

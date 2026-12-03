@@ -37,8 +37,12 @@ import {
 import { assemblePlanDraft, draftPlanForPrompt, type PlanDraft, type PlanProvenance } from "./plan-draft";
 import { draftPlanWithModel } from "@/lib/agent/plan-turn";
 import { FALLBACK_DISABLED, FallbackDisabledError } from "@/lib/agent/fail-closed";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 
-export type PublicTaskTurnDb = Pick<PrismaClient, "conversation" | "message">;
+// `$queryRawUnsafe` is part of the contract because persisting a turn needs the
+// next `Message.messageIndex`, and that base comes from one aggregate query
+// (`nextMessageIndexBase`) rather than a per-row scan. Test doubles must stub it.
+export type PublicTaskTurnDb = Pick<PrismaClient, "conversation" | "message" | "$queryRawUnsafe">;
 
 /** Engine mode for one dispatch; `orchestrate` (analysis) unless a caller picks another. */
 export type PublicTaskTurnMode = "explore" | "orchestrate";
@@ -226,20 +230,23 @@ async function persistPlanDraft(
 ): Promise<string | null> {
   const now = new Date().toISOString();
   try {
+    const payload = JSON.stringify({
+      publicPlan: {
+        provenance: draft.provenance,
+        title: draft.title,
+        ...(draft.pipeline ? { pipeline_id: draft.pipeline.id } : {}),
+      },
+      publicInput: { user_message_id: input.userMessageId, file_ids: [] },
+      publicTurn: { status: "completed", started_at: now, completed_at: now },
+    });
+    const indexBase = await nextMessageIndexBase(input.conversationId, db);
     const message = await db.message.create({
       data: {
         conversationId: input.conversationId,
         role: "assistant",
         content: draft.markdown,
-        payload: JSON.stringify({
-          publicPlan: {
-            provenance: draft.provenance,
-            title: draft.title,
-            ...(draft.pipeline ? { pipeline_id: draft.pipeline.id } : {}),
-          },
-          publicInput: { user_message_id: input.userMessageId, file_ids: [] },
-          publicTurn: { status: "completed", started_at: now, completed_at: now },
-        }),
+        payload,
+        ...deriveMessageColumns(payload, { index: indexBase + 1 }),
       },
       select: { id: true },
     });
