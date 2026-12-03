@@ -5,6 +5,7 @@ import { biomniTool, biomniToolSchemas } from "./biomni/registry";
 import { LEAD_DECOMPOSE_TOOL_NAME, leadDecomposeToolSchema } from "./swarm/lead-decompose-tool";
 import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
 import { getSkillMarkdown } from "@/lib/biomni/skills-content";
+import { curateSkillReferences } from "@/lib/biomni/skill-reference-curation";
 import type { HistoryTurn } from "./history";
 import { researchResourceSchemas, runResearchResourceTool } from "./research-resources";
 import { dialogueMaxRounds } from "./loop-budget";
@@ -67,7 +68,7 @@ export function attachedSkillContext(slugs?: string[]): string {
   for (const slug of [...new Set(slugs)].slice(0, 3)) {
     const meta = BIOAGENT_SKILLS.find((skill) => skill.id === slug || skill.name === slug);
     const body = meta?.detailId ? getSkillMarkdown(meta.detailId) : "";
-    const excerpt = body.trim().slice(0, 24_000);
+    const excerpt = curateSkillReferences(body).markdown.trim().slice(0, 24_000);
     blocks.push(
       `### Attached Skill: ${slug}\n` +
         (excerpt ||
