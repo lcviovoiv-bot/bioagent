@@ -19,8 +19,16 @@ const dbFile = join(testDirectory, "fixture.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
-const UID = "u-profile-cache";
-const PID = "p-profile-cache";
+/**
+ * Every run gets its own blob subtree. The blobs root is hardcoded to
+ * `process.cwd()/blobs` across the app (src/lib/files.ts and friends), so the
+ * directory cannot be moved into the temp folder. With a fixed id, a previous
+ * run's `after()` cleanup can delete the CSV that the next run is reading, and
+ * the failure looks like a data problem rather than a collision.
+ */
+const RUN_ID = `${process.pid}-${Date.now().toString(36)}`;
+const UID = `u-profile-cache-${RUN_ID}`;
+const PID = `p-profile-cache-${RUN_ID}`;
 const BLOBS = join(process.cwd(), "blobs", UID, PID, "in");
 
 // Header + 3 data rows, comma separated.
