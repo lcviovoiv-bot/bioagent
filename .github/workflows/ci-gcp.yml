@@ -49,6 +49,8 @@ jobs:
       - name: Authoring gates
         run: |
           node scripts/check-public-brand.mjs
+          node scripts/check-public-brand-jsx.mjs
+          node --test tests/public-brand-jsx.test.mjs
           node scripts/check-sku-matrix.mjs
           node scripts/check-ci-runners.mjs
           npm run check:catalog-drift
