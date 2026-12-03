@@ -21,9 +21,9 @@
   "total": 1752,
   "byStatus": {
    "full": 149,
-   "partial": 460,
-   "unverified": 956,
-   "missing": 36,
+   "partial": 627,
+   "unverified": 781,
+   "missing": 44,
    "fail-closed": 131,
    "n/a": 20
   },
@@ -96,9 +96,9 @@
    "total": 1752,
    "byStatus": {
     "full": 149,
-    "partial": 460,
-    "unverified": 956,
-    "missing": 36,
+    "partial": 627,
+    "unverified": 781,
+    "missing": 44,
     "fail-closed": 131,
     "n/a": 20
    },
@@ -129,9 +129,9 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": -437,
-   "unverified": 956,
-   "missing": -518,
+   "partial": -270,
+   "unverified": 781,
+   "missing": -510,
    "fail-closed": 0,
    "n/a": 14
   },
@@ -16822,31 +16822,34 @@
    "id": "ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|为 HPC 验证 在 HPC 运行前检查流水线。 打开技能|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|从分析开始 从这里开始 将分析或笔记本转换为流水线。 打开技能|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|创建可复用模块 将工具或分析步骤封装为可复用模块。 打开技能|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.更新信息-cc1816",
@@ -16872,631 +16875,694 @@
    "id": "ui.control.a.构建自定义流水线-d06176",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|构建自定义流水线|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.查看价格-02bdea",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__billing.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|查看价格。|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
+   "notes": "runtime capture of settings__billing renders it in the same state; pixel/DOM 1:1 diff pending; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
   },
   {
    "id": "ui.control.a.模块文档-aardvark-compare-2b6799",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: aardvark/compare|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-aardvark-merge-3fe489",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: aardvark/merge|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-abacas-ce5af6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: abacas|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-abra2-29bf24",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: abra2|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-abricate-run-cfda6f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: abricate/run|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-abricate-summary-71729f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: abricate/summary|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-abritamr-run-09ac69",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: abritamr/run|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-abyss-abysspe-1c9689",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: abyss/abysspe|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-adapterremoval-295fa0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: adapterremoval|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-adapterremovalfixprefix-eb603e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: adapterremovalfixprefix|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-admixture-2c6995",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: admixture|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-affy-justrma-a15add",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: affy/justrma|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-convertbed2gff-4c7149",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/convertbed2gff|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-convertgff2bed-435056",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/convertgff2bed|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-convertspgff2gtf-39c709",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/convertspgff2gtf|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-convertspgff2tsv-ce0e92",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/convertspgff2tsv|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-convertspgxf2gxf-38f8d1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/convertspgxf2gxf|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spaddintrons-e9e7d6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spaddintrons|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spextractsequences-998d4c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spextractsequences|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spfilterbyorfsize-93fe15",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spfilterbyorfsize|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spfilterfeaturefromkilllist-17612e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spfilterfeaturefromkilllist|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spflagshortintrons-0b87a7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spflagshortintrons|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spkeeplongestisoform-4f37e2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spkeeplongestisoform|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spmergeannotations-6bc998",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spmergeannotations|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-spstatistics-363840",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/spstatistics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agat-sqstatbasic-9c641f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agat/sqstatbasic|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-agrvate-a4a800",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: agrvate|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-ale-61dcc6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: ale|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-alignoth-34fe9f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: alignoth|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-allelecounter-d726c1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: allelecounter|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__tab_modules"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__tab_modules"
   },
   {
    "id": "ui.control.a.模块文档-ampcombi-f48afc",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: ampcombi|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-ampcombi2-cluster-4c23b6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: ampcombi2/cluster|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-ampcombi2-complete-10f586",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: ampcombi2/complete|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-ampcombi2-parsetables-98dde5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: ampcombi2/parsetables|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-ampir-f3140d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: ampir|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amplify-predict-c36556",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amplify/predict|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amps-28100d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amps|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amrfinderplus-run-7c1c14",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amrfinderplus/run|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amrfinderplus-update-672dcf",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amrfinderplus/update|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amulety-antiberta2-78f803",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amulety/antiberta2|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amulety-antiberty-ffb2a8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amulety/antiberty|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amulety-balmpaired-02f66b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amulety/balmpaired|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amulety-embed-a6d5ba",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amulety/embed|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amulety-esm2-bcdc6e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amulety/esm2|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-amulety-translate-3822d8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: amulety/translate|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-anarcii-7961bd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: anarcii|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-angsd-contamination-c5ca8d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: angsd/contamination|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-angsd-docounts-59528c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: angsd/docounts|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-angsd-dosaf-6f9ec0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: angsd/dosaf|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-angsd-gl-839235",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: angsd/gl|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-angsd-realsfs-85bb47",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: angsd/realsfs|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-angsd-soapsnpcalibration-6fb80c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: angsd/soapsnpcalibration|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-anndata-barcodes-005724",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: anndata/barcodes|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-anndata-convert-d90f6e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: anndata/convert|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-anndata-getsize-7c18cb",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: anndata/getsize|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-annosine-5e9811",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: annosine|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-annotsv-annotsv-96c78b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: annotsv/annotsv|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-annotsv-installannotations-9a0630",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: annotsv/installannotations|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-anota2seq-anota2seqrun-9a8c34",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: anota2seq/anota2seqrun|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.模块文档-antismash-antismash-d601b2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|模块文档: antismash/antismash|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__modules_page2 renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): pipelines__modules_page2"
   },
   {
    "id": "ui.control.a.流水线文档-fb1bd3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|流水线文档|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.添加支付方式-c4797d",
@@ -17512,11 +17578,12 @@
    "id": "ui.control.a.运行此流水线-3b0851",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|运行此流水线|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.返回到-phylo-inc-3f155a",
@@ -17642,11 +17709,12 @@
    "id": "ui.control.button.add-custom-connector-9f5ccd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__connectors.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Add custom connector|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__connectors"
+   "notes": "runtime capture of settings__connectors renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__connectors"
   },
   {
    "id": "ui.control.button.add-to-your-message-4327d3",
@@ -17672,31 +17740,34 @@
    "id": "ui.control.button.all-91-a8f173",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|全部 101|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): ui__skills_rail"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"全部 101\" (localized): the reference capture shows \"All 91\". 来源筛选的「全部」；数字是账号可见技能数，参考账号抓到 91/92，我们有 101 个; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): ui__skills_rail"
   },
   {
    "id": "ui.control.button.all-92-fe18fd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_new_menu.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|全部 101|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_new_menu renders the same control as \"全部 101\" (localized): the reference capture shows \"All 91\". 来源筛选的「全部」；数字是账号可见技能数，参考账号抓到 91/92，我们有 101 个; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.all-categories-eb0744",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|全部分类|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"全部分类\" (localized): the reference capture shows \"All categories\". 技能页的分类筛选下拉，参考写 All categories，我们写「全部分类」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.amyloid-plaque-11-f6be3a",
@@ -17712,11 +17783,12 @@
    "id": "ui.control.button.any-a22c3b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Any|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.apply-1a343a",
@@ -17742,11 +17814,12 @@
    "id": "ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|atacseq ATACSeq peak-calling and differential analysis pipeline.|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.back-to-top-452ff8",
@@ -17762,11 +17835,12 @@
    "id": "ui.control.button.bioinformatics-7d11af",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Bioinformatics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.biomni-apps-1ac0f7",
@@ -17782,21 +17856,23 @@
    "id": "ui.control.button.biomni-lab-91-c4dc63",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|智生云算 101|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): ui__skills_rail"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"智生云算 101\" (brand): the reference capture shows \"Biomni Lab 91\". 来源筛选里的自家来源；参考叫 Biomni Lab，我们叫智生云算; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): ui__skills_rail"
   },
   {
    "id": "ui.control.button.biomni-lab-92-ff38a1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_new_menu.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|智生云算 101|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_new_menu renders the same control as \"智生云算 101\" (brand): the reference capture shows \"Biomni Lab 91\". 来源筛选里的自家来源；参考叫 Biomni Lab，我们叫智生云算; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.browse-all-capabilities-e5e077",
@@ -17813,10 +17889,11 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/projects__new.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): projects__new"
+   "notes": "captured projects__new (1 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 1 capture(s): projects__new"
   },
   {
    "id": "ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0",
@@ -17842,21 +17919,23 @@
    "id": "ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|chipseq ChIP-seq peak-calling and differential analysis pipeline.|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.cl-9fc2b8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "captured settings__profile (12 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-25db21",
@@ -18022,11 +18101,12 @@
    "id": "ui.control.button.clinical-research-6e9f32",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Clinical Research|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.close-77594e",
@@ -18092,11 +18172,12 @@
    "id": "ui.control.button.collapse-e07935",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|收起|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders the same control as \"收起\" (localized): the reference capture shows \"Collapse\". 侧栏折叠按钮，参考写 Collapse，我们写「收起」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.column-view-b26046",
@@ -18122,11 +18203,12 @@
    "id": "ui.control.button.community-0-331be7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|社区 0|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"社区 0\" (localized): the reference capture shows \"Community 0\". 来源筛选的「社区」，参考写 Community 0，我们写「社区 0」，数字是账号数据; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.company-474171",
@@ -18172,21 +18254,23 @@
    "id": "ui.control.button.connect-6cbc13",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__connectors.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Connect|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__connectors"
+   "notes": "runtime capture of settings__connectors renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__connectors"
   },
   {
    "id": "ui.control.button.contact-our-team-3352dc",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|Contact our team|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.button.cookie-settings-6e3431",
@@ -18213,20 +18297,22 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/projects__new.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): projects__new"
+   "notes": "captured projects__new (1 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 1 capture(s): projects__new"
   },
   {
    "id": "ui.control.button.crispr-gene-editing-f9e164",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|CRISPR / Gene Editing|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.decline-e18620",
@@ -18312,41 +18398,45 @@
    "id": "ui.control.button.drug-discovery-14b9de",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Drug Discovery|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.enable-github-565db7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__connectors.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|启用 GitHub|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__connectors"
+   "notes": "runtime capture of settings__connectors renders the same control as \"启用 GitHub\" (localized): the reference capture shows \"Enable GitHub\". 连接器的 GitHub 启用按钮，参考写 Enable GitHub，我们写「启用 GitHub」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__connectors"
   },
   {
    "id": "ui.control.button.enable-linear-1a1bd8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__connectors.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|启用 Linear|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__connectors"
+   "notes": "runtime capture of settings__connectors renders the same control as \"启用 Linear\" (localized): the reference capture shows \"Enable Linear\". 连接器的 Linear 启用按钮，参考写 Enable Linear，我们写「启用 Linear」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__connectors"
   },
   {
    "id": "ui.control.button.enabled-disable-6dcfb0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|停用技能|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"停用技能\" (wording): the reference capture shows \"Enabled Disable\". 参考把开关两态拼成一个可访问名，我们只报动作「停用技能」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.enlarge-7d2c4f",
@@ -18402,11 +18492,12 @@
    "id": "ui.control.button.expand-for-multiline-c58085",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|展开为多行|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders the same control as \"展开为多行\" (localized): the reference capture shows \"Expand for multiline\". 输入框的展开按钮，参考写 Expand for multiline，我们写「展开为多行」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.expand-traces-64fc35",
@@ -18462,11 +18553,12 @@
    "id": "ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|fetchngs Pipeline to fetch metadata and raw FastQ files from public databases|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.files-ad6551",
@@ -18492,11 +18584,12 @@
    "id": "ui.control.button.fit-view-1054a4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Fit View|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.full-screen-7284bb",
@@ -18522,11 +18615,12 @@
    "id": "ui.control.button.genomics-828db9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Genomics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.global-pathology-5-80886d",
@@ -18602,21 +18696,23 @@
    "id": "ui.control.button.have-a-coupon-code-d49679",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__billing.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Have a coupon code?|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 7 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
+   "notes": "runtime capture of settings__billing renders it in the same state; pixel/DOM 1:1 diff pending; seen in 7 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
   },
   {
    "id": "ui.control.button.human-genetics-a2398f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Human Genetics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.identify-which-run-logs-already-contain-evidence-13148e",
@@ -18632,11 +18728,12 @@
    "id": "ui.control.button.immunology-fb0dd5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Immunology|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.limitations-101812",
@@ -18752,31 +18849,34 @@
    "id": "ui.control.button.metabolomics-024cd7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Metabolomics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.methylseq-methylation-bisulfite-sequencing-best--7e4b21",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|methylseq Methylation (Bisulfite-Sequencing) Best Practice analysis pipeline, part of the nf-core community.|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.mine-0-9c0881",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|我的 0|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"我的 0\" (localized): the reference capture shows \"Mine 0\". 来源筛选的「我的」，参考写 Mine 0，我们写「我的 0」，数字是账号数据; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.mjff-t2t-parkinson-s-atlas-d6389b",
@@ -18822,21 +18922,23 @@
    "id": "ui.control.button.nanoseq-a-pipeline-to-demultiplex-qc-and-map-nan-a04573",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|nanoseq A pipeline to demultiplex, QC and map Nanopore data|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.neuroscience-60ffbf",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Neuroscience|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.new-folder-263f5c",
@@ -18852,11 +18954,12 @@
    "id": "ui.control.button.new-skill-53778c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "summary|新建技能|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"新建技能\" (localized): the reference capture shows \"New skill\". 详情菜单的触发按钮；参考用 button，我们用 details/summary; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.next-041443",
@@ -19002,11 +19105,12 @@
    "id": "ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|oncoanalyser A comprehensive cancer DNA/RNA analysis and reporting pipeline|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.open-menu-13aeac",
@@ -19022,11 +19126,12 @@
    "id": "ui.control.button.other-efb295",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Other|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.overview-9febdb",
@@ -19092,11 +19197,12 @@
    "id": "ui.control.button.png-708a3b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|PNG|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.preflight-py-py-11-9-kb-fa5f8f",
@@ -19133,10 +19239,11 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "captured settings__profile (11 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.previous-5-rows-2ba4ea",
@@ -19202,41 +19309,45 @@
    "id": "ui.control.button.projects-f8dcf4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|项目|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders the same control as \"项目\" (localized): the reference capture shows \"Projects\". 设置页导航项；参考 button、我们 a; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.proteomics-772ee3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Proteomics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.published-results-new-be8417",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Published results New|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.python-ea9380",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Python|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.quick-tasks-62e777",
@@ -19252,21 +19363,23 @@
    "id": "ui.control.button.r-bc4cf2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|R|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|raredisease call and score variants from WGS/WES of rare disease patients|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.references-8fae2c",
@@ -19342,11 +19455,12 @@
    "id": "ui.control.button.rnaseq-rna-sequencing-analysis-pipeline-for-gene-0c9ef3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|rnaseq RNA sequencing analysis pipeline for gene/isoform quantification and extensive quality control.|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.samplesheet-fastq-245922",
@@ -19362,11 +19476,12 @@
    "id": "ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|sarek An open-source analysis pipeline to detect germline or somatic variants from whole genome or targeted sequencing|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac",
@@ -19392,11 +19507,12 @@
    "id": "ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|scrnaseq Pipeline for processing 10x Genomics single cell rnaseq data|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.scroll-to-bottom-bcd0be",
@@ -19462,71 +19578,78 @@
    "id": "ui.control.button.show-adaptyv-api-key-6e3cd9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 Adaptyv API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 Adaptyv API 密钥\" (localized): the reference capture shows \"Show Adaptyv API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.show-boltz-api-key-a7b617",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 Boltz API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 Boltz API 密钥\" (localized): the reference capture shows \"Show Boltz API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.show-disgenet-api-key-d9c3c6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 DISGENET API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 DISGENET API 密钥\" (localized): the reference capture shows \"Show DISGENET API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.show-genomic-intelligence-api-key-d0e13c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 Genomic Intelligence API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 Genomic Intelligence API 密钥\" (localized): the reference capture shows \"Show Genomic Intelligence API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.show-nvidia-nim-api-key-27328e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 NVIDIA NIM API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 NVIDIA NIM API 密钥\" (localized): the reference capture shows \"Show NVIDIA NIM API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.show-oncokb-api-key-1b50da",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 OncoKB API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 OncoKB API 密钥\" (localized): the reference capture shows \"Show OncoKB API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.show-synapse-api-key-1eca01",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|显示 Synapse API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"显示 Synapse API 密钥\" (localized): the reference capture shows \"Show Synapse API key\". 密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.button.shuffle-abdedb",
@@ -19542,11 +19665,12 @@
    "id": "ui.control.button.single-cell-58923f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Single Cell|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.skill-actions-6dac34",
@@ -19622,11 +19746,12 @@
    "id": "ui.control.button.structural-biology-65d4e1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Structural Biology|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.structure-columns-88bc91",
@@ -19682,11 +19807,12 @@
    "id": "ui.control.button.svg-aac363",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|SVG|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.swap-the-two-axes-44fef9",
@@ -19722,11 +19848,12 @@
    "id": "ui.control.button.team-0-89096e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|团队 0|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"团队 0\" (localized): the reference capture shows \"Team 0\". 来源筛选的「团队」，参考写 Team 0，我们写「团队 0」，数字是账号数据; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.button.templates-951dc0",
@@ -19762,11 +19889,12 @@
    "id": "ui.control.button.transcriptomics-1cf730",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Transcriptomics|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.transcriptomics-cell-cell-communication-ligand-r-fc2368",
@@ -19802,11 +19930,12 @@
    "id": "ui.control.button.update-billing-details-cb8aa8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__billing.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|更新账单信息|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
+   "notes": "runtime capture of settings__billing renders the same control as \"更新账单信息\" (localized): the reference capture shows \"Update billing details\". 账单信息更新入口，参考写 Update billing details，我们写「更新账单信息」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
   },
   {
    "id": "ui.control.button.upload-867f2f",
@@ -19822,11 +19951,12 @@
    "id": "ui.control.button.user-uploads-a4fdd8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|User uploads|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.validate-local-scripts-py-py-15-9-kb-085491",
@@ -19982,71 +20112,78 @@
    "id": "ui.control.button.zoom-in-c13c86",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Zoom In|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.zoom-out-b4480a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|Zoom Out|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders it in the same state; pixel/DOM 1:1 diff pending; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.上一页-abb62b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|上一页|disabled",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
   },
   {
    "id": "ui.control.button.下一页-74d093",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|下一页|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__tab_modules renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
   },
   {
    "id": "ui.control.button.个人资料-34b023",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|个人资料|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.个性化-fcbd45",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|个性化|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.中文-182b51",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "captured settings__personalization (1 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.从此处新建任务-9be087",
@@ -20092,11 +20229,12 @@
    "id": "ui.control.button.保存-d2492b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|保存|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): settings__profile, settings__integrations"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 2 capture(s): settings__profile, settings__integrations"
   },
   {
    "id": "ui.control.button.全部-dfc877",
@@ -20152,21 +20290,23 @@
    "id": "ui.control.button.创建团队-9e9eea",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__team.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|创建团队|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__team"
+   "notes": "runtime capture of settings__team renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 1 capture(s): settings__team"
   },
   {
    "id": "ui.control.button.升级到-pro-100-月-b1a406",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__billing.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|升级到 Pro · ¥100/月|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
+   "notes": "runtime capture of settings__billing renders the same control as \"升级到 Pro · ¥100/月\" (currency): the reference capture shows \"升级到 Pro · $100/月\". 同一个升级入口，参考以美元计价、我们以人民币计价; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
   },
   {
    "id": "ui.control.button.取消-e4b0cf",
@@ -20202,11 +20342,12 @@
    "id": "ui.control.button.团队-689b20",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|团队|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.在新任务中提问-3e9d21",
@@ -20222,11 +20363,12 @@
    "id": "ui.control.button.外部集成-e591d7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|外部集成|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.审查-92eee9",
@@ -20252,11 +20394,12 @@
    "id": "ui.control.button.帮助-132ead",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|帮助|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61",
@@ -20272,21 +20415,23 @@
    "id": "ui.control.button.技能-b1afd0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|技能|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.折叠面板-e11fa3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|收起面板|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders the same control as \"收起面板\" (wording): the reference capture shows \"折叠面板\". 参考写「折叠面板」，我们在 d69accfb 之后写「收起面板」; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.按月-100-月-按月计费-98fcf1",
@@ -20302,21 +20447,23 @@
    "id": "ui.control.button.搜索-ctrl-k-f0e1d0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|搜索 Ctrl+K|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.搜索-fdfe69",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|搜索|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.文件-df0e2d",
@@ -20332,21 +20479,23 @@
    "id": "ui.control.button.新建任务-837cdd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|新建任务|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.更改邮箱-3d5c62",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|更改邮箱|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.button.最超值-按年-83-34-月-1-000-年-免费-2-个月-1c8850",
@@ -20382,11 +20531,12 @@
    "id": "ui.control.button.查看全部-54ca07",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|查看全部|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.查看日志-97b191",
@@ -20412,31 +20562,34 @@
    "id": "ui.control.button.模块-5034e9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|模块|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 13 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 13 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.流水线-27b747",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|流水线|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 13 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "runtime capture of pipelines__tab_pipelines renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 13 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.流水线-38d90d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|流水线|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.添加付款方式-b5d3cd",
@@ -20452,31 +20605,34 @@
    "id": "ui.control.button.添加文件-b16b6d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|上传|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders the same control as \"上传\" (wording): the reference capture shows \"添加文件\". 头像上传按钮措辞不同; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.现代-柔和灰色边框-更轻盈的外观-1f8744",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|现代 柔和的暖灰描边，观感更轻|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders the same control as \"现代 柔和的暖灰描边，观感更轻\" (wording): the reference capture shows \"现代 柔和灰色边框，更轻盈的外观\". 主题卡片的描述文案不同; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.用量与账单-6f5bcd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|用量与账单|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.科学审查-94c33b",
@@ -20492,11 +20648,12 @@
    "id": "ui.control.button.经典-粗黑边框搭配主色调强调-58fa28",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|经典 醒目的黑色描边配主色强调|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders the same control as \"经典 醒目的黑色描边配主色强调\" (wording): the reference capture shows \"经典 粗黑边框搭配主色调强调\". 主题卡片的描述文案不同; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.自动-32769e",
@@ -20682,21 +20839,23 @@
    "id": "ui.control.button.连接器-a7a046",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|连接器|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.选择项目-53c524",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|选择项目|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.重试-29a84d",
@@ -20722,21 +20881,23 @@
    "id": "ui.control.button.隐私-75a7c8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "a|隐私|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this affordance as <a> while the reference uses another clickable element; same accessible name, state default, so the markup differs rather than the control; seen in 14 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.项目-8114d8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|项目|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders it in the same state; pixel/DOM 1:1 diff pending; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.项目-quick-tasks-a6d336",
@@ -20752,11 +20913,12 @@
    "id": "ui.control.button.项目设置-ed9c7a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "button|项目设置|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.input.ad-atlas-deg-weight-e119cd",
@@ -20772,11 +20934,12 @@
    "id": "ui.control.input.add-new-entry-f38720",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|添加新条目…|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__personalization"
+   "notes": "runtime capture of settings__personalization renders the same control as \"添加新条目…\" (localized): the reference capture shows \"Add new entry...\". 自定义字段输入框 placeholder; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.input.checkbox-579ab0",
@@ -20833,10 +20996,11 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "captured settings__profile (12 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.input.filter-files-bfac31",
@@ -20933,10 +21097,11 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/projects__new.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): projects__new"
+   "notes": "captured projects__new (1 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 1 capture(s): projects__new"
   },
   {
    "id": "ui.control.input.radio-createsharemode-90922d",
@@ -20972,21 +21137,23 @@
    "id": "ui.control.input.scholar-个人资料-url-1cdf55",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|Scholar 个人资料 URL|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.input.search-all-your-skills-8598fd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|搜索技能|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
+   "notes": "runtime capture of ui__skills_rail renders the same control as \"搜索技能\" (wording): the reference capture shows \"Search all your skills…\". 搜索框 placeholder 措辞不同; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 2 capture(s): ui__skills_rail, ui__skills_new_menu"
   },
   {
    "id": "ui.control.input.search-capabilities-48fec5",
@@ -21373,50 +21540,55 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "captured settings__profile (1 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.input.例如-0000-0002-1825-0097-601049",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|例如 0000-0002-1825-0097|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.input.例如-博士生-研究员-教授-552933",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|例如：博士生、研究员、教授|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.input.您的大学-公司或组织-e2218e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|您的大学、公司或组织|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.input.搜索名称-标签或描述-660894",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|搜索名称、标签或描述|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__tab_modules renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
   },
   {
    "id": "ui.control.input.查找过去的任务-消息或文件-19c281",
@@ -21432,21 +21604,23 @@
    "id": "ui.control.input.网站-url-51a35d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|网站 URL|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__profile"
+   "notes": "runtime capture of settings__profile renders this control, but in state default while the reference capture has it disabled; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded; seen in 1 capture(s): settings__profile"
   },
   {
    "id": "ui.control.input.输入api密钥-3df596",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "input|Adaptyv API 密钥|default",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): settings__integrations"
+   "notes": "runtime capture of settings__integrations renders the same control as \"Adaptyv API 密钥\" (wording): the reference capture shows \"输入API密钥\". 参考的 placeholder 是通用提示，我们直接写服务名; copy diff recorded in docs/biomni-parity/copy-map.json; seen in 1 capture(s): settings__integrations"
   },
   {
    "id": "ui.control.select.choose-the-horizontal-axis-83037e",
@@ -21512,21 +21686,23 @@
    "id": "ui.control.select.组件类型-db5fd5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "",
-   "status": "unverified",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/authed-windows-20261113.json",
+   "evidenceKey": "select|组件类型|default",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
+   "notes": "runtime capture of pipelines__tab_modules renders it in the same state; pixel/DOM 1:1 diff pending; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
   },
   {
    "id": "ui.control.textarea.describe-your-project-goals-subject-etc-3a9777",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/projects__new.html",
    "bioagentFile": "",
-   "status": "unverified",
+   "evidenceKey": "",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md; seen in 1 capture(s): projects__new"
+   "notes": "captured projects__new (1 page(s)); control absent from DOM: the page was measured and renders no control with this accessible name. Localized copy and a real gap look the same here, so a human classified it as missing; seen in 1 capture(s): projects__new"
   },
   {
    "id": "ui.page.files",
