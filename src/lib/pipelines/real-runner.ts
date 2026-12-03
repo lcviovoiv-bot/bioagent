@@ -1,6 +1,9 @@
 import { spawnSync } from "child_process";
-import { mkdir, writeFile } from "fs/promises";
-import { join } from "path";
+import { executeRealRunner as executeLiveRunner } from "@/lib/pipelines/real/framework";
+import {
+  hasRealRunner as liveHasRealRunner,
+  listRealRunners as liveListRealRunners,
+} from "@/lib/pipelines/real/registry";
 
 export class RunnerInputError extends Error {
   constructor(message: string) {
@@ -36,18 +39,34 @@ export type RealRunner = {
   run: (ctx: RunnerContext) => Promise<{ report: string; artifacts: Artifact[] }>;
 };
 
-const registry = new Map<string, RealRunner>();
+/** Ids passed to the deprecated registerRunner() API. Nothing reads this as a registry. */
+const unregistered = new Set<string>();
 
+/**
+ * @deprecated The live registry is `@/lib/pipelines/real/registry`. This only
+ * records the id and warns; it no longer makes a runner dispatchable.
+ */
 export function registerRunner(runner: RealRunner) {
-  registry.set(runner.id, runner);
+  if (unregistered.has(runner.id)) return;
+  unregistered.add(runner.id);
+  if (process.env.NODE_ENV !== "production") {
+    console.warn(
+      `[pipelines] registerRunner() is deprecated — "${runner.id}" must be registered via defineRunner in real/registry.ts`,
+    );
+  }
+}
+
+/** Ids seen by the deprecated registerRunner() API, for diagnostics and tests. */
+export function unregisteredIds(): string[] {
+  return [...unregistered];
 }
 
 export function hasRealRunner(id: string): boolean {
-  return registry.has(id);
+  return liveHasRealRunner(id);
 }
 
 export function listRealRunners(): string[] {
-  return [...registry.keys()];
+  return liveListRealRunners().map((runner) => runner.pipelineId);
 }
 
 export function dependencyNotes(deps: ToolDep[]): string[] {
@@ -84,64 +103,12 @@ export function dependencyNotes(deps: ToolDep[]): string[] {
   return notes;
 }
 
+/** @deprecated Delegate to the live framework so a wrong-module import still works. */
 export async function executeRealRunner(input: {
   pipelineId: string;
   workDir: string;
   params?: Record<string, unknown>;
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
-  const runner = registry.get(input.pipelineId);
-  if (!runner) throw new RunnerInputError(`pipeline ${input.pipelineId} 没有注册真实 runner。`);
-  const lines: string[] = [`[runner] ${runner.id}`, `[runner] real in-process execution`];
-  const log = (line: string) => {
-    lines.push(line);
-    input.onLog?.(line);
-  };
-  const outDir = join(input.workDir, "out");
-  const inDir = join(input.workDir, "in");
-  await mkdir(outDir, { recursive: true });
-  try {
-    const deps = dependencyNotes(runner.dependencies);
-    for (const note of deps) log(`[dep] ${note}`);
-    const result = await runner.run({
-      workDir: input.workDir,
-      inDir,
-      outDir,
-      params: input.params ?? {},
-      log,
-    });
-    const artifacts = result.artifacts.filter((artifact) => artifact.filename !== "outputs.json");
-    if (!artifacts.some((artifact) => artifact.filename === "result.tsv")) {
-      throw new RunnerInputError("runner 没有写出 result.tsv，拒绝把空结果当成交付。");
-    }
-    for (const artifact of artifacts) {
-      await writeFile(join(outDir, artifact.filename), artifact.body);
-      log(`[out] ${artifact.id} -> ${artifact.filename}`);
-    }
-    const index = {
-      schema: "biogenius.outputs/v1",
-      pipelineId: runner.id,
-      artifacts: artifacts.map((artifact) => ({
-        id: artifact.id,
-        path: artifact.filename,
-        description: artifact.description,
-        bytes: Buffer.byteLength(artifact.body),
-      })),
-    };
-    const report = `${result.report.trim()}\n`;
-    await writeFile(join(outDir, "REPORT.md"), report);
-    await writeFile(join(outDir, "outputs.json"), JSON.stringify(index, null, 2) + "\n");
-    log("[out] report -> REPORT.md");
-    log("[out] index -> outputs.json");
-    const text = lines.join("\n") + "\n";
-    await writeFile(join(outDir, "task.log"), text);
-    return { log: text };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    log(`[error] ${message}`);
-    const text = lines.join("\n") + "\n";
-    await writeFile(join(outDir, "task.log"), text).catch(() => undefined);
-    if (error instanceof RunnerInputError) throw error;
-    throw new RunnerInputError(message);
-  }
+  return executeLiveRunner(input);
 }

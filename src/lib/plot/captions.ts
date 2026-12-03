@@ -637,7 +637,7 @@ const FILE_STEM_KIND: Array<{ stem: RegExp; kind: PlotKind }> = [
 ];
 
 /** Product marks that must not be rasterized or saved inside a figure. */
-const PRODUCT_MARK = /智生|biogenius|云算/i;
+const PRODUCT_MARK = /智生|biomni|云算/i;
 
 /** Scientific title for a figure file. Branded or empty input falls back. */
 export function figureTitle(kind: PlotKind, requested?: string): string {
@@ -683,7 +683,7 @@ export function figureScientificAlt(fileName: string): string {
  * so the file paints in an `<img>` thumbnail.
  */
 export function publicationSvg(svg: string): string {
-  const stripped = svg.replace(/<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*<\/text>/gi, "");
+  const stripped = svg.replace(/<text\b[^>]*>[^<]*(?:智生|Biomni|biomni|云算)[^<]*<\/text>/gi, "");
   return browserSvg(applyPublicationChrome(stripped));
 }
 

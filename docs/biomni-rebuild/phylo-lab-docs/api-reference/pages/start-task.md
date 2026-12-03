@@ -1,31 +1,39 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Start a task
 
 > Create an idle task inside a project, or start it immediately with initial messages.
 
 The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
 
-`model` picks the tier the agent runs on. It is fixed when the task is created and cannot be changed afterwards, so start a new task to work on a different tier. Omit it to take the default.
+### Model tier
 
-Pass `initial_messages` to skip that second call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
+`model` picks the tier the agent runs on:
 
+* `standard`: the default balance of speed and capability
+* `fast`: lower latency on a lighter model
+* `max`: the highest-capability model
+* `adaptive`: BioAgent picks the model from the first message, and can pick again when a long task compacts its conversation
+
+Omit it to take the default. An unknown tier returns `422`. The tier is fixed when the task is created, and [Send a message](/docs/api-reference/pages/send-message) does not accept `model`, so start a new task to work on a different tier.
+
+`disable_fallbacks: true` makes the task fail instead of switching to a fallback model or provider.
+
+### Starting work
+
+Pass `initial_messages` to skip the separate `POST /tasks/{id}/messages` call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
 
 ## OpenAPI
 
-````yaml api-reference/openapi.json POST /experimental/tasks
+````yaml
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks:
@@ -113,12 +121,14 @@ components:
                 - standard
                 - fast
                 - max
+                - adaptive
             - type: 'null'
           title: Model
           description: >-
             Model tier for this task: `standard` (the default balance of speed
-            and capability), `fast` (lower latency on a lighter model), or `max`
-            (the highest-capability model).
+            and capability), `fast` (lower latency on a lighter model), `max`
+            (the highest-capability model), or `adaptive` (chooses a model based
+            on task complexity).
         disable_fallbacks:
           type: boolean
           title: Disable Fallbacks
@@ -280,5 +290,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

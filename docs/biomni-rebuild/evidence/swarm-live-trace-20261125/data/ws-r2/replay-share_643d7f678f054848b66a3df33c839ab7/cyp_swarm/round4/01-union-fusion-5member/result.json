@@ -1,0 +1,103 @@
+{
+  "idea_name": "01-union-fusion-5member",
+  "round": "round4",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7195415057853898,
+  "macro_mae": 0.527404510305352,
+  "macro_r2": 0.39884524444513336,
+  "macro_spearman": 0.6223664266549024,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7981191168516948,
+      "mae": 0.5834111399735996,
+      "r2": 0.3604385681428083,
+      "spearman": 0.5839107557811963,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.580282579836046,
+      "mae": 0.43301209562307413,
+      "r2": 0.3978890767926371,
+      "spearman": 0.6411436749218138,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.837056630038726,
+      "mae": 0.5905521715874025,
+      "r2": 0.22798816441497471,
+      "spearman": 0.4897420836225771,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6627076964150923,
+      "mae": 0.5026426340373316,
+      "r2": 0.6090651684301133,
+      "spearman": 0.7746691922940222,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Union fusion of the two best round-3 pools: 5 members = round-2 top-3 (chemprop D-MPNN multitask, fingerprint stack ensemble, 2D/3D conformer LightGBM) + fine-tuned ChemBERTa-77M-MTR (round3/04) + Huber-loss D-MPNN (round3/08). All OOF (5-fold, seed 42, train split only) and full-fit val predictions reused unchanged from round-1/2/3 artifacts (no retraining). Per-enzyme non-negative ridge meta-learner on the 5 OOF columns: standardize with OOF mu/sd, alpha in {0.1,1,10,100,300} by 5-fold CV on OOF rows only, positive coefficients; applied to the members' val predictions. Ablations: top3+chemberta 4-member fusion (round-4 winner reproduction) macro_rmse=0.7214; top3+huber 4-member macro_rmse=0.7227; simple mean of 5 macro_rmse=0.7242. Base member val macro_rmse: chemprop 0.7425, fpstack 0.7595, gbm3d 0.7635, chemberta 0.8524, huber 0.7411.",
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8523846376093622,
+    "huber": 0.7411110903919902
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8821355371711734,
+      "coefs_standardized": {
+        "chemprop": 0.1173,
+        "fpstack": 0.0584,
+        "gbm3d": 0.2189,
+        "chemberta": 0.1144,
+        "huber": 0.1016
+      },
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 1.0,
+      "cv_rmse": 0.5771500912721022,
+      "coefs_standardized": {
+        "chemprop": 0.1313,
+        "fpstack": 0.0,
+        "gbm3d": 0.1466,
+        "chemberta": 0.1505,
+        "huber": 0.1737
+      },
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 300.0,
+      "cv_rmse": 0.825291688153601,
+      "coefs_standardized": {
+        "chemprop": 0.1092,
+        "fpstack": 0.063,
+        "gbm3d": 0.0627,
+        "chemberta": 0.0748,
+        "huber": 0.1025
+      },
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.6663238626661994,
+      "coefs_standardized": {
+        "chemprop": 0.1868,
+        "fpstack": 0.1175,
+        "gbm3d": 0.1914,
+        "chemberta": 0.2305,
+        "huber": 0.1898
+      },
+      "n_oof": 1890
+    }
+  },
+  "ablations": {
+    "top3_chemberta_4member_macro_rmse": 0.7214152334050032,
+    "top3_huber_4member_macro_rmse": 0.7227114973682455,
+    "mean5_macro_rmse": 0.7242391160715954
+  }
+}

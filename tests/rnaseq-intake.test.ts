@@ -58,7 +58,7 @@ it("saves a complete intake without inventing files, then resumes against real c
   assert.equal(validateClarificationSubmission(card, { cardId: card.id, submissionId: "intake-1", answers }).ok, true);
   const resumed = { ...input, query: "继续", answers, answeredSlots: answers.map(a => a.questionId) as ("data_source" | "comparison" | "thresholds" | "deliverables")[], familyHint: "rnaseq_generic" as const };
   assert.equal(decideDialogueHeuristic(resumed).action, "inspect");
-  assert.equal(decideDialogueHeuristic({ ...resumed, facts: { ...emptyFacts(), countsFiles: ["counts.tsv"] } }).action, "propose");
+  assert.equal(decideDialogueHeuristic({ ...resumed, facts: { ...emptyFacts(), countsFiles: ["counts.tsv"] } }).action, "execute");
 });
 
 it("honors an explicit FASTQ choice when counts also exist or reads are missing", () => {

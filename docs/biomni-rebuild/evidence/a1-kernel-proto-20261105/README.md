@@ -9,15 +9,15 @@ SSH local-forward. **Production was not changed and stays default-off.**
 
 | Item | Value |
 |---|---|
-| Worktree | `E:\BioGenius-a1-kernel-prod-20261105` |
+| Worktree | `E:\BioAgent-a1-kernel-prod-20261105` |
 | Branch / base | `feat/a1-kernel-prod-20261105` / `de99c190` |
-| Host | `biomni-a1` (`biogenius-preprod`, `asia-east1-c`) |
+| Host | `biomni-a1` (`biomni-preprod`, `asia-east1-c`) |
 | Unit | `a1-kernel-proto.service`, `User=ubuntu`, `Delegate=cpu memory pids`, **disabled at boot** |
-| Server env | `BIOGENIUS_A1_KERNEL=upstream`, `BIOMNI_A1_KERNEL_PORT=18796`, `BIOMNI_A1_KERNEL_HOST=127.0.0.1`, `BIOGENIUS_A1_KERNEL_EXECUTOR=subprocess`, `BIOGENIUS_A1_KERNEL_RESPONSES_FILE=/opt/biogenius/a1-kernel-prototype/responses.json` |
+| Server env | `BIOMNI_A1_KERNEL=upstream`, `BIOMNI_A1_KERNEL_PORT=18796`, `BIOMNI_A1_KERNEL_HOST=127.0.0.1`, `BIOMNI_A1_KERNEL_EXECUTOR=subprocess`, `BIOMNI_A1_KERNEL_RESPONSES_FILE=/opt/biomni/a1-kernel-prototype/responses.json` |
 | Token | 48-hex generated with `openssl rand -hex 24`, root:root 0600 in `/etc/biomni-worker/a1-kernel-proto.env`; **redacted in every file here** |
-| Upstream | `/opt/biogenius/app/upstream/biomni/biomni/agent/a1.py` (131,901 bytes) |
+| Upstream | `/opt/biomni/app/upstream/biomni/biomni/agent/a1.py` (131,901 bytes) |
 | Prototype venv | Python 3.11.18, `--system-site-packages` from `biomni_e1` |
-| Client | Node `v24.19.0`, `node_modules/.bin/tsx`, `BIOGENIUS_A1_KERNEL_URL=http://127.0.0.1:18796` |
+| Client | Node `v24.19.0`, `node_modules/.bin/tsx`, `BIOMNI_A1_KERNEL_URL=http://127.0.0.1:18796` |
 
 Deployed Python hashes (identical to the worktree files):
 
@@ -47,11 +47,11 @@ gcloud compute ssh biomni-a1 --zone=asia-east1-c --ssh-flag="-L" `
   --ssh-flag="18796:127.0.0.1:18796" --command="sleep 3600"
 
 # 2. live transport proof
-cd E:\BioGenius-a1-kernel-prod-20261105
-$env:BIOGENIUS_A1_KERNEL = "upstream"
-$env:BIOGENIUS_A1_KERNEL_URL = "http://127.0.0.1:18796"
-$env:BIOGENIUS_A1_KERNEL_TOKEN = "<sudo cat /etc/biomni-worker/a1-kernel-proto.env>"
-$env:BIOGENIUS_A1_KERNEL_TIMEOUT_MS = "120000"
+cd E:\BioAgent-a1-kernel-prod-20261105
+$env:BIOMNI_A1_KERNEL = "upstream"
+$env:BIOMNI_A1_KERNEL_URL = "http://127.0.0.1:18796"
+$env:BIOMNI_A1_KERNEL_TOKEN = "<sudo cat /etc/biomni-worker/a1-kernel-proto.env>"
+$env:BIOMNI_A1_KERNEL_TIMEOUT_MS = "120000"
 .\node_modules\.bin\tsx.cmd scripts\a1-kernel-proto-e2e.ts
 .\node_modules\.bin\tsx.cmd scripts\a1-kernel-live-smoke.ts normal
 .\node_modules\.bin\tsx.cmd scripts\a1-kernel-live-smoke.ts cancel
@@ -66,11 +66,11 @@ uses a symlink so the tests find `upstream/biomni`):
 
 ```bash
 rm -rf /tmp/a1k-tests && mkdir -p /tmp/a1k-tests/services/biomni-worker
-ln -s /opt/biogenius/app/upstream /tmp/a1k-tests/upstream
-cp /opt/biogenius/a1-kernel-prototype/app/a1_kernel_*.py /tmp/a1k-tests/services/biomni-worker/
+ln -s /opt/biomni/app/upstream /tmp/a1k-tests/upstream
+cp /opt/biomni/a1-kernel-prototype/app/a1_kernel_*.py /tmp/a1k-tests/services/biomni-worker/
 cp services/biomni-worker/test_a1_kernel_{adapter,server}.py /tmp/a1k-tests/services/biomni-worker/
 cd /tmp/a1k-tests/services/biomni-worker
-PYTHONIOENCODING=utf-8 PYTHONPATH=$PWD /opt/biogenius/a1-kernel-prototype/venv/bin/python \
+PYTHONIOENCODING=utf-8 PYTHONPATH=$PWD /opt/biomni/a1-kernel-prototype/venv/bin/python \
   -m unittest test_a1_kernel_adapter test_a1_kernel_server -v
 # Ran 16 tests ... OK
 ```

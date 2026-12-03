@@ -1,0 +1,52 @@
+{
+  "01-expanded-fusion-pool": {
+    "task_id": "sess_3cb70eae1983",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_3cb70eae1983",
+    "existing": false
+  },
+  "02-greedy-ensemble-selection": {
+    "task_id": "sess_6890e0a4ad1b",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_6890e0a4ad1b",
+    "existing": false
+  },
+  "03-dmpnn-embedding-gbm": {
+    "task_id": "sess_a45adf6472b2",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_a45adf6472b2",
+    "existing": false
+  },
+  "04-chemberta-mtr-fusion-member": {
+    "task_id": "sess_d6b12c78208d",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_d6b12c78208d",
+    "existing": false
+  },
+  "05-pseudo-label-consensus": {
+    "task_id": "sess_634898b90406",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_634898b90406",
+    "existing": false
+  },
+  "06-swa-snapshot-ensemble": {
+    "task_id": "sess_114c2ea7df46",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_114c2ea7df46",
+    "existing": false
+  },
+  "07-similarity-gated-fusion": {
+    "task_id": "sess_af0ff7ddec2f",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_af0ff7ddec2f",
+    "existing": false
+  },
+  "08-huber-dmpnn": {
+    "task_id": "sess_fae6a03649eb",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_fae6a03649eb",
+    "existing": false
+  },
+  "09-meta-feature-stacking": {
+    "task_id": "sess_d4e0a12c93b0",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_d4e0a12c93b0",
+    "existing": false
+  },
+  "10-bootstrap-bagged-fusion": {
+    "task_id": "sess_3724a8727028",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_3724a8727028",
+    "existing": false
+  }
+}

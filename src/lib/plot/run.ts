@@ -8,7 +8,7 @@ import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
 
 export type { DegRow };
 import { kaplanMeier } from "@/lib/pipelines/real/stats";
-import { plotPython } from "@/lib/plan/analysis-script";
+import { plotPython } from "@/lib/execution/analysis-script";
 import {
   figureTitle,
   publicationSvg,
@@ -64,7 +64,7 @@ import {
 
 // The child worker already resolves sources from the application root. Avoid
 // webpack's relative-URL wrapper, which Node's fileURLToPath cannot consume.
-const PLOT_SCRIPT = join(process.cwd(), "src/lib/plan/plot_figures.py");
+const PLOT_SCRIPT = join(process.cwd(), "src/lib/execution/plot_figures.py");
 
 /** Mirror of `PLOT_KINDS` from captions.ts (typed as readonly string[] for runtime checks). */
 const PLOT_KINDS_LIST = ["volcano", "ma_plot", "heatmap", "bar", "pca", "scatter", "box", "violin", "dot", "km"] as const;
@@ -224,26 +224,36 @@ function writeVolcanoFallbackDelivery(
   title: string | undefined,
   opts: { padjCutoff?: number; log2fcCutoff?: number; sourceName?: string },
 ): void {
-  const rows = parseTsv(sourceText).slice(1).map((r) => ({
-    gene: r[0] || "",
-    baseMean: Number(r[1]) || 0,
-    log2FC: Number(r[2]) || 0,
-    pvalue: Number(r[3]) || 1,
-    padj: Number(r[4] ?? r[3]) || 1,
-  }));
-  const svg = volcanoSvgFallback(rows, title, opts);
+  const rows = parseTsv(sourceText).slice(1).map((r) => {
+    const rawPadj = Number(r[4] ?? r[3]);
+    return {
+      gene: r[0] || "",
+      baseMean: Number(r[1]) || 0,
+      log2FC: Number(r[2]) || 0,
+      pvalue: Number(r[3]) || 1,
+      // `NA`/blank parses to NaN. Folding it into `1` (the old `|| 1`) turned
+      // "not testable" into "not significant" and inflated every count.
+      padj: Number.isFinite(rawPadj) ? rawPadj : Number.NaN,
+    };
+  });
+  // Only testable rows are drawn and classed; the Python renderer reports the
+  // rest as n_na, so the fallback has to agree or the two renderers disagree
+  // about the same table.
+  const plotted = rows.filter((row) => Number.isFinite(row.padj));
+  const nNa = rows.length - plotted.length;
+  const svg = volcanoSvgFallback(plotted, title, opts);
   const padjCut = opts.padjCutoff ?? 0.05;
   const fcCut = opts.log2fcCutoff ?? 1;
   let nUp = 0;
   let nDown = 0;
   let nNs = 0;
-  for (const row of rows) {
+  for (const row of plotted) {
     if (row.padj <= padjCut && row.log2FC >= fcCut) nUp += 1;
     else if (row.padj <= padjCut && row.log2FC <= -fcCut) nDown += 1;
     else nNs += 1;
   }
   const summary =
-    `metric\tvalue\nn_plotted\t${rows.length}\nn_up\t${nUp}\nn_down\t${nDown}\nn_ns\t${nNs}\nn_padj_capped\t0\nkind\tvolcano\ninput\t${opts.sourceName || ""}\nrenderer\tsvg-fallback\n`;
+    `metric\tvalue\nn_genes\t${rows.length}\nn_plotted\t${plotted.length}\nn_up\t${nUp}\nn_down\t${nDown}\nn_ns\t${nNs}\nn_na\t${nNa}\nn_padj_capped\t0\nkind\tvolcano\ninput\t${opts.sourceName || ""}\nrenderer\tsvg-fallback\n`;
   writeFileSync(join(outDir, "volcano.svg"), svg);
   writeFileSync(join(outDir, "figures", "volcano.svg"), svg);
   writeFileSync(join(outDir, "figures", "FIGURE_INDEX.md"), indexFor("volcano", "Volcano plot (SVG fallback)"));
@@ -1175,7 +1185,11 @@ async function runVolcanoPath(
         topN: input.topN,
         sourceName: input.sourceName,
       });
-    } catch {
+    } catch (error) {
+      // Why the matplotlib renderer bailed is otherwise invisible: the fallback
+      // swallows it and only the `renderer=svg-fallback` note survives. Opt in to
+      // the reason when diagnosing a host whose figures silently degraded.
+      if (process.env.BIOMNI_PLOT_FALLBACK_DEBUG) console.error("[plot] volcano fallback:", error);
       await mkdir(join(input.outDir, "figures"), { recursive: true });
       await mkdir(join(input.outDir, "results"), { recursive: true });
       writeVolcanoFallbackDelivery(input.outDir, input.sourceText, input.title, {

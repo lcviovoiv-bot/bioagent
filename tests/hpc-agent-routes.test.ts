@@ -11,16 +11,16 @@ import { join, resolve } from "path";
 // These routes import "@/lib/db" behind static imports; Prisma resolves the
 // datasource URL lazily at first query, so setting env at module top works
 // (same pattern as tests/sms.test.ts).
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-hpc-agent-routes-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-hpc-agent-routes-"));
 const dbFile = join(testRoot, "routes.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_AGENT_ID = "tianhe-main";
-process.env.BIOGENIUS_AGENT_TOKEN = "hpc-agent-route-test-token";
-process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
-process.env.BIOGENIUS_HPC_DEFAULT_QUEUE = "ft_test";
+process.env.BIOMNI_AGENT_ID = "tianhe-main";
+process.env.BIOMNI_AGENT_TOKEN = "hpc-agent-route-test-token";
+process.env.BIOMNI_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
+process.env.BIOMNI_HPC_DEFAULT_QUEUE = "ft_test";
 const eventsPath = join(testRoot, "events.ndjson");
-process.env.BIOGENIUS_AGENT_EVENT_LOG = eventsPath;
+process.env.BIOMNI_AGENT_EVENT_LOG = eventsPath;
 
 const AGENT_ID = "tianhe-main";
 
@@ -33,7 +33,7 @@ function authRequest(path: string, body: unknown) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${process.env.BIOGENIUS_AGENT_TOKEN}`,
+      authorization: `Bearer ${process.env.BIOMNI_AGENT_TOKEN}`,
     },
     body: JSON.stringify(body),
   });
@@ -107,20 +107,16 @@ before(async () => {
 after(async () => {
   const { prisma } = await import("../src/lib/db");
   await prisma.$disconnect();
-  await rm(testRoot, { recursive: true, force: true });
+  // Best effort: on Windows the SQLite handle can outlive `$disconnect`.
+  await rm(testRoot, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("hpc-agent claim/resume", () => {
   it("claims a fresh job with resume=false and immutable startedAt", async () => {
     const prisma = new PrismaClient();
     const project = await seedUser(prisma, "u-claim-fresh", "13900000071");
-    const plan = await prisma.analysisPlan.create({ data: {
-      userId: "u-claim-fresh", projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1",
-      cpus: 4, memMb: 8000, timeSec: 3600, estimateFen: 100,
-      paramsJson: JSON.stringify({ script: "/untrusted/override.sh" }),
-    } });
     await prisma.job.create({
-      data: jobData({ id: "job_claim_fresh", userId: "u-claim-fresh", projectId: project.id, planId: plan.id, externalId: "agent-job_claim_fresh" }),
+      data: jobData({ id: "job_claim_fresh", userId: "u-claim-fresh", projectId: project.id, externalId: "agent-job_claim_fresh" }),
     });
     const res = await postClaim({ maxJobs: 1 });
     assert.equal(res.status, 200);
@@ -145,17 +141,11 @@ describe("hpc-agent claim/resume", () => {
     const prisma = new PrismaClient();
     const project = await seedUser(prisma, "u-claim-resume", "13900000072");
     const startedAt = new Date("2026-01-02T03:04:05.000Z");
-    const plan = await prisma.analysisPlan.create({ data: {
-      userId: "u-claim-resume", projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1",
-      cpus: 4, memMb: 8000, timeSec: 3600, estimateFen: 100,
-      paramsJson: JSON.stringify({ script: "/untrusted/resume-override.sh" }),
-    } });
     await prisma.job.create({
       data: jobData({
         id: "job_resume",
         userId: "u-claim-resume",
         projectId: project.id,
-        planId: plan.id,
         status: "running",
         externalId: "yh-424242",
         agentId: AGENT_ID,
@@ -407,7 +397,9 @@ describe("hpc-agent artifact upload", () => {
     const disk = await readFile(join(process.cwd(), "blobs", "u-up", project.id, "job_up", "out", "ok.tsv"), "utf8");
     assert.equal(disk, small);
 
-    await rm(join(process.cwd(), "blobs", "u-up", project.id, "job_up"), { recursive: true, force: true });
+    // Teardown only: a locked/undeletable temp dir must not fail the assertion
+    // that the bytes were persisted (Windows keeps handles longer than POSIX).
+    await rm(join(process.cwd(), "blobs", "u-up", project.id, "job_up"), { recursive: true, force: true }).catch(() => undefined);
     await prisma.$disconnect();
   });
 });
@@ -434,7 +426,7 @@ describe("ops metrics endpoint", () => {
     const { GET } = await import("../src/app/api/agents/metrics/route");
     const res = await GET(
       new Request("http://localhost/api/agents/metrics", {
-        headers: { authorization: `Bearer ${process.env.BIOGENIUS_AGENT_TOKEN}` },
+        headers: { authorization: `Bearer ${process.env.BIOMNI_AGENT_TOKEN}` },
       }),
     );
     assert.equal(res.status, 200);

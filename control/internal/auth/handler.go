@@ -2,7 +2,7 @@ package auth
 
 import (
 	"encoding/json"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/demopolicy"
 	"net/http"
 	"os"
 	"time"
@@ -187,7 +187,7 @@ func secureCookie(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
 	}
-	return os.Getenv("BIOGENIUS_COOKIE_SECURE") == "1"
+	return os.Getenv("BIOMNI_COOKIE_SECURE") == "1"
 }
 
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {

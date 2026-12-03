@@ -26,9 +26,9 @@ Object.assign(process.env, {
   DATABASE_URL: `file:${databasePath.replaceAll("\\", "/")}`,
   SESSION_SECRET: "isolated-ops-admin-authz-secret",
   NODE_ENV: "test",
-  BIOGENIUS_TEST_MODE: "1",
-  BIOGENIUS_CONTROL_PROXY: "0",
-  BIOGENIUS_CONTROL_SERVICE_TOKEN: "",
+  BIOMNI_TEST_MODE: "1",
+  BIOMNI_CONTROL_PROXY: "0",
+  BIOMNI_CONTROL_SERVICE_TOKEN: "",
 });
 
 let db: PrismaClient;
@@ -201,15 +201,15 @@ describe("ops job PATCH requires the super role for billing edits", () => {
 
   it("rejects a non-super forfeit in control mode before any control call", async () => {
     const previous = {
-      proxy: process.env.BIOGENIUS_CONTROL_PROXY,
-      token: process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN,
-      url: process.env.BIOGENIUS_CONTROL_URL,
+      proxy: process.env.BIOMNI_CONTROL_PROXY,
+      token: process.env.BIOMNI_CONTROL_SERVICE_TOKEN,
+      url: process.env.BIOMNI_CONTROL_URL,
     };
     // A live-looking target: without the super gate the handler would call it
     // and answer 502/500, so a 403 proves the rejection happens first.
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
-    process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
-    process.env.BIOGENIUS_CONTROL_URL = "http://127.0.0.1:9";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_SERVICE_TOKEN = "svc-test";
+    process.env.BIOMNI_CONTROL_URL = "http://127.0.0.1:9";
     try {
       const res = await patchJob(patchJobRequest(opsToken, {}), params(jobId));
       await assertOpaqueForbidden(res, "ops_requires_super");
@@ -220,9 +220,9 @@ describe("ops job PATCH requires the super role for billing edits", () => {
       assert.equal(await db.opsAudit.count(), 0);
     } finally {
       for (const [key, value] of [
-        ["BIOGENIUS_CONTROL_PROXY", previous.proxy],
-        ["BIOGENIUS_CONTROL_SERVICE_TOKEN", previous.token],
-        ["BIOGENIUS_CONTROL_URL", previous.url],
+        ["BIOMNI_CONTROL_PROXY", previous.proxy],
+        ["BIOMNI_CONTROL_SERVICE_TOKEN", previous.token],
+        ["BIOMNI_CONTROL_URL", previous.url],
       ] as const) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;

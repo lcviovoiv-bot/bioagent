@@ -35,7 +35,7 @@ ENV_NAMES = (
     'BROKER_OIDC_ISSUER', 'BROKER_OIDC_SIGNING_KEY_FILE', 'BROKER_OIDC_SIGNING_KID',
     'BROKER_OIDC_SUBJECT', 'BROKER_OIDC_TOKEN_TTL_SECONDS', 'BROKER_OIDC_MINT_TOKEN_FILE',
     'BROKER_OIDC_PREVIOUS_PUBLIC_KEY_FILE', 'BROKER_OIDC_PREVIOUS_KID', 'BROKER_WIF_AUDIENCE',
-    'BROKER_OIDC_TOKEN_SINK_DIR', 'BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN',
+    'BROKER_OIDC_TOKEN_SINK_DIR', 'BIOMNI_A1_BROKER_CONTROLLER_TOKEN',
 )
 
 
@@ -278,7 +278,7 @@ class IssuerMaterialTests(unittest.TestCase):
         text = SCRIPT.read_text()
         self.assertNotIn('cloudkms', text)
         self.assertNotIn('sts.googleapis.com', text)
-        self.assertNotIn('BIOGENIUS_A1_ENABLED', text)
+        self.assertNotIn('BIOMNI_A1_ENABLED', text)
         self.assertNotIn('urlopen', text)
         nginx = (ROOT / 'deploy/broker/nginx-broker-preprod.conf').read_text()
         mint = nginx.split('location = /internal/oidc/token', 1)[1].split('location', 1)[0]
@@ -400,7 +400,7 @@ class HttpIssuerTests(unittest.TestCase):
                 {'Authorization': 'Bearer ' + MINT, 'X-Forwarded-Proto': 'https'})
             self.assertEqual(status, 404)
             close = 'c' * 32
-            with self.use(BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN=close):
+            with self.use(BIOMNI_A1_BROKER_CONTROLLER_TOKEN=close):
                 status, body, _headers = self.request(
                     'POST', '/internal/oidc/token', b'', {'Authorization': 'Bearer ' + close})
             self.assertEqual(status, 403)

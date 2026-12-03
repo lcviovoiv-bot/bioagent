@@ -1,0 +1,53 @@
+{
+  "idea_name": "03-molformer-finetune",
+  "round": "round1",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.8319976376968956,
+  "macro_mae": 0.6362312822685683,
+  "macro_r2": 0.19488953207974982,
+  "macro_spearman": 0.5533092610904421,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8914671723318133,
+      "mae": 0.6832073470888409,
+      "r2": 0.2020833088326215,
+      "spearman": 0.524321802115791,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6945493431890262,
+      "mae": 0.5409294727320477,
+      "r2": 0.13741152832737402,
+      "spearman": 0.5911464376885588,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.9602521976784854,
+      "mae": 0.701677336309694,
+      "r2": -0.015979387081088037,
+      "spearman": 0.37703410300949564,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7817218375882575,
+      "mae": 0.6191109729436907,
+      "r2": 0.4560426782400918,
+      "spearman": 0.7207347015479227,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Fine-tuned ibm-research/MoLFormer-XL-both-10pct (HuggingFace) with a 2-layer regression head (Linear-768-GELU-Linear -> 4 outputs) on the [CLS] embedding. Multi-task masked MSE loss averaged over non-NaN labels; trained on train split only (3924 compounds; per-enzyme label counts 1114/1006/1187/1890). AdamW lr 2e-05 (backbone) / 0.0001 (head), weight_decay 0.01, linear warmup 10%, batch 32, max_len 256, up to 15 epochs with early stopping on training loss (patience 4); best epoch 15. Seed 42. Checkpoint selected by training loss only - no validation tuning. Val macro_rmse 0.8320.",
+  "model_name": "ibm-research/MoLFormer-XL-both-10pct",
+  "best_epoch": 15,
+  "seed": 42,
+  "hyperparams": {
+    "model": "ibm-research/MoLFormer-XL-both-10pct",
+    "epochs": 15,
+    "batch_size": 32,
+    "lr": 2e-05,
+    "head_lr": 0.0001,
+    "max_len": 256,
+    "patience": 4
+  }
+}

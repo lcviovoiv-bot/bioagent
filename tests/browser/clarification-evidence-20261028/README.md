@@ -3,9 +3,9 @@
 Run from an isolated checkout with Node 22 or 24, `npm ci`, Chrome and `playwright-core` installed. The script rejects Next environment files and `prisma/.env`, creates a private temporary SQLite database, generates the Prisma client, starts an owned local Next server and logs in with synthetic accounts. It uses real Chrome, the real workbench and session HTTP requests, deterministic offline chat, and no real model or worker. External origins are blocked.
 
 ```powershell
-$env:BIOGENIUS_PLAYWRIGHT_DIR='C:/path/to/node_modules'
-$env:BIOGENIUS_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
-$env:BIOGENIUS_EVIDENCE_DIR='E:/path/to/new/empty/evidence-directory'
+$env:BIOMNI_PLAYWRIGHT_DIR='C:/path/to/node_modules'
+$env:BIOMNI_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
+$env:BIOMNI_EVIDENCE_DIR='E:/path/to/new/empty/evidence-directory'
 node tests/browser/clarification-evidence-20261028/browser-evidence.mjs
 ```
 

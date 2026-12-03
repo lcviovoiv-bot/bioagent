@@ -1,4 +1,4 @@
-# BioGenius curated human gene sets
+# Biomni curated human gene sets
 # GO biological-process memberships are summarized from public knowledge and attributed to the Gene Ontology Consortium (CC BY 4.0).
 # PATH_* rows are curated pathway-style sets. This file is not a KEGG or Reactome redistribution.
 # GMT columns: set id, description, gene symbols...

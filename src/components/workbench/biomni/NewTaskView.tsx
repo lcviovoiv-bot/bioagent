@@ -1,33 +1,38 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ProjectNameContext } from "./shell";
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
+
+import { useContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  CircleHelp,
   FlaskConical,
   LayoutDashboard,
   Paperclip,
   Search,
   Send,
   Shuffle,
-  Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerRunOptionsMenu, readStoredAutoMode } from "@/components/workbench/ComposerRunOptionsMenu";
 import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
-import type { ListedFile } from "@/components/workbench/FileUploader";
+import { DictationComposerLayer } from "@/components/workbench/DictationComposerLayer";
+import { ModelSelector, loadStoredProfile, storeProfile } from "@/components/workbench/ModelSelector";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
+import { DRAFT_CONVERSATION_ID, stashDraftTurn } from "@/components/workbench/biomni/task/draft";
+import type { ModelProfileId } from "@/lib/models";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 import { T, useI18n } from "@/lib/i18n";
-import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles, type ListedFile, type UploadedFile } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
-import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
@@ -326,12 +331,42 @@ function highlightMatch(text: string, query: string) {
   return parts;
 }
 
-export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
+export function NewTaskView({
+  nickname,
+  appsCollapsed = false,
+  showCapabilities = true,
+  showModelSelector,
+  agentSwarmEnabled,
+  enableAutoMode,
+  pricingTier = null,
+}: {
+  nickname?: string;
+  appsCollapsed?: boolean;
+  showCapabilities?: boolean;
+  /** Tri-state from buildFeatures().showModelSelector; falls back to /api/flags when omitted. */
+  showModelSelector?: boolean | null;
+  /** Runtime `agent-swarm` entitlement flag; falls back to /api/flags when omitted. */
+  agentSwarmEnabled?: boolean;
+  /** Build feature `enableAutoMode`; falls back to /api/flags when omitted. */
+  enableAutoMode?: boolean;
+  pricingTier?: string | null;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale } = useI18n();
+  const runtimeFlags = useClientRuntimeFlags({
+    ...(showModelSelector !== undefined ? { showModelSelector } : {}),
+    ...(agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : {}),
+    ...(enableAutoMode !== undefined ? { enableAutoMode } : {}),
+  });
+  const resolvedShowModelSelector =
+    showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
+  const resolvedAgentSwarm =
+    agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm;
+  const resolvedEnableAutoMode =
+    enableAutoMode !== undefined ? enableAutoMode : runtimeFlags.enableAutoMode;
   const [value, setValue] = useState("");
-  const [autoMode, setAutoMode] = useState(true);
+  const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const uploadInFlight = useRef(false);
@@ -346,11 +381,58 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
+  const modelMenuRef = useRef<HTMLDivElement | null>(null);
   /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
+  const projectId = useWorkbenchProjectId();
+  const projectName = useContext(ProjectNameContext);
+  const draftHref = "/workbench/t/" + DRAFT_CONVERSATION_ID + (projectId ? "?projectId=" + encodeURIComponent(projectId) : "");
   const [attachedFiles, setAttachedFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
-  const [model, setModel] = useState<"standard" | "max">("standard");
+  const [model, setModel] = useState<"standard" | "max" | "fast" | "adaptive">("standard");
+  const [modelProfile, setModelProfile] = useState<ModelProfileId>(() => loadStoredProfile() ?? "standard");
   const [modelOpen, setModelOpen] = useState(false);
+  const [autoMode, setAutoMode] = useState<boolean>(() => readStoredAutoMode());
+  const [swarmEnabled, setSwarmEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!modelOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!modelMenuRef.current?.contains(event.target as Node)) {
+        setModelOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setModelOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [modelOpen]);
+
+  const handleModelProfileChange = useCallback((next: ModelProfileId) => {
+    setModelProfile(next);
+    storeProfile(next);
+    setModel(next === "premium" ? "max" : next);
+  }, []);
+
+  const handleDictationCommit = useCallback((nextText: string, nextCaret: number) => {
+    setValue(nextText);
+    setCaret(nextCaret);
+    requestAnimationFrame(() => {
+      const el = areaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  }, []);
+  // 首轮要跳到草稿路由跑流式：提前取回它的 chunk，点发送后几乎是瞬时切页。
+  useEffect(() => {
+    router.prefetch(draftHref);
+  }, [draftHref, router]);
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
     value,
     onChange: setValue,
@@ -360,13 +442,15 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     disabled: sending,
     side: "up",
   });
-  const [moleculeOpen, setMoleculeOpen] = useState(false);
-  const [moleculeValue, setMoleculeValue] = useState("");
-  const [moleculeError, setMoleculeError] = useState("");
 
   useEffect(() => {
     const prompt = searchParams.get("prompt");
     if (prompt) setValue(prompt);
+    // Biomni parity: a skill page's "Open in chat" opens a task with that skill
+    // attached. The binding travels as a URL param so the entry exists at all —
+    // the audit measured 0/101 skill pages offering one.
+    const skill = searchParams.get("skill");
+    if (skill) setSelectedSkill({ id: skill, name: searchParams.get("skillName") || skill });
   }, [searchParams]);
 
   useEffect(() => {
@@ -420,7 +504,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       onUploadingChange(true);
       const toastId = toast.loading(locale === "en" ? `Uploading ${images.length} image(s)…` : `正在上传 ${images.length} 张图片…`);
       try {
-        const result = await uploadFiles(images);
+        const result = await uploadFiles(images, { projectId });
         if (result.uploaded.length) {
           addAttachedFiles(result.uploaded);
           toast.success(
@@ -443,7 +527,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       }
       return true;
     },
-    [addAttachedFiles, locale, sending],
+    [addAttachedFiles, locale, projectId, sending],
   );
 
   const goTo = useCallback(
@@ -453,42 +537,28 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     [router],
   );
 
-  const send = useCallback(async () => {
+  const send = useCallback(() => {
     const typed = (areaRef.current?.value ?? value).trim();
     if (sending || uploadInFlight.current) return;
     if (!typed && !attachedFiles.length) return;
     const prompt = typed || (isImageAttachmentName(attachedFiles[0]?.name || "") ? "请查看附件中的图片。" : "请查看附件。");
     if (!prompt) return;
-    const q = [
-      selectedSkill ? `[技能] ${selectedSkill.id}` : "",
-      attachedFiles.length ? `[已上传文件] ${attachedFiles.map((file) => file.name).join("、")}` : "",
-      prompt,
-    ].filter(Boolean).join("\n");
+    // 跳转不等 agent：这一轮交给任务页用 SSE 跑（见 task/draft.ts）。
+    // 技能与附件单独传参，不再拼进 query —— 用户在任务页看到的应该就是自己写的原文。
+    stashDraftTurn({
+      query: prompt,
+      attachments: attachedFiles.map(({ id, name }) => ({ id, name })),
+      ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+      modelTier: model,
+      modelProfile,
+      ...(autoMode ? { autoMode: true } : {}),
+      ...(swarmEnabled ? { agentSwarm: true } : {}),
+    });
     setSending(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({
-          query: q,
-          attachmentIds: attachedFiles.map((file) => file.id),
-          ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
-          model,
-        }),
-      });
-      if (!res.ok) throw new Error("chat_request_failed");
-      const data = await res.json() as { conversationId?: unknown };
-      if (typeof data.conversationId !== "string" || !data.conversationId) {
-        throw new Error("chat_conversation_missing");
-      }
-      setAttachedFiles([]);
-      setSelectedSkill(null);
-      router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
-    } catch {
-      setSending(false);
-      toast.error(locale === "en" ? "Could not send the message. Please try again." : "消息发送失败，请重试。");
-    }
-  }, [attachedFiles, locale, model, router, selectedSkill, sending, value]);
+    setAttachedFiles([]);
+    setSelectedSkill(null);
+    router.push(draftHref);
+  }, [attachedFiles, autoMode, draftHref, model, modelProfile, router, selectedSkill, sending, swarmEnabled, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
@@ -525,7 +595,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
         <button type="button" className="flex items-center gap-2 text-muted-foreground">
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground">项目</span>
-            <span className="max-w-[300px] truncate font-display text-xl font-normal">Quick Tasks</span>
+            <span className="max-w-[300px] truncate font-display text-xl font-normal">{projectName ?? "Quick Tasks"}</span>
           </div>
         </button>
       </div>
@@ -545,66 +615,6 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
             {/* 输入卡 */}
             <div className="relative overflow-visible rounded-2xl border border-border/60 bg-background shadow-lg">
-              {moleculeOpen ? (
-                <div className="mx-4 mt-3 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
-                  <div className="mb-1 text-[11px] font-medium text-foreground/80">{locale === "en" ? "Molecule SMILES" : "分子 SMILES"}</div>
-                  <textarea
-                    value={moleculeValue}
-                    onChange={(event) => {
-                      setMoleculeValue(event.target.value);
-                      setMoleculeError("");
-                    }}
-                    rows={2}
-                    maxLength={MAX_SMILES_LENGTH}
-                    aria-label="SMILES"
-                    placeholder={locale === "en" ? "e.g. CCO or c1ccccc1" : "例如 CCO 或 c1ccccc1"}
-                    className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
-                  />
-                  {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
-                  <div className="mt-1 flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoleculeOpen(false);
-                        setMoleculeError("");
-                      }}
-                      className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                    >
-                      {locale === "en" ? "Cancel" : "取消"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const parsed = sanitizeSmiles(moleculeValue);
-                        if (!parsed.ok) {
-                          setMoleculeError(
-                            locale === "en"
-                              ? parsed.error === "empty"
-                                ? "Enter a SMILES string"
-                                : parsed.error === "too_long"
-                                  ? "SMILES is too long"
-                                  : "SMILES has invalid characters"
-                              : parsed.error === "empty"
-                                ? "请输入 SMILES"
-                                : parsed.error === "too_long"
-                                  ? "SMILES 过长"
-                                  : "SMILES 含非法字符",
-                          );
-                          return;
-                        }
-                        const block = moleculePromptBlock(parsed.smiles);
-                        setValue((current) => (current.trim() ? `${current.replace(/\s+$/, "")}\n\n${block}` : block));
-                        setMoleculeOpen(false);
-                        setMoleculeValue("");
-                        setMoleculeError("");
-                      }}
-                      className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-                    >
-                      {locale === "en" ? "Insert" : "插入"}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
                   <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] text-[#2F4C8F]">
@@ -653,8 +663,10 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   ref={areaRef}
                   value={value}
                   onChange={(e) => {
+                    const pos = e.target.selectionStart ?? e.target.value.length;
                     setValue(e.target.value);
-                    syncCaret(e.target.selectionStart ?? e.target.value.length);
+                    setCaret(pos);
+                    syncCaret(pos);
                   }}
                   onPaste={(e) => {
                     const images = extractClipboardImageFiles(e.clipboardData);
@@ -662,9 +674,18 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     e.preventDefault();
                     void pasteImages(e.clipboardData);
                   }}
-                  onClick={() => syncCaret()}
-                  onKeyUp={() => syncCaret()}
-                  onSelect={() => syncCaret()}
+                  onClick={(e) => {
+                    setCaret(e.currentTarget.selectionStart ?? value.length);
+                    syncCaret();
+                  }}
+                  onKeyUp={(e) => {
+                    setCaret(e.currentTarget.selectionStart ?? value.length);
+                    syncCaret();
+                  }}
+                  onSelect={(e) => {
+                    setCaret(e.currentTarget.selectionStart ?? value.length);
+                    syncCaret();
+                  }}
                   onKeyDown={(e) => {
                     if (onTextareaKeyDown(e)) return;
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -678,88 +699,128 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               </div>
 
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5" data-testid="composer-left-cluster">
                   <ComposerAddMenu
                     onAttachFileRecords={addAttachedFiles}
                     onUploadingChange={onUploadingChange}
                     onAttachSkill={(skill) => setSelectedSkill(skill)}
                     onComposerTrigger={focusComposerTrigger}
-                    onDrawMolecule={() => {
-                      setMoleculeOpen(true);
-                      setMoleculeError("");
-                    }}
                     onNavigate={goTo}
                     size="sm"
                     disabled={sending}
                   />
+                  <ComposerRunOptionsMenu
+                    side="down"
+                    enableAutoMode={resolvedEnableAutoMode}
+                    autoMode={autoMode}
+                    onAutoModeChange={setAutoMode}
+                    agentSwarmEnabled={resolvedAgentSwarm}
+                    swarmEnabled={swarmEnabled}
+                    onSwarmChange={setSwarmEnabled}
+                    pricingTier={pricingTier}
+                    disabled={sending}
+                    onNavigate={goTo}
+                  />
                   {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoMode}
-                      aria-label="自动"
-                      onClick={() => setAutoMode((v) => !v)}
-                      className={cn(
-                        "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-                        autoMode ? "bg-primary" : "bg-input",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform",
-                          autoMode ? "translate-x-3" : "translate-x-0",
-                        )}
-                      />
-                    </button>
-                    <span className="text-sm text-muted-foreground"><T>{"自动"}</T></span>
-                    <span
-                      title="自动回答澄清问题并批准计划审核。"
-                      className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
-                    >
-                      <CircleHelp className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-haspopup="menu"
-                      aria-expanded={modelOpen}
-                      onClick={() => setModelOpen((open) => !open)}
-                      className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                    </button>
-                    {modelOpen ? (
-                      <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                        {(["standard", "max"] as const).map((tier) => (
-                          <button
-                            key={tier}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={model === tier}
-                            onClick={() => { setModel(tier); setModelOpen(false); }}
-                            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
-                          >
-                            <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
-                            {model === tier ? <Check className="h-4 w-4" /> : null}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-testid="composer-right-cluster">
+                  <ModelSelector
+                    showModelSelector={resolvedShowModelSelector}
+                    value={modelProfile}
+                    onProfileChange={handleModelProfileChange}
+                    disabled={sending}
+                  />
+                  {resolvedShowModelSelector !== true ? (
+                    <div ref={modelMenuRef} className="relative">
+                      <button
+                        type="button"
+                        data-testid="model-profile-selector"
+                        aria-haspopup="menu"
+                        aria-expanded={modelOpen}
+                        onClick={() => setModelOpen((open) => !open)}
+                        className="flex h-8 items-center gap-1 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        <span className="truncate">
+                          {model === "max"
+                            ? "Max"
+                            : model === "adaptive"
+                              ? "Adaptive"
+                              : model === "fast"
+                                ? "Fast"
+                                : "Standard"}
+                        </span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                      </button>
+                      {modelOpen ? (
+                        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                          {(
+                            [
+                              {
+                                tier: "standard",
+                                profile: "standard",
+                                label: "Standard",
+                                descZh: "日常任务，消耗额度最低",
+                                descEn: "Everyday tasks, least quota",
+                              },
+                              {
+                                tier: "max",
+                                profile: "premium",
+                                label: "Max",
+                                descZh: "最强模型，额度最高",
+                                descEn: "Most capable model, highest quota",
+                              },
+                              {
+                                tier: "adaptive",
+                                profile: "adaptive",
+                                label: "Adaptive",
+                                descZh: "按任务复杂度自动选择模型",
+                                descEn: "Picks a model for each task automatically",
+                              },
+                            ] as const
+                          ).map((item) => (
+                            <button
+                              key={item.tier}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={model === item.tier}
+                              data-model-tier={item.tier}
+                              onClick={() => {
+                                setModel(item.tier);
+                                setModelProfile(item.profile);
+                                storeProfile(item.profile);
+                                setModelOpen(false);
+                              }}
+                              className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent"
+                            >
+                              <span className="min-w-0">
+                                <span className="block font-medium text-foreground">{item.label}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {locale === "en" ? item.descEn : item.descZh}
+                                </span>
+                              </span>
+                              {model === item.tier ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" /> : null}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <DictationComposerLayer
+                    draft={value}
+                    caret={caret}
+                    onCommit={handleDictationCommit}
+                    disabled={sending}
+                    variant="icon"
+                  />
                   <button
                     type="button"
                     aria-label="发送"
                     disabled={sending || uploading || (!value.trim() && attachedFiles.length === 0)}
                     onClick={() => void send()}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <Send className="h-4 w-4 stroke-[3]" />
+                    <Send className="h-4 w-4 stroke-[2]" />
                   </button>
                 </div>
               </div>

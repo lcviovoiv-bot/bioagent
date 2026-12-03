@@ -19,6 +19,52 @@ const VCF = [
 
 const SCRIPT = join(process.cwd(), "pipelines/tianhe/run_task.sh");
 
+// `PATH=/usr/bin:/bin` is how the fail-closed cases prove "the tools are not
+// there". On Windows that PATH also removes bash, so the spawn dies before the
+// script runs; the ambient PATH still has no bwa/gatk/bcftools, which is the
+// same precondition.
+const NO_TOOLS_PATH = process.platform === "win32" ? (process.env.PATH ?? "") : "/usr/bin:/bin";
+
+const WINDOWS = process.platform === "win32";
+
+// `analysis.py` locates BWA/samtools/GATK with `shutil.which`, which on Windows
+// only matches PATHEXT extensions — the mock tools here are extensionless
+// scripts, so any case that needs one to actually run cannot work there. The
+// fail-closed cases (tools absent) still run everywhere; Linux CI covers the rest.
+const itPosix = WINDOWS ? it.skip : it;
+
+/**
+ * On Windows `spawnSync("bash")` resolves bash through `env.PATH`, and these
+ * cases populate PATH with POSIX entries, so Node never finds it and the child
+ * comes back with `status: null`. Spawn an absolute Git/MSYS bash instead —
+ * `C:\WINDOWS\system32\bash.exe` is the WSL stub and cannot run these scripts.
+ */
+function bashExecutable(): string {
+  if (!WINDOWS) return "bash";
+  const patched = (process.env.PATH ?? "").split(";").filter(Boolean);
+  const candidates = [
+    "C:\\Program Files\\Git\\bin\\bash.exe",
+    "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+    // Portable/embedded Git (WorkBuddy, scoop, portable installs) keeps bash one
+    // of these three levels below a directory that is already on PATH.
+    ...patched.flatMap((dir) => [
+      `${dir}\\bash.exe`,
+      `${dir}\\bin\\bash.exe`,
+      `${dir}\\usr\\bin\\bash.exe`,
+      `${dir}\\..\\bin\\bash.exe`,
+      `${dir}\\..\\usr\\bin\\bash.exe`,
+    ]),
+  ];
+  return candidates.find((candidate) => existsSync(candidate) && !/system32/i.test(candidate)) ?? "bash";
+}
+
+/** Rewrite one Windows absolute entry into the `/d/...` form MSYS can search. */
+function msysEntry(entry: string): string {
+  if (!WINDOWS || !/^[A-Za-z]:[\\/]/.test(entry)) return entry;
+  // `E:\a\b` → `/e/a/b`: the drive letter becomes the root, so `:` is dropped.
+  return `/${entry[0].toLowerCase()}${entry.slice(2).replace(/\\/g, "/")}`;
+}
+
 function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv = {}, cpus = "1") {
   // Skip micromamba activation: on a host with the real env (Tianhe) its bwa/samtools/gatk
   // would otherwise shadow the mock tools these tests put on PATH.
@@ -41,11 +87,19 @@ function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv =
   for (const key of ["ZS_SCRATCH_DIR", "ZS_PIPELINE_ID", "ZS_JOB_ID", "ZS_USER_ID", "ZS_SCRATCH_ROOT", "ZS_WGS_DRY_RUN", "ZS_METHOD", "ZS_VARIANT_MODE"]) {
     if (!(key in extra)) delete env[key];
   }
-  return spawnSync(
-    "bash",
-    [SCRIPT, "job_wgs", "user_ngs", cpus, "512", "00:05:00", "ft_test", workDir, "ignored", extra.ZS_REF_ROOT || "/tmp/unused-ref", "human", "GRCh38"],
-    { encoding: "utf8", env },
-  );
+  const args = ["job_wgs", "user_ngs", cpus, "512", "00:05:00", "ft_test", workDir, "ignored", extra.ZS_REF_ROOT || "/tmp/unused-ref", "human", "GRCh38"];
+  if (WINDOWS) {
+    // Hand bash its own PATH in native form (MSYS converts it on startup) and
+    // prepend the mock bin inside the shell, in POSIX form. Setting a mixed PATH
+    // through `env` instead stops MSYS from converting it at all, so the mock
+    // tools never become visible.
+    const head = String(extra.PATH ?? "").split(":").filter(Boolean).map(msysEntry).join(":");
+    env.PATH = process.env.PATH ?? "";
+    const quote = (value: string) => `'${String(value).replaceAll("'", `'\\''`)}'`;
+    const wrapper = `export PATH=${quote(head)}:$PATH; exec ${quote(msysEntry(SCRIPT))} ${args.map(quote).join(" ")}`;
+    return spawnSync(bashExecutable(), ["--noprofile", "--norc", "-c", wrapper], { encoding: "utf8", env });
+  }
+  return spawnSync(bashExecutable(), [SCRIPT, ...args], { encoding: "utf8", env });
 }
 
 async function writeMockBin(bin: string, names: string[]) {
@@ -251,7 +305,7 @@ describe("wgs/wes align and call", () => {
       await mkdir(join(workDir, "in"), { recursive: true });
       await writeFile(join(workDir, "in", "sample_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
       await pointGenome(workDir, "wgs-v1", "/tmp/unused-ref");
-      const ran = runTask(workDir, "wgs-v1", { PATH: "/usr/bin:/bin" });
+      const ran = runTask(workDir, "wgs-v1", { PATH: NO_TOOLS_PATH });
       assert.notEqual(ran.status, 0);
       assert.match(`${ran.stdout}\n${ran.stderr}`, /BWA|GATK/);
       await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
@@ -280,7 +334,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("hands the requested CPU count to bwa and samtools (positional $3 must reach analysis.py)", async () => {
+  itPosix("hands the requested CPU count to bwa and samtools (positional $3 must reach analysis.py)", async () => {
     const root = await mkdtemp(join(tmpdir(), "wgs-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "wgs-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "wgs-cpus-"));
@@ -305,7 +359,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("invokes BWA-MEM, samtools, and HaplotypeCaller when those tools exist", async () => {
+  itPosix("invokes BWA-MEM, samtools, and HaplotypeCaller when those tools exist", async () => {
     const root = await mkdtemp(join(tmpdir(), "wgs-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "wgs-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "wgs-call-"));
@@ -374,7 +428,7 @@ describe("wgs/wes align and call", () => {
       return dir;
     }
 
-    it("selects the native PairHMM explicitly when both libraries are present", async () => {
+    itPosix("selects the native PairHMM explicitly when both libraries are present", async () => {
       const dir = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so"]);
       try {
         const argv = hcArgv({ ZS_GKL_NATIVE_DIR: dir, ZS_CPUS: "16" });
@@ -388,7 +442,7 @@ describe("wgs/wes align and call", () => {
       }
     });
 
-    it("enables native Smith-Waterman when the drop-in library is present", async () => {
+    itPosix("enables native Smith-Waterman when the drop-in library is present", async () => {
       const dir = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so", "libgkl_smithwaterman.so"]);
       try {
         const argv = hcArgv({ ZS_GKL_NATIVE_DIR: dir, ZS_CPUS: "8" });
@@ -399,7 +453,7 @@ describe("wgs/wes align and call", () => {
       }
     });
 
-    it("keeps GATK's default PairHMM when a library is missing, the dir is unset, or it is switched off", async () => {
+    itPosix("keeps GATK's default PairHMM when a library is missing, the dir is unset, or it is switched off", async () => {
       const half = await libDir(["libgkl_pairhmm.so"]);
       const full = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so"]);
       try {
@@ -457,7 +511,7 @@ describe("wgs/wes align and call", () => {
     ["chr21", 46709983], ["chr22", 50818468], ["chrX", 156040895], ["chrY", 57227415],
   ].map(([name, len]) => `${name}\t${len}\t0\t60\t61`).join("\n") + "\n";
 
-  it("scatters HaplotypeCaller by contig on a large genome and merges the shards", async () => {
+  itPosix("scatters HaplotypeCaller by contig on a large genome and merges the shards", async () => {
     const { ran, log, workDir, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_FANOUT: "0" });
     try {
       assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
@@ -477,7 +531,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("does not scatter a genome too small to amortise shard start-up, nor with one cpu", async () => {
+  itPosix("does not scatter a genome too small to amortise shard start-up, nor with one cpu", async () => {
     const small = await scatterRun("chrM\t16569\t0\t60\t61\nchr1\t60\t0\t60\t61\n", "16");
     try {
       assert.equal(small.ran.status, 0, `${small.ran.stdout}\n${small.ran.stderr}`);
@@ -497,7 +551,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("fails the job when one shard fails instead of merging a partial result", async () => {
+  itPosix("fails the job when one shard fails instead of merging a partial result", async () => {
     const { ran, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_SHARDS: "3", WGS_FAIL_SHARD: "1", ZS_HC_FANOUT: "0" });
     try {
       assert.notEqual(ran.status, 0, "a failed shard must fail the job");
@@ -514,7 +568,7 @@ describe("wgs/wes align and call", () => {
       .filter((line) => line.startsWith("gatk\tHaplotypeCaller\t"))
       .flatMap((line) => line.split("\t").filter((_, i, all) => all[i - 1] === "-L"));
 
-  it("fans HaplotypeCaller out over extra nodes, calls every contig once, and merges all parts", async () => {
+  itPosix("fans HaplotypeCaller out over extra nodes, calls every contig once, and merges all parts", async () => {
     const { ran, log, workDir, sched, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_NODES: "3" });
     try {
       assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
@@ -538,7 +592,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("fails the job and cancels helpers when a helper node fails", async () => {
+  itPosix("fails the job and cancels helpers when a helper node fails", async () => {
     const { ran, workDir, sched, cleanup } = await scatterRun(HUMAN_FAI, "16", {
       ZS_HC_NODES: "3",
       MOCK_SCHED_FAIL_HELPER: "2",
@@ -554,7 +608,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("fails closed when the scheduler refuses a helper, and never calls on a partial set", async () => {
+  itPosix("fails closed when the scheduler refuses a helper, and never calls on a partial set", async () => {
     const { ran, log, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_NODES: "2", MOCK_SCHED_REJECT: "1" });
     try {
       assert.notEqual(ran.status, 0);
@@ -566,7 +620,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("fans out by default only when the work is large enough that extra nodes pay for themselves", async () => {
+  itPosix("fans out by default only when the work is large enough that extra nodes pay for themselves", async () => {
     // 3.1 Gb of human genome is hours of calling on one node: extra nodes clear the 75% bar.
     const human = await scatterRun(HUMAN_FAI, "16");
     try {
@@ -591,7 +645,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("does not fan out when the queue has no free submit slots, and can be turned off", async () => {
+  itPosix("does not fan out when the queue has no free submit slots, and can be turned off", async () => {
     const full = await scatterRun(HUMAN_FAI, "16", { MOCK_SCHED_QUEUE: "19" });
     try {
       assert.equal(full.ran.status, 0, `${full.ran.stdout}\n${full.ran.stderr}`);
@@ -608,7 +662,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("passes the WES capture BED to HaplotypeCaller and counts on-target sites", async () => {
+  itPosix("passes the WES capture BED to HaplotypeCaller and counts on-target sites", async () => {
     const root = await mkdtemp(join(tmpdir(), "wes-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "wes-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "wes-call-"));
@@ -636,7 +690,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("sorts an existing BAM and skips alignment", async () => {
+  itPosix("sorts an existing BAM and skips alignment", async () => {
     const root = await mkdtemp(join(tmpdir(), "bam-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "bam-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "bam-call-"));
@@ -662,7 +716,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("sorts tumor and normal BAMs and calls Mutect2 with the normal SM", async () => {
+  itPosix("sorts tumor and normal BAMs and calls Mutect2 with the normal SM", async () => {
     const root = await mkdtemp(join(tmpdir(), "mutbam-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "mutbam-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "mutbam-work-"));
@@ -688,7 +742,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("decompresses gzipped FASTQ into BWA-MEM", async () => {
+  itPosix("decompresses gzipped FASTQ into BWA-MEM", async () => {
     const root = await mkdtemp(join(tmpdir(), "gz-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "gz-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "gz-work-"));
@@ -711,7 +765,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("runs Mutect2 when tumor and normal FASTQ are both present", async () => {
+  itPosix("runs Mutect2 when tumor and normal FASTQ are both present", async () => {
     const root = await mkdtemp(join(tmpdir(), "mut-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "mut-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "mut-call-"));
@@ -738,7 +792,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("uses bcftools only when GATK is absent and was not named", async () => {
+  itPosix("uses bcftools only when GATK is absent and was not named", async () => {
     const root = await mkdtemp(join(tmpdir(), "bcf-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "bcf-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "bcf-call-"));
@@ -764,7 +818,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("does not fall back to bcftools when GATK was named and is missing", async () => {
+  itPosix("does not fall back to bcftools when GATK was named and is missing", async () => {
     const bin = await mkdtemp(join(tmpdir(), "named-gatk-"));
     const workDir = await mkdtemp(join(tmpdir(), "named-gatk-work-"));
     const log = join(workDir, "tools.log");
@@ -784,7 +838,7 @@ describe("wgs/wes align and call", () => {
     }
   });
 
-  it("dry-run writes the stage plan and does not invoke tools or a success report", async () => {
+  itPosix("dry-run writes the stage plan and does not invoke tools or a success report", async () => {
     const root = await mkdtemp(join(tmpdir(), "dry-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "dry-bin-"));
     const workDir = await mkdtemp(join(tmpdir(), "dry-work-"));
@@ -821,7 +875,7 @@ describe("wgs/wes align and call", () => {
       await mkdir(join(workDir, "in"), { recursive: true });
       await writeFile(join(workDir, "in", "sample.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
       await pointGenome(workDir, "wgs-v1", "/tmp/unused-ref", { method: "deepvariant" });
-      const ran = runTask(workDir, "wgs-v1", { PATH: "/usr/bin:/bin" });
+      const ran = runTask(workDir, "wgs-v1", { PATH: NO_TOOLS_PATH });
       assert.notEqual(ran.status, 0);
       assert.match(`${ran.stdout}\n${ran.stderr}`, /DeepVariant/);
       await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
@@ -834,7 +888,7 @@ describe("wgs/wes align and call", () => {
       await mkdir(join(cram, "in"), { recursive: true });
       await writeFile(join(cram, "in", "sample.cram"), "cram\n", "utf8");
       await pointGenome(cram, "wes-v1", "/tmp/unused-ref");
-      const ran = runTask(cram, "wes-v1", { PATH: "/usr/bin:/bin" });
+      const ran = runTask(cram, "wes-v1", { PATH: NO_TOOLS_PATH });
       assert.notEqual(ran.status, 0);
       assert.match(`${ran.stdout}\n${ran.stderr}`, /CRAM/);
       await assert.rejects(() => readFile(join(cram, "out", "REPORT.md"), "utf8"));

@@ -86,7 +86,7 @@ export async function executeRealRunner(input: {
   );
   await writeFile(join(outDir, "outputs.json"), outputsJson + "\n", "utf8");
   const where = isGpuWeightSku(pipe.id)
-    ? "外部 GPU 程序的真实输出（本机 BIOGENIUS_GPU_IN_PROCESS=1，或天河 GPU 分区）。缺程序、权重或设备则失败，不写占位序列或 Foundation-lite 标签"
+    ? "外部 GPU 程序的真实输出（本机 BIOMNI_GPU_IN_PROCESS=1，或天河 GPU 分区）。缺程序、权重或设备则失败，不写占位序列或 Foundation-lite 标签"
     : isHeavyTianheRunner(pipe.id)
       ? "真实统计（生产提交到天河 yhbatch；本地或测试复算同一结果合同，不是占位结果）"
       : "真实统计（生产机进程内计算，输入超过规模上限会拒绝；不是占位结果）";

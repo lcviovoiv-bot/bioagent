@@ -1,4 +1,4 @@
--- Additive SQLite columns for production databases that predate AnalysisPlan.species.
+-- Additive SQLite columns for production databases that predate them.
 -- The same text is checked against ADDITIVE_SQLITE_SQL in src/lib/sqlite-additive.ts.
 --
 -- Apply with deploy/tencent-cloud/ensure-sqlite-additive.sh (idempotent).
@@ -6,12 +6,10 @@
 --
 -- ALTER TABLE ADD COLUMN with a constant DEFAULT does not rewrite existing rows.
 -- Legacy rows read as ''. The organism copy in paramsJson is left unchanged.
-
--- column AnalysisPlan.species
-ALTER TABLE "AnalysisPlan" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
-
--- column AnalysisPlan.genomeBuild
-ALTER TABLE "AnalysisPlan" ADD COLUMN "genomeBuild" TEXT NOT NULL DEFAULT '';
+--
+-- AnalysisPlan.species / genomeBuild used to be listed here. The table was
+-- dropped in S4, so they are gone from both sides instead of being reported as
+-- skipped-no-table forever.
 
 -- column Project.species
 ALTER TABLE "Project" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';

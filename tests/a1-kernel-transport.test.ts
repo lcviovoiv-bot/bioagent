@@ -79,7 +79,7 @@ function frame(res: ServerResponse, event: string, data: unknown): void {
 }
 
 async function withEnv<T>(values: NodeJS.ProcessEnv, fn: () => Promise<T>): Promise<T> {
-  const keys = ["BIOGENIUS_A1_KERNEL", "BIOGENIUS_A1_KERNEL_URL", "BIOGENIUS_A1_KERNEL_TOKEN", "BIOGENIUS_A1_KERNEL_TIMEOUT_MS", "BIOGENIUS_A1_CHAT_URL", "BIOGENIUS_A1_CHAT_TOKEN", "BIOGENIUS_AGENT_PROTOCOL"];
+  const keys = ["BIOMNI_A1_KERNEL", "BIOMNI_A1_KERNEL_URL", "BIOMNI_A1_KERNEL_TOKEN", "BIOMNI_A1_KERNEL_TIMEOUT_MS", "BIOMNI_A1_CHAT_URL", "BIOMNI_A1_CHAT_TOKEN", "BIOMNI_AGENT_PROTOCOL"];
   const previous = new Map<string, string | undefined>();
   for (const key of keys) previous.set(key, process.env[key]);
   for (const key of keys) {
@@ -133,36 +133,36 @@ const NORMAL_EVENTS: A1Event[] = [
 describe("upstream A1 kernel transport selection", () => {
   it("is off by default and gives the kernel flag precedence", () => {
     assert.equal(kernelA1Enabled({}), false);
-    assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "0" }), false);
+    assert.equal(kernelA1Enabled({ BIOMNI_A1_KERNEL: "0" }), false);
     assert.equal(strictA1Transport({}), "off");
-    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "typo" }), "off");
-    assert.equal(strictA1Transport({ BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), "loop");
-    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "upstream" }), "kernel");
+    assert.equal(strictA1Transport({ BIOMNI_A1_KERNEL: "typo" }), "off");
+    assert.equal(strictA1Transport({ BIOMNI_AGENT_PROTOCOL: "biomni-a1" }), "loop");
+    assert.equal(strictA1Transport({ BIOMNI_A1_KERNEL: "upstream" }), "kernel");
     assert.equal(
-      strictA1Transport({ BIOGENIUS_A1_KERNEL: "1", BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }),
+      strictA1Transport({ BIOMNI_A1_KERNEL: "1", BIOMNI_AGENT_PROTOCOL: "biomni-a1" }),
       "kernel",
     );
   });
 
   it("resolves the kernel URL/token with the existing worker fallbacks", () => {
     assert.equal(kernelA1Config({}), undefined);
-    assert.equal(kernelA1Config({ BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:1", BIOGENIUS_A1_KERNEL_TOKEN: "short" }), undefined);
+    assert.equal(kernelA1Config({ BIOMNI_A1_KERNEL_URL: "http://127.0.0.1:1", BIOMNI_A1_KERNEL_TOKEN: "short" }), undefined);
     const config = kernelA1Config({
-      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:18793/",
-      BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
-      BIOGENIUS_A1_KERNEL_TIMEOUT_MS: "1234",
+      BIOMNI_A1_KERNEL_URL: "http://127.0.0.1:18793/",
+      BIOMNI_A1_KERNEL_TOKEN: "k".repeat(32),
+      BIOMNI_A1_KERNEL_TIMEOUT_MS: "1234",
     });
     assert.equal(config?.baseUrl, "http://127.0.0.1:18793");
     assert.equal(config?.timeoutMs, 1234);
     const fallback = kernelA1Config({
-      BIOGENIUS_A1_CHAT_URL: "http://127.0.0.1:18792",
-      BIOGENIUS_A1_CHAT_TOKEN: "c".repeat(32),
+      BIOMNI_A1_CHAT_URL: "http://127.0.0.1:18792",
+      BIOMNI_A1_CHAT_TOKEN: "c".repeat(32),
     });
     assert.equal(fallback?.baseUrl, "http://127.0.0.1:18792");
   });
 
   it("fails closed when the kernel flag has no URL/token", async () => {
-    await withEnv({ BIOGENIUS_A1_KERNEL: "upstream" }, async () => {
+    await withEnv({ BIOMNI_A1_KERNEL: "upstream" }, async () => {
       await assert.rejects(
         () => runStrictA1Turn({
           query: "q",
@@ -202,9 +202,9 @@ describe("runStrictA1Turn kernel path", () => {
       const usage: number[] = [];
       const result = await withEnv(
         {
-          BIOGENIUS_A1_KERNEL: "upstream",
-          BIOGENIUS_A1_KERNEL_URL: fake.url,
-          BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
+          BIOMNI_A1_KERNEL: "upstream",
+          BIOMNI_A1_KERNEL_URL: fake.url,
+          BIOMNI_A1_KERNEL_TOKEN: "k".repeat(32),
         },
         () => runStrictA1Turn({
           query: "What is 6 * 7?",
@@ -215,6 +215,8 @@ describe("runStrictA1Turn kernel path", () => {
           ],
           context: { projectId: "p1" },
           kernelInputFiles: ["airway_metadata.csv"],
+          projectContext: "[PROJECT_SETTINGS]\ncohort: GSE1234\n[/PROJECT_SETTINGS]",
+          projectSkills: ["bulk-rnaseq"],
           executor: worker.executor,
           complete: async () => {
             throw new Error("the TypeScript loop model must not run in kernel mode");
@@ -240,9 +242,13 @@ describe("runStrictA1Turn kernel path", () => {
       assert.equal(post.headers.authorization, "Bearer " + "k".repeat(32));
       assert.equal(post.body.conversationId, "conv_kernel");
       assert.deepEqual(post.body.inputFiles, ["airway_metadata.csv"]);
+      // 项目设置块与自动附加技能：原样过桥，内核负责落到 ./skills/ 与系统提示。
+      assert.equal(post.body.projectContext, "[PROJECT_SETTINGS]\ncohort: GSE1234\n[/PROJECT_SETTINGS]");
+      assert.deepEqual(post.body.projectSkills, ["bulk-rnaseq"]);
       assert.equal(post.body.query, "What is 6 * 7?");
       assert.equal(post.body.history.length, 2);
-      assert.equal(post.body.timeoutSeconds, 900);
+      // 上游 BiomniConfig.timeout_seconds 默认 600，内核转发给沙箱的预算与之同口径。
+      assert.equal(post.body.timeoutSeconds, 600);
     } finally {
       await fake.close();
     }
@@ -266,9 +272,9 @@ describe("runStrictA1Turn kernel path", () => {
       let aborted = false;
       const promise = withEnv(
         {
-          BIOGENIUS_A1_KERNEL: "upstream",
-          BIOGENIUS_A1_KERNEL_URL: fake.url,
-          BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
+          BIOMNI_A1_KERNEL: "upstream",
+          BIOMNI_A1_KERNEL_URL: fake.url,
+          BIOMNI_A1_KERNEL_TOKEN: "k".repeat(32),
         },
         () => runStrictA1Turn({
           query: "cancel me",
@@ -308,10 +314,10 @@ describe("runStrictA1Turn kernel path", () => {
     try {
       const promise = withEnv(
         {
-          BIOGENIUS_A1_KERNEL: "upstream",
-          BIOGENIUS_A1_KERNEL_URL: fake.url,
-          BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
-          BIOGENIUS_A1_KERNEL_TIMEOUT_MS: "100",
+          BIOMNI_A1_KERNEL: "upstream",
+          BIOMNI_A1_KERNEL_URL: fake.url,
+          BIOMNI_A1_KERNEL_TOKEN: "k".repeat(32),
+          BIOMNI_A1_KERNEL_TIMEOUT_MS: "100",
         },
         () => runStrictA1Turn({
           query: "timeout me",
@@ -342,9 +348,9 @@ describe("runStrictA1Turn kernel path", () => {
     try {
       const promise = withEnv(
         {
-          BIOGENIUS_A1_KERNEL: "upstream",
-          BIOGENIUS_A1_KERNEL_URL: fake.url,
-          BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
+          BIOMNI_A1_KERNEL: "upstream",
+          BIOMNI_A1_KERNEL_URL: fake.url,
+          BIOMNI_A1_KERNEL_TOKEN: "k".repeat(32),
         },
         () => runStrictA1Turn({
           query: "server timeout",
@@ -373,9 +379,9 @@ describe("runStrictA1Turn kernel path", () => {
     try {
       const promise = withEnv(
         {
-          BIOGENIUS_A1_KERNEL: "upstream",
-          BIOGENIUS_A1_KERNEL_URL: fake.url,
-          BIOGENIUS_A1_KERNEL_TOKEN: "k".repeat(32),
+          BIOMNI_A1_KERNEL: "upstream",
+          BIOMNI_A1_KERNEL_URL: fake.url,
+          BIOMNI_A1_KERNEL_TOKEN: "k".repeat(32),
         },
         () => runStrictA1Turn({
           query: "incomplete",
@@ -441,7 +447,7 @@ describe("A5-b kernel input staging", () => {
   });
 
   it("uses one rule for the shared input-size env", () => {
-    const env = (value: string | undefined) => ({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: value }) as NodeJS.ProcessEnv;
+    const env = (value: string | undefined) => ({ BIOMNI_A1_KERNEL_INPUT_MAX_BYTES: value }) as NodeJS.ProcessEnv;
     assert.equal(kernelInputMaxBytes(env(undefined)), 64 * 1024 * 1024);
     for (const raw of ["", "0", "-5", "abc", "1e3", "1.5", "0x100", "  ", "64MiB"]) {
       assert.equal(kernelInputMaxBytes(env(raw)), 64 * 1024 * 1024, raw);

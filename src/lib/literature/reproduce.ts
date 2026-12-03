@@ -1,16 +1,17 @@
-import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
+import { createA1RunProposal } from "@/lib/agent/runtime/a1-proposal";
+import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
 /**
  * 文献复现流：上传的 PDF → 方法学/数据源抽取 → 映射到平台流程 → 确认门控的复现计划。
  *
  * 对标结论（见测试报告）：
  * - BioMNI 的 literature 工具只做检索与 URL 版 PDF 抽取，没有「上传文献→复现」流；
  * - BioMaster 的做法是 pdftotext 抽文本后把论文转成可执行 BioSkill（/bioskills/ingest）；
- * - 原版 BioGenius（vendor）用 PyPDFLoader + Chroma 做 RAG。
+ * - 原版 Biomni（vendor）用 PyPDFLoader + Chroma 做 RAG。
  *
  * 本实现走智生云算自己的路线：服务端抽文本（src/lib/literature/pdf.ts）+
  * 确定性信号抽取（DOI/GSE/软件/方法学段落）+ 可选 LLM 结构化步骤 +
- * createDraftPlan 确认门控。复现计划把论文溯源（DOI、PDF sha256、GSE 编号、
- * 步骤）写进 params，与 tfeb-hcc-reproduction 的 PROVENANCE 口径一致。
+ * 计划确认门控。复现计划把论文溯源（DOI、PDF sha256、GSE 编号、
+ * 步骤）写进 params，与 A1 执行轨迹的 PROVENANCE 口径一致。
  * 未确认不扣积分；任何失败都降级为一句可读的话，不打断回合。
  */
 
@@ -18,7 +19,6 @@ import { readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { chatCompletion, hasConfiguredLlm } from "@/lib/agent/llm-client";
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
-import { attachPlanRun } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
 
 /** 复现前的文本抽取上限：方法学结构化需要比聊天预览更多的上下文。 */
@@ -39,7 +39,9 @@ export type PaperPipelineMatch = {
 };
 
 export type PaperReproductionDraft = {
-  planId: string;
+  /** The drafted run: a reproduction plan is a run with its revision 1 sealed. */
+  runId: string;
+  spec: ResolvedPlanSpec;
   pipelineId: string;
   pipelineName: string;
   steps: string[];
@@ -133,7 +135,7 @@ export function extractPaperSignals(text: string): PaperSignals {
 
 /**
  * 映射到平台流程。规则诚实：证据优先（软件关键词 + 数据类型），
- * 没有把握时落到 biogenius-v1（多智能体网关可起草自定义分步计划，
+ * 没有把握时落到 biomni-v1（多智能体网关可起草自定义分步计划，
  * 是复现的通用兜底），绝不映射到不存在的流程。
  */
 export function mapPaperToPipeline(signals: PaperSignals, fullText: string): PaperPipelineMatch {
@@ -165,8 +167,8 @@ export function mapPaperToPipeline(signals: PaperSignals, fullText: string): Pap
     return { pipelineId: "bulk-rnaseq-v1", rationale: "论文含 Bulk RNA-Seq 差异表达分析" };
   }
   return {
-    pipelineId: "biogenius-v1",
-    rationale: "未命中特定组学流程，落到多智能体分析（可按论文方法学自定义分步复现）",
+    pipelineId: "biomni-v1",
+    rationale: "未命中特定组学流程，落到 A1 自主分析（按论文方法学规划并执行）",
   };
 }
 
@@ -277,7 +279,7 @@ export async function draftPaperReproductionPlan(
       ? structured.steps.map((s) => s.title)
       : fallbackSteps(signals, match);
 
-    const plan = await createA1Proposal({
+    const proposed = await createA1RunProposal({
       userId: input.userId,
       projectId: input.projectId,
       conversationId: input.conversationId,
@@ -304,7 +306,6 @@ export async function draftPaperReproductionPlan(
         mappingRationale: match.rationale,
       },
     });
-    await attachPlanRun(plan.id, steps);
 
     const doiLine = signals.doiList.length ? `，DOI ${signals.doiList[0]}` : "";
     const dataLine = signals.geoAccessions.length
@@ -312,13 +313,14 @@ export async function draftPaperReproductionPlan(
       : "；论文未标注公开数据编号，确认时请补充数据来源";
     const summary =
       `已从《${signals.title || input.pdf.name}》${doiLine}抽取方法学与数据信号${dataLine}。` +
-      `按${match.rationale}起草为「${pipe.name}」复现计划（草稿，未锁定不冻结积分）。` +
+      `按${match.rationale}映射为「${pipe.name}」复现任务，并已提交 A1 执行（按预算冻结积分）。` +
       (structured?.caveats?.length ? `复现风险：${structured.caveats.slice(0, 3).join("；")}。` : "");
 
     return {
       ok: true,
       draft: {
-        planId: plan.id,
+        runId: proposed.runId,
+        spec: proposed.spec,
         pipelineId: match.pipelineId,
         pipelineName: pipe.name,
         steps,

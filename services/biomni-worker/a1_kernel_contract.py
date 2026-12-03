@@ -29,6 +29,16 @@ MAX_HISTORY_TOTAL_CHARS = 1_000_000
 MAX_INPUT_FILES = 16
 _INPUT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _TURN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
+# Settings → Projects is captured when the task is created; this turn carries
+# that snapshot as one pre-rendered block (the web app owns the wording) and the
+# project's auto-attached skill slugs. The block is bounded here as a whole
+# because the three blocks have independent caps upstream
+# (context 8000 + 20 instructions × 2000) that would otherwise sum past any
+# sensible prompt budget. Over the cap is truncated, not rejected: a long
+# project context must never block a turn.
+MAX_PROJECT_CONTEXT_CHARS = 16_000
+MAX_PROJECT_SKILLS = 30
+_PROJECT_SKILL = re.compile(r"[a-z0-9][a-z0-9-]{0,63}\Z")
 _STATUSES = {"running", "completed", "cancelled", "timeout", "failed"}
 
 
@@ -131,11 +141,45 @@ def validate_input_files(value: Any) -> list[str]:
     return names
 
 
+def validate_project_context(value: Any) -> str:
+    """The project-settings block for this turn (already rendered by the app).
+
+    Absent/blank means the project has no settings. A value over the cap is
+    truncated with a marker rather than refused: losing the tail of a long
+    project context is strictly better than failing the user's analysis, and the
+    truncation is visible in the prompt so the model can say so.
+    """
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise KernelRequestError("kernel_project_context_invalid")
+    text = value.strip("\n")
+    if len(text) <= MAX_PROJECT_CONTEXT_CHARS:
+        return text
+    marker = "\n[truncated: project settings exceeded %d characters]" % MAX_PROJECT_CONTEXT_CHARS
+    return text[: MAX_PROJECT_CONTEXT_CHARS - len(marker)] + marker
+
+
+def validate_project_skills(value: Any) -> list[str]:
+    """Auto-attached skill slugs for this turn; these are staged into ./skills/."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > MAX_PROJECT_SKILLS:
+        raise KernelRequestError("kernel_project_skills_invalid")
+    slugs: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not _PROJECT_SKILL.fullmatch(item):
+            raise KernelRequestError("kernel_project_skills_invalid")
+        if item not in slugs:
+            slugs.append(item)
+    return slugs
+
+
 def validate_turn_request(payload: Any, *, default_timeout_seconds: int = 600) -> dict[str, Any]:
     """Validate the POST body and return a normalized turn request.
 
     ``default_timeout_seconds`` comes from the server env (see
-    BIOGENIUS_A1_KERNEL_TIMEOUT_SECONDS); a client-supplied ``timeoutSeconds``
+    BIOMNI_A1_KERNEL_TIMEOUT_SECONDS); a client-supplied ``timeoutSeconds``
     still wins and is range-checked.
     """
     if not isinstance(payload, Mapping):
@@ -155,6 +199,8 @@ def validate_turn_request(payload: Any, *, default_timeout_seconds: int = 600) -
         "history": validate_history(payload.get("history")),
         "timeoutSeconds": timeout_seconds,
         "inputFiles": validate_input_files(payload.get("inputFiles")),
+        "projectContext": validate_project_context(payload.get("projectContext")),
+        "projectSkills": validate_project_skills(payload.get("projectSkills")),
     }
 
 

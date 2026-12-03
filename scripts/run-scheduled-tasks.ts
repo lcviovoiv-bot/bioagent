@@ -2,21 +2,21 @@
 /**
  * WP7-f scheduled-task executor entry point.
  *
- * Started by `biogenius-scheduled-tasks.timer` (oneshot, every minute). One tick:
+ * Started by `biomni-scheduled-tasks.timer` (oneshot, every minute). One tick:
  * find due tasks, atomically claim them with a lease, enqueue one queued AgentRun
  * per occurrence, advance the schedule and apply the failure policy.
  *
- * Safety default: unless `BIOGENIUS_SCHEDULER_ENABLED=1` this is a DRY RUN —
+ * Safety default: unless `BIOMNI_SCHEDULER_ENABLED=1` this is a DRY RUN —
  * it prints what it would do and writes nothing. Pass `--dry-run` to force that
  * mode even when the flag is on (used by the deploy preflight).
  *
  * Environment:
- *   BIOGENIUS_SCHEDULER_ENABLED=1          enable execution (default: dry run)
- *   BIOGENIUS_SCHEDULER_BATCH_SIZE=20      max due tasks per tick (1..100)
- *   BIOGENIUS_SCHEDULER_LEASE_MS=60000     claim lease length (1 min .. 15 min)
- *   BIOGENIUS_SCHEDULER_CONSUMER=engine    consume pending occurrences as real
+ *   BIOMNI_SCHEDULER_ENABLED=1          enable execution (default: dry run)
+ *   BIOMNI_SCHEDULER_BATCH_SIZE=20      max due tasks per tick (1..100)
+ *   BIOMNI_SCHEDULER_LEASE_MS=60000     claim lease length (1 min .. 15 min)
+ *   BIOMNI_SCHEDULER_CONSUMER=engine    consume pending occurrences as real
  *                                          chat turns (default: pending handoff)
- *   BIOGENIUS_SCHEDULER_CONSUMER_BATCH=1   max occurrences consumed per tick (1..5)
+ *   BIOMNI_SCHEDULER_CONSUMER_BATCH=1   max occurrences consumed per tick (1..5)
  */
 import { prisma } from "../src/lib/db";
 import {
@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   const forceDryRun = process.argv.includes("--dry-run");
   // An explicit CLI dry run is read-only. The timer can own the watchdog
   // independently of whether scheduled chat execution is enabled.
-  if (!forceDryRun && process.env.BIOGENIUS_WATCHDOG_SWEEP === "external") {
+  if (!forceDryRun && process.env.BIOMNI_WATCHDOG_SWEEP === "external") {
     try {
       const { sweepWatchdogOnce } = await import("../src/lib/billing/watchdog-sweep");
       await sweepWatchdogOnce();
@@ -50,16 +50,16 @@ async function main(): Promise<void> {
       console.error("[scheduled-tasks] watchdog sweep failed:", error instanceof Error ? error.message : String(error));
     }
   }
-  const enabled = process.env.BIOGENIUS_SCHEDULER_ENABLED === "1" && !forceDryRun;
-  const batchSize = positiveInt(process.env.BIOGENIUS_SCHEDULER_BATCH_SIZE, DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE);
-  const leaseMs = positiveInt(process.env.BIOGENIUS_SCHEDULER_LEASE_MS, DEFAULT_LEASE_MS, MAX_LEASE_MS);
-  const consumerMode = (process.env.BIOGENIUS_SCHEDULER_CONSUMER ?? "").trim().toLowerCase() === "engine" ? "engine" : "pending";
-  const consumerBatch = positiveInt(process.env.BIOGENIUS_SCHEDULER_CONSUMER_BATCH, DEFAULT_CONSUMER_BATCH, MAX_CONSUMER_BATCH);
+  const enabled = process.env.BIOMNI_SCHEDULER_ENABLED === "1" && !forceDryRun;
+  const batchSize = positiveInt(process.env.BIOMNI_SCHEDULER_BATCH_SIZE, DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE);
+  const leaseMs = positiveInt(process.env.BIOMNI_SCHEDULER_LEASE_MS, DEFAULT_LEASE_MS, MAX_LEASE_MS);
+  const consumerMode = (process.env.BIOMNI_SCHEDULER_CONSUMER ?? "").trim().toLowerCase() === "engine" ? "engine" : "pending";
+  const consumerBatch = positiveInt(process.env.BIOMNI_SCHEDULER_CONSUMER_BATCH, DEFAULT_CONSUMER_BATCH, MAX_CONSUMER_BATCH);
 
   const summary = await runScheduledTasks({ enabled, batchSize, leaseMs });
   if (summary.dryRun) {
     console.log(
-      `[scheduled-tasks] DRY RUN (set BIOGENIUS_SCHEDULER_ENABLED=1 to execute) due=${summary.considered} batch=${batchSize} leaseMs=${leaseMs}`,
+      `[scheduled-tasks] DRY RUN (set BIOMNI_SCHEDULER_ENABLED=1 to execute) due=${summary.considered} batch=${batchSize} leaseMs=${leaseMs}`,
     );
     for (const task of summary.wouldRun) {
       console.log(`[scheduled-tasks] would-run task=${task.taskId} nextRunAt=${task.nextRunAt} interval=${task.intervalMinutes}m budgetFen=${task.budgetFen}`);
@@ -88,7 +88,7 @@ async function main(): Promise<void> {
   // consumer. `engine` runs one real chat turn per pending occurrence through
   // the same engine entry /api/chat uses.
   if (consumerMode !== "engine") {
-    console.log("[scheduled-tasks] consumer=pending (set BIOGENIUS_SCHEDULER_CONSUMER=engine to execute turns)");
+    console.log("[scheduled-tasks] consumer=pending (set BIOMNI_SCHEDULER_CONSUMER=engine to execute turns)");
     return;
   }
   const consumerSummary = await consumeScheduledChatTurns({ enabled: true, batchSize: consumerBatch });

@@ -1,0 +1,397 @@
+{
+  "startedAt": "2026-11-18T09:36:44.626Z",
+  "chrome": {
+    "exe": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "profile": "E:/tmp/r4a-chrome",
+    "browser": "Chrome/157.0.8103.79",
+    "stderrTail": "\r\nDevTools listening on ws://127.0.0.1:9333/devtools/browser/9e4119ab-c014-4fe1-8b99-8eb467aeeaa9\r\n[53784:27364:1118/173658.833:ERROR:components\\download\\internal\\common\\download_item_impl.cc:2624] Download full path should be empty before resumption\r\n"
+  },
+  "httpPort": 8791,
+  "cdpPort": 9333,
+  "cases": {
+    "old-zh": {
+      "name": "old-zh",
+      "locale": "zh",
+      "bundle": "old",
+      "kick": true,
+      "url": "http://127.0.0.1:8791/index.html?locale=zh&bundle=old",
+      "console": [
+        {
+          "t": 1794994605130,
+          "type": "log",
+          "text": "FIXTURE_READY {\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}"
+        },
+        {
+          "t": 1794994605194,
+          "type": "log",
+          "text": "CASE_START {\"locale\":\"zh\",\"bundle\":\"old\",\"fixture\":{\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}}"
+        },
+        {
+          "t": 1794994605197,
+          "type": "log",
+          "text": "CALL_DONE {\"callMs\":4.9}"
+        }
+      ],
+      "apply": {
+        "done": true,
+        "callMs": 4.9,
+        "waitMs": 121
+      },
+      "probes": {
+        "at300": {
+          "ok": false,
+          "ms": 2009.39,
+          "value": null,
+          "error": "TIMEOUT Runtime.evaluate 2000ms"
+        },
+        "at2500": {
+          "ok": false,
+          "ms": 2001.68,
+          "value": null,
+          "error": "TIMEOUT Runtime.evaluate 2000ms"
+        }
+      },
+      "screenshot": {
+        "ok": false,
+        "ms": 2006.06,
+        "bytes": 0,
+        "error": "TIMEOUT Page.captureScreenshot 2000ms"
+      },
+      "title": "r4a-booting",
+      "verdict": {
+        "applyReturned": true,
+        "callMs": 4.9,
+        "evaluateAt300": false,
+        "evaluateAt2500": false,
+        "evaluateMsAt2500": 2001.68,
+        "screenshotOk": false,
+        "screenshotMs": 2006.06,
+        "screenshotBytes": 0,
+        "title": "r4a-booting",
+        "ticks": null,
+        "mutationsAt300": null,
+        "mutationsAt2500": null,
+        "converged": null,
+        "cjkNodes": null,
+        "rows": null,
+        "brandOccurrences": null,
+        "themeInjected": null,
+        "frameElements": null,
+        "frozen": true
+      }
+    },
+    "old-zh-nokick": {
+      "name": "old-zh-nokick",
+      "locale": "zh",
+      "bundle": "old",
+      "kick": false,
+      "url": "http://127.0.0.1:8791/index.html?locale=zh&bundle=old&kick=0",
+      "console": [
+        {
+          "t": 1794994613822,
+          "type": "log",
+          "text": "FIXTURE_READY {\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}"
+        },
+        {
+          "t": 1794994613883,
+          "type": "log",
+          "text": "CASE_START {\"locale\":\"zh\",\"bundle\":\"old\",\"fixture\":{\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}}"
+        },
+        {
+          "t": 1794994613888,
+          "type": "log",
+          "text": "CALL_DONE {\"callMs\":5.1}"
+        }
+      ],
+      "apply": {
+        "done": true,
+        "callMs": 5.1,
+        "waitMs": 119
+      },
+      "probes": {
+        "at300": {
+          "ok": true,
+          "ms": 1.4,
+          "value": "{\"report\":{\"locale\":\"zh\",\"bundle\":\"old\",\"phase\":\"applied\",\"callMs\":5.1,\"ticks\":1,\"titleUpdates\":1},\"title\":\"r4a#1#15#2\",\"frame\":{\"elements\":6069,\"rows\":147,\"options\":5,\"mutations\":15,\"mutationBatches\":2,\"cjkNodes\":10,\"brandOccurrences\":9,\"themeInjected\":true,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        },
+        "at2500": {
+          "ok": true,
+          "ms": 1.17,
+          "value": "{\"report\":{\"locale\":\"zh\",\"bundle\":\"old\",\"phase\":\"applied\",\"callMs\":5.1,\"ticks\":10,\"titleUpdates\":10},\"title\":\"r4a#10#15#2\",\"frame\":{\"elements\":6069,\"rows\":147,\"options\":5,\"mutations\":15,\"mutationBatches\":2,\"cjkNodes\":10,\"brandOccurrences\":9,\"themeInjected\":true,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        }
+      },
+      "screenshot": {
+        "ok": true,
+        "ms": 46.86,
+        "bytes": 88731,
+        "file": "E:\\biomni-dive-20261118\\evidence\\r4a-old-zh-nokick.png"
+      },
+      "title": "r4a#10#15#2",
+      "verdict": {
+        "applyReturned": true,
+        "callMs": 5.1,
+        "evaluateAt300": true,
+        "evaluateAt2500": true,
+        "evaluateMsAt2500": 1.17,
+        "screenshotOk": true,
+        "screenshotMs": 46.86,
+        "screenshotBytes": 88731,
+        "title": "r4a#10#15#2",
+        "ticks": 10,
+        "mutationsAt300": 15,
+        "mutationsAt2500": 15,
+        "converged": true,
+        "cjkNodes": 10,
+        "rows": 147,
+        "brandOccurrences": 9,
+        "themeInjected": true,
+        "frameElements": 6069,
+        "frozen": false
+      }
+    },
+    "old-en": {
+      "name": "old-en",
+      "locale": "en",
+      "bundle": "old",
+      "kick": true,
+      "url": "http://127.0.0.1:8791/index.html?locale=en&bundle=old",
+      "console": [
+        {
+          "t": 1794994616559,
+          "type": "log",
+          "text": "FIXTURE_READY {\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}"
+        },
+        {
+          "t": 1794994616616,
+          "type": "log",
+          "text": "CASE_START {\"locale\":\"en\",\"bundle\":\"old\",\"fixture\":{\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}}"
+        },
+        {
+          "t": 1794994616616,
+          "type": "log",
+          "text": "CALL_DONE {\"callMs\":0}"
+        }
+      ],
+      "apply": {
+        "done": true,
+        "callMs": 0,
+        "waitMs": 123
+      },
+      "probes": {
+        "at300": {
+          "ok": true,
+          "ms": 1.77,
+          "value": "{\"report\":{\"locale\":\"en\",\"bundle\":\"old\",\"phase\":\"applied\",\"callMs\":0,\"ticks\":1,\"titleUpdates\":1,\"kicks\":2},\"title\":\"r4a#1#4#2\",\"frame\":{\"elements\":6070,\"rows\":147,\"options\":5,\"mutations\":5,\"mutationBatches\":3,\"cjkNodes\":1,\"brandOccurrences\":9,\"themeInjected\":false,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        },
+        "at2500": {
+          "ok": true,
+          "ms": 1.72,
+          "value": "{\"report\":{\"locale\":\"en\",\"bundle\":\"old\",\"phase\":\"applied\",\"callMs\":0,\"ticks\":10,\"titleUpdates\":10,\"kicks\":2},\"title\":\"r4a#10#5#3\",\"frame\":{\"elements\":6070,\"rows\":147,\"options\":5,\"mutations\":5,\"mutationBatches\":3,\"cjkNodes\":1,\"brandOccurrences\":9,\"themeInjected\":false,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        }
+      },
+      "screenshot": {
+        "ok": true,
+        "ms": 47.64,
+        "bytes": 77970,
+        "file": "E:\\biomni-dive-20261118\\evidence\\r4a-old-en.png"
+      },
+      "title": "r4a#10#5#3",
+      "verdict": {
+        "applyReturned": true,
+        "callMs": 0,
+        "evaluateAt300": true,
+        "evaluateAt2500": true,
+        "evaluateMsAt2500": 1.72,
+        "screenshotOk": true,
+        "screenshotMs": 47.64,
+        "screenshotBytes": 77970,
+        "title": "r4a#10#5#3",
+        "ticks": 10,
+        "mutationsAt300": 5,
+        "mutationsAt2500": 5,
+        "converged": true,
+        "cjkNodes": 1,
+        "rows": 147,
+        "brandOccurrences": 9,
+        "themeInjected": false,
+        "frameElements": 6070,
+        "frozen": false
+      }
+    },
+    "new-zh": {
+      "name": "new-zh",
+      "locale": "zh",
+      "bundle": "new",
+      "kick": true,
+      "url": "http://127.0.0.1:8791/index.html?locale=zh&bundle=new",
+      "console": [
+        {
+          "t": 1794994619293,
+          "type": "log",
+          "text": "FIXTURE_READY {\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}"
+        },
+        {
+          "t": 1794994619350,
+          "type": "log",
+          "text": "CASE_START {\"locale\":\"zh\",\"bundle\":\"new\",\"fixture\":{\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}}"
+        },
+        {
+          "t": 1794994619353,
+          "type": "log",
+          "text": "CALL_DONE {\"callMs\":3.2}"
+        }
+      ],
+      "apply": {
+        "done": true,
+        "callMs": 3.2,
+        "waitMs": 115
+      },
+      "probes": {
+        "at300": {
+          "ok": true,
+          "ms": 1.83,
+          "value": "{\"report\":{\"locale\":\"zh\",\"bundle\":\"new\",\"phase\":\"applied\",\"callMs\":3.2,\"ticks\":1,\"titleUpdates\":1,\"kicks\":2},\"title\":\"r4a#1#14#4\",\"frame\":{\"elements\":6071,\"rows\":147,\"options\":5,\"mutations\":16,\"mutationBatches\":6,\"cjkNodes\":12,\"brandOccurrences\":9,\"themeInjected\":true,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        },
+        "at2500": {
+          "ok": true,
+          "ms": 1.23,
+          "value": "{\"report\":{\"locale\":\"zh\",\"bundle\":\"new\",\"phase\":\"applied\",\"callMs\":3.2,\"ticks\":10,\"titleUpdates\":10,\"kicks\":2},\"title\":\"r4a#10#16#6\",\"frame\":{\"elements\":6071,\"rows\":147,\"options\":5,\"mutations\":16,\"mutationBatches\":6,\"cjkNodes\":12,\"brandOccurrences\":9,\"themeInjected\":true,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        }
+      },
+      "screenshot": {
+        "ok": true,
+        "ms": 46.5,
+        "bytes": 88731,
+        "file": "E:\\biomni-dive-20261118\\evidence\\r4a-new-zh.png"
+      },
+      "title": "r4a#10#16#6",
+      "verdict": {
+        "applyReturned": true,
+        "callMs": 3.2,
+        "evaluateAt300": true,
+        "evaluateAt2500": true,
+        "evaluateMsAt2500": 1.23,
+        "screenshotOk": true,
+        "screenshotMs": 46.5,
+        "screenshotBytes": 88731,
+        "title": "r4a#10#16#6",
+        "ticks": 10,
+        "mutationsAt300": 16,
+        "mutationsAt2500": 16,
+        "converged": true,
+        "cjkNodes": 12,
+        "rows": 147,
+        "brandOccurrences": 9,
+        "themeInjected": true,
+        "frameElements": 6071,
+        "frozen": false
+      }
+    },
+    "new-en": {
+      "name": "new-en",
+      "locale": "en",
+      "bundle": "new",
+      "kick": true,
+      "url": "http://127.0.0.1:8791/index.html?locale=en&bundle=new",
+      "console": [
+        {
+          "t": 1794994622018,
+          "type": "log",
+          "text": "FIXTURE_READY {\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}"
+        },
+        {
+          "t": 1794994622063,
+          "type": "log",
+          "text": "CASE_START {\"locale\":\"en\",\"bundle\":\"new\",\"fixture\":{\"elements\":6068,\"textNodes\":5904,\"rows\":147,\"options\":5,\"brandOccurrences\":9}}"
+        },
+        {
+          "t": 1794994622063,
+          "type": "log",
+          "text": "CALL_DONE {\"callMs\":0}"
+        }
+      ],
+      "apply": {
+        "done": true,
+        "callMs": 0,
+        "waitMs": 124
+      },
+      "probes": {
+        "at300": {
+          "ok": true,
+          "ms": 2.06,
+          "value": "{\"report\":{\"locale\":\"en\",\"bundle\":\"new\",\"phase\":\"applied\",\"callMs\":0,\"ticks\":1,\"titleUpdates\":1,\"kicks\":2},\"title\":\"r4a#1#4#2\",\"frame\":{\"elements\":6070,\"rows\":147,\"options\":5,\"mutations\":5,\"mutationBatches\":3,\"cjkNodes\":1,\"brandOccurrences\":9,\"themeInjected\":false,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        },
+        "at2500": {
+          "ok": true,
+          "ms": 1.1,
+          "value": "{\"report\":{\"locale\":\"en\",\"bundle\":\"new\",\"phase\":\"applied\",\"callMs\":0,\"ticks\":10,\"titleUpdates\":10,\"kicks\":2},\"title\":\"r4a#10#5#3\",\"frame\":{\"elements\":6070,\"rows\":147,\"options\":5,\"mutations\":5,\"mutationBatches\":3,\"cjkNodes\":1,\"brandOccurrences\":9,\"themeInjected\":false,\"titleText\":\"Target Atlas — Alzheimer's Disease 147 targets\"}}",
+          "exception": null
+        }
+      },
+      "screenshot": {
+        "ok": true,
+        "ms": 44.28,
+        "bytes": 77970,
+        "file": "E:\\biomni-dive-20261118\\evidence\\r4a-new-en.png"
+      },
+      "title": "r4a#10#5#3",
+      "verdict": {
+        "applyReturned": true,
+        "callMs": 0,
+        "evaluateAt300": true,
+        "evaluateAt2500": true,
+        "evaluateMsAt2500": 1.1,
+        "screenshotOk": true,
+        "screenshotMs": 44.28,
+        "screenshotBytes": 77970,
+        "title": "r4a#10#5#3",
+        "ticks": 10,
+        "mutationsAt300": 5,
+        "mutationsAt2500": 5,
+        "converged": true,
+        "cjkNodes": 1,
+        "rows": 147,
+        "brandOccurrences": 9,
+        "themeInjected": false,
+        "frameElements": 6070,
+        "frozen": false
+      }
+    }
+  },
+  "comparisons": {
+    "freezeReproduced": true,
+    "freezeNeedsObservedMutation": true,
+    "oldEnHealthy": true,
+    "newZhHealthy": true,
+    "newEnHealthy": true,
+    "newZhConverged": true,
+    "newZhCallMs": 3.2,
+    "newEnCallMs": 0,
+    "newZhEvaluateMs": 1.23,
+    "newEnEvaluateMs": 1.1,
+    "evalRatioZhVsEn": 1.12,
+    "newZhScreenshotMs": 46.5,
+    "newEnScreenshotMs": 44.28,
+    "newZhMutations": 16,
+    "newEnMutations": 5,
+    "rowsEqual": true,
+    "brandEqual": true,
+    "pass": true
+  },
+  "bundle_old": {
+    "path": "E:\\biomni-dive-20261118\\evidence\\r4a-bundle-old.js",
+    "bytes": 12225
+  },
+  "bundle_new": {
+    "path": "E:\\biomni-dive-20261118\\evidence\\r4a-bundle-new.js",
+    "bytes": 12930
+  },
+  "finishedAt": "2026-11-18T09:37:04.703Z"
+}

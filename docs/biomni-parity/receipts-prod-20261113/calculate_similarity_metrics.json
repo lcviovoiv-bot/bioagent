@@ -1,0 +1,36 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "calculate_similarity_metrics",
+ "upstream": "biomni.tool.bioimaging.calculate_similarity_metrics",
+ "generatedAt": "2026-11-14T03:53:47.846947+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "upstream_import_error",
+ "cases": [],
+ "issues": [
+  "ModuleNotFoundError: No module named 'nibabel'"
+ ],
+ "traceback": "Traceback (most recent call last):\n  File \"/tmp/parity-20261113/scripts/parity-receipt.py\", line 297, in run_tool\n    mod = load_upstream_module(module_dotted)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/parity-20261113/scripts/parity-receipt.py\", line 150, in load_upstream_module\n    spec.loader.exec_module(mod)  # type: ignore[union-attr]\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap_external>\", line 995, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/tmp/parity-20261113/upstream/biomni/biomni/tool/bioimaging.py\", line 9, in <module>\n    import nibabel as nib\nModuleNotFoundError: No module named 'nibabel'\n"
+}

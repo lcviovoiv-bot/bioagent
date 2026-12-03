@@ -16,19 +16,46 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SMOKE_DIR = join(__dirname, "..", "scripts", "hpc-smoke");
 
+/**
+ * 解析 bash 的**绝对路径**。
+ *
+ * 这里不能用裸 "bash"：runSmoke 会为子进程构造 MSYS 形状的 PATH
+ * （`/d/...` 段，`:` 分隔），而 Node 在 Windows 上是拿这份 env.PATH 去解析
+ * 可执行文件的 —— 用 MSYS 形状去找 `bash.exe` 必然 ENOENT，execFileSync 于是
+ * 抛出 status=null 的错误，测试读到 -1。绝对路径不经过 PATH 查找，问题消失。
+ *
+ * `%SystemRoot%\system32\bash.exe` 是 WSL 启动器，不是 Git bash（不认 `D:\...`
+ * 与 `/d/...` 两种路径），必须排除。
+ */
 function bashPath(): string {
-  for (const cand of [
-    "C:\\Program Files\\Git\\bin\\bash.exe",
-    "/usr/bin/bash",
-    "/bin/bash",
-    "/opt/homebrew/bin/bash",
+  const candidates: string[] = [];
+  for (const root of [
+    process.env.ProgramFiles,
+    process.env["ProgramFiles(x86)"],
+    process.env.LOCALAPPDATA,
+    "C:\\Program Files",
   ]) {
+    if (!root) continue;
+    candidates.push(join(root, "Git", "bin", "bash.exe"));
+    candidates.push(join(root, "Git", "usr", "bin", "bash.exe"));
+  }
+  candidates.push("/usr/bin/bash", "/bin/bash", "/opt/homebrew/bin/bash");
+
+  // Windows PATH 里暴露的 bash（PortableGit / scoop / CI 镜像），排除 WSL 桩。
+  for (const dir of (process.env.PATH ?? "").split(";")) {
+    if (!dir) continue;
+    if (/[\\/]system32[\\/]/i.test(dir)) continue;
+    candidates.push(join(dir, "bash.exe"));
+  }
+
+  for (const cand of candidates) {
+    if (!existsSync(cand)) continue;
     try {
       execFileSync(cand, ["--version"], { stdio: "ignore" });
       return cand;
@@ -105,14 +132,18 @@ function runSmoke(
   writeFileSync(join(binDir, "scp"), scpBody);
   chmodSync(join(binDir, "scp"), 0o755);
 
-  // MSYS 需要 ':' 分隔的 PATH，且路径用正斜杠。
+  // PATH **原样**透传，不手工转成 MSYS 形状。
+  //
+  // 曾经在这里把 `;` 换成 `:`、`C:\` 换成 `/c/`，结果 bash 一启动就找不到
+  // `dirname` —— 连 `source lib.sh` 都失败，脚本于是静默退化：函数全变
+  // "command not found"，`budget_authorized` 返回非 0，脚本走 dry-run 并 exit 0。
+  // 对一个 fail-closed 脚本来说这是最坏的退化（该失败的地方全"成功"了）。
+  // MSYS bash 自己会把继承来的 Windows PATH 转成 POSIX 形状，fake bin 由
+  // wrapper 在 POSIX 语境里前置即可。
   const msysBin = toMsysPath(binDir);
-  const sysPath = (process.env.PATH ?? "")
-    .replace(/\\/g, "/")
-    .replace(/;/g, ":");
 
   const fullEnv: Record<string, string> = {
-    PATH: `${msysBin}:${sysPath}`,
+    PATH: process.env.PATH ?? "",
     HOME: mkdtempSync(join(tmpdir(), "hpc-smoke-home-")),
   };
   for (const [name, setup] of Object.entries(fakes)) {
@@ -128,7 +159,11 @@ function runSmoke(
   let stderr = "";
   // Git bash 启动时会把 /mingw64/bin:/usr/bin 前置到 PATH，覆盖 env 传入的
   // fake bin。因此在 -c 内部再显式 export 一次，保证 fake bin 排最前。
-  const wrapper = `export PATH="${msysBin}:$PATH"; exec bash "${join(SMOKE_DIR, script)}"`;
+  // bash 与脚本都用 MSYS 路径：子进程里的 bash 不解析 Windows 反斜杠路径，
+  // 而 `bash "E:\a\b.sh"` 会被当成转义序列吃掉反斜杠。
+  const wrapper = `export PATH="${msysBin}:$PATH"; exec "${toMsysPath(BASH)}" "${toMsysPath(
+    join(SMOKE_DIR, script),
+  )}"`;
   try {
     stdout = execFileSync(BASH, ["--noprofile", "--norc", "-c", wrapper], {
       env: fullEnv,
@@ -175,7 +210,7 @@ function yhqueueResp(job: string, state: string): string {
 }
 
 const BASE_ENV = {
-  BIOGENIUS_HPC_BUDGET_AUTHORIZED: "1",
+  BIOMNI_HPC_BUDGET_AUTHORIZED: "1",
   HPC_SMOKE_GATEWAY_HOST: "fakegw",
   HPC_SMOKE_GATEWAY_USER: "u",
   HPC_SMOKE_ACCOUNT: "trial",
@@ -187,7 +222,7 @@ const BASE_ENV = {
 
 /* 1. dry-run */
 test("dry-run：预算未授权只打印命令并 exit 0", () => {
-  const r = runSmoke("smoke_success.sh", { BIOGENIUS_HPC_BUDGET_AUTHORIZED: "0" }, {});
+  const r = runSmoke("smoke_success.sh", { BIOMNI_HPC_BUDGET_AUTHORIZED: "0" }, {});
   assert.equal(r.code, 0);
   assert.ok(r.stdout.includes("[dry-run]"));
   assert.ok(r.stdout.includes("[fail-closed]"));
@@ -195,7 +230,7 @@ test("dry-run：预算未授权只打印命令并 exit 0", () => {
 
 test("fail/cancel 预算未授权也 exit 0", () => {
   for (const s of ["smoke_fail.sh", "smoke_cancel.sh"]) {
-    const r = runSmoke(s, { BIOGENIUS_HPC_BUDGET_AUTHORIZED: "0" }, {});
+    const r = runSmoke(s, { BIOMNI_HPC_BUDGET_AUTHORIZED: "0" }, {});
     assert.equal(r.code, 0, `${s} dry-run 应 exit 0`);
   }
 });

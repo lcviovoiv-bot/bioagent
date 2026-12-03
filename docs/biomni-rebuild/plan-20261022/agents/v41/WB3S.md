@@ -8,7 +8,7 @@ owner WorkBuddy-3；优先级P0；仅任务书已签发，等待真实申领。
 
 ## 本轮要做
 
-1. 主控已验证Go全包与真实HTTP契约，避免把现有fake HTTP wallet或Go契约当TS调用链。新增一个真实调用callControl/账务入口的测试，连接WB4提供的独占临时PG和真实biogeniusd。
+1. 主控已验证Go全包与真实HTTP契约，避免把现有fake HTTP wallet或Go契约当TS调用链。新增一个真实调用callControl/账务入口的测试，连接WB4提供的独占临时PG和真实biomnid。
 
 2. 按owner/org/project/run/plan/job/authority、样本数、单价、CPU/内存/时间预算逐项变化验证拒绝复用；覆盖已有bill快捷返回与旧无fingerprint记录，不以金额相同认定输入一致。
 

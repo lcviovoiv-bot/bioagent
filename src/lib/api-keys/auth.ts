@@ -56,8 +56,14 @@ export function apiError(code: string, status: number, options: { message?: stri
 /**
  * Rate-limit refusal. The captured docs require `429 rate_limit_error` plus a
  * `retry-after` header, so the decision's window is forwarded in seconds.
+ *
+ * Returns `null` while the key is inside its window: every `/api/v1` route
+ * calls this as `if (limited) return limited`, so only an exhausted bucket may
+ * produce a response. Returning a 429 for an allowed request made the whole
+ * public API unusable.
  */
 export function apiRateLimited(decision: RateLimitDecision, now = Date.now()) {
+  if (decision.allowed) return null;
   return errorResponse("rate_limited", 429, {
     headers: { "retry-after": String(retryAfterSeconds(decision, now)) },
   });

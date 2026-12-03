@@ -25,6 +25,8 @@ jobs:
           check-latest: false
       - run: npm ci
       - run: npm run check:catalog-drift
+      # 技能目录 101 ↔ Biomni 官方 100 的对齐门禁（99 同名 + 1 别名 + 1 本站独有）
+      - run: npm run check:skills-parity
 
   settle-and-figures:
     runs-on: [self-hosted, Linux, X64, gcp-build]
@@ -42,20 +44,110 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: npx prisma generate
+      # 20261121 双站对齐的验收门禁：锚点复算、产物发布、失败呈现、技能目录、
+      # 笔记 Markdown / 布局持久化、图注写入。文件名清单见 scripts/parity-gate.ts。
+      - name: Biomni parity gate (curated contracts, not the whole suite)
+        run: npm run check:parity
+      # The importer writes into public/bioagent-apps/** at deploy time. It is a
+      # ~5s hermetic test (mkdtemp roots, no DB, no network), so it belongs on
+      # pull requests: a step that only runs at night gives a PR no evidence.
+      - name: Atlas snapshot backfill importer (dry-run, apply, stale lock, already-recorded)
+        run: npx tsx --test tests/atlas-snapshot-backfill.test.ts
+      # Swarm 的测试此前全在 agent-guards（nightly），PR 上从不执行。这一条是本轮新增的
+      # 纯函数断言（repeat_if 可求值性、错误码文案、轮询不许 setInterval），无 DB 无网络，
+      # 放在 PR 门禁上才有意义。
+      - name: Swarm S7 closeout (one-round warning, error copy, poll overlap guard)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-s7-closeout.test.ts
+      # 禁存储（隐私模式 / 第三方 cookie 被拦）时，访问 localStorage 属性本身就会抛。
+      # 裸读会把整页炸掉 —— nightly 上一直红的就是这条。纯函数，无 DB 无网络。
+      - name: Safe storage (blocked storage must not crash the page)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/safe-storage.test.ts
       - name: Install numpy and matplotlib for publication figures
-        run: python -m pip install --disable-pip-version-check numpy matplotlib
+        run: python -m pip install --disable-pip-version-check numpy matplotlib scikit-image
       - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/plot-publication-style.test.ts tests/plot-specialized-render.test.ts tests/delivery.test.ts tests/catalog.test.ts
+      - name: A1 native tool-call guard (DSML text must never spin as think_only)
+        run: npx tsx --import ./scripts/test-env.ts --test tests/a1-native-tool-call.test.ts
+      - name: A1 artifact filename contract (CJK names admitted, ambiguous encodings refused)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/artifact-name.test.ts
+      # 上游 #383：一条响应里出现两个以上顶层动作块时，上游取 solution 直接 end —— 代码一行
+      # 没跑，答案却可以声称已完成。这里断言解析器返回 conflict、循环既不执行也不采信答案。
+      - name: A1 protocol conflicts (multiple action blocks must not run or pass as an answer)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-protocol-conflict.test.ts tests/a1-loop.test.ts
+      # 上游 #379/#385 回填：gnomAD 两条路径都要先加载 schema，Monarch 必须透传模型给的 params。
+      # 纯标准库（AST 取函数 + 注入 stub），不依赖 requests/Bio。
+      - name: Upstream backports (gnomAD schema load, Monarch params forwarding)
+        run: python -m unittest discover -s services/biomni-worker -p "test_database_backports.py" -v
+      # 上游 400c1f36 -> 77488682 的两处行为修复：FDA 结局数读报告级 seriousness* 标志，
+      # query_openfda 把 search/sort/count/skip 真发进请求。同样是纯标准库（AST 取函数 + 记录式 stub）。
+      - name: Upstream source sync (FDA outcome flags, OpenFDA direct params)
+        run: python -m unittest discover -s services/biomni-worker -p "test_upstream_source_sync.py" -v
+      # A01 Layer-A P0/P1 上游回填与 worker 离线工具链（纯标准库，无 DB / 无网络）。
+      - name: Layer-A P0 backports (a1 guards, MCP sessions, FDA filters, lazy imports)
+        run: python -m unittest discover -s services/biomni-worker -p "test_layera_p0_*.py" -v
+      - name: Layer-A P1 backports (protocol conflict, clinicaltrials v2, Cellpose 4, Golden Gate, schema retry)
+        run: python -m unittest discover -s services/biomni-worker -p "test_layera_p1_backports.py" -v
+      - name: Worker offline toolchain
+        run: python -m unittest discover -s services/biomni-worker -p "test_offline_tools.py" -v
+      # 20261128 连接器 OAuth：授权码 + PKCE + 动态注册，全程 loopback 假 AS。
+      - name: Connector OAuth (authorization code + PKCE)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-oauth.test.ts
+      - name: Parity control evidence (ui.control rows need a runtime capture, not a string; consent banner keeps the reference control names)
+        run: npx tsx --import ./scripts/test-env.ts --test tests/parity-control-evidence.test.ts tests/cookie-consent.test.tsx
       - name: Payment coverage (checkout gates, live notify verification, reconciliation)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/payments.test.ts tests/payments-providers.test.ts tests/payment-reconcile.test.ts tests/checkout-client.test.ts
       - name: Payment authority and receipt replay
         run: node --test tests/control-subject-orders.offline.test.cjs tests/payment-control-cross-module.offline.test.cjs tests/payment-v2-client.offline.test.cjs
+      - name: Public API v1 acceptance (task lifecycle + execution policy + collaboration surfaces)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/api-v1-task-lifecycle.test.ts tests/api-v1-task-execution.test.ts tests/collab-file-share.test.ts
+      # 20261128 交接读权：交接后新归属人可读历史 run，执行人与计费归属不变。
+      - name: Historical AgentRun reads follow the handoff
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agentrun-handoff-read.test.ts tests/collab-handoff.test.ts
+      # 20261127 验收：三条「报告声称已完成」的路径第一次有了可重跑的证据。
+      # 分子往返需要 RDKit WASM；目录上传/项目归属走真实 Route Handler + 临时 SQLite。
+      - name: Acceptance 20261127 (molecule roundtrip, directory upload + stats, project scope)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/acceptance-molecule-roundtrip.test.ts tests/acceptance-directory-upload-stats.test.ts tests/acceptance-project-scope.test.ts
+      # 20261128 连接器 agent 侧消费：已连接连接器的工具进入聊天轮次并能真调用。
+      - name: Connector tools in chat turns
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-agent-tools.test.ts
+      - name: Collaboration handoff and result copy (chat-access, results/copy-to-uploads)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/collab-handoff.test.ts tests/collab-result-copy.test.ts
+      # 20261128 plan_mode：草案由模型撰写（内核 a1.py 的编号复选清单格式），模型不可用时降级并标注。
+      - name: plan_mode draft (model-written + labelled fallback)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/api-v1-plan-draft-model.test.ts tests/api-v1-task-lifecycle.test.ts
+      # 20261127 第⑨项补验：技能检索 / 定价披露 / 连接器边界 / 隐私链 / 长任务续传。
+      # 只跑 Node 侧可重跑的证据；页面渲染、真实断网、外连握手仍只能线上验
+      # （逐项判定与未取证清单见 docs/biomni-parity/PARITY-ITEM9-VERIFICATION-20261127.md）。
+      - name: Parity item 9 verification (skills, pricing, connectors, privacy, resume)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/item9-skills.test.ts tests/item9-pricing.test.ts tests/item9-connectors.test.ts tests/item9-privacy.test.ts tests/item9-resume.test.ts
+      # 20261128 连接器凭据校验：connected 必须由服务端握手证明，不接受前端自述。
+      - name: Connector credential verification (server-truth connect)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-verify.test.ts tests/item9-connectors.test.ts
+      # 20261127 disable_fallbacks：工具能力被拒时必须失败，不能"成功但零工具调用"。
+      - name: disable_fallbacks refuses silent tool degradation
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/fallback-disabled-tools.test.ts
+      # 20261128 连接器基础件：凭据密封（不允许明文）、MCP 握手与工具调用（含 401 与 URL 策略）。
+      - name: Connector foundation (sealed credentials + MCP client)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-foundation.test.ts
+      # A07 MCP 双向协议（12 对外工具 + 9 客户端端点）。
+      - name: MCP parity (12 tools + 9 client endpoints)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/mcp/mcp-client-endpoints.test.ts tests/mcp/mcp-client-state.test.ts tests/mcp/mcp-contract.test.ts tests/mcp/mcp-oauth-cookie.test.ts tests/mcp/mcp-server-oauth.test.ts tests/mcp/mcp-server-tools.test.ts
+      # A10 HPC/GPU 66 工具目录 + 15 端点 + 调度契约 + mock 验收。
+      - name: HPC tool catalog + scheduler contracts (66 canonical ids, quota, dual cancel)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/hpc/hpc-tool-catalog.test.ts tests/hpc/hpc-quota.test.ts tests/hpc/hpc-status.test.ts tests/hpc/hpc-results-path.test.ts
+      - name: HPC API surface (hpc-jobs, hpc-pipelines, hpc-limits, queue, catalog, capabilities)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/hpc/hpc-jobs-api.test.ts tests/hpc/hpc-pipelines-api.test.ts tests/hpc/hpc-queue-cancel.test.ts tests/hpc/hpc-route-surface.test.ts tests/hpc/hpc-capabilities.test.ts tests/hpc/hpc-pipeline-catalog.test.ts tests/hpc/hpc-scheduler.test.ts tests/hpc/hpc-prisma-mapping.test.ts
+      - name: HPC scheduler mock acceptance (Batch-1 GPU tools end to end)
+        run: npx tsx services/hpc-scheduler/acceptance/mock-acceptance.ts
+      # A12 计费额度统一 + 项目会话聚合 + 品牌卫生回归。
+      - name: Billing, projects, NPS, and brand hygiene (A12)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/billing-projects/quota.test.ts tests/billing-projects/price.test.ts tests/billing-projects/endpoints.test.ts tests/billing-projects/nps.test.ts tests/billing-projects/brand.test.ts tests/billing-projects/upgrade.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:
     runs-on: [self-hosted, Linux, X64, gcp-build]
     timeout-minutes: 45
     env:
-      BIOGENIUS_CI_PG_BIN: ${{ vars.BIOGENIUS_CI_PG_BIN }}
+      BIOMNI_CI_PG_BIN: ${{ vars.BIOMNI_CI_PG_BIN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,7 +162,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # The launcher accepts BIOGENIUS_CI_PG_BIN when that directory contains
+      # The launcher accepts BIOMNI_CI_PG_BIN when that directory contains
       # initdb/pg_ctl/createdb, and otherwise uses pg_config on PATH. It
       # creates and stops its own throwaway cluster. -p 1 avoids parallel
       # schema migrations against that isolated database.
@@ -91,11 +183,11 @@ jobs:
           fi
           if command -v pg_config >/dev/null 2>&1; then
             pg_config --bindir
-          elif [ -n "${BIOGENIUS_CI_PG_BIN:-}" ] && [ -x "${BIOGENIUS_CI_PG_BIN}/initdb" ] && [ -x "${BIOGENIUS_CI_PG_BIN}/pg_ctl" ] && [ -x "${BIOGENIUS_CI_PG_BIN}/createdb" ]; then
-            echo "using BIOGENIUS_CI_PG_BIN"
+          elif [ -n "${BIOMNI_CI_PG_BIN:-}" ] && [ -x "${BIOMNI_CI_PG_BIN}/initdb" ] && [ -x "${BIOMNI_CI_PG_BIN}/pg_ctl" ] && [ -x "${BIOMNI_CI_PG_BIN}/createdb" ]; then
+            echo "using BIOMNI_CI_PG_BIN"
           else
             echo "initdb, pg_ctl, and createdb were not found."
-            echo "Set BIOGENIUS_CI_PG_BIN to the PostgreSQL bin directory or put pg_config on PATH."
+            echo "Set BIOMNI_CI_PG_BIN to the PostgreSQL bin directory or put pg_config on PATH."
             echo "This job does not install PostgreSQL with apt."
             exit 1
           fi

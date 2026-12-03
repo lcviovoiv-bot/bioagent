@@ -1,0 +1,279 @@
+{
+ "url": "https://bioagent.cloud/workbench/apps/mjff",
+ "locale": "zh",
+ "ts": "2026-11-18T09:01:41.423Z",
+ "steps": {
+  "createTarget": {
+   "ok": true,
+   "ms": 20
+  },
+  "attach": {
+   "ok": true,
+   "ms": 6
+  },
+  "Page.enable": {
+   "ok": true,
+   "ms": 4
+  },
+  "Runtime.enable": {
+   "ok": true,
+   "ms": 1
+  },
+  "inject": {
+   "ok": true,
+   "ms": 2
+  },
+  "navigate": {
+   "ok": true,
+   "ms": 111
+  },
+  "eval:default": {
+   "ok": true,
+   "ms": 1
+  },
+  "eval:ctx4": {
+   "ok": true,
+   "ms": 0
+  },
+  "captureScreenshot": {
+   "ok": true,
+   "ms": 114
+  },
+  "navigate-again-read": {
+   "ok": true,
+   "ms": 6105
+  }
+ },
+ "contexts": [
+  {
+   "id": 1,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "5A58A7D920867B7DAC5083F3133C5B76"
+   },
+   "origin": "://"
+  },
+  {
+   "id": 2,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "5A58A7D920867B7DAC5083F3133C5B76"
+   },
+   "origin": "https://bioagent.cloud"
+  },
+  {
+   "id": 3,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "444F1B4ACE7909913A0F7487C65A8D17"
+   },
+   "origin": "https://bioagent.cloud"
+  },
+  {
+   "id": 4,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "444F1B4ACE7909913A0F7487C65A8D17"
+   },
+   "origin": "https://bioagent.cloud"
+  }
+ ],
+ "eval_default": {
+  "v": 1,
+  "t": 51,
+  "href": "https://bioagent.cloud/workbench/apps/mjff"
+ },
+ "eval_last_ctx": {
+  "v": 1,
+  "t": 49,
+  "href": "https://bioagent.cloud/bioagent-apps/mjff/index.html"
+ },
+ "screenshot_bytes": 187696,
+ "screenshot_path": "E:/biomni-dive-20261118/evidence/ours-mjff-verdict-zh-20261118.png",
+ "after_renav": {
+  "after": "renav",
+  "href": "https://bioagent.cloud/workbench/apps/mjff",
+  "ticks": 23
+ },
+ "event_counts": {
+  "Target.attachedToTarget": 1,
+  "Runtime.executionContextCreated": 7,
+  "Page.frameStartedNavigating": 4,
+  "Page.frameStartedLoading": 8,
+  "Runtime.executionContextsCleared": 4,
+  "Page.frameNavigated": 6,
+  "Page.frameAttached": 2,
+  "Page.frameRequestedNavigation": 4,
+  "Page.frameStoppedLoading": 8,
+  "Page.domContentEventFired": 2,
+  "Page.loadEventFired": 2,
+  "Page.navigatedWithinDocument": 2,
+  "Page.frameScheduledNavigation": 2,
+  "Page.frameClearedScheduledNavigation": 2,
+  "Runtime.executionContextDestroyed": 2
+ },
+ "nav_events": [
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/workbench/apps/mjff"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/workbench/apps/mjff"
+  },
+  {
+   "m": "Page.frameAttached",
+   "url": ""
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "about:blank",
+   "reason": "initialFrameNavigation"
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "about:blank"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.navigatedWithinDocument",
+   "url": "https://bioagent.cloud/workbench/apps/mjff"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameScheduledNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameClearedScheduledNavigation",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/workbench/apps/mjff"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/workbench/apps/mjff"
+  },
+  {
+   "m": "Page.frameAttached",
+   "url": ""
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "about:blank",
+   "reason": "initialFrameNavigation"
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "about:blank"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.navigatedWithinDocument",
+   "url": "https://bioagent.cloud/workbench/apps/mjff"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameScheduledNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameClearedScheduledNavigation",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/bioagent-apps/mjff/index.html"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  }
+ ]
+}

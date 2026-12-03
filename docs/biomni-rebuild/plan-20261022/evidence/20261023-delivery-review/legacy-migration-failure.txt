@@ -17,7 +17,7 @@ ValueError: Incompatible immutable enforcement trigger: OrganizationAuditEvent_n
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "D:\Bioserver\biogenius-integration-20261023\tests\test_biomni_migration.py", line 76, in test_same_named_noop_trigger_rolls_back
+  File "D:\Bioserver\biomni-integration-20261023\tests\test_biomni_migration.py", line 76, in test_same_named_noop_trigger_rolls_back
     with self.assertRaisesRegex(ValueError,'audit enforcement'):migration.migrate(self.path,True)
          ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: "audit enforcement" does not match "Incompatible immutable enforcement trigger: OrganizationAuditEvent_no_update"
@@ -30,7 +30,7 @@ ValueError: Incompatible immutable enforcement trigger: OrganizationAuditEvent_o
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "D:\Bioserver\biogenius-integration-20261023\tests\test_biomni_migration.py", line 83, in test_wrong_unique_index_is_rejected
+  File "D:\Bioserver\biomni-integration-20261023\tests\test_biomni_migration.py", line 83, in test_wrong_unique_index_is_rejected
     with self.assertRaisesRegex(ValueError,'audit enforcement'):migration.migrate(self.path,True)
          ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: "audit enforcement" does not match "Incompatible immutable enforcement trigger: OrganizationAuditEvent_organizationId_eventKey_key"

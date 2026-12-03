@@ -13,7 +13,7 @@ import (
 )
 
 func TestPaymentV2RequiresServiceAndSession(t *testing.T) {
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "test-only-token")
+	t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", "test-only-token")
 	mux := http.NewServeMux()
 	(&Handler{Pool: &pgxpool.Pool{}}).Register(mux)
 	for _, path := range []string{"/v2/internal/wallet/payment-credit", "/v2/internal/wallet/payment-credit/lookup"} {
@@ -24,7 +24,7 @@ func TestPaymentV2RequiresServiceAndSession(t *testing.T) {
 		}
 	}
 	r := httptest.NewRequest("GET", "/v2/internal/wallet/payment-recipient", nil)
-	r.Header.Set("X-Biogenius-Service-Token", "test-only-token")
+	r.Header.Set("X-Biomni-Service-Token", "test-only-token")
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, r)
 	if w.Code != 401 {
@@ -33,7 +33,7 @@ func TestPaymentV2RequiresServiceAndSession(t *testing.T) {
 	for _, epoch := range []string{"active", ""} {
 		t.Setenv("BIOAGENT_PAYMENT_WRITER_EPOCH", epoch)
 		r = httptest.NewRequest("POST", "/v1/internal/wallet/credit", strings.NewReader(`{}`))
-		r.Header.Set("X-Biogenius-Service-Token", "test-only-token")
+		r.Header.Set("X-Biomni-Service-Token", "test-only-token")
 		w = httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
 		if w.Code != 410 {

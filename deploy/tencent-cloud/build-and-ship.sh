@@ -13,14 +13,14 @@
 #
 # 用法（在构建机上，Linux/WSL/Git Bash 均可）：
 #   bash build-and-ship.sh <user@host> [远程目录]
-#   # 例：bash build-and-ship.sh ubuntu@1.2.3.4 /opt/biogenius/app
+#   # 例：bash build-and-ship.sh ubuntu@1.2.3.4 /opt/biomni/app
 #
 # 完成上传后由远端发布脚本预检、切换并验证服务。
 # ============================================================
 set -euo pipefail
 
 REMOTE="${1:-}"
-REMOTE_DIR="${2:-/opt/biogenius/app}"
+REMOTE_DIR="${2:-/opt/biomni/app}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"   # 仓库根目录
 DOMAIN="${DOMAIN:-https://bioagent.cloud}"
 
@@ -66,7 +66,7 @@ STAGE="$(mktemp -d)"
 STAGE_REMOTE=""
 cleanup() {
   rm -rf -- "${STAGE}"
-  if [[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]]; then
+  if [[ "${STAGE_REMOTE}" =~ ^/tmp/biomni-next\.[a-zA-Z0-9]{8}$ ]]; then
     ssh "${REMOTE}" "rm -rf -- '${STAGE_REMOTE}'" >/dev/null 2>&1 || true
   fi
 }
@@ -82,15 +82,15 @@ log "软链检查通过（别名目录: ${ALIAS_DIR:-无}）"
 
 RELEASE_SHA="$(git rev-parse HEAD)"
 REMOTE_ROOT="$(dirname "${REMOTE_DIR}")"
-STAGE_REMOTE="$(ssh "${REMOTE}" 'mktemp -d /tmp/biogenius-next.XXXXXXXX')"
-[[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]] || die "无效的远端暂存路径"
+STAGE_REMOTE="$(ssh "${REMOTE}" 'mktemp -d /tmp/biomni-next.XXXXXXXX')"
+[[ "${STAGE_REMOTE}" =~ ^/tmp/biomni-next\.[a-zA-Z0-9]{8}$ ]] || die "无效的远端暂存路径"
 node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}"
 rsync -a "${STAGE}/" "${REMOTE}:${STAGE_REMOTE}/" || die "暂存产物传输失败"
 
 # ---------- 4. 验证、落位与验收 ----------
 log "在远端验证产物、切换、重启并验收"
 printf -v deploy_command '%q ' sudo "APP_DIR=${REMOTE_DIR}" "APP_ROOT=${REMOTE_ROOT}" "SHIP_DOMAIN=${DOMAIN}" \
-  "BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" \
+  "BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY=${BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" \
   bash "${REMOTE_ROOT}/release-candidates/${RELEASE_SHA}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
 ssh "${REMOTE}" "${deploy_command}" \
   || die "发版失败。请确认已准备隔离候选源码及依赖 ${RELEASE_SHA}。"

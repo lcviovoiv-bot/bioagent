@@ -44,7 +44,7 @@
 
 ### Phase 4：接线与 UI（本轮完成代码接线，待真实运行验证）
 
-- runZhisheng 在 BIOGENIUS_AGENT_PROTOCOL=biomni-a1 时走 A1 loop
+- runZhisheng 在 BIOMNI_AGENT_PROTOCOL=biomni-a1 时走 A1 loop
 - SSE 事件：a1（thinking / execute / observation / solution）
 - ChatSession 内联展示；严格分支不调用 createDraftPlan / 预冻结
 - payload.a1Events 持久化，GET /api/chat 回放

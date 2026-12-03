@@ -13,7 +13,7 @@ parser.add_argument('--root', required=True)
 parser.add_argument('--name', required=True)
 args = parser.parse_args()
 root = Path(args.root).absolute()
-if root.parent != Path('/opt') or not root.name.startswith('biogenius-acceptance-') or root.is_symlink():
+if root.parent != Path('/opt') or not root.name.startswith('biomni-acceptance-') or root.is_symlink():
     raise SystemExit('private_acceptance_root_required')
 packages = json.loads((root / 'package-lock.json').read_text())['packages']
 selected = [value for value in packages if value['name'] == args.name]

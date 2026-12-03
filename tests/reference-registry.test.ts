@@ -42,7 +42,7 @@ function manifest(overrides: Partial<ReferenceManifest> = {}): ReferenceManifest
 }
 
 async function setup(overrides: Partial<ReferenceManifest> = {}) {
-  const root = await mkdtemp(path.join(os.tmpdir(), "biogenius-ref-test-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "biomni-ref-test-"));
   const versionDir = path.join(root, "star", "test-v1");
   await mkdir(path.join(versionDir, "index"), { recursive: true });
   await writeFile(path.join(versionDir, "index", "part.bin"), fileBody);

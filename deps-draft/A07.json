@@ -1,0 +1,45 @@
+{
+  "agent": "A07",
+  "scope": "public MCP server (services/mcp-server) + MCP client connector endpoints (/api/mcp/*)",
+  "new_dependencies": {},
+  "removed_dependencies": {},
+  "why_no_dependencies": [
+    "The MCP server signs and verifies RS256 JWTs with node:crypto (KeyObject + JWK export). Adding jose/jsonwebtoken would pull a transitive tree for two functions Node already ships.",
+    "PKCE S256 is one createHash call; the authorization server, DCR and the JSON-RPC dispatch are stdlib http + JSON.",
+    "The client surface reuses the existing connector OAuth client (src/lib/settings/connector-oauth.ts) and MCP client (src/lib/settings/mcp-client.ts) — no new SDK."
+  ],
+  "package_json_draft": {
+    "scripts": {
+      "test:mcp": "tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/mcp/*.test.ts",
+      "mcp:dev": "tsx services/mcp-server/index.ts"
+    }
+  },
+  "root_test_glob_gap": "package.json#test runs `tests/*.test.ts`, which does not match tests/mcp/**. Add test:mcp above (or widen the glob to tests/**/*.test.ts) or the A07 suite only runs when invoked explicitly.",
+  "ci_step_draft": {
+    "name": "MCP parity (12 tools + 9 client endpoints)",
+    "run": "npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/mcp/*.test.ts"
+  },
+  "prisma": {
+    "draft": "prisma/migrations-draft/A07.prisma.snippet",
+    "sql": [
+      "ALTER TABLE \"ConnectorState\" ADD COLUMN \"requiresReauthorization\" BOOLEAN NOT NULL DEFAULT false;",
+      "ALTER TABLE \"ConnectorState\" ADD COLUMN \"toolsJson\" TEXT NOT NULL DEFAULT '[]';"
+    ],
+    "runtime_until_applied": "src/lib/mcp/prisma-store.ts falls back to the legacy columns and reports extendedColumnsAvailable() === false"
+  },
+  "env": {
+    "services/mcp-server": [
+      "MCP_ISSUER",
+      "MCP_RESOURCE",
+      "MCP_SIGNING_KEY_PEM",
+      "MCP_SIGNING_KEY_ID",
+      "MCP_PORT",
+      "MCP_HOST",
+      "MCP_ACCESS_TOKEN_TTL",
+      "BIOAGENT_API_BASE_URL",
+      "BIOAGENT_MCP_UPSTREAM_TOKEN",
+      "BIOAGENT_WEB_BASE_URL",
+      "BIOAGENT_MCP_MAX_LONG_POLL_SECONDS"
+    ]
+  }
+}

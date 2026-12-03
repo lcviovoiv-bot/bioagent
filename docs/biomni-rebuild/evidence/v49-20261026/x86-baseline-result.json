@@ -18,30 +18,30 @@
       "mime": "text/tab-separated-values",
       "size": 4940602,
       "sha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f",
-      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_results.tsv"
+      "path": "/var/lib/private/biomni-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_results.tsv"
     },
     {
       "name": "airway_baseline_significant.tsv",
       "mime": "text/tab-separated-values",
       "size": 100395,
       "sha256": "f23a26b581702d2d909d7d23b3dd1fdfa6121e7ab1bb6e4c229e5f777d08791c",
-      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_significant.tsv"
+      "path": "/var/lib/private/biomni-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_significant.tsv"
     },
     {
       "name": "airway_baseline_summary.tsv",
       "mime": "text/tab-separated-values",
       "size": 258,
       "sha256": "0522d3db35f3e37b726a31de32a6dbba7c4bdd48087b7c7499cd9e831c699d00",
-      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_summary.tsv"
+      "path": "/var/lib/private/biomni-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_summary.tsv"
     },
     {
       "name": "baseline-session-info.txt",
       "mime": "text/plain",
       "size": 1857,
       "sha256": "166beae3addb8ea44de93caa2cebfbf7b7f8f556d66973951080efb9265ec0cf",
-      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/baseline-session-info.txt"
+      "path": "/var/lib/private/biomni-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/baseline-session-info.txt"
     }
   ],
-  "outputDir": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7",
+  "outputDir": "/var/lib/private/biomni-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7",
   "leftoverCgroups": []
 }

@@ -72,7 +72,7 @@
 
 ### P0-3 A1 上游 kernel 未进生产 → **已解决**
 
-- 生产 `BIOGENIUS_A1_KERNEL=upstream` 已开启，URL/token 指向 GCP `a1-kernel-proto.service`。
+- 生产 `BIOMNI_A1_KERNEL=upstream` 已开启，URL/token 指向 GCP `a1-kernel-proto.service`。
 - 内核已从 scripted 切到真实 **DeepSeek**（`deepseek-chat`，`DEEPSEEK_API_KEY`）。
 - 执行器切到现有 worker HTTP `/v1/chat/a1/exec`，每轮独立 session，保留 bwrap/cgroup 沙箱。
 - 生产实测：
@@ -91,7 +91,7 @@
 ### P1-2 支付通道 → **已启用（本地账本）**
 
 - 用户要求使用现有微信/支付宝；Go control 18080 未运行，A 路不可用。
-- 生产设置 BIOGENIUS_LOCAL_WALLET=1，walletAuthority=local，单一 Prisma 账本。
+- 生产设置 BIOMNI_LOCAL_WALLET=1，walletAuthority=local，单一 Prisma 账本。
 - 微信下单实测返回 weixin:// codeUrl；支付宝下单返回 openapi.alipay.com payUrl。
 - 钱包页 200，/api/wallet 200，测试订单已清理。
 - 真实付款已验：微信 4500000571202611067589103774、支付宝 2026110622001497611416368115 均 SUCCESS；钱包 19199→19399，ledger 两条 recharge。
@@ -106,7 +106,7 @@
 
 ### P1-4 生产磁盘容量
 
-- 事实：2026-11-06 部署时服务器磁盘 100%，scp 失败；原因是 /opt/biogenius/releases 累积 11 个 459MB 备份。
+- 事实：2026-11-06 部署时服务器磁盘 100%，scp 失败；原因是 /opt/biomni/releases 累积 11 个 459MB 备份。
 - 已处理：保留 pre-atlas2 / pre-fullscreen / pre-0.2.5，删除其余；100% → 64%，释放约 14GB。
 - 已补脚本：`scripts/deploy-next-release.sh`，部署前检查至少 1GiB，保留最近 2 个 release + 基线，然后 rsync/restart/smoke。
 

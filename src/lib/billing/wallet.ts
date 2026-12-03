@@ -220,7 +220,15 @@ export async function forfeitBillInTx(tx: Prisma.TransactionClient, input: { bil
 
 export async function addTokenFen(billId: string, tokenFen: number) {
   if (tokenFen <= 0) return;
-  assertPrismaWalletWritable("addTokenFen");
+  // Accruing tokens only increments a bookkeeping column on the bill; it moves
+  // no money and never touches UserWallet/WalletLedger. A usage-funded (Biomni
+  // gate) bill has no wallet behind it at all, so the read-only guard, which
+  // exists to stop a second money ledger, must not apply: it made every chat
+  // turn die with `prisma_wallet_read_only:addTokenFen` after the model had
+  // already answered and the work was done.
+  const bill = await prisma.taskBill.findUnique({ where: { id: billId }, select: { billingAuthority: true } });
+  if (!bill) return;
+  if (bill.billingAuthority !== "usage") assertPrismaWalletWritable("addTokenFen");
   await prisma.taskBill.update({
     where: { id: billId },
     data: { tokenFen: { increment: tokenFen } },

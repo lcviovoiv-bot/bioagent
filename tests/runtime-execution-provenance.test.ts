@@ -57,12 +57,13 @@ test('new run creation writes provenance in same transaction; idempotent legacy 
   {const migrated=new DatabaseSync(path);try{const {installCanonicalRuntimeSchema}=await import('./fixtures/runtime-schema-setup');installCanonicalRuntimeSchema(migrated);}finally{migrated.close();}}
   const user='route-provenance-user';await prisma.user.create({data:{id:user,nickname:user,orgName:'test',phone:'13588887777'}});const project=await prisma.project.create({data:{userId:user,name:'test'}});
   const {setFundingFixtureResolverForTests}=await import('../src/lib/agent/runtime/runtime-funding-context');const {runtimeFixtureVerifier,insertRuntimeFundingEpoch}=await import('./fixtures/runtime-schema-setup');setFundingFixtureResolverForTests(async identity=>({epochId:'fixture-'+identity.userId,options:{testOnlyVerifier:runtimeFixtureVerifier}}));await insertRuntimeFundingEpoch(prisma,{userId:user,projectId:project.id});
-  const plan=await prisma.analysisPlan.create({data:{userId:user,projectId:project.id,pipelineId:'biogenius-v1',status:'locked',paramsJson:'{"inputFileIds":[]}',cpus:2,memMb:1024,timeSec:30,sampleCount:1}});
-  const {createUserSession}=await import('../src/lib/auth');const {POST}=await import('../src/app/api/agent-runs/route');const token=await createUserSession(user);
-  const request=(key:string)=>new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId:project.id,planId:plan.id,idempotencyKey:key})});
+  // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
+  const plan={id:`rs_${crypto.randomUUID().replace(/-/g,'')}`,userId:user,projectId:project.id,pipelineId:'biomni-v1',paramsJson:'{"inputFileIds":[]}',cpus:2,memMb:1024,timeSec:30,sampleCount:1};
+  const {createUserSession}=await import('../src/lib/auth');const {createParkedRun: POST}=await import('./support/park-run');const token=await createUserSession(user);
+  const request=(key:string)=>new Request('http://localhost/api/runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({pipelineId:plan.pipelineId,cpus:plan.cpus,memMb:plan.memMb,timeSec:plan.timeSec,params:{...JSON.parse(plan.paramsJson),execution:'a1'},idempotencyKey:key})});
   const result=await POST(request('new-provenance-idem'));assert.equal(result.status,201,await result.clone().text());const created=await result.json() as {run:{id:string}};
   const rows=await prisma.$queryRawUnsafe<{state:string}[]>('SELECT state FROM RuntimeExecutionProvenance WHERE runId=?',created.run.id);assert.equal(rows[0].state,'pristine');
-  await prisma.agentRun.create({data:{id:'legacy',userId:user,projectId:project.id,planId:plan.id,status:'waiting_for_approval',engineVersion:'legacy',idempotencyKey:'legacy-provenance-idem',inputHash:'a'}});
+  await prisma.agentRun.create({data:{id:'legacy',userId:user,projectId:project.id,status:'waiting_for_approval',engineVersion:'legacy',idempotencyKey:'legacy-provenance-idem',inputHash:'a'}});
   const replay=await POST(request('legacy-provenance-idem'));assert.equal(replay.status,200);assert.equal((await replay.json()).idempotentReplay,true);
   const legacy=await prisma.$queryRawUnsafe<{n:bigint}[]>('SELECT count(*) AS n FROM RuntimeExecutionProvenance WHERE runId=?','legacy');assert.equal(Number(legacy[0].n),0);
   // Exercise the real worker with a legacy queued row: the injected executor
@@ -70,7 +71,7 @@ test('new run creation writes provenance in same transaction; idempotent legacy 
   for(const table of ["RuntimeBillingCloseIntent","RuntimeBillingCloseEvidence"]) await prisma.$executeRawUnsafe(`DROP TABLE ${table}`);
   for(const ddl of [CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,...CLOSE_INDEX_DDLS]) await prisma.$executeRawUnsafe(ddl);
   await prisma.job.create({data:{id:'legacy-job',userId:user,projectId:project.id,pipelineId:'test',adapter:'agent-runtime',externalId:'agent-runtime:legacy-worker',status:'queued',cpus:1,memMb:1,timeSec:1,bill:{create:{userId:user,estimateFen:10,frozenFen:10}}}});
-  await prisma.agentRun.create({data:{id:'legacy-worker',userId:user,projectId:project.id,planId:plan.id,status:'queued',engineVersion:'legacy',idempotencyKey:'legacy-worker-idem',inputHash:'a',billingJobId:'legacy-job'}});
+  await prisma.agentRun.create({data:{id:'legacy-worker',userId:user,projectId:project.id,status:'queued',engineVersion:'legacy',idempotencyKey:'legacy-worker-idem',inputHash:'a',billingJobId:'legacy-job'}});
   const {workOneAgentRun}=await import('../services/biomni-worker/worker');let calls=0;
   await workOneAgentRun((async()=>{calls++;throw Error('executor must not run');}) as Parameters<typeof workOneAgentRun>[0]);
   assert.equal(calls,0);const missing=await prisma.$queryRawUnsafe<{n:bigint}[]>('SELECT count(*) AS n FROM RuntimeExecutionProvenance WHERE runId=?','legacy-worker');assert.equal(Number(missing[0].n),0);

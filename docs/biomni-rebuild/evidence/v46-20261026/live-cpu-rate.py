@@ -1,11 +1,11 @@
 from pathlib import Path
 import os,sys,json,time
-sys.path.insert(0,'/opt/biogenius-acceptance-20261025/code/services/biomni-worker')
+sys.path.insert(0,'/opt/biomni-acceptance-20261025/code/services/biomni-worker')
 import sandbox_backend as b
 from a1_sandbox_session import A1SandboxSession,SessionConfig
-root=Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service');state=Path('/var/lib/biogenius-acceptance-v46').resolve();(root/'cgroup.subtree_control').write_text('+cpu +memory +pids')
-base=b.SandboxConfig(root,Path('/opt/biogenius-acceptance-20261025/code/upstream/biomni'),Path('/opt/biogenius-acceptance-20261025/runtime/bin/python'),Path('/opt/biogenius-acceptance-20261025/runtime'),timeout_seconds=10,max_pids=16,bwrap_executable=Path('/opt/biogenius-acceptance-20261025/bin/bwrap'))
-sc=SessionConfig(base,Path('/opt/biogenius-acceptance-20261025/code/services/biomni-worker/SOURCE.lock.json'),session_wall_seconds=15)
+root=Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service');state=Path('/var/lib/biomni-acceptance-v46').resolve();(root/'cgroup.subtree_control').write_text('+cpu +memory +pids')
+base=b.SandboxConfig(root,Path('/opt/biomni-acceptance-20261025/code/upstream/biomni'),Path('/opt/biomni-acceptance-20261025/runtime/bin/python'),Path('/opt/biomni-acceptance-20261025/runtime'),timeout_seconds=10,max_pids=16,bwrap_executable=Path('/opt/biomni-acceptance-20261025/bin/bwrap'))
+sc=SessionConfig(base,Path('/opt/biomni-acceptance-20261025/code/services/biomni-worker/SOURCE.lock.json'),session_wall_seconds=15)
 s=A1SandboxSession(sc,{'cpuSeconds':8,'memoryMb':128,'maxToolCalls':1},'rate-pressure')
 try:
  cg=s._cgroup;start=b._cpu_usage(cg);t=time.monotonic()

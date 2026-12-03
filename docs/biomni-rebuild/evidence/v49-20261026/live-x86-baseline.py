@@ -6,14 +6,14 @@ import os
 import sys
 import uuid
 
-BASE = Path('/opt/biogenius-acceptance-20261025')
-RROOT = Path('/opt/biogenius-acceptance-20261026/r-runtime')
+BASE = Path('/opt/biomni-acceptance-20261025')
+RROOT = Path('/opt/biomni-acceptance-20261026/r-runtime')
 sys.path.insert(0, str(BASE / 'v49-code/services/biomni-worker'))
 from a1_sandbox_session import A1SandboxSession, SessionConfig
 from sandbox_backend import SandboxConfig
 
-state = Path('/var/lib/biogenius-acceptance-v46').resolve()
-root = Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service')
+state = Path('/var/lib/biomni-acceptance-v46').resolve()
+root = Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service')
 assert os.getuid() == 63952 and root.stat().st_uid == os.getuid()
 (root / 'cgroup.subtree_control').write_text('+cpu +memory +pids')
 files = {'counts': BASE / 'v48-code/test-inputs/counts.tsv',

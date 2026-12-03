@@ -29,7 +29,10 @@ function python(code: string) {
 }
 
 const LOAD = [
-  "import importlib.util, json, sys",
+  "import importlib.util, json, os, sys",
+  // analysis.py imports its own sibling modules (host_offload and friends), so the
+  // script directory has to be importable before exec_module runs.
+  "sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[1])))",
   "spec = importlib.util.spec_from_file_location('analysis', sys.argv[1])",
   "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)",
   // Force the no-scipy path so the check means the same thing on a host that has scipy.

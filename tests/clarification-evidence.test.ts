@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 const root = mkdtempSync(join(tmpdir(), "clarification-evidence-"));
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 let prisma: typeof import("../src/lib/db").prisma;
 let readEvidence: typeof import("../src/lib/agent/clarification-evidence").readClarificationEvidence;
 let digest: typeof import("../src/lib/agent/clarification-state").canonicalAnswersDigest;

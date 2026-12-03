@@ -25,8 +25,8 @@ func TestPriceFenMatchesNextCatalog(t *testing.T) {
 	if _, ok := PriceFen("not-a-sku", 1, 1); ok {
 		t.Fatal("unknown sku should miss")
 	}
-	sku, ok := Lookup("biogenius-v1")
+	sku, ok := Lookup("biomni-v1")
 	if !ok || sku.PriceFen != 800 || sku.Maturity != "hybrid" {
-		t.Fatalf("biogenius sku %+v ok=%v", sku, ok)
+		t.Fatalf("biomni sku %+v ok=%v", sku, ok)
 	}
 }

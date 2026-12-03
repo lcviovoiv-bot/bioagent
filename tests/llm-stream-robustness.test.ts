@@ -95,7 +95,7 @@ function collect(event: LlmStreamEvent) {
 
 afterEach(() => {
   events.length = 0;
-  delete process.env.BIOGENIUS_LLM_STREAM_END_CHECK;
+  delete process.env.BIOMNI_LLM_STREAM_END_CHECK;
 });
 
 describe("OpenAI-compatible streaming", () => {
@@ -184,7 +184,7 @@ describe("OpenAI-compatible streaming", () => {
   });
 
   it("honours the end-check opt-out for providers behind a marker-stripping proxy", async () => {
-    process.env.BIOGENIUS_LLM_STREAM_END_CHECK = "0";
+    process.env.BIOMNI_LLM_STREAM_END_CHECK = "0";
     const stub = streamStub([delta({ content: "ok" })]);
     const result = await chatCompletionStream({
       messages: [{ role: "user", content: "q" }],

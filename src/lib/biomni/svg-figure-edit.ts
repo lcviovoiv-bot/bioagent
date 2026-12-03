@@ -3,6 +3,15 @@
  * edit text / fill / stroke in-browser, then download SVG or PNG.
  */
 
+import { FIGURE_CAPTION_MARK, planFigureCaption } from "@/lib/plot/figure-caption";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** 写图注前把原始 viewBox 高度记在这里，反复改图注才不会越写越长。 */
+const CAPTION_BASE_ATTR = "data-bio-caption-base";
+const CAPTION_BASE_HEIGHT_ATTR = "data-bio-caption-base-height";
+const CAPTION_FILL = "#3f3f46";
+const CAPTION_BG = "#ffffff";
+
 const TEXT_TAGS = new Set(["text", "tspan"]);
 const SHAPE_TAGS = new Set([
   "path",
@@ -219,4 +228,141 @@ export function translateElement(el: Element, dx: number, dy: number): void {
   }
   const next = `translate(${dx} ${dy})`.trim();
   el.setAttribute("transform", prev ? `${prev} ${next}` : next);
+}
+
+/* ------------------------------------------------------------------ *
+ * 图注（caption）读写
+ *
+ * 实测问题：预览里点「编辑图注」只出来一行提示，选中不到 `<text>/<shape>`
+ * 就完全没有可写控件 —— 而图注恰恰是最常要改的东西。这里把图注当作一等
+ * 元素：写成一个 `<g data-bio-figure-caption>`（白底 + 折行文字），追加在
+ * 图的下方，同时把 viewBox 高度撑开，导出 SVG / PNG 时自然带上。
+ *
+ * 反复改图注不能越写越长：原始 viewBox 高度记在 `data-bio-caption-base`，
+ * 每次写入都从「原始高度 + 新图注块高度」重算。
+ * ------------------------------------------------------------------ */
+
+export type SvgViewBox = { x: number; y: number; width: number; height: number };
+
+/** 只认纯数字（可带 px）：`width="100%"` 这种百分比不是坐标，必须忽略。 */
+function numericLength(raw: string | null): number {
+  if (!raw) return Number.NaN;
+  const match = /^\s*([-+]?\d*\.?\d+)(?:px)?\s*$/.exec(raw);
+  if (!match) return Number.NaN;
+  const value = Number.parseFloat(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : Number.NaN;
+}
+
+/** 读 viewBox；缺失时退回 width/height 属性，再退回 640×480（与 PNG 导出一致）。 */
+export function readSvgViewBox(svg: Element): SvgViewBox {
+  const raw = svg.getAttribute("viewBox");
+  if (raw) {
+    const parts = raw.trim().split(/[\s,]+/).map((v) => Number.parseFloat(v));
+    if (
+      parts.length === 4 &&
+      parts.every((v) => Number.isFinite(v)) &&
+      parts[2] > 0 &&
+      parts[3] > 0
+    ) {
+      return { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
+    }
+  }
+  const w = numericLength(svg.getAttribute("width"));
+  const h = numericLength(svg.getAttribute("height"));
+  return {
+    x: 0,
+    y: 0,
+    width: Number.isFinite(w) ? w : 640,
+    height: Number.isFinite(h) ? h : 480,
+  };
+}
+
+function captionBaseHeight(svg: Element, fallback: number): number {
+  const stored = Number.parseFloat(svg.getAttribute(CAPTION_BASE_ATTR) || "");
+  return Number.isFinite(stored) && stored > 0 ? stored : fallback;
+}
+
+function captionGroup(svg: Element): Element | null {
+  const direct = svg.querySelector(`[${FIGURE_CAPTION_MARK}]`);
+  if (direct) return direct;
+  return null;
+}
+
+/** 读图注文本；`tspan` 之间用硬换行还原，保证「再写一次」得到同样的折行。 */
+export function readFigureCaption(svg: Element | null | undefined): string {
+  const group = svg ? captionGroup(svg) : null;
+  if (!group) return "";
+  const text = group.tagName.toLowerCase() === "text" ? group : group.querySelector("text");
+  if (!text) return "";
+  const spans = text.querySelectorAll("tspan");
+  if (spans.length > 0) {
+    return Array.from(spans)
+      .map((span) => span.textContent ?? "")
+      .join("\n")
+      .trim();
+  }
+  return (text.textContent ?? "").trim();
+}
+
+/**
+ * 写入（或清除）图注。返回是否成功 —— 拿不到 svg 就返回 false，调用方保持原样。
+ * 空字符串表示「清除图注」：移除图注块并把 viewBox 复原到原始高度。
+ */
+export function writeFigureCaption(svg: SVGSVGElement | null | undefined, caption: string): boolean {
+  if (!svg) return false;
+  const doc = svg.ownerDocument;
+  if (!doc) return false;
+
+  const vb = readSvgViewBox(svg);
+  const base = captionBaseHeight(svg, vb.height);
+  if (!svg.hasAttribute(CAPTION_BASE_ATTR)) {
+    svg.setAttribute(CAPTION_BASE_ATTR, String(base));
+    const heightAttr = numericLength(svg.getAttribute("height"));
+    if (Number.isFinite(heightAttr)) {
+      svg.setAttribute(CAPTION_BASE_HEIGHT_ATTR, String(heightAttr));
+    }
+  }
+
+  captionGroup(svg)?.remove();
+
+  const plan = planFigureCaption(caption, { width: vb.width, height: base });
+  const totalHeight = plan ? base + plan.extraHeight : base;
+  svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.width} ${totalHeight}`);
+
+  const baseHeightAttr = Number.parseFloat(svg.getAttribute(CAPTION_BASE_HEIGHT_ATTR) || "");
+  if (Number.isFinite(baseHeightAttr) && baseHeightAttr > 0) {
+    const scaled = Math.round((baseHeightAttr * totalHeight) / base);
+    svg.setAttribute("height", String(scaled));
+  }
+
+  if (!plan) return true;
+
+  const group = doc.createElementNS(SVG_NS, "g");
+  group.setAttribute(FIGURE_CAPTION_MARK, "1");
+
+  const bg = doc.createElementNS(SVG_NS, "rect");
+  bg.setAttribute("x", String(vb.x));
+  bg.setAttribute("y", String(base));
+  bg.setAttribute("width", String(vb.width));
+  bg.setAttribute("height", String(plan.extraHeight));
+  bg.setAttribute("fill", CAPTION_BG);
+  group.appendChild(bg);
+
+  const text = doc.createElementNS(SVG_NS, "text");
+  text.setAttribute("x", String(Math.round((vb.x + plan.pad) * 100) / 100));
+  text.setAttribute("y", String(Math.round((base + plan.pad + plan.fontSize) * 100) / 100));
+  text.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+  text.setAttribute("font-size", String(plan.fontSize));
+  text.setAttribute("fill", CAPTION_FILL);
+  plan.lines.forEach((line, index) => {
+    const tspan = doc.createElementNS(SVG_NS, "tspan");
+    tspan.setAttribute("x", String(Math.round((vb.x + plan.pad) * 100) / 100));
+    if (index > 0) tspan.setAttribute("dy", String(plan.lineHeight));
+    // textContent 而非 innerHTML：图注里出现 `<` 也不会被当成标签。
+    tspan.textContent = line;
+    text.appendChild(tspan);
+  });
+  group.appendChild(text);
+  svg.appendChild(group);
+  return true;
 }

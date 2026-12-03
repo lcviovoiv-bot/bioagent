@@ -1,9 +1,9 @@
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
@@ -16,25 +16,28 @@ import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { randomUUID, createHash, generateKeyPairSync } from "node:crypto";
+import { approveRun } from "./support/approve-run";
 
 // Bind a new private database BEFORE loading any application module.
 const root = mkdtempSync(join(tmpdir(), "a1-dispatch-worker-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 process.env.SESSION_SECRET = "synthetic-a1-staging-session-only";
 let prisma: typeof import("../src/lib/db").prisma;
 let auth: typeof import("../src/lib/auth");
-let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
-let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
 let work: typeof import("../services/biomni-worker/worker").workOneAgentRun;
 let staging: typeof import("../src/lib/agent/runtime/input-staging");
 let rpc: Server;
 const received: {body:Record<string, any>;headers:Record<string, string | string[] | undefined>}[] = [];
 let legacyExecutorCalls=0;
 let authorityResponseStatus=404;
+// This suite asserts that an epoch quarantine fences the dispatch writer. That
+// fence exists only for an epoch-funded run: under the default biomni gate a run
+// is usage-funded and owns no epoch, so pin the frozen gate for the whole file.
+process.env.BIOMNI_A1_GATE="frozen";
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -87,8 +90,6 @@ before(async () => {
         cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
   } });
   auth = await import("../src/lib/auth");
-  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
-  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
   ({ workOneAgentRun: work } = await import("../services/biomni-worker/worker"));
   staging = await import("../src/lib/agent/runtime/input-staging");
   // REAL loopback HTTP transport; a labeled RPC refusal fixture, NOT A1.
@@ -101,7 +102,7 @@ before(async () => {
     assert.ok(liveRun.workerLeaseToken);
     const [persisted]=await prisma.$queryRawUnsafe<Array<{dispatchId:string;nodeLeaseHash:string}>>(
       "SELECT g.dispatchId,g.nodeLeaseHash FROM AgentExecutionGrant g JOIN RuntimeExecutionOutcomeDispatchBinding b ON b.runId=g.runId AND b.revisionId=g.revisionId AND b.dispatchId=g.dispatchId WHERE g.runId=?",payload.runId);
-    assert.equal(persisted.dispatchId,req.headers["x-biogenius-dispatch-id"],"binding must be committed before HTTP");
+    assert.equal(persisted.dispatchId,req.headers["x-biomni-dispatch-id"],"binding must be committed before HTTP");
     assert.equal(persisted.nodeLeaseHash,sha(liveRun.workerLeaseToken!),"dispatch holds the actual Node worker lease");
     received.push({body:payload,headers:req.headers});
     // Model a legacy server with no authority endpoint, never its v1 executor.
@@ -110,7 +111,7 @@ before(async () => {
     res.end(JSON.stringify({ error:"not_found" }));
   });
   await new Promise<void>(resolve => rpc.listen(0, "127.0.0.1", resolve));
-  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
+  process.env.BIOMNI_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
 });
 after(async () => {
   setFundingFixtureResolverForTests(undefined);
@@ -139,9 +140,6 @@ async function owner() {
   const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
   return { user, project, conversation, token: await auth.createUserSession(id) };
 }
-function request(token: string, body: unknown = {}) {
-  return new Request("http://localhost/api/plans/test/confirm", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
-}
 const sha = (buf: Buffer | string) => createHash("sha256").update(buf).digest("hex");
 
 
@@ -149,10 +147,13 @@ async function runWorkerCase(quarantine:boolean,redirectStatus?:307|308) {
  authorityResponseStatus=redirectStatus??404;
  const priorRequests=received.length;
  const f=await owner();
- const {createA1Proposal}=await import("../src/lib/agent/runtime/a1-proposal");
- const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
- await lock(plan.id,f.user.id);const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+ const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
+ const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+ const response=await approveRun(proposed,f.token);
  assert.equal(response.status,200,await response.clone().text());const data=await response.json();assert.equal(data.run.status,"queued");
+ // Baseline after dispatch funded the run: on the frozen gate the balance moved
+ // at dispatch, so the pre-submission balance would make later checks wrong.
+ const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
  const {signRegistrationReceipt}=await import("../src/lib/agent/runtime/a1-model-registration");
  const approval=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:data.run.id}});
  const receipt={schemaVersion:1 as const,runId:data.run.id,revisionId:approval.revisionId,policyHash:approval.policyHash,model:"synthetic-model",configVersion:1,receiptId:randomUUID(),issuedAt:new Date(Date.now()-1000).toISOString(),validUntil:new Date(Date.now()+600_000).toISOString()};
@@ -162,7 +163,7 @@ async function runWorkerCase(quarantine:boolean,redirectStatus?:307|308) {
  await writeFile(keyPath,key.privateKey.export({type:"pkcs8",format:"pem"}));
  await prisma.$executeRawUnsafe("INSERT INTO A1ExecutionTicketKey VALUES(?,?,?,?,?,?,?)",`control-${f.user.id}`,key.publicKey.export({type:"spki",format:"pem"}).toString(),"node","worker","active",0,Date.now()+3_600_000);
  await prisma.$executeRawUnsafe("INSERT INTO A1RuntimePrincipal VALUES(?,?,?,?,?,?,?,?)",`principal-${f.user.id}`,sha(`synthetic-dedicated-runtime-bearer-${f.user.id}`),"instance","deployment","signer","outcome","e".repeat(64),"active");
- const env={BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0",BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOGENIUS_A1_TICKET_KID:`control-${f.user.id}`,BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
+ const env={BIOMNI_A1_MODEL_REGISTRATION_SECRET:secret,BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOMNI_A1_DATA_POLICY:undefined,BIOMNI_A1_MODEL_CLOSE:"0",BIOMNI_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOMNI_A1_TICKET_KID:`control-${f.user.id}`,BIOMNI_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
  const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
  try {for(const[k,v]of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
   if(quarantine) await work(async input=>{
@@ -179,34 +180,38 @@ async function runWorkerCase(quarantine:boolean,redirectStatus?:307|308) {
   assert.equal(received.length,priorRequests,"quarantined funding refuses before any RPC");
   assert.equal((await prisma.$queryRawUnsafe<any[]>("SELECT * FROM AgentExecutionGrant WHERE runId=?",data.run.id)).length,0);
   assert.equal((await prisma.$queryRawUnsafe<any[]>("SELECT * FROM RuntimeExecutionOutcomeDispatchBinding WHERE runId=?",data.run.id)).length,0);
-  assert.ok((await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).frozenFen>0);return;
+  // Biomni-gated runs are usage-funded: there is no freeze to hold back and no
+  // refund to infer, so the invariant is that the wallet was never credited.
+  assert.equal((await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen,walletBefore);return;
  }
  assert.equal(received.length,priorRequests+1,JSON.stringify({status:ended.status,error:ended.errorCode}));
  const {body,headers}=received[priorRequests];
  const rows=await prisma.$queryRawUnsafe<Array<Record<string,any>>>("SELECT * FROM RuntimeExecutionOutcomeDispatchBinding WHERE runId=?",data.run.id);assert.equal(rows.length,1);
- const binding=rows[0];assert.equal(headers["x-biogenius-dispatch-id"],binding.dispatchId);assert.match(String(headers["x-biogenius-execution-ticket"]),/^BAEG2\./);
- assert.deepEqual(JSON.parse(String(headers["x-biogenius-execution-holder"])),{executionId:binding.executionId,instance:binding.instance,startNonce:binding.startNonce,epoch:Number(binding.epoch)});
+ const binding=rows[0];assert.equal(headers["x-biomni-dispatch-id"],binding.dispatchId);assert.match(String(headers["x-biomni-execution-ticket"]),/^BAEG2\./);
+ assert.deepEqual(JSON.parse(String(headers["x-biomni-execution-holder"])),{executionId:binding.executionId,instance:binding.instance,startNonce:binding.startNonce,epoch:Number(binding.epoch)});
  const {computeRpcRequestDigest}=await import("../services/biomni-worker/worker");assert.equal(binding.requestDigest,computeRpcRequestDigest(body as any));
  assert.equal(binding.userId,f.user.id);assert.equal(binding.projectId,f.project.id);
  const revision=await prisma.agentPlanRevision.findUniqueOrThrow({where:{id:approval.revisionId}});assert.deepEqual(body.plan,JSON.parse(revision.planJson));assert.equal(body.ticket,undefined);assert.equal(body.holder,undefined);
  assert.equal(ended.status,"execution_unknown");assert.equal(ended.errorCode,"execution_outcome_unknown");
  const [grant]=await prisma.$queryRawUnsafe<Array<{state:string;nodeLeaseHash:string}>>("SELECT state,nodeLeaseHash FROM AgentExecutionGrant WHERE runId=?",data.run.id);assert.equal(grant.state,"issued");assert.match(grant.nodeLeaseHash,/^[0-9a-f]{64}$/);
  const [provenance]=await prisma.$queryRawUnsafe<Array<{state:string}>>("SELECT state FROM RuntimeExecutionProvenance WHERE runId=?",data.run.id);assert.equal(provenance.state,"pristine");
- assert.ok((await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).frozenFen>0,"unknown dispatch cannot refund based on pristine alone");
+ // "Execution unknown" must never be read as "nothing happened": the wallet is
+ // untouched and the bill stays open, so no refund can be inferred.
+ assert.equal((await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen,walletBefore,"unknown dispatch cannot refund based on pristine alone");
+ const openBill=await prisma.taskBill.findFirstOrThrow({where:{jobId:ended.billingJobId!}});assert.notEqual(openBill.status,"settled","unknown dispatch must not settle the bill");
 }
 test("real worker uses exclusive v2 route; old server 404 never invokes v1 executor",()=>runWorkerCase(false));
 test("funding quarantine after worker preflight refuses inside dispatch writer transaction",()=>runWorkerCase(true));
 test("real worker 307 redirect cannot replay A1 POST into legacy v1 or release funds",()=>runWorkerCase(false,307));
 test("real worker 308 redirect cannot replay A1 POST into legacy v1 or release funds",()=>runWorkerCase(false,308));
 test("environment receipt checked before a competing fence cannot dispatch afterwards", async () => {
-  const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
   const { signRegistrationReceipt } = await import("../src/lib/agent/runtime/a1-model-registration");
   const { sealPrestartFailure } = await import("../src/lib/agent/runtime/runtime-prestart-failure-close");
   const { closeGrantSql } = await import("../src/lib/agent/runtime/runtime-billing-close-guard");
   const f=await owner(), priorRequests=received.length;
-  const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
-  await lock(plan.id,f.user.id);
-  const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+  const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
+  const response=await approveRun(proposed,f.token);
   assert.equal(response.status,200,await response.clone().text());
   const data=await response.json(), approval=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:data.run.id}});
   const receipt={schemaVersion:1 as const,runId:data.run.id,revisionId:approval.revisionId,policyHash:approval.policyHash,model:"synthetic-model",configVersion:1,receiptId:randomUUID(),issuedAt:new Date(Date.now()-1000).toISOString(),validUntil:new Date(Date.now()+600_000).toISOString()};
@@ -215,7 +220,7 @@ test("environment receipt checked before a competing fence cannot dispatch after
   const beforeWallet=await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}});
   const beforeLedger=await prisma.walletLedger.findMany({where:{billId:beforeBill.id},orderBy:{id:"asc"}});
   const secret="synthetic-env-receipt-secret-not-a-credential";
-  const env={BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:signRegistrationReceipt(receipt,secret),BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:"http://127.0.0.1:1/synthetic-revocation",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0"};
+  const env={BIOMNI_A1_MODEL_REGISTRATION_SECRET:secret,BIOMNI_A1_MODEL_REGISTRATION_RECEIPT:signRegistrationReceipt(receipt,secret),BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS:"",BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL:"http://127.0.0.1:1/synthetic-revocation",BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOMNI_A1_DATA_POLICY:undefined,BIOMNI_A1_MODEL_CLOSE:"0"};
   const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
   const originalFetch=globalThis.fetch;
   let enter!:()=>void, release!:()=>void;
@@ -265,15 +270,15 @@ test("auto-issued v2 receipt carries frozen routing and reaches the adapter", as
   // The three auto-issue env vars MUST be set before confirm (the approval
   // transaction is where the receipt is signed). The rest mirrors runWorkerCase
   // so work() sees the same runtime principal / ticket / close settings.
-  const env={BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE:"1",BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0",BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOGENIUS_A1_TICKET_KID:`control-${f.user.id}`,BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
+  const env={BIOMNI_A1_REGISTRATION_AUTO_ISSUE:"1",BIOMNI_A1_MODEL_REGISTRATION_SECRET:secret,BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOMNI_A1_MODEL_REGISTRATION_RECEIPT:undefined,BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOMNI_A1_DATA_POLICY:undefined,BIOMNI_A1_MODEL_CLOSE:"0",BIOMNI_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOMNI_A1_TICKET_KID:`control-${f.user.id}`,BIOMNI_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
   const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
   try {
     for(const[k,v]of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
     await prisma.platformConfig.create({data:{namespace:"model-routing",key:"a1-platform-model-routing",version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify(routingConfig)}});
-    const {createA1Proposal}=await import("../src/lib/agent/runtime/a1-proposal");
-    const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
-    await lock(plan.id,f.user.id);
-    const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+    const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
+    const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
+ const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+    const response=await approveRun(proposed,f.token);
     assert.equal(response.status,200,await response.clone().text());
     const data=await response.json();
     assert.equal(data.run.status,"queued");
@@ -330,15 +335,15 @@ test("a tampered frozen routing fact keeps dispatch at zero", async () => {
   await writeFile(keyPath,key.privateKey.export({type:"pkcs8",format:"pem"}));
   await prisma.$executeRawUnsafe("INSERT INTO A1ExecutionTicketKey VALUES(?,?,?,?,?,?,?)",`control-${f.user.id}`,key.publicKey.export({type:"spki",format:"pem"}).toString(),"node","worker","active",0,Date.now()+3_600_000);
   await prisma.$executeRawUnsafe("INSERT INTO A1RuntimePrincipal VALUES(?,?,?,?,?,?,?,?)",`principal-${f.user.id}`,sha(`synthetic-dedicated-runtime-bearer-${f.user.id}`),"instance","deployment","signer","outcome","e".repeat(64),"active");
-  const env={BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE:"1",BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0",BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOGENIUS_A1_TICKET_KID:`control-${f.user.id}`,BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
+  const env={BIOMNI_A1_REGISTRATION_AUTO_ISSUE:"1",BIOMNI_A1_MODEL_REGISTRATION_SECRET:secret,BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS:"unrelated",BIOMNI_A1_MODEL_REGISTRATION_RECEIPT:undefined,BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL:undefined,BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOMNI_A1_DATA_POLICY:undefined,BIOMNI_A1_MODEL_CLOSE:"0",BIOMNI_A1_RUNTIME_PRINCIPAL_ID:`principal-${f.user.id}`,BIOMNI_A1_TICKET_KID:`control-${f.user.id}`,BIOMNI_A1_TICKET_PRIVATE_KEY_FILE:keyPath};
   const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
   try {
     for(const[k,v]of Object.entries(env))if(v===undefined)delete process.env[k];else process.env[k]=v;
     await prisma.platformConfig.create({data:{namespace:"model-routing",key:"a1-platform-model-routing",version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify(routingConfig)}});
-    const {createA1Proposal}=await import("../src/lib/agent/runtime/a1-proposal");
-    const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
-    await lock(plan.id,f.user.id);
-    const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
+    const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
+    const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
+ const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+    const response=await approveRun(proposed,f.token);
     assert.equal(response.status,200,await response.clone().text());
     const data=await response.json();
     assert.equal(data.run.status,"queued");

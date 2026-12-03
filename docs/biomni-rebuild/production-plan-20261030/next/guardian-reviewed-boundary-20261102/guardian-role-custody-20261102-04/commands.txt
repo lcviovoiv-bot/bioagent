@@ -1,6 +1,0 @@
-python -I -B tests/test_a1_guardian_role_isolation.py -v
-python -I -B tests/test_a1_guardian_write_boundary.py -v
-python -I -B tests/test_a1_guardian_launcher_cli.py -v
-python -I -B tests/test_a1_guardian_launcher_fence.py -v
-python -I -B tests/test_a1_guardian_exec_frame.py -v
-python -I -B tests/test_a1_guardian_exec_client.py -v

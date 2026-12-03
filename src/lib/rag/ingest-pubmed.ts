@@ -55,7 +55,7 @@ export async function ingestPubMed(query: string, store: VectorStore, opts: Inge
   const base = { query, indexed: 0, skipped: 0, dims: 0, provider: "none", degraded: true };
 
   if (!externalDbsEnabled() && !opts.force) {
-    return { ...base, found: 0, fetched: 0, pmids: [], reason: "disabled", detail: "set BIOGENIUS_EXTERNAL_DBS=1" };
+    return { ...base, found: 0, fetched: 0, pmids: [], reason: "disabled", detail: "set BIOMNI_EXTERNAL_DBS=1" };
   }
 
   const searched = await pubmedSearch(query, opts.retmax ?? 20);

@@ -1,0 +1,330 @@
+[
+  {
+    "label": "E05",
+    "novelty": 0.5,
+    "correctness": 0.5,
+    "testability": 0.75,
+    "feasibility": 0.55,
+    "verdict": "other_more_likely",
+    "assumptions": [
+      {
+        "assumption": "Liver metastases act as a systemic T-cell sink whose capacity scales with liver tumour volume, and focal irradiation releases or reprograms that sink.",
+        "plausibility": "plausible",
+        "rationale": "Yu 2021 provides preclinical and human correlative support for siphoning of activated CD8 T cells by liver metastases, and explicitly proposes liver-directed RT plus immunotherapy as a rescue strategy; the volume-scaling refinement is untested but mechanistically coherent."
+      },
+      {
+        "assumption": "Hepatic deletion of T cells is clone-selective, so only extrahepatic lesions sharing clonotypes with the liver lesion benefit from sink disruption.",
+        "plausibility": "uncertain",
+        "rationale": "No direct evidence for clone-selective hepatic deletion exists; Yu 2021 documents siphoning of activated T cells broadly, not clone-specific elimination. Reviewer A flagged this same gap in parent H06. The hypothesis correctly designs to test it, but the premise may simply fail."
+      },
+      {
+        "assumption": "Extrahepatic lesion response after liver SBRT can be attributed to sink disruption rather than to concurrent systemic therapy response or total disease burden.",
+        "plausibility": "uncertain",
+        "rationale": "Liver tumour volume correlates with total tumour burden and with the poor-prognosis biology that liver metastasis marks in meta-analyses (Tian 2023; MSK-IMPACT secondary analysis), so a volume-response slope is confounded unless burden is modelled explicitly; the hypothesis names H20 as a competitor but the retrospective design cannot fully separate them."
+      },
+      {
+        "assumption": "Low-dose or stereotactic liver RT can reprogram the liver-metastasis microenvironment in patients as it does in preclinical models.",
+        "plausibility": "uncertain",
+        "rationale": "A 2026 retrospective of low-dose hypofractionated RT plus immunotherapy for liver metastases reported good local control but concluded single-lesion LDHRT was insufficient to reverse systemic immunosuppression (Qin 2026), and abscopal rates with SBRT+ICI average only ~26% across GI cancers (Ma 2026)."
+      }
+    ],
+    "strongest_counter_evidence": "Qin 2026 (retrospective, low-dose hypofractionated RT plus immunotherapy for liver metastases) found favourable local control but that single-lesion low-dose RT was insufficient to reverse systemic immunosuppression - a direct clinical negative for the rescue premise at the doses most feasible. Additionally, the intervention concept itself is not new: Yu 2021's abstract already proposes liver-directed RT plus immunotherapy to restore systemic immunity, and Demaria & Formenti published the same proposal as a Trends in Immunology commentary in 2021, so the field has been aware of and presumably attempting this test for five years without a reported positive.",
+    "discriminator_assessment": "Partially discriminating. The liver-volume dose-response slope does separate the sink model from a generic abscopal mechanism (H16), and the site randomisation (liver vs extrahepatic SBRT) is a genuinely sharp design element. However, the clonotype-overlap arm is weaker than claimed: clonotype overlap between lesions also predicts shared antigen and shared baseline sensitivity (parents H13/H08), so overlap-dependent benefit is not unique to the sink mechanism. The volume slope is confounded by total burden (H20), which the retrospective arm cannot exclude.",
+    "sharper_discriminator": "Add a within-patient peripheral kinetics readout: serial blood TCR-seq and CD8/IFN-gamma PET before and after liver vs extrahepatic SBRT of matched volume. The sink model uniquely predicts that liver SBRT (but not matched-volume extrahepatic SBRT) causes a rapid rise in circulating clonotypes previously depleted, with kinetics preceding lesion response; burden and generic abscopal models predict no site-specific kinetic signature. Model the volume slope with total disease burden as a covariate to defuse H20.",
+    "citation_issues": "Spot-checked Yu 2021 (10.1038/s41591-020-1131-x): the key_finding is accurate, including the FasL+ macrophage mechanism and the RT-plus-immunotherapy proposal - but the citation also establishes that the central intervention idea is pre-existing, which the novelty_argument does not acknowledge. He 2021 (low-dose RT reprogramming) was not independently retrieved in this review; the 2025 Nature Cancer SBRT-pembrolizumab citation is real but concerns NSCLC, not liver-directed RT, and is used slightly generously.",
+    "summary": "E05 is a genuine methodological advance on its parents: it converts the liver-sink association (H06) and generic abscopal reasoning (H16) into a site-randomisable intervention with a quantitative dose-response and a clonotype-specificity control, which is exactly the test Reviewer A said was missing. However, the intervention concept is already in the literature (Yu 2021; Demaria & Formenti 2021), the clone-selective deletion premise remains unevidenced, and the only directly relevant clinical retrospective to date was negative for systemic reversal. The volume-response slope is confounded by tumour burden. Verdict: other_more_likely - liver metastasis as a marker of burden and locally immunosuppressive biology remains the simpler explanation, though the proposed trial would adjudicate cleanly if run.",
+    "evidence": [
+      {
+        "claim": "Liver metastases siphon activated CD8 T cells via FasL+ monocyte-derived macrophages; liver-directed RT plus immunotherapy is proposed to restore systemic immunity.",
+        "title": "Liver metastasis restrains immunotherapy efficacy via macrophage-mediated T cell elimination",
+        "doi": "10.1038/s41591-020-1131-x",
+        "pmid": "33414455",
+        "url": "https://doi.org/10.1038/s41591-020-1131-x",
+        "year": 2021,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "Single-lesion low-dose hypofractionated RT of liver metastases plus immunotherapy gave local control but was insufficient to reverse systemic immunosuppression.",
+        "title": "Efficacy and Safety of Low-Dose Hypofractionated Radiotherapy Combined with Immunotherapy for Liver Metastases: A Single-Center Retrospective Analysis",
+        "doi": "10.2147/ott.s627124",
+        "pmid": "",
+        "url": "https://doi.org/10.2147/ott.s627124",
+        "year": 2026,
+        "supports_or_contradicts": "contradicts"
+      },
+      {
+        "claim": "Liver metastasis is associated with poorer ICI survival across cancer types, but the association is compatible with burden/prognosis confounding rather than a reversible sink.",
+        "title": "Effect of liver metastasis on the efficacy of immune checkpoint inhibitors in cancer patients: a systematic review and meta-analysis",
+        "doi": "10.1007/s10585-023-10217-7",
+        "pmid": "36749561",
+        "url": "https://doi.org/10.1007/s10585-023-10217-7",
+        "year": 2023,
+        "supports_or_contradicts": "qualifies"
+      },
+      {
+        "claim": "The proposal that liver metastasis irradiation can restore immunotherapeutic responsiveness was already published as a commentary in 2021.",
+        "title": "Liver Metastasis Irradiation Can Restore Immunotherapeutic Responsiveness",
+        "doi": "",
+        "pmid": "",
+        "url": "https://linkinghub.elsevier.com/retrieve/pii/S1471490621000314",
+        "year": 2021,
+        "supports_or_contradicts": "qualifies"
+      },
+      {
+        "claim": "Abscopal response rates with SBRT plus ICI average ~26% across advanced GI cancers (range 5.6-61.5%), confirming systemic effects occur but are uncommon and heterogeneous.",
+        "title": "Effectiveness, safety, and the abscopal effect of stereotactic body radiation therapy combined with immune checkpoint inhibitors in advanced gastrointestinal cancers: a systematic review and meta-analysis",
+        "doi": "10.3389/fonc.2026.1775732",
+        "pmid": "",
+        "url": "https://www.frontiersin.org/articles/10.3389/fonc.2026.1775732/full",
+        "year": 2026,
+        "supports_or_contradicts": "qualifies"
+      }
+    ]
+  },
+  {
+    "label": "E06",
+    "novelty": 0.65,
+    "correctness": 0.65,
+    "testability": 0.8,
+    "feasibility": 0.5,
+    "verdict": "missing_piece",
+    "assumptions": [
+      {
+        "assumption": "Lesion-level 89Zr-anti-PD-(L)1 uptake can serve as a proxy for drug access, separable from perfusion, permeability and target expression.",
+        "plausibility": "uncertain",
+        "rationale": "Kok 2021 and Niemeijer 2021 confirm uptake correlates with response and survival, but antibody PET uptake is a composite of perfusion, Fc-mediated and target-mediated uptake (van der Veen 2020; Westdorp 2022); the pre-dose of unlabelled antibody helps but does not fully deconvolve. Class 1 may therefore be heterogeneous."
+      },
+      {
+        "assumption": "CD8 tracer uptake distinguishes mechanistically meaningful T-cell presence (exclusion vs escape) at the lesion level.",
+        "plausibility": "plausible",
+        "rationale": "89ZED88082A uptake varies within and between patients (Kist de Ruijter 2022) and serial scans document lesion-level heterogeneity of CD8 change on therapy (Hooiveld-Noeken 2025), which is exactly the quantity the triage needs; the one-armed tracer cannot distinguish exhausted from functional cells, but for the class 2 vs class 3 boundary that matters less."
+      },
+      {
+        "assumption": "The three classes are mutually exclusive at the lesion level and the class boundaries (lesion-to-blood and lesion-to-normal ratios) can be pre-specified without circularity.",
+        "plausibility": "uncertain",
+        "rationale": "A lesion can have both poor access and intrinsic escape; forcing a single label may misclassify mixed lesions. Thresholds are not established for any tracer, and the design's prespecified ratios are a reasonable but unvalidated choice."
+      },
+      {
+        "assumption": "Sufficient patients with >=4 lesions in >=2 organs can be enrolled and biopsied within 2-3 years using nested sub-studies of registered trials.",
+        "plausibility": "uncertain",
+        "rationale": "The registered immunoPET trials cited are small (n=22-47), tracer availability is limited to a few centres, and requiring multi-organ disease plus biopsy shrinks eligible populations further; the generator's own counter_evidence concedes this."
+      }
+    ],
+    "strongest_counter_evidence": "The strongest objection is interpretive rather than contradicting: van der Veen 2020 showed 89Zr-pembrolizumab biodistribution is dominated by PD-1-mediated uptake in lymphoid organs with modest tumour uptake, and Westdorp 2022 (cited by the generator) emphasises sink organs and target-mediated disposition - so class 1 (low uptake) will include lesions that are genuinely inaccessible and lesions with low PD-L1/PD-1 expression or poor perfusion for unrelated reasons. The design's own anticipated outcome (class 1 is a minority) is consistent with this, but it means class 1 is a mixed bag rather than a clean drug-sink diagnosis.",
+    "discriminator_assessment": "Yes, genuinely discriminating - this is the hypothesis's main strength. The three classes map onto the competing parent hypotheses with mutually exclusive predicted distributions across organs, and the H12 (measurement artifact) competitor is addressed by requiring uptake classes to separate progressing from responding lesions. The class-3 biopsy arm (HLA-I IHC plus HLA LOH) ties the imaging triage to a molecular ground truth, which most imaging-only studies lack.",
+    "sharper_discriminator": "Add a perfusion control to deconvolve class 1: dynamic contrast-enhanced MRI or 18F-FDG perfusion PET on the same lesions, or a second tracer cohort with radiolabelled non-specific IgG. A lesion with low anti-PD-(L)1 uptake but normal perfusion and normal IgG pharmacokinetics is a true access/target failure; without this, class 1 conflates perfusion, target density and access. Also report class stability on repeat scan, since a single baseline scan cannot distinguish fixed access failure from transient priming failure.",
+    "citation_issues": "None found. Spot-checked Kok 2021 (10.1016/j.annonc.2021.10.213), Niemeijer 2021 (10.2967/jnumed.121.261926), Kist de Ruijter 2022 (10.1038/s41591-022-02084-8) and Hooiveld-Noeken 2025 (10.2967/jnumed.124.269313): all four key_findings accurately reflect the papers. The generator's use of Westdorp 2022 as a limitation rather than support is also fair.",
+    "summary": "E06 is the strongest of the four evolved hypotheses as a research design: it synthesises four parent hypotheses into a lesion-level diagnostic triage using two orthogonal, clinically validated tracers, and its discriminating prediction (class proportions by organ plus HLA-defect rate in class 3) genuinely separates intrinsic escape from niche/access explanations and even tests the measurement-artifact competitor. All spot-checked citations are accurately used. The main weaknesses are interpretive (antibody PET uptake conflates access with perfusion and target density) and practical (small single-centre tracer trials, limited tracer availability, difficult multi-lesion biopsy cohorts), which makes the 2-3 year timeline optimistic. Verdict: missing_piece - it fills the real gap of lesion-level mechanism assignment that no current study provides.",
+    "evidence": [
+      {
+        "claim": "Tumour uptake of 89Zr-pembrolizumab correlates with treatment response and survival, with uptake also in lymphoid tissues and inflamed sites.",
+        "title": "89Zr-pembrolizumab imaging as a non-invasive approach to assess clinical response to PD-1 blockade in cancer",
+        "doi": "10.1016/j.annonc.2021.10.213",
+        "pmid": "34863984",
+        "url": "https://doi.org/10.1016/j.annonc.2021.10.213",
+        "year": 2021,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "In advanced NSCLC, higher 89Zr-pembrolizumab tumour uptake was seen in responders but uptake did not correlate with PD-L1 or PD-1 IHC.",
+        "title": "Study of 89Zr-Pembrolizumab PET/CT in Patients With Advanced-Stage Non-Small Cell Lung Cancer",
+        "doi": "10.2967/jnumed.121.261926",
+        "pmid": "34732599",
+        "url": "http://jnm.snmjournals.org/lookup/doi/10.2967/jnumed.121.261926",
+        "year": 2021,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "89Zr-pembrolizumab biodistribution is dominated by PD-1-mediated uptake in lymphoid organs with modest tumour uptake, complicating lesion-level quantification.",
+        "title": "89Zr-pembrolizumab biodistribution is influenced by PD-1-mediated uptake in lymphoid organs",
+        "doi": "10.1136/jitc-2020-000938",
+        "pmid": "32928928",
+        "url": "https://jitc.bmj.com/lookup/doi/10.1136/jitc-2020-000938",
+        "year": 2020,
+        "supports_or_contradicts": "qualifies"
+      },
+      {
+        "claim": "89ZED88082A CD8 PET tumour uptake varied within and between patients and higher SUVmax associated with dMMR status and longer PFS.",
+        "title": "Whole-body CD8+ T cell visualization before and during cancer immunotherapy: a phase 1/2 trial",
+        "doi": "10.1038/s41591-022-02084-8",
+        "pmid": "36216970",
+        "url": "https://www.nature.com/articles/s41591-022-02084-8",
+        "year": 2022,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "Serial CD8 PET in stage IV melanoma documented lesion-level spatial and temporal heterogeneity of CD8 T-cell changes after immunotherapy initiation.",
+        "title": "Heterogeneity of CD8 T-Cell Changes in Advanced Melanomas After Initiation of Immunotherapy",
+        "doi": "10.2967/jnumed.124.269313",
+        "pmid": "",
+        "url": "http://jnm.snmjournals.org/lookup/doi/10.2967/jnumed.124.269313",
+        "year": 2025,
+        "supports_or_contradicts": "supports"
+      }
+    ]
+  },
+  {
+    "label": "E07",
+    "novelty": 0.6,
+    "correctness": 0.45,
+    "testability": 0.75,
+    "feasibility": 0.45,
+    "verdict": "other_more_likely",
+    "assumptions": [
+      {
+        "assumption": "Genetic AP loss (HLA LOH, B2M/JAK1-2 alteration) is selected by productive T-cell pressure and therefore concentrates in high-T-cell-access organs (lung, node).",
+        "plausibility": "uncertain",
+        "rationale": "Selection requires effective T-cell pressure in those organs, which is the thing mixed response questions; MHC Hammer found non-genetic repression is already pervasive in untreated lung primaries (61-76%), so much 'genetic vs non-genetic' variation may reflect tumour type and evolutionary time, not organ of residence."
+      },
+      {
+        "assumption": "Non-genetic HLA-I repression in brain lesions is imposed by the organ niche rather than being tumour-intrinsic.",
+        "plausibility": "implausible",
+        "rationale": "The generator's own citations point the other way: Lozac'hmeur 2024 found a trend to MORE HLA LOH in brain metastases than primaries (43% vs 27%), and Han 2024 (ASCO) reports HLA-I LOH contributing to immune escape in NSCLC brain metastases. Vilariño 2026 shows reduced HLA-I APM in brain mets independent of IFN-gamma defects, but does not localise the cause to the niche. Known non-genetic MHC-I loss mechanisms are tumour-intrinsic (e.g. autophagy-mediated MHC-I degradation, Yamamoto 2020), not organ-imposed."
+      },
+      {
+        "assumption": "Reversibility of HLA-I expression in short-term culture after IFN-gamma exposure is a faithful readout of niche-imposed repression.",
+        "plausibility": "uncertain",
+        "rationale": "Reversible HLA downregulation demonstrably occurs outside any niche (Li 2025, adenoid cystic carcinoma, restored by STING agonists), and culture itself alters HLA expression; IFN-gamma can also induce immune checkpoint ligands, complicating the functional readout (Hiraoka 2020). The generator acknowledges the culture caveat."
+      },
+      {
+        "assumption": "Paired multi-organ biopsies with DNA+RNA and viable tissue for cultures can be obtained from mixed responders within 2-3 years.",
+        "plausibility": "implausible",
+        "rationale": "Brain and liver lesion biopsies in patients with progressing disease are clinically justified only when it changes management; short-term cultures/organoids from brain metastases have low success rates; autopsy cohorts (PEACE) provide genotype/expression but cannot test reversibility. The decisive experiment is largely infeasible on the stated timeline."
+      }
+    ],
+    "strongest_counter_evidence": "The hypothesis's central sorting prediction is contradicted by its own cited evidence: it predicts genetic AP loss predominates in lung/node and non-genetic repression in brain, yet Lozac'hmeur 2024 (cited in the hypothesis) found a non-significant trend toward HIGHER class I HLA LOH in brain metastases (43%) than primaries (27%), and Han 2024 independently reports HLA-I LOH in NSCLC brain metastases contributing to immune escape. Additionally, Yamamoto 2020 (autophagy-mediated MHC-I degradation in pancreatic cancer) demonstrates a non-genetic, reversible MHC-I loss mechanism that is tumour-intrinsic rather than niche-imposed, breaking the assumed one-to-one mapping between non-genetic repression and organ niche.",
+    "discriminator_assessment": "The reversibility readout is conceptually the sharpest discriminator in this set - it cleanly separates selected genetic escape from imposed repression in principle. But it does not discriminate as claimed between 'niche-imposed' and other non-genetic causes: tumour-intrinsic reversible mechanisms (autophagy, epigenetic repression selected in the primary) also predict reversibility, so reversibility alone would not establish the niche model. The organ-sorting arm of the prediction is already in tension with cited data, weakening the whole test.",
+    "sharper_discriminator": "Within PEACE/TRACERx-style autopsy pairs, test whether the SAME tumour clone shows allele-specific HLA repression in brain/liver but not in lung/node lesions of one patient (clone-matched, organ-matched comparison). That isolates organ effect from genotype far better than between-lesion comparisons, which are confounded by clonal identity. For the culture assay, add an autophagy/lysosomal inhibitor arm (e.g. chloroquine) and a demethylating agent alongside IFN-gamma: rescue by autophagy inhibition indicates a tumour-intrinsic degradation mechanism, not niche imposition.",
+    "citation_issues": "McGranahan 2017 is cited with DOI 10.1016/j.cell.2017.09.001; the correct DOI is 10.1016/j.cell.2017.10.001 (right paper, wrong DOI). Puttick 2024 and Vilariño 2026 are accurately represented. The key problem is selective use rather than misattribution: the Lozac'hmeur 2024 finding (brain LOH 43% vs 27%) is cited but its direction contradicts the hypothesis's sorting prediction and this is not acknowledged.",
+    "summary": "E07 improves on its parents by making H21 (genetic escape) and H23 (niche) mutually falsifiable within a patient, and the reversibility readout is a genuinely good idea. But the central novel claim - that genetic and non-genetic AP loss sort by organ in the stated direction - is contradicted by the generator's own citations (brain metastases trend toward more, not less, HLA LOH) and by the existence of tumour-intrinsic reversible MHC-I loss mechanisms. The decisive culture-based experiment is also the least feasible of the four hypotheses' proposals. Verdict: other_more_likely - pervasive tumour-intrinsic non-genetic HLA repression (MHC Hammer) plus lesion-level genetic loss independent of organ is the simpler reading of current data.",
+    "evidence": [
+      {
+        "claim": "61% of LUAD and 76% of LUSC show class I HLA transcriptional repression (non-genetic), with HLA alternative splicing common and HLA LOH associated with metastasis in LUAD.",
+        "title": "MHC Hammer reveals genetic and non-genetic HLA disruption in cancer evolution",
+        "doi": "10.1038/s41588-024-01883-8",
+        "pmid": "39294362",
+        "url": "https://www.nature.com/articles/s41588-024-01883-8",
+        "year": 2024,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "Paired NSCLC analysis showed a non-significant trend to higher class I HLA LOH in metastatic sites, including brain (43% vs 27% primary) - opposite to the hypothesis's predicted organ sorting.",
+        "title": "Detecting HLA loss of heterozygosity within a standard diagnostic sequencing workflow for prognostic and therapeutic opportunities",
+        "doi": "",
+        "pmid": "",
+        "url": "https://www.nature.com/articles/s41698-024-00665-z",
+        "year": 2024,
+        "supports_or_contradicts": "contradicts"
+      },
+      {
+        "claim": "NSCLC brain metastases show reduced HLA-I antigen presentation machinery independent of IFN-gamma signalling defects, with reduced effector TILs and worse survival.",
+        "title": "NSCLC brain metastases exhibit reduced HLA-I antigen presentation machinery and immune evasion independent of IFNg signaling defects",
+        "doi": "10.1186/s12943-026-02687-6",
+        "pmid": "",
+        "url": "https://link.springer.com/10.1186/s12943-026-02687-6",
+        "year": 2026,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "Autophagy selectively degrades MHC-I in pancreatic cancer - a reversible, non-genetic MHC-I loss mechanism that is tumour-intrinsic, not organ-niche-imposed.",
+        "title": "Autophagy promotes immune evasion of pancreatic cancer by degrading MHC-I",
+        "doi": "10.1038/s41586-020-2229-5",
+        "pmid": "32322034",
+        "url": "https://doi.org/10.1038/s41586-020-2229-5",
+        "year": 2020,
+        "supports_or_contradicts": "contradicts"
+      },
+      {
+        "claim": "Reversible HLA class I downregulation occurs in adenoid cystic carcinoma and can be restored by STING agonists, showing non-genetic HLA loss is not confined to niche-imposed settings.",
+        "title": "Reversible downregulation of HLA class I in adenoid cystic carcinoma",
+        "doi": "10.1136/jitc-2024-011380",
+        "pmid": "",
+        "url": "https://doi.org/10.1136/jitc-2024-011380",
+        "year": 2025,
+        "supports_or_contradicts": "qualifies"
+      }
+    ]
+  },
+  {
+    "label": "E08",
+    "novelty": 0.7,
+    "correctness": 0.6,
+    "testability": 0.75,
+    "feasibility": 0.55,
+    "verdict": "missing_piece",
+    "assumptions": [
+      {
+        "assumption": "T cells expanded by SBRT plus ICI recognise antigens present in the irradiated lesion, and their regression reach is limited to lesions sharing those antigens.",
+        "plausibility": "plausible",
+        "rationale": "Consistent with RT+ICI expanding systemic clonal populations (Huang 2025; Formenti 2018; Dovedi 2017), and Lippert & Greenberg 2021 explicitly identify antigen-specific TCR tracking and neoantigen genesis in abscopal remission as open questions - the mechanism is untested rather than contradicted."
+      },
+      {
+        "assumption": "Phylogenetic distance between lesions is a usable proxy for neoantigen sharing within a patient.",
+        "plausibility": "uncertain",
+        "rationale": "Metastatic divergence and metastasis-to-metastasis seeding are well documented (Hessey 2026; Al Bakir 2023), but neoantigen prediction is noisy, HLA genotype differs between lesions with HLA LOH, and phylogenetically close lesions also share copy-number, ploidy and growth-rate programs - so distance terms in the mixed model will be confounded with non-antigenic determinants of regression."
+      },
+      {
+        "assumption": "Abscopal-scale lesion regressions occur frequently enough in SBRT+ICI trials with multi-lesion sampling to fit a within-patient mixed-effects model.",
+        "plausibility": "uncertain",
+        "rationale": "Abscopal responses are rare (meta-analytic mean ~26% in GI cancers, lower elsewhere); trials with serial multi-lesion tissue are few (NCT02492568 is the main one); the generator concedes the power problem. The ctDNA clone-cluster fallback is clever but adds its own noise."
+      },
+      {
+        "assumption": "Anatomical distance and organ add no information once phylogenetic and clonotype distance are included.",
+        "plausibility": "uncertain",
+        "rationale": "This null-style claim is the boldest part; organ effects (H06/H08) are well supported independently, and phylogenetic distance correlates with organ pattern of spread, so partialling out organ cleanly may be impossible with realistic sample sizes."
+      }
+    ],
+    "strongest_counter_evidence": "Dovedi 2017, cited as key support, is a syngeneic mouse dual-tumour model in which both tumours are clonally identical - it demonstrates that dominant TCR clones are shared between irradiated and out-of-field tumours and that out-of-field regression follows combination therapy, but it cannot test whether regression tracks antigen sharing, because antigen sharing is fixed by design. The only human evidence (Huang 2025, Formenti 2018) shows clonal expansion and IFN enrichment at non-irradiated sites without linking regression to antigen overlap. So the hypothesis's central premise - that abscopal reach is antigen-restricted - has no direct supporting data in any system where it varies.",
+    "discriminator_assessment": "Mostly discriminating and the best-specified of the four: the three-way comparison (phylogenetic/clonotype distance vs anatomical distance vs organ) in a patient-random-intercept mixed model directly pits the kinship model against H16 (uniform benefit), organ models, and H13 (fixed baseline sensitivity). Two weaknesses: (1) phylogenetic distance is confounded with shared growth-rate and copy-number programs, so a phylogeny effect alone does not prove antigenic kinship; (2) the H13 competitor ('response fixed before RT') is not fully separated, since baseline clonotype overlap IS a baseline property - the model needs the post-RT clonal expansion term to break that degeneracy, which the design mentions only implicitly.",
+    "sharper_discriminator": "Replace noisy neoantigen prediction with a direct antigen-specificity readout: from the post-RT expanded blood clones, reconstruct TCR specificity by pairing with predicted neoantigen-HA tetramer screening or by TCR-ligand inference (e.g. GLIPH/TESSA-style clustering against the irradiated lesion's predicted binders), then test whether ONLY lesions carrying the cognate antigen regress. Additionally, use ctDNA to identify which non-irradiated lesions were seeded BY the irradiated lesion versus sibling lesions from the same ancestor: kinship predicts seeded lesions (more shared antigens with the priming site) respond better than sibling lesions of equal anatomical proximity - a comparison anatomical and organ models do not predict.",
+    "citation_issues": "Dovedi 2017 (10.1158/1078-0432.ccr-16-1673) is accurately quoted ('all of the dominant T-cell clones were present in both the irradiated and out-of-field tumors') but over-extended: the 'suggest antigens shared across tumours' inference comes from a syngeneic model where antigen sharing is guaranteed, so the paper cannot support the antigen-restriction premise it is cited for. Formenti 2018's 'radiation-induced exposure of immunogenic mutations' is correctly framed as a proposal ('was proposed'), not a finding. Huang 2025 and Hessey 2026 spot-checks are accurate.",
+    "summary": "E08 is the most genuinely novel of the four evolutions: it predicts the within-patient pattern of abscopal discordance from lesion genealogy and clonotype overlap, providing a specific, rank-ordered alternative to anatomical-proximity and organ explanations, and the field's own commentary literature (Lippert & Greenberg 2021) confirms the question is open. Its main vulnerabilities are the absence of any direct evidence that abscopal reach is antigen-restricted (Dovedi 2017 cannot address this by design), confounding of phylogenetic distance with non-antigenic tumour programs, and power: abscopal-scale regressions with multi-lesion tissue are rare. The ctDNA fallback and mixed-model design make it testable with existing trial biospecimens. Verdict: missing_piece.",
+    "evidence": [
+      {
+        "claim": "SBRT followed by pembrolizumab in NSCLC produced new and pre-existing T-cell clonal expansion in tumour and blood and IFN/antigen-presentation enrichment in non-irradiated sites (NCT02492568, n=293 biospecimens).",
+        "title": "Combination of pembrolizumab and radiotherapy induces systemic antitumor immune responses in immunologically cold non-small cell lung cancer",
+        "doi": "10.1038/s43018-025-01018-w",
+        "pmid": "",
+        "url": "https://doi.org/10.1038/s43018-025-01018-w",
+        "year": 2025,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "RT plus CTLA-4 blockade induced systemic anti-tumour T cells in chemo-refractory NSCLC, with radiation-induced exposure of immunogenic mutations proposed as mechanism.",
+        "title": "Radiotherapy induces responses of lung cancer to CTLA-4 blockade",
+        "doi": "10.1038/s41591-018-0232-2",
+        "pmid": "29988143",
+        "url": "https://doi.org/10.1038/s41591-018-0232-2",
+        "year": 2018,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "In a syngeneic mouse dual-tumour model, dominant TCR clones were present in both irradiated and out-of-field tumours and out-of-field regression followed RT plus PD-1 blockade - but antigen sharing is fixed by design, so the model cannot test antigen-restricted abscopal reach.",
+        "title": "Fractionated Radiation Therapy Stimulates Antitumor Immunity Mediated by Both Resident and Infiltrating Polyclonal T-cell Populations when Combined with PD-1 Blockade",
+        "doi": "10.1158/1078-0432.ccr-16-1673",
+        "pmid": "28533222",
+        "url": "https://aacrjournals.org/clincancerres/article/23/18/5514/258969",
+        "year": 2017,
+        "supports_or_contradicts": "qualifies"
+      },
+      {
+        "claim": "Lung cancer metastases diverge from primaries and more than half of sampled metastases were seeded by other metastases, creating within-patient variation in shared neoantigen sets.",
+        "title": "Evolutionary characterization of lung cancer metastasis",
+        "doi": "10.1038/s41586-026-10428-4",
+        "pmid": "",
+        "url": "https://www.nature.com/articles/s41586-026-10428-4",
+        "year": 2026,
+        "supports_or_contradicts": "supports"
+      },
+      {
+        "claim": "Detecting tumour antigen-specific TCR sequences and activation status, and the genesis of neoantigens during abscopal remission, are explicitly identified as open questions in abscopal biology.",
+        "title": "The abscopal effect: a sense of DNA damage is in the air",
+        "doi": "10.1172/jci148274",
+        "pmid": "34582762",
+        "url": "https://www.jci.org/articles/view/148274",
+        "year": 2021,
+        "supports_or_contradicts": "supports"
+      }
+    ]
+  }
+]

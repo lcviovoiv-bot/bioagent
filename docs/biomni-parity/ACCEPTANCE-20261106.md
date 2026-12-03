@@ -19,7 +19,7 @@ Integration: `7e8c4148`
 | 11 | R 内核 4 | **PARTIAL** | kernel.r 4 rows；Tianhe R flags 未开 |
 | 12 | 沙箱行为 | **PASS** | bwrap/cgroup v2/no-network；owner-thread ChatSessions；timeout eviction；sandbox + a1-sandbox targeted 89/89 |
 | 13 | 独立 worktree | **PASS** | strict / integration / W0 / atlas / mjff 分支 |
-| 14 | 生产 flag | **PASS** | main 已替换为 strict；BIOGENIUS_A1_KERNEL=upstream；kernel 开机自启 |
+| 14 | 生产 flag | **PASS** | main 已替换为 strict；BIOMNI_A1_KERNEL=upstream；kernel 开机自启 |
 | 15 | tsc | **PASS** | strict exit 0；integration exit 0 |
 | 16 | 单元/集成测试 | **PASS** | full key suite 61/61、worker offline 110 |
 | 17 | 生产路由 | **PASS** | /, /workbench, atlas, mjff, settings, pipelines, new, share 200 |

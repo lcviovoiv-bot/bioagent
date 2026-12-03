@@ -1,7 +1,7 @@
 # HE-01R 交付证据：只读盘点工具修复（Hermes）
 
 - owner：Hermes Agent（由 WorkBuddy 代执行本轮）
-- 独占工作树：`E:\BioGenius\BioGenius_HE01R`（git worktree，实体在 E 盘）
+- 独占工作树：`E:\BioAgent\BioAgent_HE01R`（git worktree，实体在 E 盘）
 - 分支：`hermes/biomni-he01r-readonly-provenance-20261022`
 - base：`46cdce9bac5763b630f72ee41fd63c2261d41d52`（`git cat-file -e` 通过）
 - 目标 PR base：`codex/biomni-wb01-integration-20261022`

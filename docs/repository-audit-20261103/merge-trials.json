@@ -369,7 +369,7 @@
     "result": "conflict",
     "paths": [
       "control/internal/catalog/skus.json",
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "docs/batch-d-leftovers.md",
       "docs/phase1-tianhe-deploy.md",
       "docs/sku-capability-matrix.md",
@@ -394,7 +394,7 @@
     "result": "conflict",
     "paths": [
       "control/internal/catalog/skus.json",
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "docs/batch-d-leftovers.md",
       "docs/phase1-tianhe-deploy.md",
       "docs/sku-capability-matrix.md",
@@ -423,7 +423,7 @@
     "result": "conflict",
     "paths": [
       "control/internal/catalog/skus.json",
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "docs/phase1-tianhe-deploy.md",
       "docs/sku-capability-matrix.md",
       "pipelines/tianhe/analysis.py",
@@ -447,7 +447,7 @@
     "result": "conflict",
     "paths": [
       "control/internal/catalog/skus.json",
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "docs/batch-d-leftovers.md",
       "docs/phase1-tianhe-deploy.md",
       "docs/sku-capability-matrix.md",
@@ -570,7 +570,7 @@
     "result": "conflict",
     "paths": [
       "deploy/tencent-cloud/README.md",
-      "deploy/tencent-cloud/biogenius.env.example",
+      "deploy/tencent-cloud/biomni.env.example",
       "deploy/tencent-cloud/enable-hpc-agent-dispatch.sh",
       "src/lib/hpc/approve-adapter.ts",
       "tests/plan-lock-approve.test.ts"
@@ -636,14 +636,14 @@
     ]
   },
   {
-    "ref": "origin/cursor/harden-biogenius-gateway-install-gate-28b1",
+    "ref": "origin/cursor/harden-biomni-gateway-install-gate-28b1",
     "result": "tree-equivalent-merged"
   },
   {
     "ref": "origin/cursor/harden-stage1-runners-35a9",
     "result": "conflict",
     "paths": [
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "deploy/hpc-agent/start-agent.sh",
       "docs/phase1-tianhe-deploy.md",
       "src/lib/hpc/tianhe.ts",
@@ -657,7 +657,7 @@
     "result": "conflict",
     "paths": [
       "control/internal/catalog/skus.json",
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "docs/phase1-tianhe-deploy.md",
       "docs/sku-capability-matrix.md",
       "pipelines/tianhe/analysis.py",
@@ -794,7 +794,7 @@
     "paths": [
       "README.md",
       "deploy/tencent-cloud/README.md",
-      "deploy/tencent-cloud/biogenius.env.example",
+      "deploy/tencent-cloud/biomni.env.example",
       "deploy/tencent-cloud/deploy.sh"
     ]
   },
@@ -824,7 +824,7 @@
     "paths": [
       "control/internal/catalog/skus.json",
       "data/knowledge/compliance-human-genetics.md",
-      "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "deploy/hpc-agent/biomni_hpc_agent.py",
       "docs/INVESTOR-PIPELINE-INVENTORY.md",
       "docs/batch-d-leftovers.md",
       "docs/phase1-tianhe-deploy.md",

@@ -1,5 +1,6 @@
 import { AgentModelHttpError, agentChatMode, postAgentModel } from "./model-http";
 import profile from "../../../config/biomni-llm-profile.json";
+import { upstreamMaxOutputTokens } from "./biomni/upstream-config";
 import { createSseFramer } from "./sse-framer";
 
 export type LlmRole = "system" | "developer" | "user" | "assistant" | "tool" | string;
@@ -53,7 +54,13 @@ export class LlmConfigError extends Error {
 }
 export type LlmRequestErrorCode = "request_aborted" | "request_timeout" | "request_failed" | "provider_rejected" | "invalid_response" | "stream_truncated";
 export class LlmRequestError extends Error {
-  constructor(readonly code: LlmRequestErrorCode, readonly status?: number) {
+  /**
+   * `toolsUnsupported` preserves a positively identified tools-capability
+   * rejection across the transport's error normalisation: callers that must
+   * fail closed (`disable_fallbacks`) need to tell it apart from an ordinary
+   * provider rejection.
+   */
+  constructor(readonly code: LlmRequestErrorCode, readonly status?: number, readonly toolsUnsupported = false) {
     super(`llm_${code}${status ? `_${status}` : ""}`);
     this.name = "LlmRequestError";
   }
@@ -84,10 +91,10 @@ const envHas = (env: LlmEnvironment, ...names: string[]) => names.some(name => B
  * by the network or by a proxy, and returning the partial text would let the
  * strict A1 loop treat a half-written `<execute>`/`<solution>` as complete.
  * A deployment behind a proxy that strips the marker can opt out with
- * `BIOGENIUS_LLM_STREAM_END_CHECK=0`.
+ * `BIOMNI_LLM_STREAM_END_CHECK=0`.
  */
 export function llmStreamEndCheckEnabled(env: LlmEnvironment = process.env): boolean {
-  const raw = trim(env.BIOGENIUS_LLM_STREAM_END_CHECK).toLowerCase();
+  const raw = trim(env.BIOMNI_LLM_STREAM_END_CHECK).toLowerCase();
   return raw !== "0" && raw !== "false" && raw !== "off";
 }
 
@@ -151,8 +158,15 @@ export function resolveLlmConfig(env: LlmEnvironment = process.env): LlmConfig {
   if (!apiKey) throw new LlmConfigError("missing_api_key");
   const rawMaxOutput = trim(env.LLM_MAX_OUTPUT_TOKENS);
   const rawEffort = trim(env.LLM_REASONING_EFFORT);
+  // 推理强度必须配一个**显式**写死的上限。上游 llm.py 没有 reasoning_effort，它的
+  // 8192 只是普通生成的默认值；拿默认值去满足这个守卫，等于把「operator 明确选择了
+  // 推理开销」偷换成「没人管所以按默认走」，成本闸就形同虚设。
+  if (rawEffort && !rawMaxOutput) throw new LlmConfigError("reasoning_output_limit_required");
+  // 上游 `biomni/llm.py` 对 Anthropic 与 Custom 硬编码 `max_tokens=8192`、对 OpenAI 不传；
+  // 这里按同一 source 口径还原该默认，显式 `LLM_MAX_OUTPUT_TOKENS` 仍然优先。
+  const maxOutputTokens = rawMaxOutput ? Number(rawMaxOutput) : upstreamMaxOutputTokens(source);
   const config: LlmConfig = { provider, model, source, temperature, baseUrl: endpoint(base, provider), apiKey, timeoutMs, anthropicVersion: profile.anthropicVersion,
-    ...(rawMaxOutput ? { maxOutputTokens: Number(rawMaxOutput) } : {}),
+    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
     ...(rawEffort ? { reasoningEffort: rawEffort as LlmConfig["reasoningEffort"] } : {}),
   };
   validateGenerationParameters(config);
@@ -367,7 +381,9 @@ export async function chatCompletion(input: {
     if (error instanceof LlmRequestError) throw error;
     if (error instanceof AgentModelHttpError) {
       if (error.code === "agent_model_response_invalid") throw new LlmRequestError("invalid_response");
-      if (error.code === "agent_model_request_rejected") throw new LlmRequestError("provider_rejected");
+      // `status` is not carried through (the transport never exposed it) —
+      // only the tools-capability signal is preserved.
+      if (error.code === "agent_model_request_rejected") throw new LlmRequestError("provider_rejected", undefined, error.toolsUnsupported);
     }
     throw new LlmRequestError("request_failed");
   } finally {

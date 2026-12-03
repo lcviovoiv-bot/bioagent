@@ -7,7 +7,7 @@
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |
 | `TIANHE_REF_ROOT` | `/vol8/home/hnyy_lc/zhisheng-test/ref` | `<species>/<build>/manifest.json` 的根 |
-| `TIANHE_PIPELINE_ROOT` | `/vol8/home/hnyy_lc/biogenius-agent` | 同步目标，以及 yhbatch 脚本绝对路径的前缀 |
+| `TIANHE_PIPELINE_ROOT` | `/vol8/home/hnyy_lc/biomni-agent` | 同步目标，以及 yhbatch 脚本绝对路径的前缀 |
 | `TIANHE_RUN_TASK` | `$TIANHE_PIPELINE_ROOT/pipelines/tianhe/run_task.sh` | 阶段 1 分析入口 |
 | `TIANHE_MAMBA_ROOT` | `~/biomni-e1` | micromamba 根 |
 | `TIANHE_MAMBA_BIN` | `$TIANHE_MAMBA_ROOT/bin/micromamba` | micromamba 可执行文件 |
@@ -25,7 +25,7 @@
 | `TIANHE_LOCAL_LIBS` | `/vol8/home/hnyy_lc/zhisheng-test/libs` | 目录存在时加进 `LD_LIBRARY_PATH`（samtools 的 libcurl） |
 | `HPC_SSH_RETRY_BUDGET_MS` | `600000` | SSH/SCP 断线重试上限（约 10 分钟） |
 | `HPC_SSH_PROXY` | 生产机已设 EasyConnect SOCKS | `nc -X 5 -x 127.0.0.1:1080 %h %p` |
-| `BIOGENIUS_HPC_POLLER` | 未设且 `HPC_ADAPTER=tianhe-yh` 时开启 | 后台刷新 yhbatch 状态 |
+| `BIOMNI_HPC_POLLER` | 未设且 `HPC_ADAPTER=tianhe-yh` 时开启 | 后台刷新 yhbatch 状态 |
 
 参考 manifest 相对构建目录（也可写绝对路径）：
 
@@ -42,8 +42,8 @@
 在能走 SOCKS 的生产机上：
 
 ```bash
-cd /opt/biogenius/app
-HPC_SSH_KEY=/opt/biogenius/.ssh/id_ed25519_ln2 \
+cd /opt/biomni/app
+HPC_SSH_KEY=/opt/biomni/.ssh/id_ed25519_ln2 \
 HPC_SSH_PROXY='nc -X 5 -x 127.0.0.1:1080 %h %p' \
 bash scripts/sync-tianhe-pipelines.sh
 ```
@@ -68,7 +68,7 @@ bash scripts/sync-tianhe-pipelines.sh
 export https_proxy=socks5h://127.0.0.1:18095
 export http_proxy=socks5h://127.0.0.1:18095
 export MAMBA_ROOT_PREFIX=$HOME/biomni-e1
-"$MAMBA_ROOT_PREFIX/bin/micromamba" create -y -n biogenius_r \
+"$MAMBA_ROOT_PREFIX/bin/micromamba" create -y -n biomni_r \
   -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge \
   -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/bioconda \
   bioconductor-deseq2 bioconductor-edger bioconductor-limma \
@@ -87,13 +87,13 @@ options(repos = c(CRAN = "https://mirrors.tuna.tsinghua.edu.cn/CRAN/"))
 options(BioC_mirror = "https://mirrors.tuna.tsinghua.edu.cn/bioconductor")
 ```
 
-装好后在生产机环境文件里加 `TIANHE_R_ENV=biogenius_r`（名字以实际为准）。未设置时，阶段 1 脚本只用 `biomni_e1` 里的 Python，不调用 R。
+装好后在生产机环境文件里加 `TIANHE_R_ENV=biomni_r`（名字以实际为准）。未设置时，阶段 1 脚本只用 `biomni_e1` 里的 Python，不调用 R。
 
 Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用 STARsolo 或 alevin-fry。当前 `scrna-seq-v1` 只分析基因×细胞计数矩阵。
 
 ## 状态轮询
 
-`src/instrumentation.ts` 在 `HPC_ADAPTER=tianhe-yh` 且 `BIOGENIUS_HPC_POLLER` 不是 `0` 时启动带文件锁的轮询（`startSshHpcPoller`）。一次手动刷新：`npx tsx scripts/poll-tianhe-jobs.ts`。SSH 断线由网关重试消化；轮询捕获到的网关错误不会把作业改成失败。若网页进程把轮询关掉（`BIOGENIUS_HPC_POLLER=0`），改用 `deploy/tencent-cloud/hpc-poller.service`，不要两个一起开。
+`src/instrumentation.ts` 在 `HPC_ADAPTER=tianhe-yh` 且 `BIOMNI_HPC_POLLER` 不是 `0` 时启动带文件锁的轮询（`startSshHpcPoller`）。一次手动刷新：`npx tsx scripts/poll-tianhe-jobs.ts`。SSH 断线由网关重试消化；轮询捕获到的网关错误不会把作业改成失败。若网页进程把轮询关掉（`BIOMNI_HPC_POLLER=0`），改用 `deploy/tencent-cloud/hpc-poller.service`，不要两个一起开。
 
 阶段 1 重计算的 yhbatch 参数是 `$1` 作业、`$2` 用户、`$7` 已 stage 的 scratch（默认与 `tianheScratchDir` 相同，`/scratch/zhisheng/{user}/{job}`）。不要依赖 yhbatch 转发环境变量。`code/task.json` 里的 `pipelineId` 告诉 `analysis.py` 跑哪一个 SKU。轮询在 scratch 已被回收、但本地 `out/` 已有必需文件时直接结算，避免重复下载把已取回的作业卡在运行中。
 
@@ -103,7 +103,7 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 与 `st-agent-v1` 在天河 `run_task.sh` 上调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`。`spatial-agent-v1` 请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
 
-完整 SKU 对照（哪些能在天河跑完、哪四条公网查询留在生产机、哪些被 GPU 分区挡住）见 `docs/tianhe-sku-matrix.md`。生产环境（`NODE_ENV=production`，或显式 `BIOGENIUS_FORCE_TIANHE=1`）不再把其余分析留在 1.9 GB 进程里。`database-query-v1`、`literature-search-v1`、`structure-query-v1`、`pharmacology-admet-v1` 是仅有的进程内例外：计算节点没有外网，这四条在生产机上只读调用公开 API，不改投天河。
+完整 SKU 对照（哪些能在天河跑完、哪四条公网查询留在生产机、哪些被 GPU 分区挡住）见 `docs/tianhe-sku-matrix.md`。生产环境（`NODE_ENV=production`，或显式 `BIOMNI_FORCE_TIANHE=1`）不再把其余分析留在 1.9 GB 进程里。`database-query-v1`、`literature-search-v1`、`structure-query-v1`、`pharmacology-admet-v1` 是仅有的进程内例外：计算节点没有外网，这四条在生产机上只读调用公开 API，不改投天河。
 
 `sc-foundation-v1` 与 `protein-design-v1` 的脚本在 `gpu_infer.py`。当前账号只有 `ft_test` / `mt_test`，没有 NVIDIA 分区，权重未随仓库。见 `docs/batch-l-gpu.md`。不要把缺环境的失败当成已上线结果，也不要把它们改投 CPU 队列。`sc-cellagent-v1` 在天河上只转发 sc-annotation；语言模型 API 未接通。
 

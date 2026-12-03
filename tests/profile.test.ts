@@ -50,9 +50,13 @@ describe("projectDataReport", () => {
 });
 
 describe("cleanTableText", () => {
-  it("normalizes metadata headers", () => {
+  // Behaviour change (P0-1): canonicalisation is now staging-only and must not
+  // rename headers. The file the user downloads still says Sample_ID.
+  it("keeps header names while producing a tab-separated projection", () => {
     const cleaned = cleanTableText("Sample_ID,Condition\na,ctrl\n");
-    assert.match(cleaned, /^sample\tgroup/m);
+    assert.match(cleaned, /^Sample_ID\tCondition/m);
+    assert.doesNotMatch(cleaned, /^sample\tgroup/m);
+    assert.equal(cleaned.split("\n")[1], "a\tctrl");
   });
 });
 

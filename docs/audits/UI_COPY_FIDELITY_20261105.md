@@ -145,8 +145,8 @@ Mouse, Tissue Sp.).
 | C7 | Biology / Lit. patients / Lit. in vivo / Lit. in vitro / Reactome / AD Direct # | none | missing | — |
 | C8 | Clinical / Stage (any dis.) / Stage (AD) / CT.gov programs | none | missing | — |
 | C9 | Landscape / LOEUF / Non-ess. / Mouse / Tissue Sp. | none | missing | — |
-| C10 | (BioGenius-only decoded columns) | 发布值, 偏差 | extra, Chinese | AtlasView.tsx:176-177 |
-| C11 | (BioGenius-only coverage) | 覆盖 | extra, Chinese | AtlasView.tsx:178 |
+| C10 | (BioAgent-only decoded columns) | 发布值, 偏差 | extra, Chinese | AtlasView.tsx:176-177 |
+| C11 | (BioAgent-only coverage) | 覆盖 | extra, Chinese | AtlasView.tsx:178 |
 
 ## 5. App copy — methodology, column weights, 2×2
 
@@ -163,7 +163,7 @@ Mouse, Tissue Sp.).
 | D9 | Toggle columns on/off and adjust weights to re-rank targets by weighted score. | none | missing | — |
 | D10 | These columns are not in the Score. Scored columns are shown or hidden in their pillar above. | none | missing | — |
 | D11 | 2×2 axis methodology / Point colour — therapeutic direction: / Direction: / Group I / Group II / Group III / X axis / Y axis / Target summary / Swap axes | none | missing | — |
-| D12 | (BioGenius warning) | 当前为临时权重，不是已发布方法；… | extra, Chinese | AtlasView.tsx:154 |
+| D12 | (BioAgent warning) | 当前为临时权重，不是已发布方法；… | extra, Chinese | AtlasView.tsx:154 |
 
 ## 6. App copy — MJFF T2T Parkinson's
 
@@ -197,7 +197,7 @@ absent.
 | F8 | — | 应用暂不可用。 | extra, Chinese | AtlasView.tsx:26 |
 | F9 | — | 该靶点暂无绑定证据条目。 | extra, Chinese | AtlasView.tsx:270 |
 
-## 8. BioGenius-only app sections that still must be English
+## 8. BioAgent-only app sections that still must be English
 
 Kept only if the product wants them; app content is English, so these must be
 translated back (not kept in Chinese).

@@ -30,9 +30,9 @@ const routing: FrozenModelRouting = {
 };
 
 const ENV_KEYS = [
-  "BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE",
-  "BIOGENIUS_A1_MODEL_REGISTRATION_SECRET",
-  "BIOGENIUS_A1_REGISTRATION_KEY_ID",
+  "BIOMNI_A1_REGISTRATION_AUTO_ISSUE",
+  "BIOMNI_A1_MODEL_REGISTRATION_SECRET",
+  "BIOMNI_A1_REGISTRATION_KEY_ID",
 ] as const;
 type EnvKey = (typeof ENV_KEYS)[number];
 type EnvPatch = Partial<Record<EnvKey, string | undefined>>;
@@ -62,9 +62,9 @@ async function withEnv<T>(patch: EnvPatch, fn: () => Promise<T>): Promise<T> {
 }
 async function withBaseEnv<T>(overrides: EnvPatch, fn: () => Promise<T>): Promise<T> {
   return withEnv({
-    BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE: "1",
-    BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: SECRET,
-    BIOGENIUS_A1_REGISTRATION_KEY_ID: "kid-2026",
+    BIOMNI_A1_REGISTRATION_AUTO_ISSUE: "1",
+    BIOMNI_A1_MODEL_REGISTRATION_SECRET: SECRET,
+    BIOMNI_A1_REGISTRATION_KEY_ID: "kid-2026",
     ...overrides,
   }, fn);
 }
@@ -130,7 +130,7 @@ function makeFakeTx(validUntil = POLICY_VALID_UNTIL_FUTURE, seed: Row[] = []) {
 }
 
 test("开关关闭 → 返回 null 且零 create", async () => {
-  await withBaseEnv({ BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE: "0" }, async () => {
+  await withBaseEnv({ BIOMNI_A1_REGISTRATION_AUTO_ISSUE: "0" }, async () => {
     const { tx, creates } = makeFakeTx();
     const result = await issueRegistrationReceiptForApproval(tx, binding, null);
     assert.equal(result, null);
@@ -140,7 +140,7 @@ test("开关关闭 → 返回 null 且零 create", async () => {
 
 test("secret 缺失或过短 → fail-closed 返回 null 且零 create", async () => {
   for (const secretValue of [undefined, "short"]) {
-    await withBaseEnv({ BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secretValue }, async () => {
+    await withBaseEnv({ BIOMNI_A1_MODEL_REGISTRATION_SECRET: secretValue }, async () => {
       const { tx, creates } = makeFakeTx();
       const result = await issueRegistrationReceiptForApproval(tx, binding, null);
       assert.equal(result, null);

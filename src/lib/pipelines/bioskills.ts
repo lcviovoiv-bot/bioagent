@@ -159,13 +159,19 @@ export function verifyBioskillsRegistryAlignment(): BioskillsAlignmentReport {
   };
 }
 
-export type RetrievedBioskill = BioskillRecord & { score: number };
+/** Why a skill was returned; shown in the result row so ranking is explainable. */
+export type BioskillMatchReason = "exact" | "prefix" | "tag" | "fuzzy";
+
+export type RetrievedBioskill = BioskillRecord & {
+  score: number;
+  matchReason?: BioskillMatchReason;
+};
 
 /**
  * BioMaster-style role isolation (fail-closed).
  *
  * Upstream BioSkills are namespaced by an id prefix that declares which agent
- * role may load them. BioGenius must respect the same boundary: the planning
+ * role may load them. Biomni must respect the same boundary: the planning
  * surface must never retrieve execution-level knowledge (and vice versa), so a
  * mis-routed skill cannot leak commands into a plan it does not belong to.
  *
@@ -224,6 +230,49 @@ export function isSkillAllowedForScope(skillId: string, scope: SkillRoleScope): 
 }
 
 
+/**
+ * Drop every separator so `fastqc` can reach the id the catalog actually ships,
+ * `fastq_qc_stats`. Without this the user's spelling of a tool and the id's
+ * spelling never meet, and the skill looks missing rather than badly indexed.
+ */
+function compact(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Collapse runs of a repeated character, so the join of `fastq` + `qc`
+ * (`fastqqc`) still lines up with how a person types it (`fastqc`). Applied to
+ * both sides, the fold is symmetrical: `mmseqs` and `mseqs` find each other.
+ */
+function fold(value: string): string {
+  return compact(value).replace(/(.)\1+/g, "$1");
+}
+
+const TIER_SCORE: Record<BioskillMatchReason, number> = {
+  exact: 100,
+  prefix: 70,
+  tag: 50,
+  fuzzy: 20,
+};
+
+/**
+ * Which of the four tiers the query lands in. `null` means only the description
+ * matched — the caller turns that into `fuzzy` when the lexical score is > 0.
+ */
+export function classifyBioskillMatch(query: string, skill: BioskillRecord): BioskillMatchReason | null {
+  const q = fold(query);
+  if (!q) return null;
+  const names = [skill.id, skill.name, skill.primaryTool, ...(skill.methods ?? [])].filter(Boolean);
+  if (names.some((name) => fold(name) === q)) return "exact";
+  if (names.some((name) => fold(name).startsWith(q))) return "prefix";
+  const tags = [...(skill.macroTags ?? []), ...(skill.microTags ?? [])].filter(Boolean);
+  if (tags.some((tag) => fold(tag) === q || fold(tag).startsWith(q))) return "tag";
+  if (names.some((name) => fold(name).includes(q)) || tags.some((tag) => fold(tag).includes(q))) {
+    return "fuzzy";
+  }
+  return null;
+}
+
 function scoreBioskill(query: string, skill: BioskillRecord): number {
   const q = normalizeQuery(query);
   const aliases = [skill.id, skill.name, skill.primaryTool, ...skill.methods];
@@ -246,7 +295,11 @@ function scoreBioskill(query: string, skill: BioskillRecord): number {
   if (/scanpy|单细胞|scrna|sc-rna/i.test(query) && /scanpy|scrna|single-cell|single cell/i.test(skill.id + skill.description + skill.microTags.join(" "))) {
     score += 8;
   }
-  return score;
+  // The tier is what makes a tag-only hit (score 0 from the description) show up
+  // at all, and what keeps `fastqc` above the long tail of description matches.
+  const tier = classifyBioskillMatch(query, skill);
+  if (!tier && score <= 0) return 0;
+  return score + (tier ? TIER_SCORE[tier] : 0);
 }
 
 /** Rank shipped bioskills by lexical overlap (proprietary catalog-only entries optional). */
@@ -263,7 +316,11 @@ export function searchBioskills(
     // Fail-closed role isolation: a plan agent never receives exec-/verify-/
     // debug- knowledge, and vice versa.
     .filter((s) => isSkillAllowedForScope(s.id, scope))
-    .map((skill) => ({ ...skill, score: scoreBioskill(q, skill) }))
+    .map((skill) => {
+      const score = scoreBioskill(q, skill);
+      const tier = classifyBioskillMatch(q, skill);
+      return { ...skill, score, matchReason: (tier ?? (score > 0 ? "fuzzy" : null)) as BioskillMatchReason | undefined };
+    })
     .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);

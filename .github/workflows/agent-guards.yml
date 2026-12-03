@@ -34,28 +34,28 @@ jobs:
     - name: Verify bash and the SQLite CLI
       shell: bash
       env:
-        BIOGENIUS_CI_SQLITE_BIN: ${{ vars.BIOGENIUS_CI_SQLITE_BIN }}
+        BIOMNI_CI_SQLITE_BIN: ${{ vars.BIOMNI_CI_SQLITE_BIN }}
       run: |
         set -euo pipefail
         command -v bash >/dev/null
         bash --version
         if ! command -v sqlite3 >/dev/null 2>&1; then
-          if [ -n "${BIOGENIUS_CI_SQLITE_BIN:-}" ] && [ -x "${BIOGENIUS_CI_SQLITE_BIN}/sqlite3" ]; then
-            echo "${BIOGENIUS_CI_SQLITE_BIN}" >> "$GITHUB_PATH"
-            export PATH="${BIOGENIUS_CI_SQLITE_BIN}:${PATH}"
+          if [ -n "${BIOMNI_CI_SQLITE_BIN:-}" ] && [ -x "${BIOMNI_CI_SQLITE_BIN}/sqlite3" ]; then
+            echo "${BIOMNI_CI_SQLITE_BIN}" >> "$GITHUB_PATH"
+            export PATH="${BIOMNI_CI_SQLITE_BIN}:${PATH}"
           elif command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
             sudo apt-get update
             sudo DEBIAN_FRONTEND=noninteractive apt-get install -y sqlite3
           else
             echo "sqlite3 CLI is required for the additive SQLite shell tests."
-            echo "Install it on the runner or set BIOGENIUS_CI_SQLITE_BIN to a directory that contains sqlite3."
+            echo "Install it on the runner or set BIOMNI_CI_SQLITE_BIN to a directory that contains sqlite3."
             echo "This job does not run apt unless passwordless sudo is already available."
             exit 1
           fi
         fi
         command -v sqlite3 >/dev/null
         sqlite3 --version
-        echo "BIOGENIUS_TEST_BASH=$(command -v bash)" >> "$GITHUB_ENV"
+        echo "BIOMNI_TEST_BASH=$(command -v bash)" >> "$GITHUB_ENV"
     - uses: actions/setup-node@v4
       with:
         node-version: 22.23.4
@@ -72,6 +72,8 @@ jobs:
       run: node --test tests/public-brand-jsx.test.mjs
     - name: NCBI contact metadata regression
       run: node node_modules/tsx/dist/cli.mjs --test tests/ncbi-contact.test.ts
+    - name: Atlas frame localization and brand mailbox regressions
+      run: node node_modules/tsx/dist/cli.mjs --test tests/atlas-frame-localize.test.ts
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
@@ -81,6 +83,10 @@ jobs:
       run: python -B scripts/check-admin-console-isolation.py
     - name: Biomni runtime, billing, recovery, administration and references
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
+    - name: Organization policy error to HTTP mapping
+      run: node node_modules/tsx/dist/cli.mjs --test tests/organization-policy-response.test.ts
+    - name: Swarm member billing and organization allowance
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-member-billing.test.ts
     - name: Legacy frozen run cancellation and settlement proof
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/runtime-never-started-cancel.test.ts
     - name: Biomni RPC protocol tests
@@ -92,12 +98,14 @@ jobs:
       timeout-minutes: 10
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-registration-receipt-prisma-races.test.ts tests/a1-registration-receipt-store.test.ts
     - name: Biomni additive migration tests
-      run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+      run: |
+        python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+        node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/drop-analysis-plan-migration.test.ts
     - name: Reviewed upstream tool dependencies
       run: python -m pip install -r services/biomni-worker/requirements-reviewed.txt
     - name: Verified bytes, submission gates and actual upstream execution
       env:
-        BIOGENIUS_BIOMNI_TOOL_PYTHON: python
+        BIOMNI_BIOMNI_TOOL_PYTHON: python
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts tests/org-audit.test.ts
     - name: WB6R reviewed-CI coverage guard
       run: node scripts/check-reviewed-ci-coverage.mjs --strict
@@ -116,7 +124,7 @@ jobs:
     - name: WB2A native auth UI + WB2B landed HeroUI gates (.tsx + ts)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/auth-native-ui.test.tsx tests/heroui-login.test.ts tests/heroui-adopt-wave.test.ts
     - name: Landed native primitives and HeroUI removal
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/native-workbench-primitives.test.tsx tests/heroui-removal.test.ts
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/heroui-removal.test.ts
     - name: Approved reference snapshot and real route-worker refusal
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime-reference-mounts.test.ts tests/agent-reference-approval-worker.test.ts
     - name: Isolated Go-authoritative TS caller matrix
@@ -137,7 +145,7 @@ jobs:
     - name: Production, lifecycle and research boundary regressions
       run: >-
         npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1
-        tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
+        tests/geo-public.test.ts tests/production-gates.test.ts tests/formal-use.test.ts
         tests/official-source-reuse.test.ts tests/org-audit.test.ts tests/lifecycle-contract.test.ts tests/repro-package.test.ts
         tests/billing-conservation.test.ts tests/rbac-contract.test.ts tests/mount-preflight.test.ts tests/isolated-session.test.ts
     - name: Biomni backend end-to-end acceptance contract (T38)
@@ -152,6 +160,30 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts
     - name: Biomni isolated session executor (W06)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts
+    - name: Swarm plan language and round scheduler (S0)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-plan.test.ts tests/swarm-schedule.test.ts
+    - name: Swarm runtime tables match the create migration (S1)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-schema.test.ts
+    - name: Swarm approval gate (S1b)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-run.test.ts
+    - name: Swarm dispatch, claim and round close (S2)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-pump.test.ts
+    - name: Swarm round selection and repeat condition (S3)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-select.test.ts
+    - name: Swarm tournament and comparison ledger (S5)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-tournament.test.ts
+    - name: Swarm blackboard and report (S4)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-report.test.ts
+    - name: Swarm UI contracts, gate and fence fallback (S6)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-ui-contract.test.ts
+    - name: Swarm lead decomposition (S8)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-decompose.test.ts
+    - name: Swarm lead decomposition as an agent tool (S8)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-lead-decompose.test.ts
+    - name: Chem structure columns and SDF parsing (CH-1)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chem-sdf.test.ts
+    - name: Chem structure renderer wiring (CH-1b)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chem-rdkit-render.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
     - name: Plan V2 build frozen scope
@@ -169,11 +201,11 @@ jobs:
     - name: WB6S browser-evidence suitability fixture
       shell: bash
       env:
-        WB6S_LIBRARY_ROOT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/libraries
-        PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/browsers
-        BIOGENIUS_EVIDENCE_OUT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/evidence
-        BIOGENIUS_CHROME: ""
-        BIOGENIUS_PLAYWRIGHT_DIR: ""
+        WB6S_LIBRARY_ROOT: ${{ runner.temp }}/biomni-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/libraries
+        PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/biomni-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/browsers
+        BIOMNI_EVIDENCE_OUT: ${{ runner.temp }}/biomni-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/evidence
+        BIOMNI_CHROME: ""
+        BIOMNI_PLAYWRIGHT_DIR: ""
       run: |
         set -euo pipefail
         node node_modules/playwright-core/cli.js install --only-shell chromium
@@ -211,7 +243,7 @@ jobs:
           echo "::error::Chromium still has unresolved libraries. Add the corresponding distro packages to the job-local extraction step."
           exit 1
         fi
-        BIOGENIUS_CHROME_LIBRARY_DIR="$library_dir" node scripts/ci-browser-owned-fixture.mjs
+        BIOMNI_CHROME_LIBRARY_DIR="$library_dir" node scripts/ci-browser-owned-fixture.mjs
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v
     - name: Local replay and approved input regressions

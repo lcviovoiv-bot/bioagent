@@ -11,13 +11,13 @@ import { randomUUID } from "node:crypto";
 const root = mkdtempSync(join(tmpdir(), "approved-input-evidence-"));
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let capture: typeof import("../src/lib/agent/runtime/approved-input-evidence").captureApprovedInputEvidence;
-let hashRecords: typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
+let hashRecords: typeof import("../src/lib/agent/runtime/run-spec").hashRunSpecRecords;
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -25,7 +25,7 @@ before(async () => {
   execFileSync(process.execPath, [join(process.cwd(), "node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
   ({ prisma } = await import("../src/lib/db"));
   ({ captureApprovedInputEvidence: capture } = await import("../src/lib/agent/runtime/approved-input-evidence"));
-  ({ hashPlanInputRecords: hashRecords } = await import("../src/lib/agent/runtime/store"));
+  ({ hashRunSpecRecords: hashRecords } = await import("../src/lib/agent/runtime/run-spec"));
 });
 
 after(async () => {
@@ -38,23 +38,27 @@ async function fixture() {
   const user = await prisma.user.create({ data: { id: userId, phone: userId, nickname: "fixture", orgName: "test" } });
   const project = await prisma.project.create({ data: { userId: user.id, name: "fixture" } });
   const ids = [randomUUID(), randomUUID()];
-  const plan = await prisma.analysisPlan.create({ data: {
-    userId: user.id, projectId: project.id, pipelineId: "deseq2", status: "locked",
-    paramsJson: JSON.stringify({ inputFileIds: ids }), cpus: 2, memMb: 1024, timeSec: 600,
-  } });
+  // The reviewed facts live on the run's own spec now; there is no plan row.
+  const spec = {
+    specId: `rs_${randomUUID().replaceAll("-", "")}`,
+    projectId: project.id,
+    pipelineId: "deseq2",
+    params: { inputFileIds: ids },
+    cpus: 2, memMb: 1024, timeSec: 600, sampleCount: 2,
+  };
   const files = [
     { id: ids[0], name: "metadata.tsv", kind: "input", relPath: `${user.id}/${project.id}/metadata.tsv`, size: 12n, sha256: "a".repeat(64) },
     { id: ids[1], name: "counts.tsv", kind: "input", relPath: `${user.id}/${project.id}/counts.tsv`, size: 34n, sha256: "b".repeat(64) },
   ];
   await prisma.projectFile.createMany({ data: files.map(file => ({ ...file, projectId: project.id })) });
   const dbRecords = await prisma.projectFile.findMany({ where: { projectId: project.id }, select: { id: true, name: true, kind: true, relPath: true, size: true, sha256: true }, orderBy: { id: "asc" } });
-  return { user, project, plan, files, dbRecords, inputHash: hashRecords(plan, dbRecords) };
+  return { user, project, spec, files, dbRecords, inputHash: hashRecords(spec, dbRecords) };
 }
 
 test("approval evidence binds same-transaction rows in the approved parameter order and contains identity only", async () => {
   const f = await fixture();
   const evidence = await prisma.$transaction(tx => capture(tx, {
-    planId: f.plan.id, runId: "run-fixed-1", revision: 3, ownerId: f.user.id, projectId: f.project.id, inputHash: f.inputHash,
+    spec: f.spec, runId: "run-fixed-1", revision: 3, ownerId: f.user.id, projectId: f.project.id, inputHash: f.inputHash,
   }));
   assert.deepEqual(evidence.inputs.map(({ fileId, name, sha256, sizeBytes, isolation }) => ({ fileId, name, sha256, sizeBytes, isolation })), [
     { fileId: f.files[0].id, name: "metadata.tsv", sha256: "a".repeat(64), sizeBytes: 12, isolation: "contract_only" },
@@ -70,7 +74,7 @@ test("approval evidence binds same-transaction rows in the approved parameter or
 
 test("stale approval hash, missing file, and cross-owner file fail closed", async () => {
   const f = await fixture();
-  const input = { planId: f.plan.id, runId: "run-fixed-2", revision: 1, ownerId: f.user.id, projectId: f.project.id, inputHash: f.inputHash };
+  const input = { spec: f.spec, runId: "run-fixed-2", revision: 1, ownerId: f.user.id, projectId: f.project.id, inputHash: f.inputHash };
   await assert.rejects(prisma.$transaction(tx => capture(tx, { ...input, inputHash: "0".repeat(64) })), /approval_input_metadata_changed/);
 
   await prisma.projectFile.delete({ where: { id: f.files[1].id } });
@@ -91,7 +95,7 @@ test("mutated size or hash after approval invalidates the frozen input hash", as
       data: field === "size" ? { size: 35n } : { sha256: "c".repeat(64) },
     });
     await assert.rejects(prisma.$transaction(tx => capture(tx, {
-      planId: f.plan.id, runId: `run-mutated-${field}`, revision: 1, ownerId: f.user.id, projectId: f.project.id, inputHash: f.inputHash,
+      spec: f.spec, runId: `run-mutated-${field}`, revision: 1, ownerId: f.user.id, projectId: f.project.id, inputHash: f.inputHash,
     })), /approval_input_metadata_changed/);
   }
 });

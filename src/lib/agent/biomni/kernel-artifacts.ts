@@ -1,9 +1,7 @@
-import { createHash } from "node:crypto";
-import { lstat, mkdir, writeFile } from "node:fs/promises";
-import { dirname, extname } from "node:path";
+import { extname } from "node:path";
 
-import { prisma } from "@/lib/db";
-import { blobPath } from "@/lib/files";
+import { isHiddenRunArtifact } from "@/lib/files/hidden-artifacts";
+import { publishedRelPath, registerPublishedFile } from "@/lib/files-publish";
 import { kernelA1Config } from "./a1-kernel-transport";
 
 /**
@@ -174,30 +172,10 @@ function rank(entry: KernelFileEntry): number {
   return IMAGE_EXTENSIONS.has(extname(entry.path).toLowerCase()) ? 0 : 1;
 }
 
-/** True when the registered blob exists with exactly the bytes we just fetched. */
-async function blobMatches(relPath: string, bytes: Buffer): Promise<boolean> {
-  try {
-    const info = await lstat(blobPath(relPath.split("/")));
-    return info.isFile() && Number(info.size) === bytes.byteLength;
-  } catch {
-    return false;
-  }
-}
-
-async function writeArtifactBlob(relPath: string, bytes: Buffer): Promise<void> {
-  const full = blobPath(relPath.split("/"));
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, bytes);
-}
-
 /**
- * Register one downloaded result. Re-running the same task rewrites the same
- * relPath instead of piling up duplicate rows for the dock.
- *
- * A row whose blob disappeared (deploy moved the data dir, manual cleanup,
- * partial restore) is repaired from the kernel bytes instead of being skipped
- * just because metadata matched: otherwise preview/download keep 404ing for a
- * file the dock still lists.
+ * Register one downloaded result. `registerPublishedFile` owns the idempotency
+ * contract (same relPath → same row; changed bytes → in-place update; missing
+ * blob → repaired), so the kernel channel and the worker channel cannot drift.
  */
 async function registerArtifact(input: {
   userId: string;
@@ -206,43 +184,59 @@ async function registerArtifact(input: {
   name: string;
   bytes: Buffer;
 }): Promise<KernelArtifact> {
-  const sha256 = createHash("sha256").update(input.bytes).digest("hex");
-  const ext = extname(input.name).toLowerCase();
-  const relPath = [input.userId, input.projectId, "out", input.conversationId, input.name].join("/");
-  const kind = IMAGE_EXTENSIONS.has(ext) ? "plot" : "output";
   const mime = mimeFor(input.name);
-  const size = BigInt(input.bytes.byteLength);
-
-  const existing = await prisma.projectFile.findFirst({ where: { projectId: input.projectId, relPath } });
-  if (existing) {
-    const metadataChanged = existing.sha256 !== sha256 || existing.size !== size;
-    // Repair the bytes when metadata changed OR the blob is gone.
-    if (metadataChanged || !(await blobMatches(relPath, input.bytes))) {
-      await writeArtifactBlob(relPath, input.bytes);
-    }
-    if (metadataChanged) {
-      await prisma.projectFile.update({
-        where: { id: existing.id },
-        data: { size, sha256, mime, kind, name: input.name },
-      });
-    }
-    return { fileId: existing.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
-  }
-
-  await writeArtifactBlob(relPath, input.bytes);
-  const row = await prisma.projectFile.create({
-    data: {
-      projectId: input.projectId,
-      kind,
-      name: input.name,
-      relPath,
-      mime,
-      size,
-      sha256,
-      uploadMethod: "kernel",
-    },
+  const relPath = publishedRelPath({
+    userId: input.userId,
+    projectId: input.projectId,
+    conversationId: input.conversationId,
+    name: input.name,
   });
-  return { fileId: row.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
+  const published = await registerPublishedFile({
+    userId: input.userId,
+    projectId: input.projectId,
+    relPath,
+    name: input.name,
+    mime,
+    bytes: input.bytes,
+    sourceRef: `kernel-turn:${input.conversationId}`,
+    uploadMethod: "kernel",
+  });
+  return {
+    fileId: published.fileId,
+    name: published.name,
+    relPath: published.relPath,
+    mime: published.mime,
+    size: published.size,
+    kind: published.kind,
+  };
+}
+
+/**
+ * B4b: notebooks that live only in the kernel work dir.
+ *
+ * `.ipynb` is intentionally absent from `ARTIFACT_EXTENSIONS` (the results dock
+ * filters `execution_trace*.ipynb` anyway), so a turn's notebook is never
+ * registered as a `ProjectFile`. The trace download route falls back to the
+ * work-dir inventory and pulls the bytes through the same authenticated kernel
+ * file route. Not configured / unreachable / nothing matching all return [] —
+ * the caller answers 404, never 500.
+ */
+export async function collectKernelTraceNotebooks(
+  conversationId: string,
+): Promise<Array<{ name: string; bytes: Buffer }>> {
+  if (!conversationId || !kernelArtifactsEnabled()) return [];
+  const snapshot = await snapshotKernelWorkdir(conversationId);
+  if (!snapshot) return [];
+  const notebooks: Array<{ name: string; bytes: Buffer }> = [];
+  for (const [path, meta] of snapshot) {
+    const base = path.split("/").filter(Boolean).pop() || "";
+    if (!isHiddenRunArtifact(base)) continue;
+    if (meta.size <= 0 || meta.size > MAX_ARTIFACT_BYTES) continue;
+    const bytes = await downloadKernelFile(path, conversationId);
+    if (!bytes) continue;
+    notebooks.push({ name: artifactName(base), bytes });
+  }
+  return notebooks;
 }
 
 /**
@@ -304,7 +298,7 @@ export const KERNEL_RESULT_SECTION_HEADER = "【本轮结果文件（平台实�
 
 /** A filename-looking mention inside the model answer, with a result extension. */
 const MENTIONED_FILE_RE =
-  /\b([A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.(?:png|jpe?g|svg|webp|gif|pdf|csv|tsv|json|md|txt|html|xlsx|zip))\b/gi;
+  /(?<![\p{L}\p{N}])([\p{L}\p{N}][\p{L}\p{N}._-]{0,120}\.(?:png|jpe?g|svg|webp|gif|pdf|csv|tsv|json|md|txt|html|xlsx|zip))(?![\/\p{L}\p{N}])/giu;
 
 /** Filenames mentioned in the answer text, first occurrence order, de-duplicated. */
 export function mentionedFileNames(reply: string): string[] {

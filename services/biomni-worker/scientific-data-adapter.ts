@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { stageRunArtifact } from "@/lib/agent/runtime/artifact-storage";
 import { stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { ARTIFACT_NAME_MAX_BYTES_WIDE, isValidArtifactName } from "@/lib/agent/runtime/artifact-name";
 import type { ApprovedExecution, ExecutionResult } from "./adapter";
 
 export const SCIENTIFIC_DATA_POLICY = "sealed-inputs-artifacts-v1";
@@ -34,16 +35,57 @@ export type ScientificWireExtras = {
 };
 
 export function scientificDataPolicyEnabled(): boolean {
-  return process.env.BIOGENIUS_A1_DATA_POLICY?.trim() === SCIENTIFIC_DATA_POLICY;
+  return process.env.BIOMNI_A1_DATA_POLICY?.trim() === SCIENTIFIC_DATA_POLICY;
 }
 
 export function authorizedDataPlaneLoopback(): boolean {
-  return process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE?.trim() === "loopback";
+  return process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE?.trim() === "loopback";
 }
 
 function fail(code: string): never { throw new Error(code); }
 
 function inputUploadFailed(): never { throw new Error("scientific_input_upload_failed"); }
+
+/** One bounded line per refused remote seam; machine strings only, never bytes. */
+function traceScientific(stage: string, subject: string, detail: unknown): void {
+  const text = detail instanceof Error ? `${detail.name}:${detail.message}` : String(detail ?? "");
+  console.error("scientific_execute_failed", stage, subject.slice(0, 80), text.replace(/\s+/g, " ").slice(0, 200));
+}
+
+/**
+ * One bounded line per refused upload: stage, file name, and either the error
+ * code or the HTTP status plus the server's own short code. Never the bytes,
+ * never the token — the run keeps failing with the same stable code, this only
+ * makes the reason visible to whoever has to fix the A1 side.
+ */
+function reportUploadFailure(stage: "transport" | "status" | "body" | "receipt", name: string, detail: unknown): void {
+  const text = detail instanceof Error ? `${detail.name}:${detail.message}` : String(detail ?? "");
+  console.error("scientific_input_upload_failed", stage, name.slice(0, 80), text.replace(/\s+/g, " ").slice(0, 200));
+}
+
+/**
+ * The refusal body is remotely controlled, so it is read to a fixed ceiling
+ * rather than buffered whole: only the server's short error code is wanted, and
+ * a hostile or wedged peer must not be able to grow this process's heap.
+ */
+export async function readTextLimited(response: Response, maxBytes: number): Promise<string> {
+  const stream = response.body;
+  if (!stream) return "";
+  const reader = stream.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let text = "";
+  try {
+    while (text.length < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return text.slice(0, maxBytes);
+}
 
 function assertSnapshotMatches(snapshot: StagedInputsSnapshot | undefined, expected: StagedInputsSnapshot, run: ApprovedExecution) {
   if (!snapshot || snapshot.schema !== 1 || snapshot.runId !== run.runId || snapshot.revision !== run.revision ||
@@ -91,7 +133,7 @@ export async function prepareScientificInputs(
 ): Promise<ScientificWireExtras> {
   if (!scientificDataPolicyEnabled()) fail("input_staging_adapter_unavailable");
   if (!UUID.test(input.runId) || !Number.isSafeInteger(input.revision) || input.revision < 1 || !SHA256.test(input.inputHash)) fail("scientific_input_identity_invalid");
-  const ownTemp = await mkdtemp(join(tmpdir(), "biogenius-a1-input-"));
+  const ownTemp = await mkdtemp(join(tmpdir(), "biomni-a1-input-"));
   try {
     const staged = await stageApprovedInputs({
       runId: input.runId, ownerId: input.userId, projectId: input.projectId, inputHash: input.inputHash,
@@ -112,14 +154,28 @@ export async function prepareScientificInputs(
       let response: Response;
       try {
         response = await fetch(new URL(`/v1/approved-runs/${input.runId}/inputs/${input.revision}/${encodeURIComponent(identity.fileId)}`, base), {
-          method: "POST", headers: { authorization: `Bearer ${token}`, "content-length": String(identity.sizeBytes), "x-biogenius-input-metadata": metadata },
+          method: "POST", headers: { authorization: `Bearer ${token}`, "content-length": String(identity.sizeBytes), "x-biomni-input-metadata": metadata },
           body: Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>, duplex: "half" as never, signal: input.signal,
         } as RequestInit);
-      } catch { inputUploadFailed(); }
-      if (!response.ok) inputUploadFailed();
+      } catch (error) {
+        // A thrown fetch and a refused upload collapsed into one opaque code,
+        // so a production failure could not be told from a TLS/connection
+        // problem or from the server naming its own reason. The status and the
+        // server's code are both bounded machine strings; the bytes never log.
+        reportUploadFailure("transport", identity.name, error);
+        inputUploadFailed();
+      }
+      if (!response.ok) {
+        const detail = await readTextLimited(response, 256).catch(() => "");
+        reportUploadFailure("status", identity.name, `${response.status}:${detail.slice(0, 120)}`);
+        inputUploadFailed();
+      }
       let body: Record<string, unknown>;
-      try { body = await readJsonLimited(response); } catch { inputUploadFailed(); }
-      if (typeof body.receiptId !== "string" || !UUID.test(body.receiptId) || typeof body.identityDigest !== "string" || !SHA256.test(body.identityDigest)) inputUploadFailed();
+      try { body = await readJsonLimited(response); } catch (error) { reportUploadFailure("body", identity.name, error); inputUploadFailed(); }
+      if (typeof body.receiptId !== "string" || !UUID.test(body.receiptId) || typeof body.identityDigest !== "string" || !SHA256.test(body.identityDigest)) {
+        reportUploadFailure("receipt", identity.name, JSON.stringify(body).slice(0, 160));
+        inputUploadFailed();
+      }
       receipts.push({ fileId: identity.fileId, receiptId: body.receiptId, identityDigest: body.identityDigest });
     }
     return {
@@ -141,7 +197,7 @@ function expectedOutputs(plan: Record<string, unknown>): Array<{ name: string; m
   if (!Array.isArray(raw) || raw.length > MAX_SCIENTIFIC_OUTPUT_FILES) fail("scientific_output_manifest_invalid");
   const names = new Set<string>();
   return raw.map((value) => {
-    if (typeof value !== "string" || value !== value.trim() || value.includes("/") || value.includes("\\") || value === "." || value === ".." || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(value)) fail("scientific_output_manifest_invalid");
+    if (typeof value !== "string" || value !== value.trim() || value.includes("/") || value.includes("\\") || value === "." || value === ".." || !isValidArtifactName(value, ARTIFACT_NAME_MAX_BYTES_WIDE)) fail("scientific_output_manifest_invalid");
     const ext = value.toLowerCase().split(".").pop() ?? "";
     const mediaType = OUTPUT_TYPES[ext];
     if (!mediaType || names.has(value)) fail("scientific_output_manifest_invalid");
@@ -152,7 +208,16 @@ function expectedOutputs(plan: Record<string, unknown>): Array<{ name: string; m
 
 export async function collectScientificOutputs(input: ApprovedExecution, raw: unknown, base: string, token: string): Promise<ExecutionResult["artifacts"]> {
   const expected = expectedOutputs(input.plan);
-  if (!Array.isArray(raw) || raw.length !== expected.length) fail("a1_execution_outcome_unknown");
+  if (!Array.isArray(raw) || raw.length !== expected.length) {
+    // The artifact manifest is the contract the executor signs. Collapsing a
+    // broken manifest into the caller's outcome code hid which side disagreed,
+    // so name both lists here — names and counts only, never contents.
+    console.error("scientific_outputs_mismatch",
+      `expected=${expected.map((entry) => entry.name).join(",") || "<none>"}`,
+      `actual=${Array.isArray(raw) ? raw.length : "not-array"}`,
+      JSON.stringify(raw).slice(0, 200));
+    fail("a1_execution_outcome_unknown");
+  }
   const descriptors = raw as Array<Record<string, unknown>>;
   const totalExpected = new Map(expected.map((entry) => [entry.name, entry]));
   const seen = new Set<string>();
@@ -165,14 +230,18 @@ export async function collectScientificOutputs(input: ApprovedExecution, raw: un
     const expectedItem = totalExpected.get(item.name);
     const match = /^biomni-rpc-artifact:([0-9a-f-]{36}):([a-f0-9]{64})$/.exec(item.uri);
     if (Object.keys(item).some((key) => !["name", "uri", "sha256", "sizeBytes", "mediaType"].includes(key)) ||
-        !expectedItem || seen.has(item.name) || item.mediaType !== expectedItem.mediaType || !match || !UUID.test(match[1])) fail("a1_execution_outcome_unknown");
+        !expectedItem || seen.has(item.name) || item.mediaType !== expectedItem.mediaType || !match || !UUID.test(match[1])) {
+      console.error("scientific_output_descriptor_invalid", JSON.stringify(item).slice(0, 200),
+        `expected=${expectedItem ? expectedItem.mediaType : "<unknown-name>"}`);
+      fail("a1_execution_outcome_unknown");
+    }
     seen.add(item.name);
     totalBytes += Number(item.sizeBytes);
     if (totalBytes > MAX_SCIENTIFIC_OUTPUT_BYTES) fail("a1_execution_outcome_unknown");
     const path = `/v1/approved-runs/${input.runId}/artifacts/${input.revision}/${match[1]}`;
     let response: Response;
     try {
-      response = await fetch(new URL(path, base), { method: "GET", headers: { authorization: `Bearer ${token}`, "x-biogenius-artifact-digest": match[2] }, signal: input.signal });
+      response = await fetch(new URL(path, base), { method: "GET", headers: { authorization: `Bearer ${token}`, "x-biomni-artifact-digest": match[2] }, signal: input.signal });
     } catch { fail("a1_execution_outcome_unknown"); }
     if (!response.ok || !response.body) fail("a1_execution_outcome_unknown");
     const declared = Number(response.headers.get("content-length"));
@@ -220,17 +289,27 @@ export async function executeLoopbackAuthorizedRun(
       method: "POST", redirect: "error", signal: input.signal,
       headers: {
         authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": `${input.runId}:${input.revision}`,
-        "x-biogenius-execution-ticket": `BAEG2.${dispatchId}`, "x-biogenius-dispatch-id": dispatchId,
-        "x-biogenius-execution-holder": JSON.stringify(holder), "x-biogenius-request-digest": requestDigest,
+        "x-biomni-execution-ticket": `BAEG2.${dispatchId}`, "x-biomni-dispatch-id": dispatchId,
+        "x-biomni-execution-holder": JSON.stringify(holder), "x-biomni-request-digest": requestDigest,
       },
       body,
     });
-  } catch { fail("a1_execution_outcome_unknown"); }
-  if (response.status !== 200) { await response.body?.cancel().catch(() => undefined); fail("a1_execution_outcome_unknown"); }
+  } catch (error) { traceScientific("transport", "loopback-execute", error); fail("a1_execution_outcome_unknown"); }
+  if (response.status !== 200) {
+    // The sealed plane refuses a plan it cannot express as copy/sha256 work
+    // (a kernel-authored analysis declares outputFiles and no dataPlane), and
+    // it says so in the body. Dropping that body left "outcome unknown" as the
+    // only trace of a refusal the operator could have acted on.
+    const detail = await readTextLimited(response, 240).catch(() => "");
+    traceScientific("status", "loopback-execute", `${response.status}:${detail}`);
+    fail("a1_execution_outcome_unknown");
+  }
   const parsed = await readJsonLimited(response, 64 * 1024);
   const text = parsed.text;
   const artifacts = parsed.artifacts;
   if (parsed.status !== "completed" || typeof text !== "string" || !text.includes("/inputs/") || !Array.isArray(artifacts)) {
+    traceScientific("body", "loopback-execute",
+      `status=${String(parsed.status)} textHasInputs=${typeof text === "string" && text.includes("/inputs/")} artifacts=${Array.isArray(artifacts) ? artifacts.length : "not-array"}`);
     fail("a1_execution_outcome_unknown");
   }
   return { text, artifacts: artifacts as ExecutionResult["artifacts"] };

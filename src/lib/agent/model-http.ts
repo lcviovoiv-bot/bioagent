@@ -100,14 +100,25 @@ export async function postAgentModel(
   return value as ModelCompletion;
 }
 
+/**
+ * One completion, with at most one tools-free retry after an explicit
+ * tools-capability rejection.
+ *
+ * `allowToolFallback: false` is the caller's fail-closed switch
+ * (`disable_fallbacks`): a provider that cannot call tools must surface the
+ * rejection instead of letting the turn "succeed" as plain chat with no tool
+ * executed. The default (`true`) keeps the historical retry unchanged.
+ */
 export async function completeAgentModel(
   withTools: boolean,
   post: (withTools: boolean) => Promise<ModelCompletion>,
+  options: { allowToolFallback?: boolean } = {},
 ): Promise<{ data: ModelCompletion; toolsUsable: boolean }> {
   try {
     return { data: await post(withTools), toolsUsable: withTools };
   } catch (error) {
     if (!withTools || !(error instanceof AgentModelHttpError) || !error.toolsUnsupported) throw error;
+    if (options.allowToolFallback === false) throw error;
     return { data: await post(false), toolsUsable: false };
   }
 }

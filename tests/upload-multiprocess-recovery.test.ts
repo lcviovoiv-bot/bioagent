@@ -66,7 +66,7 @@ function start(uploadId: string, operation: "put" | "complete", body?: Buffer,
     root, userId, uploadId, operation, body: body?.toString("base64"), pause,
   })], {
     execPath: nodeExecutable, execArgv: ["--import", "tsx"], cwd: workspace,
-    env: { ...process.env, DATABASE_URL: dbUrl, BIOGENIUS_CONTROL_PROXY: "0" }, silent: true,
+    env: { ...process.env, DATABASE_URL: dbUrl, BIOMNI_CONTROL_PROXY: "0" }, silent: true,
   });
   const messages: WorkerMessage[] = [];
   const changed = new Set<() => void>();

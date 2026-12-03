@@ -37,7 +37,7 @@ export async function prepareReviewedTool(input: ApprovedExecution) {
 }
 
 async function executeFixedTool(input: ApprovedExecution): Promise<ExecutionResult> {
-  const python = process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON?.trim();
+  const python = process.env.BIOMNI_BIOMNI_TOOL_PYTHON?.trim();
   if (!python) throw new Error("reviewed_python_unconfigured");
   const prepared = await prepareReviewedTool(input);
   const { tool: reviewedTool, uploaded } = prepared;

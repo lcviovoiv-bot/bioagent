@@ -4,8 +4,8 @@ import json
 import os
 import secrets
 
-root = Path('/opt/biogenius-acceptance-20261026/private')
-state = Path('/var/lib/private/biogenius-acceptance-v46')
+root = Path('/opt/biomni-acceptance-20261026/private')
+state = Path('/var/lib/private/biomni-acceptance-v46')
 if os.geteuid() != 0 or root.is_symlink() or state.is_symlink():
     raise SystemExit('private_operator_context_required')
 source = json.loads((root / 'provider-source.json').read_text())

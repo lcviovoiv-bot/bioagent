@@ -4,13 +4,13 @@
 
 ```bash
 docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.core \
-  -t biogenius/biomni-tools:core-20261106 .
+  -t biomni/biomni-tools:core-20261106 .
 ```
 
 Result: **success**.
 
 ```text
-image:  biogenius/biomni-tools:core-20261106
+image:  biomni/biomni-tools:core-20261106
 digest: sha256:08ce890cb6e785c4f76c1817351ed1b6c43b6a9b79c5940748a7ab90580e084c
 ```
 
@@ -85,7 +85,7 @@ No progress for ~10 minutes; build aborted. No full image digest exists.
 Instead of the 539 MB PyPI wheel, a CPU-only torch layer was built:
 
 ```text
-image:  biogenius/biomni-tools:core-torch-20261106
+image:  biomni/biomni-tools:core-torch-20261106
 digest: sha256:564a37690ede460d5a4a8c0f2b3e29bfefadefa35db614fdb5c17e5c9a6152ce
 ```
 

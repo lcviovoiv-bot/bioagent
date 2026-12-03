@@ -34,10 +34,11 @@
  *   inferred            code and tests exist but no dedicated capture;
  *   source-insufficient only a flag name or a spec exists; behaviour unverified.
  *
- * The committed MANIFEST-20261105.json is read-only here: it is the baseline of
- * the comparison and is never rewritten. Output is deterministic: rows are
- * sorted by id with code-unit comparison, no timestamps are embedded, and a
- * single `npm run parity:manifest` regenerates all three files byte-identically.
+ * MANIFEST-20261105.json (1616 rows) and MANIFEST-20261109.json (1710 rows) are
+ * read-only history: 1616 is a strict subset of the 1758-row output, and this
+ * script never writes either file. Output is deterministic: rows are sorted by id
+ * with code-unit comparison, no timestamps are embedded, and a single
+ * `npm run parity:manifest` regenerates all three files byte-identically.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -46,14 +47,30 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110.json");
-const OUT_COMPARE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110-COMPARISON.md");
-const OUT_FLAGS = join(ROOT, "docs", "biomni-parity", "FLAGS-35-MAP.md");
-const BASELINE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261109.json");
+const PARITY_DIR = join(ROOT, "docs", "biomni-parity");
+// 口径日期只在这一处定义。默认 2026-11-10 与已提交产物逐字节一致；
+// 下一轮重生成用 PARITY_AS_OF=YYYY-MM-DD 覆盖，文件名由它派生（不再手抄日期）。
+const TODAY = process.env.PARITY_AS_OF || "2026-11-10";
+const stamp = (d) => d.replace(/-/g, "");
+const OUT = join(PARITY_DIR, "MANIFEST-" + stamp(TODAY) + ".json");
+const OUT_COMPARE = join(PARITY_DIR, "MANIFEST-" + stamp(TODAY) + "-COMPARISON.md");
+const OUT_FLAGS = join(PARITY_DIR, "FLAGS-35-MAP.md");
+// 基线不再写死 2026-11-09：取 < TODAY 的最新一份 MANIFEST-YYYYMMDD.json（只读、不重写）。
+const BASELINE = (() => {
+  const prior = readdirSync(PARITY_DIR)
+    .map((name) => [name, /^MANIFEST-(\d{8})\.json$/.exec(name)])
+    .filter(([, m]) => m && m[1] < stamp(TODAY))
+    .map(([name]) => join(PARITY_DIR, name))
+    .sort();
+  if (prior.length === 0) throw new Error("no MANIFEST-*.json older than " + TODAY + " to diff against");
+  const picked = prior[prior.length - 1];
+  if (picked === OUT) throw new Error("baseline resolves to the output file: " + relative(ROOT, picked));
+  return picked;
+})();
 const CAPTURE = join(ROOT, "_ui_capture", "pages");
-const STATUSES = ["full", "partial", "missing", "fail-closed", "n/a"];
+// 六态是正确口径（CANONICAL §二）：unverified = 未测量，不得降级为 missing。
+const STATUSES = ["full", "partial", "unverified", "missing", "fail-closed", "n/a"];
 const BASE_STATUSES = ["full", "partial", "missing", "fail-closed"];
-const TODAY = "2026-11-10";
 // New 2026-11-09 domains: they record "implemented in code / captured evidence"
 // only. Even when code + tests exist they stay `partial` (A4 keeps the rule).
 // api.public is the one exception: it can be `full`, but only through the
@@ -119,124 +136,86 @@ const pages = index.pages;
 const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n));
 const srcTexts = srcFiles.map((f) => ({ file: rel(f), text: readFileSync(f, "utf8") }));
 const srcText = srcTexts.map((f) => f.text).join("\n");
-const srcDataText = walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => readFileSync(f, "utf8")).join("\n");
-const dataCorpus = srcText + "\n" + srcDataText;
-const srcByFile = new Map(srcTexts.map((f) => [f.file, f.text]));
-const jsonByFile = new Map(walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => [rel(f), readFileSync(f, "utf8")]));
-// Lines of the data a component actually imports (plus its own lines).
-function importedDataLines(file) {
-  const text = srcByFile.get(file) ?? "";
-  const lines = text.split("\n");
-  for (const m of text.matchAll(/from\s+"((?:@\/|\.{1,2}\/)[^"]+)"/g)) {
-    const base = m[1].startsWith("@/") ? "src/" + m[1].slice(2) : rel(join(ROOT, dirname(file), m[1]));
-    for (const cand of [base + ".ts", base + ".tsx", base + "/index.ts", base + "/index.tsx", base + ".json", base]) {
-      const body = srcByFile.get(cand) ?? jsonByFile.get(cand);
-      if (body !== undefined) { lines.push(...body.split("\n")); break; }
+/* ------------------------------------------------------------------ *
+ * ui.control evidence: runtime DOM only
+ * ------------------------------------------------------------------ *
+ * A label literal in src — an i18n entry, a labels module, a template
+ * string, an archived bundle's snapshot — is a statement about strings, not
+ * about the product. It used to promote a control to `partial`, which scored
+ * 892 of 998 controls as present while only a fraction had ever been seen
+ * rendering. Evidence now comes from scripts/parity-runtime-controls.mjs,
+ * which opens the shipped app in Chromium and records what actually renders
+ * (same-origin iframes included). A control with no capture for any of its
+ * reference pages stays `unverified`: neither present nor absent, unmeasured.
+ */
+const RUNTIME_DIR = join(ROOT, "docs", "biomni-parity", "evidence", "runtime-controls");
+const runtimeControls = new Map();
+const runtimeFiles = [];
+// A page that was captured but produced no usable DOM still says something:
+// "we were redirected to /login" is a different fact from "nobody ran the plan".
+// Keeping it lets every unmeasured row name the reason it is unmeasured.
+const blockedSlugs = new Map();
+if (existsSync(RUNTIME_DIR)) {
+  for (const name of readdirSync(RUNTIME_DIR).filter((n) => n.endsWith(".json")).sort()) {
+    const file = join(RUNTIME_DIR, name);
+    const doc = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    runtimeFiles.push(rel(file));
+    for (const [key, page] of Object.entries(doc.pages || {})) {
+      // A page that errored or redirected recorded no controls: registering an
+      // empty set would turn "we never saw this route" into "the control is
+      // missing", which is the same false certainty in the other direction.
+      // Records carry their own slug because one page can be captured in several
+      // states (desktop/mobile, consented/not); the object key only has to be
+      // unique. Fall back to the key for evidence written before states existed.
+      const slug = page.slug || key.split("@")[0];
+      if (page.error) {
+        blockedSlugs.set(slug, page.authRequired ? "session required" : "capture failed");
+        continue;
+      }
+      const set = runtimeControls.get(slug) || new Set();
+      for (const c of page.controls || []) set.add(c.tag + "|" + c.name + "|" + c.state);
+      runtimeControls.set(slug, set);
     }
   }
-  return lines;
+}
+const RUNTIME_EVIDENCE = runtimeFiles[0] || "";
+
+/**
+ * The capture plan is also evidence about *coverage*: it states which reference
+ * surfaces this product can be measured on, which need a session, and which
+ * cannot be reached by a URL at all. Reading it here means the 900-odd rows
+ * nobody has captured stop sharing one shrug ("no runtime capture") and start
+ * naming the actual blocker.
+ */
+const AUTHD_PLAN = join(ROOT, "scripts", "parity-runtime", "plan.authed.json");
+const plannedSlugs = new Set();
+const excludedSlugs = new Map();
+if (existsSync(AUTHD_PLAN)) {
+  const plan = JSON.parse(readFileSync(AUTHD_PLAN, "utf8").replace(/^\uFEFF/, ""));
+  for (const page of plan.pages || []) plannedSlugs.add(page.slug);
+  for (const entry of plan.excluded || []) {
+    for (const slug of entry.slugs || []) {
+      excludedSlugs.set(slug, { id: entry.id || "excluded", label: entry.label || entry.id || "excluded" });
+    }
+  }
 }
 
-// A control label that a component builds at render time (`Show ${column.label}`)
-// never appears in src as a literal. It counts as present only when src holds
-// a template literal whose fixed text matches the label and whose
-// interpolated parts are strings that exist in src code or its JSON data. Only
-// JSX accessible-name attributes (aria-label / title / placeholder / alt / label) in
-// .tsx files count: a template anywhere else says nothing about a control.
-// A template with no fixed text (`${n.name} ${n.ext}`) is accepted only when
-// every part is a member access on row data and every captured part is a whole
-// quoted string on one line (one data row) of a module the component imports,
-// so constants such as a product name that would match any "X Y" label do not
-// count.
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const templateMatchers = [];
-const NAME_ATTRS = new Set(["aria-label", "title", "placeholder", "alt", "label"]);
-const templateParts = (node) => [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
-function templatesIn(node, out) {
-  if (ts.isTemplateExpression(node)) out.push(node);
-  ts.forEachChild(node, (child) => {
-    templatesIn(child, out);
-  });
-  return out;
-}
-for (const f of srcTexts) {
-  if (!f.file.endsWith(".tsx")) continue;
-  const source = ts.createSourceFile(f.file, f.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const visit = (node) => {
-    if (ts.isJsxAttribute(node) && NAME_ATTRS.has(node.name.getText(source)) && node.initializer) {
-      for (const tpl of templatesIn(node.initializer, [])) {
-        const parts = templateParts(tpl);
-        const fixed = parts.join("").replace(/\s+/g, "");
-        const exprs = tpl.templateSpans.map((span) => span.expression.getText(source).trim());
-        const bareData = fixed.length < 2 && exprs.length >= 2 && exprs.every((e) => /^\w+(?:\??\.\w+)+$/.test(e));
-        if (fixed.length < 2 && !bareData) continue;
-        templateMatchers.push({ file: f.file, bareData, re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$") });
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-}
-// The Target Atlas / MJFF apps ship as archived upstream bundles under
-// public/bioagent-apps and render their rows from archived query snapshots.
-// A control captured inside one of those iframes is present when the shipped
-// bundle or its snapshot holds the label.
-const appBundles = walk(join(ROOT, "public", "bioagent-apps"), [], (n) => /\.(js|json|html)$/.test(n)).map((f) => ({
-  file: rel(f),
-  text: readFileSync(f, "utf8"),
-}));
-// Template literals in the bundle's JS that name a control: accessible-name
-// keys, or text with enough fixed words (6+ characters) to be unambiguous, such
-// as the `First publication: ${date}` tooltip. Captured parts must be bundle or
-// snapshot strings, or the date tokens that bundle's date formatter produces.
-const bundleCorpus = appBundles.map((f) => f.text).join("\n");
-const bundleTemplates = [];
-for (const f of appBundles) {
-  if (!f.file.endsWith(".js")) continue;
-  const source = ts.createSourceFile(f.file, f.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  const visit = (node) => {
-    if (ts.isTemplateExpression(node)) {
-      const parts = templateParts(node);
-      const fixed = parts.join("").replace(/\s+/g, "");
-      const key = ts.isPropertyAssignment(node.parent) ? node.parent.name.getText(source).replace(/["']/g, "") : "";
-      if (fixed.length >= (NAME_ATTRS.has(key) ? 2 : 6)) {
-        bundleTemplates.push({ file: f.file, re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$") });
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-}
-const DATE_TOKEN = /^(?:\d{4}(?:-\d{2}){0,2}(?: \(day unknown\))?|unknown|not recorded)$/;
-function bundleTemplateEvidence(name) {
-  for (const segment of name.split(" · ").length > 1 ? [name, ...name.split(" · ")] : [name]) {
-    for (const t of bundleTemplates) {
-      const hit = t.re.exec(segment);
-      if (!hit) continue;
-      if (hit.slice(1).every((x) => bundleCorpus.includes(x) || DATE_TOKEN.test(x))) return { file: t.file, kind: "app-bundle" };
-    }
+function runtimeEvidenceFor(control) {
+  const captured = control.pages.filter((slug) => runtimeControls.has(slug));
+  if (!captured.length) {
+    const blocked = control.pages.map((slug) => [slug, blockedSlugs.get(slug)]).find(([, why]) => why);
+    if (blocked) return { kind: "blocked", slug: blocked[0], reason: blocked[1] };
+    const planned = control.pages.find((slug) => plannedSlugs.has(slug));
+    if (planned) return { kind: "planned", slug: planned };
+    const excluded = control.pages.map((slug) => [slug, excludedSlugs.get(slug)]).find(([, why]) => why);
+    if (excluded) return { kind: "excluded", slug: excluded[0], reason: excluded[1].id, label: excluded[1].label };
+    return { kind: "none" };
   }
-  return undefined;
-}
-function controlEvidence(name, slug) {
-  const literal = srcTexts.find((f) => f.text.includes(name));
-  if (literal) return { file: literal.file, kind: "literal" };
-  if (slug.includes("__iframe")) {
-    const bundled = appBundles.find((f) => f.text.includes(name));
-    if (bundled) return { file: bundled.file, kind: "app-bundle" };
-    const templated = bundleTemplateEvidence(name);
-    if (templated) return templated;
-  }
-  for (const t of templateMatchers) {
-    const hit = t.re.exec(name);
-    if (!hit) continue;
-    const parts = hit.slice(1);
-    const grounded = t.bareData
-      ? parts.every((x) => x.length >= 2) && importedDataLines(t.file).some((line) => parts.every((x) => line.includes('"' + x + '"')))
-      : parts.every((x) => dataCorpus.includes(x));
-    if (grounded) return { file: t.file, kind: "template" };
-  }
-  return undefined;
+  const key = control.tag + "|" + control.name + "|" + control.state;
+  const hit = captured.find((slug) => runtimeControls.get(slug).has(key));
+  return hit
+    ? { kind: "hit", slug: hit }
+    : { kind: "absent", slug: captured[0], captured: captured.length };
 }
 
 const pageFiles = walk(join(ROOT, "src", "app"), [], (n) => n === "page.tsx");
@@ -332,19 +311,39 @@ for (const p of pages) {
   }
 }
 for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b.tag + b.name))) {
-  const evidence = c.pages.map((slug) => controlEvidence(c.name, slug)).find(Boolean);
-  const present = Boolean(evidence);
+  const runtime = runtimeEvidenceFor(c);
   const first = c.pages[0];
   const seen = c.pages.length === 1 ? first : c.pages.slice(0, 3).join(", ") + (c.pages.length > 3 ? ", ..." : "");
+  const verdict =
+    runtime.kind === "hit"
+      ? "runtime capture of " + runtime.slug + " renders it; pixel/DOM 1:1 diff pending"
+      : runtime.kind === "absent"
+        ? "runtime capture of " + runtime.slug + " renders no control with this accessible name (" + runtime.captured + " page(s) captured); localized copy and a real gap look the same here, so a human has to classify it"
+        : runtime.kind === "blocked"
+          ? "capture of " + runtime.slug + " was blocked (" + runtime.reason + "): run plan.authed.json with --cookie-jar, see docs/biomni-parity/COVERAGE-20261113.md"
+          : runtime.kind === "planned"
+            ? "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md"
+            : runtime.kind === "excluded"
+              ? runtime.reason === "provider-hosted"
+                ? runtime.label
+                : runtime.label + "; not captured, see docs/biomni-parity/COVERAGE-20261113.md"
+              : "no runtime capture for its reference page: a label in src is not evidence";
   rows.push({
     id: "ui.control." + c.tag + "." + slugify(c.name) + "-" + sha(c.tag + "|" + c.name + "|" + c.state),
     domain: "ui.control",
     reference: "_ui_capture/pages/" + first + ".html",
-    bioagentFile: evidence ? evidence.file : "",
-    status: present ? "partial" : "missing",
+    bioagentFile: runtime.kind === "hit" ? RUNTIME_EVIDENCE : "",
+    // Provider-hosted pages are somebody else's UI: scoring them `unverified`
+    // (i.e. "we should look at this") would queue work that cannot be done, and
+    // scoring them `missing` would claim a gap this product does not have.
+    status:
+      runtime.kind === "hit" ? "partial"
+      : runtime.kind === "absent" ? "missing"
+      : runtime.kind === "excluded" && runtime.reason === "provider-hosted" ? "n/a"
+      : "unverified",
     test: "",
     state: c.state,
-    notes: (present ? (evidence.kind === "template" ? "label built from a src template + src data" : evidence.kind === "app-bundle" ? "label present in the shipped app bundle / query snapshot" : "label present in src") : "label absent from src") + "; seen in " + c.pages.length + " capture(s): " + seen,
+    notes: verdict + "; seen in " + c.pages.length + " capture(s): " + seen,
   });
 }
 
@@ -493,7 +492,7 @@ const a1 = [
   ["tool-catalog", "22 modules / 82 functions with gpu/data_lake/network/binary/missing_dependency gates", "full", "src/lib/agent/biomni/a1-tool-catalog.ts", "tests/a1-tool-catalog.test.ts", "prompt size guarded at 14.5k"],
   ["stream-events", "SSE thinking/execute/observation/solution/parse_error with round index", "full", "src/lib/agent/biomni/a1-event-groups.ts", "tests/a1-stream.test.ts", "event vocabulary shared by live SSE and persisted replay (A1StreamEvent)"],
   ["persisted-replay", "compact a1Events persisted and replayed unchanged", "full", "src/lib/agent/biomni/a1-turn.ts", "tests/a1-turn.test.ts", "groupA1Events collapses live deltas but replays stored events unchanged"],
-  ["upstream-a1-kernel-adapter", "adopt biomni.agent.a1.A1 as the only kernel", "full", "services/biomni-worker/a1_kernel_adapter.py", "services/biomni-worker/test_a1_kernel_parity.py", "BIOGENIUS_A1_KERNEL=upstream selects the production SSE transport (engine -> a1-turn -> a1-kernel-transport -> a1_kernel_server -> adapter -> upstream A1), fail-closed without URL/token (tests/a1-strict-engine.test.ts, tests/a1-kernel-transport.test.ts). Same scripted prompts on upstream A1 and the local loop: tests/fixtures/a1-kernel-parity.json, 4 of 6 cases identical, 2 documented divergences (untagged text streams as thinking on the loop; loop stops after 2 protocol errors, upstream after 3). go_stream bypass kept as documented G8. Formal systemd unit under deploy/a1-kernel is still an uninstalled draft"],
+  ["upstream-a1-kernel-adapter", "adopt biomni.agent.a1.A1 as the only kernel", "full", "services/biomni-worker/a1_kernel_adapter.py", "services/biomni-worker/test_a1_kernel_parity.py", "BIOMNI_A1_KERNEL=upstream selects the production SSE transport (engine -> a1-turn -> a1-kernel-transport -> a1_kernel_server -> adapter -> upstream A1), fail-closed without URL/token (tests/a1-strict-engine.test.ts, tests/a1-kernel-transport.test.ts). Same scripted prompts on upstream A1 and the local loop: tests/fixtures/a1-kernel-parity.json, 4 of 6 cases identical, 2 documented divergences (untagged text streams as thinking on the loop; loop stops after 2 protocol errors, upstream after 3). go_stream bypass kept as documented G8. Formal systemd unit under deploy/a1-kernel is still an uninstalled draft"],
   ["cancel-timeout", "client abort and executor timeout produce a real observation/abort, never a fake success", "full", "src/lib/agent/biomni/a1-loop.ts", "tests/a1-loop.test.ts", "abort propagates through the loop signal; executor failures become observations, never fake successes"],
   ["solution-display-last-block", "<solution> answer is the last block after the final </think> (divergent-ux)", "full", "services/biomni-worker/a1_kernel_adapter.py", "services/biomni-worker/test_a1_kernel_isolation.py", "divergent-ux: BioAgent returns the LAST <solution> block after the final </think> (display layer only); upstream a1.py:1433/2777/2910 take the FIRST <solution>. Upstream source is unchanged.", "divergent-ux"],
 ];
@@ -513,10 +512,20 @@ for (const [key, ref, status, file, test, note, divergence] of a1) {
 const rrows = [
   ["marker", "#!R first-line marker selects the R runtime", "partial", "src/lib/agent/exec-observation.ts", "tests/a1-loop.test.ts", "marker parsed; execution lands on the Tianhe bridge"],
   ["rscript-env", "BIOMNI_RSCRIPT points the session at the R runtime", "partial", "services/biomni-worker/a1_sandbox_session.py", "tests/test_a1_r_runtime_config.py", "sandbox injects /r-runtime/<rscript> when configured"],
-  ["tianhe-job-submit", "yhbatch job submission + job log polling", "partial", "services/biomni-worker", "", "Tianhe R 4.5.3 validated on yhbatch 7287133; production session pending"],
+  // CANONICAL §3.1：撤回"yhbatch 7287133 已验证 R 4.5.3"的声明（版本号与作业号均与
+  // docs/tianhe-r-chat-bridge.md 的 R 4.2.2 / 7287076-7287079 不符，且上游 run_r_code
+  // 是 tempfile+subprocess、没有作业号概念）。声明撤回但 status 保持 partial。
+  ["tianhe-job-submit", "yhbatch job submission + job log polling", "partial", "services/biomni-worker", "", "declaration withdrawn: the bridge pins R 4.2.2 (A1_TIANHE_R_RSCRIPT) and docs/tianhe-r-chat-bridge.md records smoke jobs 7287076-7287079; production session still pending", {
+    field: "notes",
+    withdrawn: "Tianhe R 4.5.3 validated on yhbatch 7287133",
+    conflicts_with: [
+      "docs/tianhe-r-chat-bridge.md",
+      "upstream/biomni/biomni/utils.py run_r_code (tempfile + subprocess.run, no job id)",
+    ],
+  }],
   ["persistent-r-session", "persistent per-session R REPL", "partial", "src/lib/agent/biomni/a1-turn.ts", "", "prototype only"],
 ];
-for (const [key, ref, status, file, test, note] of rrows) {
+for (const [key, ref, status, file, test, note, conflict] of rrows) {
   rows.push({
     id: "kernel.r." + key,
     domain: "kernel.r",
@@ -525,6 +534,7 @@ for (const [key, ref, status, file, test, note] of rrows) {
     status,
     test: test && existsSync(join(ROOT, test)) ? test : "",
     notes: note,
+    ...(conflict ? { evidence_conflict: conflict } : {}),
   });
 }
 
@@ -1253,7 +1263,7 @@ const billingRows = [
     bioagentFile: costGuardPresent ? COST_GUARD : "",
     test: costGuardPresent ? COST_GUARD_TEST : "",
     note: costGuardPresent
-      ? "per-turn ceiling (BIOGENIUS_A1_TURN_COST_LIMIT_FEN, default ¥200) and the wallet floor are enforced by biomni-cost-guard.ts before any financial write; the settlement trigger is still run-terminal, so this is partial rather than per-turn charging."
+      ? "per-turn ceiling (BIOMNI_A1_TURN_COST_LIMIT_FEN, default ¥200) and the wallet floor are enforced by biomni-cost-guard.ts before any financial write; the settlement trigger is still run-terminal, so this is partial rather than per-turn charging."
       : "D4 target: charge per turn / usage. Current settlement is per run terminal; no turn-boundary hook and no biomni-cost-guard.ts were found.",
   },
   {
@@ -1316,16 +1326,43 @@ const byDomain = {};
 for (const r of rows) byDomain[r.domain] = (byDomain[r.domain] || 0) + 1;
 
 const baseline = JSON.parse(readFileSync(BASELINE, "utf8").replace(/^\uFEFF/, ""));
-if (baseline.generatedFor !== "2026-11-09") throw new Error("unexpected baseline manifest: " + baseline.generatedFor);
+if (!(baseline.generatedFor < TODAY)) throw new Error("baseline " + baseline.generatedFor + " is not older than " + TODAY);
 const baseStatusIds = new Map(baseline.rows.map((r) => [r.id, r.status]));
 const curStatusIds = new Map(rows.map((r) => [r.id, r.status]));
-const addedIds = [...curStatusIds.keys()].filter((id) => !baseStatusIds.has(id)).sort(codeUnit);
+// 新清单必须是旧清单的超集：删 id 等于靠缩小分母抬分（LEDGER-VERDICT §8.5.2）。
+//
+// 唯一例外是「产品决策主动删除的能力」：它必须在这里具名登记（id + 日期 + 原因），
+// 登记项原样渲染进 MANIFEST-<date>-COMPARISON.md §5，分母缩水因此可见、可审计。
+// 未登记的删除仍然直接失败；登记了但实际仍在清单里也失败（名单过期）。
+const RETIRED = [
+  {
+    date: "2026-11-17",
+    reason:
+      "AnalysisPlan 契约清除（用户裁决）：/api/plans* 与 POST /api/agent-runs 随计划层一并删除。2026-11-23 起 /api/runs 与其审批路由也已删除——提交与派发合并为一次 POST /api/agent-runs（提交即派发）。",
+    ids: [
+      "api.route.GET.api-plans",
+      "api.route.GET.api-plans-id",
+      "api.route.POST.api-agent-runs",
+      "api.route.POST.api-plans",
+      "api.route.POST.api-plans-id-attach-conversation",
+      "api.route.POST.api-plans-id-confirm",
+      "api.route.POST.api-plans-id-lock",
+    ],
+  },
+];
+const RETIRED_BY_ID = new Map(RETIRED.flatMap((g) => g.ids.map((id) => [id, g])));
 const removedIds = [...baseStatusIds.keys()].filter((id) => !curStatusIds.has(id)).sort(codeUnit);
+const retiredIds = removedIds.filter((id) => RETIRED_BY_ID.has(id));
+const unregisteredRemovals = removedIds.filter((id) => !RETIRED_BY_ID.has(id));
+if (unregisteredRemovals.length) throw new Error("manifest drops " + unregisteredRemovals.length + " unregistered id(s) present in baseline " + baseline.generatedFor + ": " + unregisteredRemovals.slice(0, 10).join(", "));
+const staleRetired = [...RETIRED_BY_ID.keys()].filter((id) => curStatusIds.has(id)).sort(codeUnit);
+if (staleRetired.length) throw new Error("RETIRED lists " + staleRetired.length + " id(s) that still exist in this manifest: " + staleRetired.slice(0, 10).join(", "));
+const addedIds = [...curStatusIds.keys()].filter((id) => !baseStatusIds.has(id)).sort(codeUnit);
 const statusChanged = [...curStatusIds.keys()]
   .filter((id) => baseStatusIds.has(id) && baseStatusIds.get(id) !== curStatusIds.get(id))
   .sort(codeUnit)
   .map((id) => ({ id, from: baseStatusIds.get(id), to: curStatusIds.get(id) }));
-const allStatuses = [...new Set([...BASE_STATUSES, ...Object.keys(byStatus)])];
+const allStatuses = [...new Set([...STATUSES, ...Object.keys(byStatus), ...baseline.rows.map((r) => r.status)])];
 const baseByStatus = Object.fromEntries(allStatuses.map((s) => [s, baseline.rows.filter((r) => r.status === s).length]));
 const curByStatus = Object.fromEntries(allStatuses.map((s) => [s, rows.filter((r) => r.status === s).length]));
 const byStatusDelta = Object.fromEntries(allStatuses.map((s) => [s, curByStatus[s] - baseByStatus[s]]));
@@ -1338,11 +1375,12 @@ const newDomainCounts = Object.fromEntries(
 
 const summary = { total: rows.length, byStatus, byDomain };
 const comparison = {
-  baseline: { file: "docs/biomni-parity/MANIFEST-20261109.json", generatedFor: baseline.generatedFor, total: baseline.rows.length, byStatus: baseByStatus, byDomain: baseByDomain },
-  current: { file: "docs/biomni-parity/MANIFEST-20261110.json", generatedFor: TODAY, total: rows.length, byStatus: curByStatus, byDomain },
+  baseline: { file: rel(BASELINE), generatedFor: baseline.generatedFor, total: baseline.rows.length, byStatus: baseByStatus, byDomain: baseByDomain },
+  current: { file: rel(OUT), generatedFor: TODAY, total: rows.length, byStatus: curByStatus, byDomain },
   byStatusDelta,
   addedIds,
   removedIds,
+  retiredIds,
   statusChanged,
   newDomains: newDomainCounts,
 };
@@ -1409,7 +1447,7 @@ if ((flagsMd.match(/^\| \d+ \|/gm) || []).length !== 35) throw new Error("FLAGS-
 writeFileSync(OUT_FLAGS, flagsMd);
 
 /* ------------------------------------------------------------------ *
- * 5. MANIFEST-20261110-COMPARISON.md
+ * 5. MANIFEST-<AS_OF>-COMPARISON.md
  * ------------------------------------------------------------------ */
 const statusCount = (list, status) => list.filter((r) => r.status === status).length;
 const domainRows = (list, domain) => list.filter((r) => r.domain === domain);
@@ -1427,8 +1465,8 @@ const extraMethodsNote = unmatchedApiMethods.length
 const md = [];
 md.push("# MANIFEST 重算对比：" + baseline.generatedFor + " → " + TODAY, "");
 md.push("生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。", "");
-md.push("- 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（" + baseline.rows.length + " 行，generatedFor " + baseline.generatedFor + "）");
-md.push("- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（" + rows.length + " 行，generatedFor " + TODAY + "）");
+md.push("- 基线（只读，不改）: `" + rel(BASELINE) + "`（" + baseline.rows.length + " 行，generatedFor " + baseline.generatedFor + "）");
+md.push("- 新文件: `" + rel(OUT) + "`（" + rows.length + " 行，generatedFor " + TODAY + "）");
 md.push("- 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）", "");
 md.push("## 0. A4 目标域前后对比（本 PR 的核心数字）", "");
 md.push("| domain | " + baseline.generatedFor + " | " + TODAY + " |");
@@ -1465,7 +1503,17 @@ for (const id of addedIds) md.push(id);
 md.push("```", "");
 md.push("## 5. 消失 id（" + removedIds.length + "）", "");
 if (removedIds.length === 0) md.push("无。");
-else { md.push("```text"); for (const id of removedIds) md.push(id); md.push("```"); }
+else {
+  md.push("全部为脚本 `RETIRED` 表登记的主动退休项，分母因此缩小 " + removedIds.length + " 行；未登记的删除会让生成直接失败。", "");
+  for (const g of RETIRED) {
+    const inGroup = g.ids.filter((id) => removedIds.includes(id)).sort(codeUnit);
+    if (!inGroup.length) continue;
+    md.push("**" + g.date + "**　" + g.reason, "");
+    md.push("```text");
+    for (const id of inGroup) md.push(id);
+    md.push("```", "");
+  }
+}
 md.push("");
 md.push("## 6. 状态变化 id（" + statusChanged.length + "）", "");
 if (statusChanged.length === 0) md.push("无。");

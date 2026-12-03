@@ -1,0 +1,61 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "quantify_biofilm_biomass_crystal_violet",
+ "upstream": "biomni.tool.microbiology.quantify_biofilm_biomass_crystal_violet",
+ "generatedAt": "2026-11-14T03:57:00.352941+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "7d8e4704a410c5d241770e4eba661c5f9809ec5e26e577f322de0c214310c611",
+   "seed": 1,
+   "outputSha256": "7d8e4704a410c5d241770e4eba661c5f9809ec5e26e577f322de0c214310c611"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "1ee24826cef69ee3318471286a815bde93d2e98b3a2b4135d90b044e0f1c8f25",
+   "seed": 1,
+   "outputSha256": "1ee24826cef69ee3318471286a815bde93d2e98b3a2b4135d90b044e0f1c8f25"
+  },
+  {
+   "index": 2,
+   "ok": true,
+   "expectedSha256": "7d8e4704a410c5d241770e4eba661c5f9809ec5e26e577f322de0c214310c611",
+   "seed": 1,
+   "outputSha256": "7d8e4704a410c5d241770e4eba661c5f9809ec5e26e577f322de0c214310c611"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 3,
+  "passed": 3,
+  "failed": 0
+ },
+ "outputSha256": "960e0b3ce93166204aef2ccc9c7b96afa66be9682d684d1bb59f9751a3b2b704"
+}

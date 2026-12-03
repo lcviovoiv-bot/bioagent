@@ -14,7 +14,7 @@ import re
 import html as H
 
 BASE = "D:/Bioserver/_ui_capture/pages/"
-OUT = "D:/Bioserver/biogenius-biomni-rebuild/src/lib/biomni/"
+OUT = "D:/Bioserver/biomni-biomni-rebuild/src/lib/biomni/"
 
 
 def strip_tags(s: str) -> str:

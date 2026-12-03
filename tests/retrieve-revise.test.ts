@@ -8,6 +8,11 @@ import { PrismaClient } from "@prisma/client";
 import { retrievePipelines, selectPipelineFromQuery } from "../src/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent } from "../src/lib/agent/revise";
 import { lexicalScore } from "../src/lib/agent/text";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "retrieve-revise-")), "test.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
@@ -16,10 +21,10 @@ process.env.DATABASE_URL = dbUrl;
 // provide the LLM key under either name — force the rule engine in tests.
 process.env.DEEPSEEK_API_KEY = "";
 delete process.env.LLM_API_KEY;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 // Hermetic lesson store: diagnosis now retrieves historical lessons, and the
 // repo's real data/lessons must not leak into assertion-sensitive reasons.
-process.env.BIOGENIUS_LESSONS_ROOT = mkdtempSync(join(tmpdir(), "bg-lessons-revise-"));
+process.env.BIOMNI_LESSONS_ROOT = mkdtempSync(join(tmpdir(), "bg-lessons-revise-"));
 
 describe("lexicalScore", () => {
   it("ranks longer exact alias hits above weak keyword overlap", () => {
@@ -131,7 +136,7 @@ describe("revise intent and diagnoseFailure", () => {
   });
 });
 
-describe("engine: revise creates draft without freeze", () => {
+describe("engine: revise diagnoses without a draft or a freeze", () => {
   before(async () => {
     const { DatabaseSync } = await import("node:sqlite");
     const rawDb = new DatabaseSync(dbFile);
@@ -141,14 +146,25 @@ describe("engine: revise creates draft without freeze", () => {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",
     });
+    // `db push` cannot express the runtime CHECK constraints and triggers. The
+    // chat draft now seals provenance and reads a funding epoch inside its own
+    // transaction, and both compare `sqlite_master` text against the canonical
+    // DDL - without them the revise turn answers a notice instead of a card.
+    const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+    const migrated = new DatabaseSync(dbFile);
+    try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
+    // Synthetic funding epochs are authorized for this fixture database only.
+    process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+    setFundingFixtureResolverForTests(async identity => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
   });
 
   after(async () => {
+    setFundingFixtureResolverForTests(undefined);
     const { unlink } = await import("fs/promises");
     await unlink(dbFile).catch(() => undefined);
   });
 
-  it("drafts revision plan without charging", async () => {
+  it("diagnoses the failed job and neither drafts a plan nor charges", async () => {
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const prisma = new PrismaClient();
     const uid = "u-revise-p0";
@@ -163,26 +179,17 @@ describe("engine: revise creates draft without freeze", () => {
     });
 
     const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
-    const failedPlan = await prisma.analysisPlan.create({
-      data: {
-        userId: uid,
-        projectId: project.id,
-        pipelineId: "bulk-rnaseq-v1",
-        status: "confirmed",
-        paramsJson: JSON.stringify({ species: "mouse", treatGroup: "treat", ctrlGroup: "ctrl" }),
-        cpus: 4,
-        memMb: 8192,
-        timeSec: 600,
-        sampleCount: 2,
-        estimateFen: 100,
-      },
-    });
+    // Synthetic funding epoch for this fixture database only; a chat draft now
+    // carries its funding origin from creation, exactly like `POST /api/runs`.
+    const scopeJson = JSON.stringify({ projectId: project.id, userId: uid, version: 1 });
+    const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
+    const epoch = { epochId: `fixture-${uid}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+    await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
     await prisma.job.create({
       data: {
         id: "job-revise-p0",
         userId: uid,
         projectId: project.id,
-        planId: failedPlan.id,
         pipelineId: "bulk-rnaseq-v1",
         adapter: "mock",
         status: "failed",
@@ -195,16 +202,21 @@ describe("engine: revise creates draft without freeze", () => {
     });
 
     const revised = await runZhisheng({ query: "任务失败了，根据日志修订计划再跑一次", userId: uid });
-    const revCard = revised.cards.find((c) => c.kind === "plan");
-    assert.ok(revCard && revCard.kind === "plan");
-    assert.equal(revCard.plan.status, "draft");
-    assert.ok(revCard.plan.sampleCount >= 6);
-    assert.equal(revCard.plan.params.revisedFromJobId, "job-revise-p0");
-    assert.match(revised.reply, /修订计划/);
-    assert.doesNotMatch(revised.reply, /已提交超算|已经扣费/);
+    // A revision turn reads the log and returns the diagnosis. There is no
+    // draft → approve → freeze step any more, so it must not hand back a plan
+    // card the user would have to confirm, and it must not dispatch a run.
+    assert.equal(revised.cards.some((c) => c.kind === "plan"), false);
+    const jobCard = revised.cards.find((c) => c.kind === "job");
+    assert.ok(jobCard && jobCard.kind === "job");
+    assert.equal(jobCard.jobId, "job-revise-p0");
+    assert.equal(jobCard.status, "failed");
+    assert.match(revised.reply, /分组不足 2 个重复/);
+    assert.match(revised.reply, /没有重新执行/);
+    assert.doesNotMatch(revised.reply, /已提交超算|已经扣费|确认计划/);
 
     const bills = await prisma.taskBill.count({ where: { userId: uid } });
-    assert.equal(bills, 0, "unconfirmed revision must not freeze credits");
+    assert.equal(bills, 0, "a revision turn never freezes credits");
+    assert.equal(await prisma.agentRun.count({ where: { userId: uid } }), 0, "and never starts a run on its own");
 
     await prisma.$disconnect();
   });

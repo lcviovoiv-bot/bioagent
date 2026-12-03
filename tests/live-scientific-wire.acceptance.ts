@@ -10,7 +10,7 @@ import { test } from "node:test";
 import type { getApprovedRunStatus, executeApprovedPlan } from "../services/biomni-worker/adapter";
 import type { StagedInputsSnapshot } from "../src/lib/agent/runtime/input-staging";
 
-const optIn = process.env.BIOGENIUS_LIVE_SCIENTIFIC_WIRE_ACCEPTANCE === "1";
+const optIn = process.env.BIOMNI_LIVE_SCIENTIFIC_WIRE_ACCEPTANCE === "1";
 const sha = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
 const payload = Buffer.from("sample\tcount\nSRR000001\t17\n", "utf8");
 const syntheticToken = `synthetic-test-token-${randomUUID()}-not-a-credential`;
@@ -55,7 +55,7 @@ test("LIVE: Node adapter ↔ WSL Python RPC input receipts, replay, and artifact
     const inputFile = join(root, "counts.tsv");
     await writeFile(inputFile, payload, { mode: 0o600 });
     const testFixturePath = linuxPath(join(process.cwd(), "tests", "fixtures", "scientific-rpc-wire-fixture.py"));
-    fixture = spawn("wsl.exe", ["-d", "Ubuntu", "--", "env", `BIOGENIUS_TEST_RPC_TOKEN=${syntheticToken}`, "python3", testFixturePath], {
+    fixture = spawn("wsl.exe", ["-d", "Ubuntu", "--", "env", `BIOMNI_TEST_RPC_TOKEN=${syntheticToken}`, "python3", testFixturePath], {
       stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
     });
     let stderr = "";
@@ -64,10 +64,10 @@ test("LIVE: Node adapter ↔ WSL Python RPC input receipts, replay, and artifact
     assert.ok(Number.isInteger(ready.port) && ready.port > 0 && ready.port < 65536);
     endpoint = `http://127.0.0.1:${ready.port}`;
 
-    process.env.BIOGENIUS_A1_WORKER_URL = endpoint;
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = syntheticToken;
-    process.env.BIOGENIUS_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
-    process.env.BIOGENIUS_ARTIFACT_ROOT = join(root, "local-artifacts");
+    process.env.BIOMNI_A1_WORKER_URL = endpoint;
+    process.env.BIOMNI_A1_WORKER_TOKEN = syntheticToken;
+    process.env.BIOMNI_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
+    process.env.BIOMNI_ARTIFACT_ROOT = join(root, "local-artifacts");
     const runId = randomUUID();
     const userId = `fixture-owner-${randomUUID()}`;
     const projectId = `fixture-project-${randomUUID()}`;
@@ -90,7 +90,7 @@ test("LIVE: Node adapter ↔ WSL Python RPC input receipts, replay, and artifact
     const input = {
       runId, inputHash, revision: 1, budget: { cpuSeconds: 10, memoryMb: 256, maxToolCalls: 1 },
       userId, projectId, signal: new AbortController().signal,
-      plan: { planId: "fixture-plan", pipelineId: "biogenius-v1", params: { execution: "a1", inputFileIds: [fileId], outputFiles: ["result.json"] } },
+      plan: { planId: "fixture-plan", pipelineId: "biomni-v1", params: { execution: "a1", inputFileIds: [fileId], outputFiles: ["result.json"] } },
       stagedInputs: snapshot, onEvent: async (event: string, details: unknown) => {
         if (event === "scientific_remote_dispatch" && details && typeof details === "object") {
           dispatchDigest = String((details as Record<string, unknown>).requestDigest ?? "");
@@ -104,7 +104,7 @@ test("LIVE: Node adapter ↔ WSL Python RPC input receipts, replay, and artifact
     assert.equal(first.artifacts?.length, 1);
     assert.equal(first.artifacts?.[0].sha256, sha(outputBytes));
     assert.equal(first.artifacts?.[0].name, "result.json");
-    assert.match(first.artifacts![0].uri, new RegExp(`^biogenius-artifact://sha256/${sha(outputBytes)}$`));
+    assert.match(first.artifacts![0].uri, new RegExp(`^biomni-artifact://sha256/${sha(outputBytes)}$`));
     assert.notEqual(sha(outputBytes), "");
     assert.ok(dispatchDigest.length === 64);
     const localArtifact = join(root, "local-artifacts", runId, sha(outputBytes));
@@ -130,9 +130,9 @@ test("LIVE: Node adapter ↔ WSL Python RPC input receipts, replay, and artifact
     process.chdir(originalCwd);
     await prisma?.$disconnect();
     await rm(root, { recursive: true, force: true });
-    delete process.env.BIOGENIUS_A1_WORKER_URL;
-    delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-    delete process.env.BIOGENIUS_A1_DATA_POLICY;
-    delete process.env.BIOGENIUS_ARTIFACT_ROOT;
+    delete process.env.BIOMNI_A1_WORKER_URL;
+    delete process.env.BIOMNI_A1_WORKER_TOKEN;
+    delete process.env.BIOMNI_A1_DATA_POLICY;
+    delete process.env.BIOMNI_ARTIFACT_ROOT;
   }
 });

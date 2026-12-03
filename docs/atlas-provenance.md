@@ -108,15 +108,15 @@ score(t) = Σ w_d · v_d  /  Σ w_d        （d 取该靶点有值的维度）
 
 ```bash
 # 1) 计算钉住值
-npm run atlas:grant -- digest --dir /opt/biogenius/atlas/target-atlas
+npm run atlas:grant -- digest --dir /opt/biomni/atlas/target-atlas
 
 # 2) 用部署密钥签发（写入同目录 atlas-grant.json，权限 0600）
 export BIOMNI_ATLAS_GRANT_KEY=<64 hex>
-npm run atlas:grant -- issue --dir /opt/biogenius/atlas/target-atlas \
+npm run atlas:grant -- issue --dir /opt/biomni/atlas/target-atlas \
   --app target-atlas --purpose public_display --days 180 --issuer legal-review
 
 # 3) 复跑一次服务端同款校验
-npm run atlas:grant -- verify --dir /opt/biogenius/atlas/target-atlas
+npm run atlas:grant -- verify --dir /opt/biomni/atlas/target-atlas
 ```
 
 `issue` 会直接打印需要写入部署环境的四个变量（`*_DATA_ROOT_<APP>`、`*_DATA_SHA256_<APP>`、

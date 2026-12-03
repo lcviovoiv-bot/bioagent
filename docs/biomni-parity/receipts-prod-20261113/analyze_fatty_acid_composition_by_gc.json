@@ -1,0 +1,54 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "analyze_fatty_acid_composition_by_gc",
+ "upstream": "biomni.tool.physiology.analyze_fatty_acid_composition_by_gc",
+ "generatedAt": "2026-11-14T03:53:45.788765+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "c1093b804d92be479ccba0212ce22b938deb8752cc7918b7c000548feb973f12",
+   "seed": 1,
+   "outputSha256": "c1093b804d92be479ccba0212ce22b938deb8752cc7918b7c000548feb973f12"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "3966cbceeeff653d992e024e1af64d4684383981775bef70363d927c52a37f1f",
+   "seed": 1,
+   "outputSha256": "3966cbceeeff653d992e024e1af64d4684383981775bef70363d927c52a37f1f"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 2,
+  "passed": 2,
+  "failed": 0
+ },
+ "outputSha256": "131586a52fda100eaf2ddd991ef3275607c9fd3fe6d149bd8e937aab0c7940ab"
+}

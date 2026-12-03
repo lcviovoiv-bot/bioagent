@@ -3,7 +3,7 @@
 > 任务：WP0-reconcile。worktree `E:\ResDomain\_parity\wp0-appframe`，本地分支
 > `cursor/main-sync-20261109`（基于 `origin/main`，合并生产分支，未 push）。
 > 本文所有 hash / 输出均为本地 git 与命令的真实结果；未执行 push、未开 PR、未碰
-> `E:\ResDomain\BioGenius` 主检出。
+> `E:\ResDomain\BioAgent` 主检出。
 
 ## 0. 一句话结论
 
@@ -17,7 +17,7 @@
 
 | 项 | 值 |
 |---|---|
-| 仓库 | `lcviovoiv-bot/BioGenius`（远端 `origin`，`blob:none` 部分克隆） |
+| 仓库 | `lcviovoiv-bot/BioAgent`（远端 `origin`，`blob:none` 部分克隆） |
 | 共同 merge-base | `0c2065649b7e0be732d99bae295361cb73b85e15` |
 | `origin/main` | `1eafa898312fe52443d75cc4ff6fc9816172eca9`（2026-11-09 16:14:36 +0800） |
 | 生产分支 | `origin/feat/biomni-a1-strict-20261105` → `ed1cc6e674a849c21878bfe037dbdee72dea7eb1`（2026-11-09 17:48:42 +0800） |
@@ -176,10 +176,10 @@ git diff --stat origin/feat/biomni-a1-strict-20261105 HEAD -- docs/biomni-rebuil
 
 | # | 文件（行） | 命中 token | 该文件来源 |
 |---|---|---|---|
-| 1–4 | `src/lib/i18n/text-en.ts:49,50` | `X @BioGeniusDaily` / `@BioGeniusDaily seed post`（每条行内 2 命中） | 生产分支 `e7e19693` 新增；**main 上不存在** |
+| 1–4 | `src/lib/i18n/text-en.ts:49,50` | `X @BioAgentDaily` / `@BioAgentDaily seed post`（每条行内 2 命中） | 生产分支 `e7e19693` 新增；**main 上不存在** |
 | 5–6 | `public/bioagent-apps/atlas/index-ClxJF_0i.js:11` | 捕获快照里的 `mailto:support@phylo.bio` | 两条分支**完全相同**（最后修改 `6663cbcb`，早于 28 提交，位于 merge-base 内） |
 
-脚本白名单只允许 `BioGeniusDaily` 出现在 `public/llms.txt` / `src/lib/geo/facts.ts`，
+脚本白名单只允许 `BioAgentDaily` 出现在 `public/llms.txt` / `src/lib/geo/facts.ts`，
 而 `PATTERN` 显式包含 `support@phylo.bio`；捕获的第三方 app bundle 与 i18n 文案表都
 不在白名单内，所以两条分支都会红：
 
@@ -192,7 +192,7 @@ git diff --stat origin/feat/biomni-a1-strict-20261105 HEAD -- docs/biomni-rebuil
 因此这不是合并回归，也不在本次写作用域（`docs/ci`）内解决：按“生产分支内容为准”
 的原则，不能靠改 `text-en.ts` 文案或改 bundle 来消除；正确修法是调整
 `scripts/check-public-brand.mjs` 的白名单/扫描范围（把捕获的 `public/bioagent-apps/**`
-视为第三方快照，并把 i18n 文案表中的 `@BioGeniusDaily` 视为既有文案的翻译）。该
+视为第三方快照，并把 i18n 文案表中的 `@BioAgentDaily` 视为既有文案的翻译）。该
 改动属代码域，未在本次执行，列入 GAP 交后续任务。
 
 ## 6. 回滚方式

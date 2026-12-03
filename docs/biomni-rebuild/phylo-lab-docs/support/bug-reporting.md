@@ -1,47 +1,49 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# Report a bug
 
-# Report a Bug
+> Send the BioAgent team the details it needs to investigate a product issue
 
-> Send the details the BioAgent team needs to investigate a product issue
+Report a bug when something in BioAgent doesn't work the way it should. In
+self-serve BioAgent, the fastest way is the form built into the product.
 
-For self-serve BioAgent, the fastest reporting flow is built into the product:
+## Send a bug report
 
 1. Select **Help** in the sidebar.
-2. Choose **Report a Bug**.
-3. Describe the problem and submit the report.
+2. Select **Report a bug**.
+3. Describe the problem.
+4. Select **Submit Bug Report**.
 
-If **Report a Bug** is not present, use **Live Chat** or email support.
+If **Report a bug** isn't in the **Help** menu, contact support instead. See
+[Contact support](/docs/support/customer-support).
 
 ## What to include
 
-* what you were trying to do;
-* what happened and what you expected instead;
-* steps that reproduce the issue;
-* the affected task or project;
-* the approximate time and your time zone;
-* the browser or client you were using; and
-* a screenshot or screen recording when it helps explain the behavior.
+* What you were trying to do.
+* What happened, and what you expected instead.
+* Steps that reproduce the issue.
+* The affected task or project.
+* The approximate time and your time zone.
+* The browser or client you were using.
+* A screenshot or screen recording, when it helps explain the problem.
 
-For an incorrect scientific result, also identify the input file, disputed
-claim or output, and the evidence you expected BioAgent to use.
+For a wrong scientific result, also name the input file, the claim or output
+you disagree with, and the evidence you expected BioAgent to use.
 
 ## Protect sensitive information
 
-Do not paste passwords, API keys, access tokens, private keys, or credentials
-into a report. Avoid adding regulated or sensitive source data unless the
-approved support process for your organization explicitly permits it.
+Don't paste passwords, API keys, access tokens, private keys or other
+credentials into a report. Leave out regulated or sensitive source data unless
+your organization's approved support process allows it.
 
-## Other support channels
+## Related guides
 
-> [card] [Customer support](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [Contact support](/docs/support/customer-support)
 >
-> Live Chat, email, and workspace-specific support.
+> Live Chat, email and the community Slack.
 
-> [card] [BioAgent community](https://bioagent.cloud)
+> [card] [Review and check results](/docs/tasks/review-results)
 >
-> Discuss product usage with other researchers.
+> Check the sources and code behind an answer.
 
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+> [card] [Verifying AI-Generated Content](/docs/support/verifying-ai-generated-content)
+>
+> How to check AI output before you rely on it.

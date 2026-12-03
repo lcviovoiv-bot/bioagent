@@ -15,9 +15,9 @@ const root = mkdtempSync(join(tmpdir(), "scheduled-task-executor-"));
 const dbFile = join(root, "scheduler.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 
-const bash = process.env.BIOGENIUS_TEST_BASH
+const bash = process.env.BIOMNI_TEST_BASH
   ?? (process.platform === "win32"
     ? [join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "bin", "bash.exe")].find(existsSync) ?? "bash"
     : "bash");
@@ -315,7 +315,7 @@ describe("WP7-f enqueue and tick", () => {
     // keeps scripts/agent-run-worker.ts from failing it before consumption.
     assert.equal(run.status, "waiting_for_approval");
     assert.equal(run.engineVersion, scheduled.SCHEDULED_RUN_ENGINE_VERSION);
-    assert.equal(run.planId, null);
+    assert.equal("planId" in run, false);
     assert.equal(run.approvedPlanRevisionId, null);
     assert.ok(run.conversationId, "the run is bound to a conversation");
     assert.equal(

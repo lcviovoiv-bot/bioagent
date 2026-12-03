@@ -10,7 +10,7 @@ Playwright + 系统 Chrome 里，对「后台管理台 + 参考库控制台」�
 - patch-start：`aaff016baff4d5f0ace137db5740e8735a246c2d`
 - parent：`5c4d0f7d59f178791597d2cecb071e7bf3b912df`
 - branch：`workbuddy/bioagent-admin-browser-20261023` → 目标 `workbuddy/bioagent-reference-admin-ui-20261023`
-- worktree：`E:\workbuddy\biogenius\wt-v31-wb2`
+- worktree：`E:\workbuddy\biomni\wt-v31-wb2`
 - 本次只做浏览器验收 + 最小复现缺陷修复 + 证据文档，本地提交，不 push。
 
 ## 0. 硬启动条件核对（父提交是否为子提交的祖先）
@@ -97,7 +97,7 @@ node node_modules/next/dist/bin/next build
 ## 4. 真实浏览器证据（Playwright-core 1.64.1 + 系统 Chrome）
 
 - 浏览器：Chrome `156.0.8078.49`（`C:\Program Files\Google\Chrome\Application\chrome.exe`，headless）
-- 驱动：`playwright-core@1.64.1`（独立目录 `E:\workbuddy\biogenius\evidence-tools` 解析，未改共享依赖）
+- 驱动：`playwright-core@1.64.1`（独立目录 `E:\workbuddy\biomni\evidence-tools` 解析，未改共享依赖）
 - 服务：`next start`（生产构建，直连 node，端口 43128）
 - 运行时：Next.js `16.3.4`、React `19.2.8`、Node `v22.22.2`
 - 数据：`browser/seed-admin-browser.ts` 产出的一次性 SQLite + `make-reference-fixture.mjs`
@@ -127,7 +127,7 @@ node node_modules/next/dist/bin/next build
 ## 5. 复现步骤
 
 ```bash
-cd E:\workbuddy\biogenius\wt-v31-wb2
+cd E:\workbuddy\biomni\wt-v31-wb2
 # 1) 生成真实参考库注册表 fixture（输出 reference-fixture-output.json，含真实 manifestSha256）
 node docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/browser/make-reference-fixture.mjs
 # 2) 种子一次性 SQLite（输出 seed-output.json）
@@ -136,15 +136,15 @@ node node_modules/tsx/dist/cli.mjs docs/biomni-rebuild/evidence/wave6-20261023/w
 rm -rf .next
 node node_modules/next/dist/bin/next build
 # 4) 起服务
-DATABASE_URL="file:E:/workbuddy/biogenius/wt-v31-wb2/prisma/admin-browser-evidence.db" \
-BIOMNI_REFERENCE_REGISTRY_ROOT="E:/workbuddy/biogenius/wt-v31-wb2/docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/fixtures/reference-registry" \
+DATABASE_URL="file:E:/workbuddy/biomni/wt-v31-wb2/prisma/admin-browser-evidence.db" \
+BIOMNI_REFERENCE_REGISTRY_ROOT="E:/workbuddy/biomni/wt-v31-wb2/docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/fixtures/reference-registry" \
 node node_modules/next/dist/bin/next start --port 43128
 # 5) 浏览器证据（BASE_URL 默认 http://127.0.0.1:43128）
 node docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/browser/browser-evidence.mjs
 ```
 
-`playwright-core@1.64.1` 安装于 `E:\workbuddy\biogenius\evidence-tools`（脚本经
-`createRequire` 定向解析；可用 `BIOGENIUS_PLAYWRIGHT_DIR`/`BIOGENIUS_CHROME` 覆盖）。
+`playwright-core@1.64.1` 安装于 `E:\workbuddy\biomni\evidence-tools`（脚本经
+`createRequire` 定向解析；可用 `BIOMNI_PLAYWRIGHT_DIR`/`BIOMNI_CHROME` 覆盖）。
 
 ## 6. 环境备注（非本包缺陷，如实记录）
 

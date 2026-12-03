@@ -52,7 +52,7 @@ const MAX_BATCH = 64;
 export function resolveEmbeddingProvider(
   opts: { provider?: string; model?: string; dims?: number } = {},
 ): ResolvedProvider {
-  const forced = (opts.provider || process.env.BIOGENIUS_EMBEDDING_PROVIDER || "auto").toLowerCase();
+  const forced = (opts.provider || process.env.BIOMNI_EMBEDDING_PROVIDER || "auto").toLowerCase();
 
   const openaiBase = (process.env.EMBEDDING_BASE_URL || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
   const openaiKey = process.env.EMBEDDING_API_KEY || process.env.OPENAI_API_KEY || "";

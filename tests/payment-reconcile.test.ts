@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-pay-reconcile-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-pay-reconcile-"));
 const dbFile = join(dbDir, "pay-reconcile.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
@@ -76,9 +76,9 @@ it("refuses unbound control orders and reports historical credits as unchecked",
   const address = server.address();
   assert.ok(address && typeof address === "object");
   const env = {
-    BIOGENIUS_CONTROL_URL: `http://127.0.0.1:${address.port}`,
-    BIOGENIUS_CONTROL_PROXY: "1",
-    BIOGENIUS_CONTROL_SERVICE_TOKEN: "svc-pay",
+    BIOMNI_CONTROL_URL: `http://127.0.0.1:${address.port}`,
+    BIOMNI_CONTROL_PROXY: "1",
+    BIOMNI_CONTROL_SERVICE_TOKEN: "svc-pay",
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
   Object.assign(process.env, env);

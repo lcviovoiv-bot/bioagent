@@ -97,7 +97,7 @@ export function BiomniEmailLogin() {
 
           {error ? <p role="alert" className="text-sm text-rose-600"><T>{error}</T></p> : null}
 
-          <button type="submit" disabled={busy} className="h-11 w-full rounded-md bg-[#4176E6] text-sm font-semibold text-[#0F1115] transition-colors hover:bg-[#4176E6] disabled:opacity-60">
+          <button type="submit" disabled={busy} className="h-11 w-full rounded-md bg-[#4176E6] text-sm font-semibold text-white transition-colors hover:bg-[#3565D1] disabled:opacity-60">
             {step === "email" ? <T>{"使用电子邮件继续"}</T> : busy ? <T>{"正在登录…"}</T> : <T>{"登录"}</T>}
           </button>
         </form>

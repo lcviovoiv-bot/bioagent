@@ -20,7 +20,7 @@ observed before this issuer existed.
 ## Actual environment and selected route
 
 Read-only SSH confirmed Tencent CVM, Ubuntu 24.04.4, Python 3.12 and a running
-`biogenius-broker` systemd service under its dedicated user. Port 18791 and gateway
+`biomni-broker` systemd service under its dedicated user. Port 18791 and gateway
 8443 are loopback-only; public TLS is on 443. `NoNewPrivileges`, strict system
 protection and home protection are enabled. healthz returns 200; the configured
 issuer discovery document and tested JWKS path return 404. Gateway health is not

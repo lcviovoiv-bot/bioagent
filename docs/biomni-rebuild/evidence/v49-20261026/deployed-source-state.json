@@ -10,8 +10,8 @@
   },
   "productionService": "MainPID=1169081\nActiveState=active\n",
   "helperModes": {
-    "/opt/biogenius-acceptance-20261025/bin": "0o700",
-    "/opt/biogenius-acceptance-20261025/bin/bwrap": "0o700"
+    "/opt/biomni-acceptance-20261025/bin": "0o700",
+    "/opt/biomni-acceptance-20261025/bin/bwrap": "0o700"
   },
   "candidateLfNormalizedMatch": true,
   "sourceDifferences": []

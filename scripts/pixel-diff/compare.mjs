@@ -18,6 +18,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { dirname, join, basename } from "node:path";
 import { parseArgs, getString, getNumber, getBoolean, getList, helpRequested } from "./lib/args.mjs";
 import { comparePngFiles, DEFAULT_MAX_DIFF_PCT, DEFAULT_PIXEL_THRESHOLD } from "./lib/diff.mjs";
+
+// 跨环境不可归因的固定原因串：state 判定要靠它把「不可比」从「真失败」里分出来。
+const ENV_INCOMPARABLE =
+  "捕获环境不可比：基线未记录 platform/userAgent（归档 PNG 没有运行时元数据），残差无法区分字体栅格化与真实差异";
 import { compareMetrics } from "./lib/metrics.mjs";
 
 const SPEC = {
@@ -111,7 +115,7 @@ function compareEnv(baseline, current) {
   // 归档基线（REFERENCE-INDEX 的 png）没有运行时捕获元数据：缺失的字段是「未知」，
   // 不是「不一致」。把它当作 FAIL 会让所有归档基线永远失败，当作一致又是不诚实的，
   // 所以单独收集成 warning，并在报告的 knownLimitations 里说明。
-  for (const field of ["timezone", "locale", "devicePixelRatio", "innerWidth", "innerHeight"]) {
+  for (const field of ["timezone", "locale", "devicePixelRatio", "innerWidth", "innerHeight", "platform", "userAgent"]) {
     const a = baselineEnv[field];
     const b = currentEnv[field];
     if (a === undefined) {
@@ -135,7 +139,14 @@ function compareEnv(baseline, current) {
   } else if (baselineBrowser !== currentBrowser) {
     diffs.push(`browser: ${baselineBrowser} ≠ ${currentBrowser}`);
   }
-  const result = { ok: diffs.length === 0, diffs };
+  // 只有两侧都记录了渲染环境，像素差才可归因。归档基线是 Windows 截图，没有运行时
+  // 元数据；拿它和 Linux 渲染比对，残差主要是字体栅格化差异，不是产品差异。这种情况
+  // 记为「不可比」（inconclusive），既不判 PASS 也不判 FAIL —— 用 CSS 滤镜去凑分
+  // 只会把残差藏起来，不会让两侧真的在同一环境里。
+  const comparable = Boolean(
+    baselineEnv.platform && baselineEnv.userAgent && currentEnv.platform && currentEnv.userAgent,
+  );
+  const result = { ok: diffs.length === 0, diffs, comparable };
   if (unknown.length) result.unknown = unknown;
   return result;
 }
@@ -217,7 +228,9 @@ function buildMarkdown(report) {
   lines.push(`- 基线目录：\`${report.baselineRoot}\``);
   lines.push(`- 当前目录：\`${report.currentRoot}\``);
   lines.push(`- 判定阈值：像素差 ≤ ${report.thresholds.maxDiffPct}%；单像素阈值 ${report.thresholds.pixelThreshold.value}（${report.thresholds.pixelThreshold.channelMode}）`);
-  lines.push(`- 判定：**${report.verdict === "pass" ? "PASS" : "FAIL"}**（${report.summary.passed}/${report.summary.total} 个 state 通过）`);
+  lines.push(
+    `- 判定：**${report.verdict === "pass" ? "PASS" : report.verdict === "inconclusive" ? "INCONCLUSIVE（跨环境，不可归因）" : "FAIL"}**（${report.summary.passed}/${report.summary.total} 个 state 通过${report.summary.inconclusive ? `，${report.summary.inconclusive} 个不可判定` : ""}）`,
+  );
   lines.push("");
   lines.push("| 视口 | 状态 | 像素差 % | DOM 文本 | 控件 | 环境 | 判定 |");
   lines.push("|---|---|---:|---|---|---|---|");
@@ -239,7 +252,7 @@ function buildMarkdown(report) {
       : "—";
     const env = state.env ? (state.env.ok ? "一致" : "不一致") : "—";
     lines.push(
-      `| ${state.viewport} | ${state.state} | ${pixel} | ${text} | ${controls} | ${env} | ${state.pass ? "PASS" : "FAIL"} |`,
+      `| ${state.viewport} | ${state.state} | ${pixel} | ${text} | ${controls} | ${env} | ${state.pass ? "PASS" : state.inconclusive ? "INCONCLUSIVE" : "FAIL"} |`,
     );
   }
   lines.push("");
@@ -324,8 +337,8 @@ function printStateLine(state) {
   const parts = [];
   if (state.pixel) parts.push(`像素差 ${state.pixel.diffPct}%${state.pixel.pass ? " ≤" : " >"} ${state.pixel.maxPct}%`);
   if (state.dom) parts.push(`DOM ${state.dom.pass ? "一致" : "不一致"}`);
-  if (state.env) parts.push(`环境 ${state.env.ok ? "一致" : "不一致"}`);
-  const status = state.pass ? "PASS" : "FAIL";
+  if (state.env) parts.push(`环境 ${state.env.ok ? "一致" : state.env.comparable === false ? "不可比" : "不一致"}`);
+  const status = state.pass ? "PASS" : state.inconclusive ? "INCONCLUSIVE" : "FAIL";
   process.stdout.write(`[${status}] ${state.viewport}/${state.state}  ${parts.join(" | ")}\n`);
   if (!state.pass) {
     for (const reason of state.reasons) process.stdout.write(`        - ${reason}\n`);
@@ -451,6 +464,10 @@ async function main() {
     }
 
     env = compareEnv(baselineMeta, currentMeta);
+    const envIncomparable = env.comparable === false;
+    if (envIncomparable) {
+      reasons.push(ENV_INCOMPARABLE);
+    }
     if (!env.ok) {
       const message = `捕获环境不一致：${env.diffs.join("；")}`;
       if (options.allowEnvMismatch) env.warnings = [message];
@@ -460,12 +477,15 @@ async function main() {
       env.notes = [`基线未记录：${env.unknown.join("；")}`];
     }
 
+    const hardReasons = reasons.filter((reason) => reason !== ENV_INCOMPARABLE);
     states.push({
       viewport: key.viewport,
       state: key.state,
       url: baselineMeta.state ? baselineMeta.state.url : null,
-      pass: reasons.length === 0,
+      pass: hardReasons.length === 0 && !envIncomparable,
+      inconclusive: envIncomparable && hardReasons.length === 0,
       reasons,
+      hardReasons,
       pixel,
       dom,
       env,
@@ -488,8 +508,12 @@ async function main() {
   }
 
   const passed = states.filter((state) => state.pass).length;
-  const failed = states.length - passed;
-  const verdict = failed === 0 && states.length > 0 ? "pass" : "fail";
+  const inconclusive = states.filter((state) => state.inconclusive).length;
+  const failed = states.length - passed - inconclusive;
+  // pass > fail > inconclusive：有真实失败就报失败；只有跨环境不可归因时才报不可判定，
+  // 不把它混进 PASS，也不混进 FAIL。
+  const verdict =
+    states.length === 0 || failed > 0 ? "fail" : inconclusive > 0 ? "inconclusive" : "pass";
 
   const report = {
     schemaVersion: 1,
@@ -523,6 +547,7 @@ async function main() {
       total: states.length,
       passed,
       failed,
+      inconclusive,
       totalBaselineStates: baselineKeys.length,
       totalCurrentStates: currentKeys.length,
     },
@@ -555,7 +580,7 @@ async function main() {
   }
 
   if (errors.length) return 2;
-  return verdict === "pass" ? 0 : 1;
+  return verdict === "pass" ? 0 : verdict === "inconclusive" ? 2 : 1;
 }
 
 main()

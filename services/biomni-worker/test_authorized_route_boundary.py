@@ -19,7 +19,7 @@ class AuthorizedRouteBoundary(unittest.TestCase):
             self.assertTrue(ready.wait(30), "RPC server did not become ready")
             root = f"http://127.0.0.1:{fixture.server.server_port}/v2/authorized-runs"
             headers = {"Authorization": f"Bearer {fixture.config.token}", "Content-Type": "application/json",
-                       "Idempotency-Key": f"{fixture.run_id}:1", "X-Biogenius-Execution-Ticket": "BAEG2.not-authority-for-v1"}
+                       "Idempotency-Key": f"{fixture.run_id}:1", "X-Biomni-Execution-Ticket": "BAEG2.not-authority-for-v1"}
             self.assertIsNone(fixture.app.authorized_gateway)
             with patch.object(fixture.app, "execute", side_effect=AssertionError("legacy execute entered")) as execute, \
                  patch.object(fixture.app, "get_status", side_effect=AssertionError("legacy status entered")) as get_status, \

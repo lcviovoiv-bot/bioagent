@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 import {
   DEFAULT_BATCH_SIZE,
   DEFAULT_LEASE_MS,
@@ -31,7 +32,7 @@ import {
  *     (five consecutive failures disable the task) and release the lease.
  *
  * A dry-run tick performs step 1 and returns what it would do, without a single
- * write. `BIOGENIUS_SCHEDULER_ENABLED=1` is the only way to execute.
+ * write. `BIOMNI_SCHEDULER_ENABLED=1` is the only way to execute.
  */
 
 export type ScheduledTaskRow = {
@@ -186,17 +187,20 @@ export async function enqueueScheduledTurn(input: {
       const conversation = await tx.conversation.create({ data: { userId: task.userId, projectId } });
       conversationId = conversation.id;
     }
+    const payload = JSON.stringify({
+      source: "scheduled-task",
+      taskId: task.id,
+      scheduledFor: scheduledFor.toISOString(),
+      budgetFen: task.budgetFen,
+    });
+    const indexBase = await nextMessageIndexBase(conversationId, tx);
     const message = await tx.message.create({
       data: {
         conversationId,
         role: "user",
         content: task.prompt,
-        payload: JSON.stringify({
-          source: "scheduled-task",
-          taskId: task.id,
-          scheduledFor: scheduledFor.toISOString(),
-          budgetFen: task.budgetFen,
-        }),
+        payload,
+        ...deriveMessageColumns(payload, { index: indexBase + 1 }),
       },
       select: { id: true },
     });
@@ -230,7 +234,7 @@ export async function enqueueScheduledTurn(input: {
           intervalMinutes: task.intervalMinutes,
           budgetFen: task.budgetFen,
           // Handoff point for src/lib/workflow/scheduled-chat-turn.ts
-          // (BIOGENIUS_SCHEDULER_CONSUMER=engine).
+          // (BIOMNI_SCHEDULER_CONSUMER=engine).
           consumer: "scheduled-chat-turn-engine",
         }),
       },

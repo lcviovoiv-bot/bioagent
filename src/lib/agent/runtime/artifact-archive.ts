@@ -48,7 +48,7 @@ export const MAX_ARCHIVE_READ_CONCURRENCY = 1;
 export const MAX_MEDIA_TYPE_BYTES = 200;
 
 export const ARCHIVE_MANIFEST_ENTRY = "manifest.json";
-export const ARCHIVE_MANIFEST_SCHEMA = "biogenius-artifact-archive-v1";
+export const ARCHIVE_MANIFEST_SCHEMA = "biomni-artifact-archive-v1";
 
 const ID_RE = /^[A-Za-z0-9_-]+$/;
 /** Fixed-size portion of a ZIP central directory entry (header + fixed fields). */

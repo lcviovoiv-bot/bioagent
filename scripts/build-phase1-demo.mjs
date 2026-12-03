@@ -71,7 +71,7 @@ const SETS = {
 };
 
 function gmt(rows) {
-  const header = "# BioGenius curated offline sets for air-gapped ORA/GSEA. Not an official database dump.\n";
+  const header = "# Biomni curated offline sets for air-gapped ORA/GSEA. Not an official database dump.\n";
   return header + rows.map(([id, desc, genes]) => [id, desc, ...genes].join("\t")).join("\n") + "\n";
 }
 

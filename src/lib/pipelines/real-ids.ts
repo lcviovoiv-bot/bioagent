@@ -3,7 +3,7 @@
  * src/lib/pipelines/runners/phase1.ts). Kept separate from catalog.ts so
  * formal-use and the file stager can share the list without a cycle.
  *
- * plot-agent-v1, bulk-rnaseq-v1, bulk-rnaseq-fastq-v1, and biogenius-v1 are
+ * plot-agent-v1, bulk-rnaseq-v1, bulk-rnaseq-fastq-v1, and biomni-v1 are
  * intentionally absent: they already have their own runners.
  */
 export const SERVER_REAL_PIPELINE_IDS = [

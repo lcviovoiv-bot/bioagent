@@ -237,7 +237,7 @@ describe("organization billing integration (WB-03a)", () => {
     const run = await db.agentRun.create({
       data: {
         userId, projectId: project.id, status: "waiting_for_approval",
-        engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: "job-align",
+        engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: "job-align",
         inputHash: "c".repeat(64), budgetJson: JSON.stringify({ maxCostFen: 100_000 }),
       },
     });

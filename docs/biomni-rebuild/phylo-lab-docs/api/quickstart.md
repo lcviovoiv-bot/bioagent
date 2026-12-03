@@ -1,33 +1,29 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Quickstart
 
 > From an API key to running an agent task and downloading its results
 
 ## Prerequisites
 
-* [A Phylo account](https://bioagent.cloud) on a Pro or Team plan, with a
+* [A BioAgent account](https://bioagent.cloud) on a Pro or Team plan, with a
   prepaid balance. API usage draws only on the prepaid balance, not on your
-  daily credit allowance. See [Plan and billing](https://bioagent.cloud/docs/api/authentication.md#plan-and-billing).
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
+  daily credit allowance. See [Plan and billing](/docs/api/authentication#plan-and-billing).
+* [An API key](/docs/api/authentication)
 
-The steps below assume your key is set as `PHYLO_API_KEY`:
+The steps below assume your key is set as `BIOAGENT_API_KEY`:
 
-```bash theme={null}
-export PHYLO_API_KEY="<your-api-key>"
+```bash
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
 To test your API key, try listing projects:
 
-```bash theme={null}
-curl https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY"
+```bash
+curl https://api.bioagent.cloud/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-Note that `https://api.phylo.bio/v1` is the self-serve base URL. If you're an
-Enterprise customer, contact your Phylo representative for your API base URL.
+Note that `https://api.bioagent.cloud/v1` is the self-serve base URL. If you're an
+Enterprise customer, contact your BioAgent representative for your API base URL.
 
 ## Using a BioAgent agent
 
@@ -36,16 +32,16 @@ Enterprise customer, contact your Phylo representative for your API base URL.
 To get started, let's create a project. Projects group related tasks and
 files:
 
-```bash theme={null}
-PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+```bash
+PROJECT_ID=$(curl -s -X POST https://api.bioagent.cloud/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"title": "BRCA1 variant workup"}' | jq -r '.id')
 ```
 
 This returns something like:
 
-```json theme={null}
+```json
 {
   "id": "prj_014OwAG97UY0UfcHlLHQRnKO",
   "type": "project",
@@ -61,9 +57,9 @@ This returns something like:
 Now that we have a project, let's start a task. A task is one conversation
 with the agent:
 
-```bash theme={null}
-TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+```bash
+TASK_ID=$(curl -s -X POST https://api.bioagent.cloud/v1/experimental/tasks \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "project_id": "'"$PROJECT_ID"'",
@@ -77,7 +73,7 @@ TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
 
 This returns something like:
 
-```json theme={null}
+```json
 {
   "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
   "type": "task",
@@ -94,14 +90,14 @@ This returns something like:
 Now that the agent is working, let's check on it. `status` moves from
 `running` to `completed`, `failed`, or `cancelled`:
 
-```bash theme={null}
-curl -s https://api.phylo.bio/v1/experimental/tasks/$TASK_ID \
-  -H "Authorization: Bearer $PHYLO_API_KEY" | jq -r '.status'
+```bash
+curl -s https://api.bioagent.cloud/v1/experimental/tasks/$TASK_ID \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" | jq -r '.status'
 ```
 
 The full record returns something like:
 
-```json theme={null}
+```json
 {
   "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
   "type": "task",
@@ -122,16 +118,16 @@ blocking a single request on the result.
 Now that the task is done, let's collect its output. Save the files the
 agent wrote:
 
-```bash theme={null}
-curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+```bash
+curl -s "https://api.bioagent.cloud/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   | jq -r '.data[] | .download_url + " -o " + .name' \
   | xargs -L1 curl -s
 ```
 
 The results list returns something like:
 
-```json theme={null}
+```json
 {
   "type": "list",
   "data": [
@@ -159,16 +155,16 @@ The results list returns something like:
 Now that we have results, let's keep the conversation going. Ask a
 follow-up in the same task:
 
-```bash theme={null}
-curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+```bash
+curl -s -X POST https://api.bioagent.cloud/v1/experimental/tasks/$TASK_ID/messages \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "Which of those three variants has the strongest PARP inhibitor evidence?"}'
 ```
 
 This returns your message and the agent's reply so far:
 
-```json theme={null}
+```json
 {
   "type": "message_result",
   "user_message": {
@@ -211,13 +207,10 @@ This returns your message and the agent's reply so far:
 Congratulations, you just ran a BioAgent agent! That loop is the foundation, and
 there is a lot more the agent can do:
 
-* [Upload a file](https://bioagent.cloud/docs/api-reference/pages/upload-file.md) and attach it to a message
+* [Upload a file](/docs/api-reference/pages/upload-file) and attach it to a message
   with `file_ids`, so the agent works on your own data.
-* [Run a scientific review](https://bioagent.cloud/docs/api-reference/pages/review-task.md) to have a reviewer
+* [Run a scientific review](/docs/api-reference/pages/review-task) to have a reviewer
   agent check a finished task's analysis for scientific accuracy.
-* [Start a task](https://bioagent.cloud/docs/api-reference/pages/start-task.md) with `plan_mode`, and the
+* [Start a task](/docs/api-reference/pages/start-task) with `plan_mode`, and the
   agent writes a plan for you to approve before it starts work.
-* [Errors](https://bioagent.cloud/docs/api/errors.md) covers status codes, retries, and backoff.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* [Errors](/docs/api/errors) covers status codes, retries, and backoff.

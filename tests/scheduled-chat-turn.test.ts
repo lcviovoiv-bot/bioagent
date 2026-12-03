@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "scheduled-chat-turn-"));
 const dbFile = join(root, "consumer.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let scheduled: typeof import("../src/lib/workflow/scheduled-task");
@@ -97,19 +97,19 @@ describe("scheduled turn budget mapping", () => {
     assert.equal(consumer.scheduledTurnBudgetCap(1.5, {}), null);
     assert.equal(consumer.scheduledTurnBudgetCap(120, {}), 120);
     assert.equal(consumer.scheduledTurnBudgetCap(500_000, {}), 20_000, "bounded by the code default");
-    const env = { BIOGENIUS_A1_TURN_COST_LIMIT_FEN: "500" } as NodeJS.ProcessEnv;
+    const env = { BIOMNI_A1_TURN_COST_LIMIT_FEN: "500" } as NodeJS.ProcessEnv;
     assert.equal(consumer.scheduledTurnBudgetCap(120, env), 120);
     assert.equal(consumer.scheduledTurnBudgetCap(900, env), 500, "a task budget cannot raise the deployment cap");
   });
 
   it("scopes the env cap for exactly one turn and restores it", async () => {
-    const env: NodeJS.ProcessEnv = { BIOGENIUS_A1_TURN_COST_LIMIT_FEN: "20000" };
+    const env: NodeJS.ProcessEnv = { BIOMNI_A1_TURN_COST_LIMIT_FEN: "20000" };
     let seen: string | undefined;
     await consumer.withScheduledTurnBudgetCap(120, async () => {
-      seen = env.BIOGENIUS_A1_TURN_COST_LIMIT_FEN;
+      seen = env.BIOMNI_A1_TURN_COST_LIMIT_FEN;
     }, env);
     assert.equal(seen, "120");
-    assert.equal(env.BIOGENIUS_A1_TURN_COST_LIMIT_FEN, "20000");
+    assert.equal(env.BIOMNI_A1_TURN_COST_LIMIT_FEN, "20000");
     let called = false;
     await consumer.withScheduledTurnBudgetCap(0, async () => { called = true; }, env);
     assert.equal(called, true);
@@ -240,13 +240,13 @@ describe("consumption", () => {
     const carrierRunId = await enqueueOccurrence(task.id);
     let envInside: string | undefined;
     const fakeRunner: consumer.ScheduledTurnRunner = async () => {
-      envInside = process.env.BIOGENIUS_A1_TURN_COST_LIMIT_FEN;
+      envInside = process.env.BIOMNI_A1_TURN_COST_LIMIT_FEN;
       return { ok: false, code: "scheduled_budget_exceeded", message: "单回合费用超出上限" };
     };
     const summary = await consumer.consumeScheduledChatTurns({ enabled: true, runner: fakeRunner });
     assert.equal(summary.failed.length, 1);
     assert.equal(envInside, "120", "task budget becomes the existing turn-cost cap for this turn");
-    assert.equal(process.env.BIOGENIUS_A1_TURN_COST_LIMIT_FEN, undefined, "the cap is restored");
+    assert.equal(process.env.BIOMNI_A1_TURN_COST_LIMIT_FEN, undefined, "the cap is restored");
     const carrier = await prisma.agentRun.findUniqueOrThrow({ where: { id: carrierRunId } });
     assert.equal(carrier.status, "failed");
     assert.equal(carrier.errorCode, "scheduled_budget_exceeded");

@@ -7,8 +7,8 @@ Wants=network-online.target
 Type=simple
 User=biomni-worker
 Group=biomni-worker
-WorkingDirectory=/srv/biogenius
-Environment=BIOMNI_SOURCE_ROOT=/srv/biogenius/upstream/biomni
+WorkingDirectory=/srv/biomni
+Environment=BIOMNI_SOURCE_ROOT=/srv/biomni/upstream/biomni
 Environment=BIOMNI_DATA_PATH=/var/lib/biomni-worker/data
 Environment=BIOMNI_RPC_DB=/var/lib/biomni-worker/runs.sqlite3
 Environment=BIOMNI_RPC_HOST=127.0.0.1
@@ -26,10 +26,10 @@ Environment=BIOMNI_DUPLICATE_WAIT_SECONDS=1860
 Environment=BIOMNI_TOMBSTONE_RETENTION_SECONDS=2592000
 Environment=BIOMNI_TERMINAL_RETENTION_SECONDS=7776000
 Environment=BIOMNI_RETENTION_SWEEP_SECONDS=3600
-Environment=BIOGENIUS_A1_ENABLED=0
+Environment=BIOMNI_A1_ENABLED=0
 EnvironmentFile=/etc/biomni-worker/secrets.env
 UnsetEnvironment=PYTHONPATH PYTHONHOME
-ExecStart=/opt/biomni-worker/venv/bin/python /srv/biogenius/services/biomni-worker/rpc_server.py
+ExecStart=/opt/biomni-worker/venv/bin/python /srv/biomni/services/biomni-worker/rpc_server.py
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
@@ -55,7 +55,7 @@ IPAddressDeny=any
 IPAddressAllow=127.0.0.1
 # Replace with the exact address of the outbound allowlist proxy at deployment.
 IPAddressAllow=10.0.0.12
-ReadOnlyPaths=/srv/biogenius
+ReadOnlyPaths=/srv/biomni
 ReadWritePaths=/var/lib/biomni-worker
 UMask=0077
 MemoryMax=8G

@@ -93,7 +93,9 @@ function analysisRunners(): Set<string> {
     { encoding: "utf8", cwd: process.cwd() },
   );
   assert.equal(ran.status, 0, ran.stderr);
-  return new Set(ran.stdout.trim().split("\n").filter(Boolean));
+  // Python on Windows writes CRLF; a bare "\n" split would leave a "\r" on every
+  // id and every membership check would miss.
+  return new Set(ran.stdout.trim().split(/\r?\n/).filter(Boolean));
 }
 
 describe("Tianhe SKU matrix", () => {
@@ -147,19 +149,19 @@ describe("Tianhe SKU matrix", () => {
 
   it("sends runnable SKUs to Tianhe when the off-host policy is on", () => {
     const prevAdapter = process.env.HPC_ADAPTER;
-    const prevAgent = process.env.BIOGENIUS_AGENT_PIPELINES;
-    const prevForce = process.env.BIOGENIUS_FORCE_TIANHE;
+    const prevAgent = process.env.BIOMNI_AGENT_PIPELINES;
+    const prevForce = process.env.BIOMNI_FORCE_TIANHE;
     const prevNode = process.env.NODE_ENV;
     try {
-      process.env.BIOGENIUS_FORCE_TIANHE = "1";
+      process.env.BIOMNI_FORCE_TIANHE = "1";
       process.env.HPC_ADAPTER = "tianhe-yh";
-      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      process.env.BIOMNI_AGENT_PIPELINES = "";
       for (const id of ["enrichment-v1", "plot-agent-v1", "bulk-rnaseq-v1", "physiology-v1", "fba-metabolic-v1", "tme-immune-v1", "ngs-analysis-v1"]) {
         assert.equal(resolveApproveAdapter({ pipelineId: id, chainOrchestration: false }), "tianhe-yh", id);
       }
       assert.equal(resolveApproveAdapter({ pipelineId: TIANHE_FASTQ_SCRIPT_ID, chainOrchestration: false }), "tianhe-yh");
-      assert.equal(resolveApproveAdapter({ pipelineId: SIDECAR_PIPELINE_ID, chainOrchestration: false }), "biogenius");
-      assert.equal(resolveApproveAdapter({ pipelineId: "bulk-rnaseq-v1", chainOrchestration: true }), "biogenius");
+      assert.equal(resolveApproveAdapter({ pipelineId: SIDECAR_PIPELINE_ID, chainOrchestration: false }), "biomni");
+      assert.equal(resolveApproveAdapter({ pipelineId: "bulk-rnaseq-v1", chainOrchestration: true }), "biomni");
       for (const id of IN_PROCESS_PUBLIC_API_IDS) {
         assert.equal(productionClusterBlocker(id), null, id);
         assert.equal(productionInProcessRefusal(id), null, id);
@@ -168,11 +170,11 @@ describe("Tianhe SKU matrix", () => {
         assert.equal(pin.queue, "local", id);
         assert.doesNotMatch(pin.script, /run_task\.sh/, id);
       }
-      process.env.BIOGENIUS_AGENT_PIPELINES = IN_PROCESS_PUBLIC_API_IDS.join(",");
+      process.env.BIOMNI_AGENT_PIPELINES = IN_PROCESS_PUBLIC_API_IDS.join(",");
       for (const id of IN_PROCESS_PUBLIC_API_IDS) {
         assert.equal(resolveApproveAdapter({ pipelineId: id, chainOrchestration: false }), "local", id);
       }
-      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      process.env.BIOMNI_AGENT_PIPELINES = "";
       process.env.HPC_ADAPTER = "mock";
       assert.equal(resolveApproveAdapter({ pipelineId: "literature-search-v1", chainOrchestration: false }), "mock");
       process.env.HPC_ADAPTER = "tianhe-stub";
@@ -180,46 +182,46 @@ describe("Tianhe SKU matrix", () => {
       process.env.HPC_ADAPTER = "mock";
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "mock");
       process.env.HPC_ADAPTER = "hpc-agent";
-      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      process.env.BIOMNI_AGENT_PIPELINES = "";
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "hpc-agent");
-      process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
+      process.env.BIOMNI_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "tianhe-yh");
-      delete process.env.BIOGENIUS_FORCE_TIANHE;
+      delete process.env.BIOMNI_FORCE_TIANHE;
       process.env.NODE_ENV = "test";
       process.env.HPC_ADAPTER = "tianhe-yh";
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
     } finally {
       if (prevAdapter === undefined) delete process.env.HPC_ADAPTER;
       else process.env.HPC_ADAPTER = prevAdapter;
-      if (prevAgent === undefined) delete process.env.BIOGENIUS_AGENT_PIPELINES;
-      else process.env.BIOGENIUS_AGENT_PIPELINES = prevAgent;
-      if (prevForce === undefined) delete process.env.BIOGENIUS_FORCE_TIANHE;
-      else process.env.BIOGENIUS_FORCE_TIANHE = prevForce;
+      if (prevAgent === undefined) delete process.env.BIOMNI_AGENT_PIPELINES;
+      else process.env.BIOMNI_AGENT_PIPELINES = prevAgent;
+      if (prevForce === undefined) delete process.env.BIOMNI_FORCE_TIANHE;
+      else process.env.BIOMNI_FORCE_TIANHE = prevForce;
       if (prevNode === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNode;
     }
   });
 
   it("refuses in-process compute for a Tianhe SKU when the policy is on", () => {
-    const prev = process.env.BIOGENIUS_FORCE_TIANHE;
+    const prev = process.env.BIOMNI_FORCE_TIANHE;
     const prevNode = process.env.NODE_ENV;
     try {
-      process.env.BIOGENIUS_FORCE_TIANHE = "1";
+      process.env.BIOMNI_FORCE_TIANHE = "1";
       assert.match(productionInProcessRefusal("plot-agent-v1") || "", /天河/);
       for (const id of IN_PROCESS_PUBLIC_API_IDS) {
         assert.equal(productionInProcessRefusal(id), null, id);
       }
       assert.match(productionInProcessRefusal("protein-design-v1") || "", /ft_test|NVIDIA|GPU/);
       process.env.NODE_ENV = "production";
-      process.env.BIOGENIUS_FORCE_TIANHE = "0";
+      process.env.BIOMNI_FORCE_TIANHE = "0";
       assert.match(productionInProcessRefusal("bulk-rnaseq-v1") || "", /天河/);
       assert.equal(productionInProcessRefusal("literature-search-v1"), null);
       process.env.NODE_ENV = "test";
-      delete process.env.BIOGENIUS_FORCE_TIANHE;
+      delete process.env.BIOMNI_FORCE_TIANHE;
       assert.equal(productionInProcessRefusal("plot-agent-v1"), null);
     } finally {
-      if (prev === undefined) delete process.env.BIOGENIUS_FORCE_TIANHE;
-      else process.env.BIOGENIUS_FORCE_TIANHE = prev;
+      if (prev === undefined) delete process.env.BIOMNI_FORCE_TIANHE;
+      else process.env.BIOMNI_FORCE_TIANHE = prev;
       if (prevNode === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNode;
     }
@@ -261,7 +263,7 @@ describe("Tianhe SKU matrix", () => {
     for (const id of IN_PROCESS_PUBLIC_API_IDS) {
       assert.match(doc, new RegExp(id));
     }
-    const agent = await readFile(join(process.cwd(), "deploy/hpc-agent/biogenius_hpc_agent.py"), "utf8");
+    const agent = await readFile(join(process.cwd(), "deploy/hpc-agent/biomni_hpc_agent.py"), "utf8");
     for (const id of ["plot-agent-v1", "fba-metabolic-v1", "bulk-rnaseq-v1", "spatial-agent-v1"]) {
       assert.match(agent, new RegExp(`"${id}"`));
     }

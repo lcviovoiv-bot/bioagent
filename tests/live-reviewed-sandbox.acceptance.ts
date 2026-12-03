@@ -8,25 +8,26 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const originalFasta = ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAA\n";
 const prismaEngines = resolve("node_modules/@prisma/engines");
 const previousEnv = {
   databaseUrl: process.env.DATABASE_URL,
-  python: process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON,
-  artifactRoot: process.env.BIOGENIUS_ARTIFACT_ROOT,
+  python: process.env.BIOMNI_BIOMNI_TOOL_PYTHON,
+  artifactRoot: process.env.BIOMNI_ARTIFACT_ROOT,
   schemaEngine: process.env.PRISMA_SCHEMA_ENGINE_BINARY,
   queryEngine: process.env.PRISMA_QUERY_ENGINE_LIBRARY,
 };
 process.env.DATABASE_URL = dbUrl;
-if (process.env.BIOGENIUS_LIVE_SANDBOX_ACCEPTANCE !== "1" || process.env.BIOGENIUS_A1_WORKER_URL !== "http://127.0.0.1:18794" || !process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE) throw new Error("explicit_private_live_acceptance_required");
-process.env.BIOGENIUS_A1_WORKER_TOKEN = readFileSync(process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE, "utf8").trim();
-process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
-delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
+if (process.env.BIOMNI_LIVE_SANDBOX_ACCEPTANCE !== "1" || process.env.BIOMNI_A1_WORKER_URL !== "http://127.0.0.1:18794" || !process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE) throw new Error("explicit_private_live_acceptance_required");
+process.env.BIOMNI_A1_WORKER_TOKEN = readFileSync(process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE, "utf8").trim();
+process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+delete process.env.BIOMNI_BIOMNI_TOOL_PYTHON;
+process.env.BIOMNI_ARTIFACT_ROOT = join(testRoot, "artifacts");
 if (process.platform === "win32") {
   process.env.PRISMA_SCHEMA_ENGINE_BINARY ||= join(prismaEngines, "schema-engine-windows.exe");
   process.env.PRISMA_QUERY_ENGINE_LIBRARY ||= join(prismaEngines, "query_engine-windows.dll.node");
@@ -61,8 +62,8 @@ after(async () => {
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
   restoreEnv("DATABASE_URL", previousEnv.databaseUrl);
-  restoreEnv("BIOGENIUS_BIOMNI_TOOL_PYTHON", previousEnv.python);
-  restoreEnv("BIOGENIUS_ARTIFACT_ROOT", previousEnv.artifactRoot);
+  restoreEnv("BIOMNI_BIOMNI_TOOL_PYTHON", previousEnv.python);
+  restoreEnv("BIOMNI_ARTIFACT_ROOT", previousEnv.artifactRoot);
   restoreEnv("PRISMA_SCHEMA_ENGINE_BINARY", previousEnv.schemaEngine);
   restoreEnv("PRISMA_QUERY_ENGINE_LIBRARY", previousEnv.queryEngine);
 });
@@ -73,14 +74,12 @@ function restoreEnv(key: string, value: string | undefined) {
 }
 
 test("LIVE: authenticated upload through approval, remote Linux sandbox, settlement and artifact download", async () => {
-  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
+  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: submitRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
-    import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
+    import("../src/lib/agent/runtime/submit-and-dispatch"),
+    import("../src/lib/agent/runtime/approve-and-dispatch"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
   ]);
@@ -114,13 +113,15 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
 
   const projectId = uploadBody.file.projectId;
   uploadedProjectId = projectId;
-  const planResponse = await createPlan(new Request("http://localhost/api/plans", {
+  // One call seals the spec into revision 1: no draft plan, no lock step.
+  const submitted = await submitRun(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
-      pipelineId: "biogenius-v1",
+      pipelineId: "biomni-v1",
       sampleCount: 1,
       cpus: 2,
+      idempotencyKey: `reviewed-e2e-${process.pid}-run`,
       params: {
         execution: "reviewed-upstream-tool",
         reviewedTool: "find_restriction_sites",
@@ -129,27 +130,13 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
       },
     }),
   }));
-  assert.equal(planResponse.status, 200, await planResponse.clone().text());
-  const draft = await planResponse.json() as { plan: { id: string; status: string } };
-  const lockResponse = await lockPlan(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, {
-    method: "POST",
-    headers: { "x-auth-token": token },
-  }), { params: Promise.resolve({ id: draft.plan.id }) });
-  assert.equal(lockResponse.status, 200, await lockResponse.clone().text());
-  const plan = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
-  assert.equal(plan.status, "locked");
-
-  const created = await createRun(new Request("http://localhost/api/agent-runs", {
-    method: "POST",
-    headers: { "x-auth-token": token, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: plan.id, idempotencyKey: `reviewed-e2e-${process.pid}-run` }),
-  }));
-  assert.equal(created.status, 201, await created.clone().text());
-  const createdBody = await created.json() as {
+  assert.equal(submitted.status, 201, await submitted.clone().text());
+  const createdBody = await submitted.json() as {
     run: { id: string; inputHash: string; status: string };
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(createdBody.run.status, "waiting_for_approval");
+  await assertNoPlanLayer(prisma);
 
   const approve = await approvePlan(new Request("http://localhost/approve", {
     method: "POST",

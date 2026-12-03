@@ -23,9 +23,9 @@ import sandbox_backend as backend
 
 class A1SandboxSessionTests(unittest.TestCase):
     def test_r_prefix_mirror_binds_only_the_operator_runtime_readonly(self):
-        root = PurePosixPath('/opt/biogenius-acceptance-20261026/r-runtime')
+        root = PurePosixPath('/opt/biomni-acceptance-20261026/r-runtime')
         self.assertEqual(session._r_original_prefix_args(root), [
-            '--dir', '/opt', '--dir', '/opt/biogenius-acceptance-20261026',
+            '--dir', '/opt', '--dir', '/opt/biomni-acceptance-20261026',
             '--ro-bind', str(root), str(root)])
         for path in ('/', '/opt', '/etc/private', '/home/user/r', '/runtime/private', '/opt/../root'):
             with self.assertRaises(session.SessionError):

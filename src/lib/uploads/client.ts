@@ -1,12 +1,6 @@
 "use client";
 
-/**
- * 浏览器端上传实现（直传 / 分片），供中间对话栏与右侧文件面板共用。
- *
- * 这段逻辑原先只长在 FileUploader 里。中间对话栏要支持「拖进来松手即上传」，
- * 若把同一套分片、重试、断点续传再抄一份，两处就会各自漂移。这里抽成唯一的
- * 客户端上传入口，组件只负责各自的 UI（进度、提示、列表刷新）。
- */
+/** 浏览器端文件上传，负责分片、重试和断点续传。 */
 
 import { authHeaders } from "@/lib/client-auth";
 import { chooseUploadStrategy, type UploadMethod } from "@/lib/uploads/strategy";
@@ -19,6 +13,16 @@ const PART_MAX_RETRIES = 4;
 const PART_RETRY_BASE_MS = 400;
 /** 「查缺失 → 补传 → 再合并」最多尝试几轮。 */
 const COMPLETE_MAX_ROUNDS = 3;
+
+export type ListedFile = {
+  id: string;
+  name: string;
+  kind: string;
+  relPath?: string;
+  size?: number;
+  uploadMethod?: string;
+  createdAt?: string;
+};
 
 export type UploadProgress = (done: number, total: number) => void;
 
@@ -60,9 +64,12 @@ type DirectUploadResponse = {
   duplicate?: boolean;
 };
 
-async function uploadDirectFile(file: File): Promise<UploadedFile> {
+async function uploadDirectFile(file: File, options: UploadFilesOptions): Promise<UploadedFile> {
   const fd = new FormData();
   fd.append("file", file);
+  if (options.projectId) fd.append("projectId", options.projectId);
+  if (options.folderId) fd.append("folderId", options.folderId);
+  if (file.webkitRelativePath) fd.append("relativePath", file.webkitRelativePath);
   const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
   const data = (await res.json().catch(() => ({}))) as DirectUploadResponse & { error?: string };
   if (!res.ok) throw new Error(data.error || "直传失败");
@@ -81,11 +88,12 @@ async function uploadMultipartFile(
   file: File,
   method: UploadMethod,
   onPart: UploadProgress,
+  options: UploadFilesOptions,
 ): Promise<UploadedFile> {
   const initRes = await fetch("/api/uploads/init", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ name: file.name, sizeBytes: file.size, mime: file.type }),
+    body: JSON.stringify({ name: file.webkitRelativePath || file.name, sizeBytes: file.size, mime: file.type, projectId: options.projectId, folderId: options.folderId }),
   });
   const init = (await initRes.json().catch(() => ({}))) as {
     uploadId?: string;
@@ -204,10 +212,17 @@ async function uploadMultipartFile(
 }
 
 export type UploadFilesOptions = {
+  /** 上传目标目录（云盘内已有目录的 id）。 */
+  folderId?: string;
   /** 每个文件开始上传时回调，用于显示「已判定：…」这类状态。 */
   onFile?: (file: File, method: UploadMethod) => void;
   /** 当前文件的分片进度。 */
   onProgress?: UploadProgress;
+  /**
+   * 显式写入目标（用户选中的项目）。缺省时服务端沿用旧行为（最早创建的项目），
+   * 这正是「在项目 B 里上传却落进 A」的根因，所以知道项目上下文的界面必须传。
+   */
+  projectId?: string;
 };
 
 /**
@@ -231,7 +246,7 @@ export async function uploadFiles(
         // ramp so Notes/Uploading UI is not a 0→100 jump on small PNG/JPEG.
         opts.onProgress?.(0, 1);
         emitUploadProgress({ name: file.name, phase: "progress", percent: 12 });
-        const uploaded = await uploadDirectFile(file);
+        const uploaded = await uploadDirectFile(file, opts);
         emitUploadProgress({ name: file.name, phase: "progress", percent: 90 });
         opts.onProgress?.(1, 1);
         result.uploaded.push(uploaded);
@@ -240,7 +255,7 @@ export async function uploadFiles(
           opts.onProgress?.(done, total);
           emitUploadProgress({ name: file.name, phase: "progress", percent: total > 0 ? (done / total) * 100 : 0 });
         };
-        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress));
+        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress, opts));
       }
       emitUploadProgress({ name: file.name, phase: "done", percent: 100 });
     } catch (e) {

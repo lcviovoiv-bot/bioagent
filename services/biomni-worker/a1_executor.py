@@ -295,7 +295,7 @@ def container_runtime_enabled() -> bool:
     """Operator switch for the tenant-container branch. Default is off."""
     # Keep the existing sandbox path byte-for-byte unchanged unless the
     # operator explicitly opts in.
-    if os.environ.get("BIOGENIUS_A1_CONTAINER_RUNTIME") != "1":
+    if os.environ.get("BIOMNI_A1_CONTAINER_RUNTIME") != "1":
         return False
     return bool(_worker_module("a1_container_runtime").container_runtime_enabled())
 
@@ -310,8 +310,8 @@ def container_request(request: dict) -> dict:
     container image has an approved reference layout.
     """
     mapped = dict(request)
-    mapped["dataPath"] = os.environ.get("BIOGENIUS_A1_CONTAINER_DATA_PATH", "/work/data")
-    mapped["sourceRoot"] = os.environ.get("BIOGENIUS_A1_CONTAINER_SOURCE_ROOT", "/opt/biomni/upstream")
+    mapped["dataPath"] = os.environ.get("BIOMNI_A1_CONTAINER_DATA_PATH", "/work/data")
+    mapped["sourceRoot"] = os.environ.get("BIOMNI_A1_CONTAINER_SOURCE_ROOT", "/opt/biomni/upstream")
     if request.get("reference") not in (None, "", {}, []):
         raise RuntimeError("container_reference_unsupported")
     return mapped

@@ -14,6 +14,7 @@
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,22 +97,41 @@ function parseFrames(text: string): SseFrame[] {
 
 const eventTypes = (events: A1Event[]) => events.map((event) => event.type);
 
+/**
+ * Live frames carry token-level thinking deltas, and the DSML stream filter
+ * holds back a fixed tail of the chunk to spot a marker split across chunks, so
+ * one round can arrive as more than one `thinking` frame. Merge consecutive
+ * deltas of the same round exactly like the UI and the stored trace do.
+ */
+function mergeThinking<T extends { type: string; round?: number; text?: string }>(events: T[]): T[] {
+  const merged: T[] = [];
+  for (const event of events) {
+    const last = merged[merged.length - 1];
+    if (event.type === "thinking" && last?.type === "thinking" && last.round === event.round) {
+      merged[merged.length - 1] = { ...last, text: `${last.text ?? ""}${event.text ?? ""}` };
+      continue;
+    }
+    merged.push(event);
+  }
+  return merged;
+}
+
 before(async () => {
   originalEnv = { ...process.env };
   originalFetch = globalThis.fetch;
-  dbDir = mkdtempSync(join(tmpdir(), "biogenius-a1-strict-e2e-"));
+  dbDir = mkdtempSync(join(tmpdir(), "biomni-a1-strict-e2e-"));
   const dbPath = join(dbDir, "strict.db").replace(/\\/g, "/");
   writeFileSync(dbPath, "");
 
   for (const key of Object.keys(process.env)) {
-    if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_|BIOGENIUS_AGENT_PROTOCOL|BIOGENIUS_A1_)/.test(key)) delete process.env[key];
+    if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_|BIOMNI_AGENT_PROTOCOL|BIOMNI_A1_)/.test(key)) delete process.env[key];
   }
   Object.assign(process.env, {
     DATABASE_URL: `file:${dbPath}`,
     NODE_ENV: "test",
-    BIOGENIUS_TEST_MODE: "1",
-    BIOGENIUS_CHAT_LLM: "1",
-    BIOGENIUS_CONTROL_PROXY: "0",
+    BIOMNI_TEST_MODE: "1",
+    BIOMNI_CHAT_LLM: "1",
+    BIOMNI_CONTROL_PROXY: "0",
     BIOMNI_SOURCE: "Custom",
     BIOMNI_LLM: "a1-strict-e2e-model",
     BIOMNI_CUSTOM_BASE_URL: LLM_BASE,
@@ -123,10 +143,10 @@ before(async () => {
     return { status: 200, body: JSON.stringify({ status: "completed", text: "42\n" }) };
   });
   Object.assign(process.env, {
-    BIOGENIUS_AGENT_PROTOCOL: "biomni-a1",
-    BIOGENIUS_A1_CHAT_URL: worker.baseUrl,
-    BIOGENIUS_A1_CHAT_TOKEN: TOKEN,
-    BIOGENIUS_A1_CHAT_TIMEOUT_MS: "5000",
+    BIOMNI_AGENT_PROTOCOL: "biomni-a1",
+    BIOMNI_A1_CHAT_URL: worker.baseUrl,
+    BIOMNI_A1_CHAT_TOKEN: TOKEN,
+    BIOMNI_A1_CHAT_TIMEOUT_MS: "5000",
   });
 
   // The only provider in this process is the scripted SSE stub below; every
@@ -210,7 +230,7 @@ describe("strict A1 through runZhisheng with a fixture DB", () => {
     assert.equal(deletes[0].path, `/v1/chat/a1/session/${conversation.id}`);
 
     // Nothing plan-shaped was persisted for this user or thread.
-    assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+    await assertNoPlanLayer(client, "strict A1 writes no plan row");
     const assistant = await client.message.findFirstOrThrow({
       where: { conversationId: conversation.id, role: "assistant" },
       orderBy: { createdAt: "desc" },
@@ -242,14 +262,18 @@ describe("strict A1 SSE route contract", () => {
     assert.ok(!frames.some((frame) => frame.event === "error"), captured.slice(-500));
 
     const a1 = frames.filter((frame) => frame.event === "a1").map((frame) => frame.data as unknown as A1Event);
-    assert.deepEqual(a1.map((event) => event.type), ["thinking", "execute", "observation", "thinking", "solution"]);
+    const merged = mergeThinking(a1);
+    assert.deepEqual(merged.map((event) => event.type), ["thinking", "execute", "observation", "thinking", "solution"]);
     assert.equal(llmRequests.length, 2);
-    const execute = a1[1];
+    const execute = merged[1];
     assert.equal(execute.type, "execute");
     if (execute.type === "execute") assert.equal(execute.code, "print(40 + 2)");
-    const solution = a1[4];
+    const solution = merged[4];
     assert.equal(solution.type, "solution");
     if (solution.type === "solution") assert.equal(solution.text, "The sum is 42.");
+    // The round's thinking survives the split: nothing was dropped or duplicated.
+    if (merged[0].type === "thinking") assert.match(merged[0].text, /I will compute the sum\./);
+    if (merged[3].type === "thinking") assert.match(merged[3].text, /The observation shows 42\./);
 
     const reply = frames.find((frame) => frame.event === "reply");
     assert.equal((reply?.data as { reply?: string } | undefined)?.reply, "The sum is 42.");
@@ -262,13 +286,13 @@ describe("strict A1 SSE route contract", () => {
     // The client switch (`case "a1"` in stream-client) sees exactly the frames
     // the real route produced: replay the captured bytes through the transport.
     replayBody = captured;
-    const seen: string[] = [];
+    const seen: A1Event[] = [];
     let clientReply = "";
     let doneCount = 0;
     const settled = await new Promise<{ conversationId?: string }>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("stream transport never settled")), 10_000);
       streamZhisheng({ query: "replay" }, {
-        onA1Event: (event) => seen.push(event.type),
+        onA1Event: (event) => seen.push(event as unknown as A1Event),
         onReply: (text) => { clientReply = text; },
         onDone: (payload) => { doneCount += 1; clearTimeout(timer); resolve(payload); },
         onError: (error) => { clearTimeout(timer); reject(new Error(error.message)); },
@@ -276,7 +300,7 @@ describe("strict A1 SSE route contract", () => {
     });
     replayBody = null;
 
-    assert.deepEqual(seen, ["thinking", "execute", "observation", "thinking", "solution"]);
+    assert.deepEqual(mergeThinking(seen).map((event) => event.type), ["thinking", "execute", "observation", "thinking", "solution"]);
     assert.equal(clientReply, "The sum is 42.");
     assert.equal(doneCount, 1);
     assert.equal(typeof settled.conversationId, "string");
@@ -291,8 +315,8 @@ describe("explicit A1 transport with missing connection settings", () => {
       const requestCount = worker.requests.length;
       setScript([]);
       try {
-        delete process.env.BIOGENIUS_A1_CHAT_TOKEN;
-        process.env.BIOGENIUS_A1_KERNEL = transport === "kernel" ? "upstream" : "off";
+        delete process.env.BIOMNI_A1_CHAT_TOKEN;
+        process.env.BIOMNI_A1_KERNEL = transport === "kernel" ? "upstream" : "off";
         const query = `What is 6 × 7? Check ${transport} configuration.`;
         const result = await runZhisheng({ query, userId: USER });
         assert.match(result.reply, transport === "kernel" ? /A1 kernel connection/ : /A1 worker connection/);
@@ -310,7 +334,7 @@ describe("explicit A1 transport with missing connection settings", () => {
         const { messageTraceEvents } = await import("../src/lib/agent/chat-message-view");
         assert.ok(messageTraceEvents(assistant.payload).some(event =>
           event.type === "error" && event.code === "a1_configuration_unavailable"));
-        assert.equal(await client.analysisPlan.count({ where: { conversationId: result.conversationId } }), 0);
+        await assertNoPlanLayer(client, "the run is not bound to a plan");
         assert.equal(await client.job.count({ where: { userId: USER } }), 0);
         assert.equal(await client.agentRun.count({ where: { userId: USER } }), 0);
         assert.deepEqual(await client.userWallet.findUnique({ where: { userId: USER } }), wallet);
@@ -326,14 +350,14 @@ describe("kernel provider balance errors", () => {
     const previousFetch = globalThis.fetch;
     const previousError = console.error;
     const savedKernel = {
-      BIOGENIUS_A1_KERNEL: process.env.BIOGENIUS_A1_KERNEL,
-      BIOGENIUS_A1_KERNEL_URL: process.env.BIOGENIUS_A1_KERNEL_URL,
-      BIOGENIUS_A1_KERNEL_TOKEN: process.env.BIOGENIUS_A1_KERNEL_TOKEN,
+      BIOMNI_A1_KERNEL: process.env.BIOMNI_A1_KERNEL,
+      BIOMNI_A1_KERNEL_URL: process.env.BIOMNI_A1_KERNEL_URL,
+      BIOMNI_A1_KERNEL_TOKEN: process.env.BIOMNI_A1_KERNEL_TOKEN,
     };
     Object.assign(process.env, {
-      BIOGENIUS_A1_KERNEL: "upstream",
-      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:9912",
-      BIOGENIUS_A1_KERNEL_TOKEN: TOKEN,
+      BIOMNI_A1_KERNEL: "upstream",
+      BIOMNI_A1_KERNEL_URL: "http://127.0.0.1:9912",
+      BIOMNI_A1_KERNEL_TOKEN: TOKEN,
     });
     const sensitive = "fixture-secret-provider-response";
     const logs: unknown[][] = [];
@@ -368,7 +392,7 @@ describe("kernel provider balance errors", () => {
       assert.doesNotMatch(ordinary.reply, /额度不足/);
       assert.doesNotMatch(JSON.stringify(ordinary) + JSON.stringify(logs), new RegExp(sensitive));
       assert.equal(posted, 2);
-      assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+      await assertNoPlanLayer(client, "strict A1 writes no plan row");
     } finally {
       globalThis.fetch = previousFetch;
       console.error = previousError;
@@ -384,14 +408,14 @@ describe("kernel transport through runZhisheng", () => {
   it("returns the upstream kernel's solution and events with no plan, no local model call and no loop worker", async () => {
     const previousFetch = globalThis.fetch;
     const savedKernel = {
-      BIOGENIUS_A1_KERNEL: process.env.BIOGENIUS_A1_KERNEL,
-      BIOGENIUS_A1_KERNEL_URL: process.env.BIOGENIUS_A1_KERNEL_URL,
-      BIOGENIUS_A1_KERNEL_TOKEN: process.env.BIOGENIUS_A1_KERNEL_TOKEN,
+      BIOMNI_A1_KERNEL: process.env.BIOMNI_A1_KERNEL,
+      BIOMNI_A1_KERNEL_URL: process.env.BIOMNI_A1_KERNEL_URL,
+      BIOMNI_A1_KERNEL_TOKEN: process.env.BIOMNI_A1_KERNEL_TOKEN,
     };
     Object.assign(process.env, {
-      BIOGENIUS_A1_KERNEL: "upstream",
-      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:9912",
-      BIOGENIUS_A1_KERNEL_TOKEN: TOKEN,
+      BIOMNI_A1_KERNEL: "upstream",
+      BIOMNI_A1_KERNEL_URL: "http://127.0.0.1:9912",
+      BIOMNI_A1_KERNEL_TOKEN: TOKEN,
     });
     const kernelEvents = [
       { type: "thinking", round: 0, text: "Compute the sum." },
@@ -426,7 +450,7 @@ describe("kernel transport through runZhisheng", () => {
       assert.equal(posted[0].query, "What is 40 + 2? Use the kernel.");
       assert.equal(llmRequests.length, llmBefore, "the kernel owns the model call; the web process makes none");
       assert.equal(worker.requests.length, workerBefore, "kernel mode never touches the loop worker");
-      assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+      await assertNoPlanLayer(client, "strict A1 writes no plan row");
       const stored = await client.message.findFirstOrThrow({
         where: { conversationId: result.conversationId, role: "assistant" },
         orderBy: { createdAt: "desc" },

@@ -1,0 +1,167 @@
+{
+  "idea_name": "08-huber-dmpnn",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7220910294981534,
+  "macro_mae": 0.5287395749098942,
+  "macro_r2": 0.395779159750324,
+  "macro_spearman": 0.6241157756941627,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8031405593411073,
+      "mae": 0.5893343278545319,
+      "r2": 0.352365528227944,
+      "spearman": 0.5883170099686001,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5796882426856097,
+      "mae": 0.43042150283261826,
+      "r2": 0.39912183352407504,
+      "spearman": 0.6470366563891744,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8348814028653775,
+      "mae": 0.5902617663185427,
+      "r2": 0.2319953464736355,
+      "spearman": 0.49166821104476405,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.670653913100519,
+      "mae": 0.5049407026338838,
+      "r2": 0.5996339307756415,
+      "spearman": 0.7694412253741119,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Robust-loss retrain of the round-1 winning D-MPNN: chemprop 2.2.4 multitask (4 enzyme outputs, NaN masked), identical recipe to round-1/01 (defaults: hidden 300, depth 3, ffn 300x2, dropout 0.0, mean aggregation; 60 epochs; seed 42 pytorch+data; checkpoint selection on val RMSE) except training loss = Huber (delta=1.0, on chemprop's standardized targets) instead of MSE. Evaluated (a) alone and (b) as a 4th member of the round-2 top-3 OOF fusion: per-enzyme non-negative ridge meta-learner on 5-fold OOF predictions (chemprop/fpstack/gbm3d OOF reused from round-2 artifacts; Huber OOF generated here with the same KFold seed 42 folds, refit per fold), alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only; applied to round-1 base val preds + Huber val preds. Primary reported model: huber-dmpnn + top3 OOF fusion (4-member).",
+  "primary_model": "huber-dmpnn + top3 OOF fusion (4-member)",
+  "huber_alone_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8263853511727753,
+        "mae": 0.609467321580537,
+        "r2": 0.31433487621914513,
+        "spearman": 0.5529005572775634,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.58433542576219,
+        "mae": 0.4409247550322581,
+        "r2": 0.3894491042502086,
+        "spearman": 0.6565245499452973,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.850254275912335,
+        "mae": 0.5840564793267973,
+        "r2": 0.20345204584257348,
+        "spearman": 0.5036048402380123,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.7034693087206606,
+        "mae": 0.5271199379123596,
+        "r2": 0.5594951975808692,
+        "spearman": 0.7587584208383321,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7411110903919902,
+    "macro_mae": 0.5403921234629879,
+    "macro_r2": 0.36668280597319913,
+    "macro_spearman": 0.6179470920748013
+  },
+  "fusion4_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8031405593411073,
+        "mae": 0.5893343278545319,
+        "r2": 0.352365528227944,
+        "spearman": 0.5883170099686001,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5796882426856097,
+        "mae": 0.43042150283261826,
+        "r2": 0.39912183352407504,
+        "spearman": 0.6470366563891744,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8348814028653775,
+        "mae": 0.5902617663185427,
+        "r2": 0.2319953464736355,
+        "spearman": 0.49166821104476405,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.670653913100519,
+        "mae": 0.5049407026338838,
+        "r2": 0.5996339307756415,
+        "spearman": 0.7694412253741119,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7220910294981534,
+    "macro_mae": 0.5287395749098942,
+    "macro_r2": 0.395779159750324,
+    "macro_spearman": 0.6241157756941627
+  },
+  "fusion3_replication_macro_rmse": 0.7242799509407407,
+  "baselines": {
+    "dmpnn_mse_round1": 0.7425,
+    "top3_fusion_round2": 0.7243
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8854122765531385,
+      "coefs_standardized": {
+        "chemprop": 0.1387,
+        "fpstack": 0.1001,
+        "gbm3d": 0.226,
+        "huber": 0.117
+      },
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.5832124669658632,
+      "coefs_standardized": {
+        "chemprop": 0.1691,
+        "fpstack": 0.0971,
+        "gbm3d": 0.1188,
+        "huber": 0.1761
+      },
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8275507354778627,
+      "coefs_standardized": {
+        "chemprop": 0.1332,
+        "fpstack": 0.0893,
+        "gbm3d": 0.0684,
+        "huber": 0.1152
+      },
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.6762072910680128,
+      "coefs_standardized": {
+        "chemprop": 0.229,
+        "fpstack": 0.22,
+        "gbm3d": 0.218,
+        "huber": 0.228
+      },
+      "n_oof": 1890
+    }
+  }
+}

@@ -1,0 +1,218 @@
+{
+ "requested": "https://bioagent.cloud/faq",
+ "ts": "2026-11-18T08:36:41.295Z",
+ "docStatus": [
+  200
+ ],
+ "url": "https://bioagent.cloud/faq",
+ "title": "常见问题 · 智生云算 BioAgent",
+ "ready": "complete",
+ "htmlLen": 52494,
+ "bodyKids": 9,
+ "scripts": 15,
+ "chars": 1639,
+ "head": "BioAgent\n文档\n关于\n定价\n能力目录\n常见问题\n工作台\n登录\n注册试用\n常见问题\n\n下面这些回答说明智生云算如何把对话、计划确认、积分和国家超算长沙（天河）调度收成一键式全流程，以及它怎样帮课题组省时、省力、省经费。计费数额、充值渠道和当前可提交的分析，以站点页面为准。\n\n智生云算是什么？\n\n智生云算（BioAgent）是湖南研域科技有限公司运营的 AI 智能体生信分析平台，规范站点是 https://bioagent.cloud/ 。你用对话说清需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）。脚本、环境、机时和账单收在同一条一键式全流程里，用来帮课题组省时、省力、省经费。\n\n它怎么帮课题组省时、省力、省经费？\n\n课题组里最耗时间的，往往不是想做什么分析，而是脚本谁写、环境谁配、机时怎么排、账单怎么对。工具和流水线散在各处，这次到底花了多少算力对不上，中间任一步卡住，整周进度就漂着。智生云算把这些收到一条链路：对话出计划，确认后再跑，少做环境运维，这是省力；少在排队和排错里耗掉一周，这是省时；确认后积分预冻结，结束后按实际核时或用量多退少补，而不是先买死套餐再猜用量，这是省经费。\n\n一键式全流程是什么意思？\n\n一键式全流程是指对话、计划、确认、算力和账单在同一个产品里完成。你核对计划后确认，系统才预冻结积分，并把作业提交到国家超算长沙（天河）。计划在算力之前可见、可改。先看清要跑什么，再花积分。\n\n计费怎么算？\n\n计费按任务走。确认计划后积分预冻结，任务结束后按实际核时或用量多退少补。充值和发票以站点收银台、开票页为准。注册后钱包会有试用积分（注册即送积分，欢迎试用），具体到账数额以站点为准，这里不写死数字。\n\n计算是不是在天河上跑？\n\n确认后的分析作业调度到国家超算长沙（天河）执行。数据可以网页上传，小文件直传、大文件分",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "关于",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "能力目录",
+   "href": "/capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "工作台",
+   "href": "/new",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "登录",
+   "href": "/login",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "注册试用",
+   "href": "/register",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "首页",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "关于",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "能力目录",
+   "href": "/capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "博客",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "实验室",
+   "href": "/lab",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "隐私政策",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "服务条款",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "邮件",
+   "href": "mailto:bioagent@mail.grokbot.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "湘ICP备2026047851号",
+   "href": "https://beian.miit.gov.cn/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie 设置",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "拒绝",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "接受全部",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "×",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  }
+ ],
+ "n": 25
+}

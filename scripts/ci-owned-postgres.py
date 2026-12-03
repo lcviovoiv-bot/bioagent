@@ -11,7 +11,7 @@ Hard rules (mirroring the task book acceptance criteria):
 
 * It never touches a development, production, or pre-existing database. It only
   ever creates a cluster inside its own throwaway directory.
-* ``DATABASE_URL``, ``TEST_DATABASE_URL``, ``BIOGENIUS_GO_TEST_DATABASE_URL``
+* ``DATABASE_URL``, ``TEST_DATABASE_URL``, ``BIOMNI_GO_TEST_DATABASE_URL``
   and ``WB4R_TEST_DATABASE_URL`` are bound before any test module loads, so
   a test that falls back to ``postgres://...@127.0.0.1:5432/...`` (see
   ``control/internal/auth/signup_test.go`` / ``control/internal/config/config.go``)
@@ -27,7 +27,7 @@ Usage:
 
 ``--pg-bin`` must point at a directory containing ``initdb``, ``pg_ctl`` and
 ``createdb`` (with or without the Windows ``.exe`` suffix). When omitted, it
-uses ``BIOGENIUS_CI_PG_BIN`` (or legacy ``BIOGENIUS_PG_BIN``) and then
+uses ``BIOMNI_CI_PG_BIN`` (or legacy ``BIOMNI_PG_BIN``) and then
 ``pg_config --bindir`` if PostgreSQL is on PATH.
 """
 
@@ -49,7 +49,7 @@ from pathlib import Path
 URL_ENV_NAMES = (
     "DATABASE_URL",
     "TEST_DATABASE_URL",
-    "BIOGENIUS_GO_TEST_DATABASE_URL",
+    "BIOMNI_GO_TEST_DATABASE_URL",
     "WB4R_TEST_DATABASE_URL",
 )
 
@@ -156,7 +156,7 @@ def _pg_bin_dir(args: argparse.Namespace) -> Path:
     candidates = []
     if args.pg_bin:
         candidates.append(Path(args.pg_bin))
-    for name in ("BIOGENIUS_CI_PG_BIN", "BIOGENIUS_PG_BIN"):
+    for name in ("BIOMNI_CI_PG_BIN", "BIOMNI_PG_BIN"):
         env = os.environ.get(name)
         if env:
             candidates.append(Path(env))
@@ -174,7 +174,7 @@ def _pg_bin_dir(args: argparse.Namespace) -> Path:
         pass
     raise SystemExit(
         "ci-owned-postgres: cannot locate initdb/pg_ctl; "
-        "pass --pg-bin <dir> or set BIOGENIUS_CI_PG_BIN (directory must contain "
+        "pass --pg-bin <dir> or set BIOMNI_CI_PG_BIN (directory must contain "
         "initdb, pg_ctl and createdb, with or without the .exe suffix)"
     )
 

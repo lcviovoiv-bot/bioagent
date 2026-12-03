@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # ============================================================
-# BioGenius - 腾讯云服务器初始化（Ubuntu 22.04 / 24.04）
+# Biomni - 腾讯云服务器初始化（Ubuntu 22.04 / 24.04）
 # 用法: sudo bash install.sh
-# 幂等：重复执行安全，不会覆盖已存在的 biogenius.env
+# 幂等：重复执行安全，不会覆盖已存在的 biomni.env
 # ============================================================
 set -euo pipefail
 
-APP_USER="biogenius"
-APP_ROOT="/opt/biogenius"
+APP_USER="biomni"
+APP_ROOT="/opt/biomni"
 APP_DIR="${APP_ROOT}/app"
 CONF_DIR="${APP_ROOT}"
 BACKUP_DIR="${APP_ROOT}/backups"
 NODE_MAJOR="${NODE_MAJOR:-22}"
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="${REPO:-git@github.com:lcviovoiv-bot/BioGenius.git}"
+REPO="${REPO:-git@github.com:lcviovoiv-bot/bioagent.git}"
 BRANCH="${BRANCH:-main}"
 
 log() { echo -e "\033[36m[install]\033[0m $*"; }
@@ -26,7 +26,7 @@ die() { echo -e "\033[31m[error]\033[0m $*" >&2; exit 1; }
 log "安装基础软件 (git / nginx / sqlite3 / python3-venv / curl)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-# python3-venv：Plan/Execute 网关（biogenius-gateway.service）要建 venv。
+# python3-venv：Plan/Execute 网关（biomni-gateway.service）要建 venv。
 apt-get install -y git nginx sqlite3 curl ca-certificates gnupg python3 python3-venv
 
 # ---------- 2. Node 22 ----------
@@ -81,18 +81,18 @@ install_unit() {
   sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
     "${src}" > "${dest}"
 }
-install_unit "${KIT_DIR}/biogenius.service" /etc/systemd/system/biogenius.service
-install_unit "${KIT_DIR}/biogenius-gateway.service" /etc/systemd/system/biogenius-gateway.service
+install_unit "${KIT_DIR}/biomni.service" /etc/systemd/system/biomni.service
+install_unit "${KIT_DIR}/biomni-gateway.service" /etc/systemd/system/biomni-gateway.service
 systemctl daemon-reload
-# 网关只监听 127.0.0.1（unit 写死 BIOGENIUS_GATEWAY_HOST）。代码或 token 未就绪时先 enable，不 start。
-systemctl enable biogenius biogenius-gateway
+# 网关只监听 127.0.0.1（unit 写死 BIOMNI_GATEWAY_HOST）。代码或 token 未就绪时先 enable，不 start。
+systemctl enable biomni biomni-gateway
 
 # ---------- 5. Nginx 站点 ----------
 # DOMAIN 环境变量：有备案完成的域名就填它，没有则保持 "_"（先用 IP 访问）
 DOMAIN="${DOMAIN:-_}"
 log "安装 Nginx 站点配置 (server_name=${DOMAIN})"
-sed "s#__DOMAIN__#${DOMAIN}#g" "${KIT_DIR}/nginx-biogenius.conf" > /etc/nginx/sites-available/biogenius
-ln -sf /etc/nginx/sites-available/biogenius /etc/nginx/sites-enabled/biogenius
+sed "s#__DOMAIN__#${DOMAIN}#g" "${KIT_DIR}/nginx-biomni.conf" > /etc/nginx/sites-available/biomni
+ln -sf /etc/nginx/sites-available/biomni /etc/nginx/sites-enabled/biomni
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable nginx
@@ -107,28 +107,28 @@ install -m 0755 "${KIT_DIR}/preflight-env.sh" "${APP_ROOT}/preflight-env.sh"
 # ---------- 7. 环境变量模板 ----------
 # DATABASE_URL 用 file:./dev.db。Prisma 相对 prisma/schema.prisma 解析，
 # 磁盘文件是 ${APP_DIR}/prisma/dev.db。file:./prisma/dev.db 会落到 prisma/prisma/dev.db。
-if [ ! -f "${CONF_DIR}/biogenius.env" ]; then
-  log "生成环境变量模板 ${CONF_DIR}/biogenius.env（来自 biogenius.env.example）"
+if [ ! -f "${CONF_DIR}/biomni.env" ]; then
+  log "生成环境变量模板 ${CONF_DIR}/biomni.env（来自 biomni.env.example）"
   install -m 600 -o "${APP_USER}" -g "${APP_USER}" \
-    "${KIT_DIR}/biogenius.env.example" "${CONF_DIR}/biogenius.env"
+    "${KIT_DIR}/biomni.env.example" "${CONF_DIR}/biomni.env"
 else
-  warn "已存在 ${CONF_DIR}/biogenius.env，未覆盖"
+  warn "已存在 ${CONF_DIR}/biomni.env，未覆盖"
 fi
 
-# biogenius.service 固定 NODE_ENV=production，所以无论文件里写没写都按生产门禁检查。
+# biomni.service 固定 NODE_ENV=production，所以无论文件里写没写都按生产门禁检查。
 # shellcheck disable=SC1091
 source "${KIT_DIR}/preflight-env.sh"
-preflight_production_env "${CONF_DIR}/biogenius.env" production \
-  || die "生产环境预检未通过。修正 ${CONF_DIR}/biogenius.env 后重跑 install.sh"
+preflight_production_env "${CONF_DIR}/biomni.env" production \
+  || die "生产环境预检未通过。修正 ${CONF_DIR}/biomni.env 后重跑 install.sh"
 
-token_line="$(grep -E '^[[:space:]]*(export[[:space:]]+)?BIOGENIUS_GATEWAY_TOKEN[[:space:]]*=' "${CONF_DIR}/biogenius.env" | tail -n 1 || true)"
+token_line="$(grep -E '^[[:space:]]*(export[[:space:]]+)?BIOMNI_GATEWAY_TOKEN[[:space:]]*=' "${CONF_DIR}/biomni.env" | tail -n 1 || true)"
 token_val="${token_line#*=}"
 token_val="${token_val%\"}"
 token_val="${token_val#\"}"
 token_val="${token_val%\'}"
 token_val="${token_val#\'}"
 if [ -z "$(printf '%s' "${token_val}" | tr -d '[:space:]')" ]; then
-  warn "BIOGENIUS_GATEWAY_TOKEN 仍为空。写入 ${CONF_DIR}/biogenius.env 后再 deploy，否则网关拒绝启动。"
+  warn "BIOMNI_GATEWAY_TOKEN 仍为空。写入 ${CONF_DIR}/biomni.env 后再 deploy，否则网关拒绝启动。"
   warn "生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\""
 fi
 
@@ -152,15 +152,15 @@ else
   cat <<TIP
 
     sudo -u ${APP_USER} -H git clone -b ${BRANCH} ${REPO} ${APP_DIR}
-    sudo nano ${CONF_DIR}/biogenius.env
-    # 至少写入 BIOGENIUS_GATEWAY_TOKEN（网关与 Next 共用这一份）
+    sudo nano ${CONF_DIR}/biomni.env
+    # 至少写入 BIOMNI_GATEWAY_TOKEN（网关与 Next 共用这一份）
     # 短信凭据未就绪时保持 SMS_SANDBOX=0 SMS_PROVIDER=tencent SMS_REQUIRED=0
-    sudo ${APP_ROOT}/preflight-env.sh ${CONF_DIR}/biogenius.env production
+    sudo ${APP_ROOT}/preflight-env.sh ${CONF_DIR}/biomni.env production
     sudo ${APP_ROOT}/deploy.sh
 
 TIP
 fi
 
 log "初始化完成。"
-log "服务: systemctl status biogenius biogenius-gateway"
+log "服务: systemctl status biomni biomni-gateway"
 log "上线命令: sudo ${APP_ROOT}/deploy.sh"

@@ -32,7 +32,7 @@
   },
   "notes": [
     "基线：REFERENCE-INDEX.json 中 confidence=captured 的归档 PNG（1680x1050，Windows 本机 Chrome 抓取，2026-10-27/11-07），不在 pixel-env 镜像内（README §10.1）；索引没有运行时 DOM metrics。",
-    "当前：镜像 biogenius-pixel-env:2026-11-10（Chromium 131.0.6778.33 / Node 24.19.0 / Noto Sans CJK / TZ=Asia/Shanghai / LANG=zh_CN.UTF-8，1680x1050，DPR=1），容器内 capture.mjs，base-url http://host.docker.internal:43127。",
+    "当前：镜像 biomni-pixel-env:2026-11-10（Chromium 131.0.6778.33 / Node 24.19.0 / Noto Sans CJK / TZ=Asia/Shanghai / LANG=zh_CN.UTF-8，1680x1050，DPR=1），容器内 capture.mjs，base-url http://host.docker.internal:43127。",
     "应用：本机 next dev --webpack --port 43127；npm run db:reset + 13800138000 登录态（auth.json 在仓库外，不提交）。",
     "本轮只抓了 76 个可生成 state 中的 3 个；其余弹窗/菜单/结果态需要先补 action（索引未记录交互动作）。",
     "pipelines.tab-modules：当前应用不读 ?tab=，两次抓图 controls=51/nodes=327 完全相同，该状态实际是默认 tab，差异不代表 modules 页签的真实差距。",

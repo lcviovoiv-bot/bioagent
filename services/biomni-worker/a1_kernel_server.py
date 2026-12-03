@@ -4,7 +4,7 @@ Flag-gated production SSE turn server for the upstream A1 kernel. It is a separa
 from the existing a1_chat_server.py and is never imported by it.
 
 Routes (bearer token required except /healthz and /health):
-    POST   /v1/chat/a1/kernel/turn          body {conversationId, query, history?, turnId?, timeoutSeconds?}
+    POST   /v1/chat/a1/kernel/turn          body {conversationId, query, history?, turnId?, timeoutSeconds?, inputFiles?, projectContext?, projectSkills?}
     GET    /v1/chat/a1/kernel/turn/{id}     persisted turn record
     DELETE /v1/chat/a1/kernel/turn/{id}     cooperative cancel
     GET    /healthz
@@ -44,13 +44,21 @@ from dataclasses import asdict, dataclass, field
 from multiprocessing.connection import Connection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol
+from typing import Any, Callable, Mapping, Protocol, Sequence
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
+import a1_kernel_sandbox as kernel_sandbox
 import kernel_extensions
+import kernel_skills
 import mcp_config
+
+# `BIOMNI_A1_KERNEL_EXECUTOR` 取这两个值都走 bwrap 硬化沙箱（`bwrap` 是可读的
+# 明确写法，`sandbox` 是它的同义词）。两者都**不会**回退到进程内 exec。
+_SANDBOX_EXECUTOR_KINDS = frozenset({"bwrap", "sandbox"})
+# 共享数据湖（宿主只读数据湖）的环境变量；kernel 只读它，不写。
+_SHARED_LAKE_ENV = "BIOMNI_A1_KERNEL_SHARED_DATA_LAKE"
 
 _MAX_BODY = 1_000_000
 
@@ -58,7 +66,7 @@ _MAX_BODY = 1_000_000
 # downward only); chunked upload keeps each HTTP body under _MAX_BODY.
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 MAX_INPUT_CHUNK_BYTES = 1024 * 1024
-_INPUT_MAX_ENV = "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES"
+_INPUT_MAX_ENV = "BIOMNI_A1_KERNEL_INPUT_MAX_BYTES"
 _CONVERSATIONS_DIR = "conversations"
 _CONVERSATION_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _INPUT_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
@@ -66,7 +74,7 @@ _SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 
 
 def _input_max_bytes_from_env(raw: "str | None") -> int:
-    """Parse BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES with the client's rule.
+    """Parse BIOMNI_A1_KERNEL_INPUT_MAX_BYTES with the client's rule.
 
     src/lib/agent/biomni/a1-kernel-transport.ts (`kernelInputMaxBytes`) is the
     other reader of this shared variable. Both sides now agree: plain decimal
@@ -123,7 +131,10 @@ class KernelServerConfig:
     token: str
     host: str = "127.0.0.1"
     port: int = 18793
-    max_turns: int = 64
+    # `max_turns` 是**保留的 turn 记录条数**上限（内存里留多少条历史记录），
+    # 不是单轮的步数上限。单轮步数由 `kernel.run_turn(recursion_limit=500)`
+    # 控制，两者恰好都是 500，但语义不同、不要混用。
+    max_turns: int = 500
     max_active: int = 4
     default_timeout_seconds: int = 600
     upstream_defaults: kernel.UpstreamConfigDefaults | None = None
@@ -144,7 +155,7 @@ class KernelServerConfig:
         token = source.get("BIOMNI_A1_KERNEL_TOKEN") or source.get("BIOMNI_CHAT_A1_TOKEN") or ""
         if len(token) < 32:
             raise KernelServerDisabled("a1_kernel_token_missing")
-        upstream_root = source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None
+        upstream_root = source.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT") or None
         try:
             defaults = kernel.UpstreamConfigDefaults.load(upstream_root)
             timeout_override = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or source.get("BIOMNI_TIMEOUT_SECONDS")
@@ -165,7 +176,7 @@ class KernelServerConfig:
             token=token,
             host=source.get("BIOMNI_A1_KERNEL_HOST", "127.0.0.1"),
             port=int(source.get("BIOMNI_A1_KERNEL_PORT", "18793")),
-            max_turns=int(source.get("BIOMNI_A1_KERNEL_MAX_TURNS", "64")),
+            max_turns=int(source.get("BIOMNI_A1_KERNEL_MAX_TURNS", "500")),
             max_active=int(source.get("BIOMNI_A1_KERNEL_MAX_ACTIVE", "4")),
             default_timeout_seconds=timeout_seconds,
             upstream_root=upstream_root,
@@ -175,10 +186,10 @@ class KernelServerConfig:
                 "upstreamConfigSha256": defaults.sha256,
                 "timeout": "deployment" if timeout_override else "upstream",
                 "useToolRetriever": "deployment" if any(key in source for key in (
-                    "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER", "BIOMNI_USE_TOOL_RETRIEVER",
+                    "BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER", "BIOMNI_USE_TOOL_RETRIEVER",
                 )) else "upstream",
                 "commercialMode": "deployment" if any(key in source for key in (
-                    "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE", "BIOMNI_COMMERCIAL_MODE",
+                    "BIOMNI_A1_KERNEL_COMMERCIAL_MODE", "BIOMNI_COMMERCIAL_MODE",
                 )) else "upstream",
             },
             enabled=True,
@@ -190,7 +201,8 @@ class KernelServerConfig:
 class TurnStore:
     """Thread-safe bounded in-memory store. Replace with a DB in production."""
 
-    def __init__(self, max_turns: int = 64):
+    def __init__(self, max_turns: int = 500):
+        # 保留的 turn 记录条数（内存上限），与单轮 recursion_limit 无关。
         if isinstance(max_turns, bool) or not isinstance(max_turns, int) or not 1 <= max_turns <= 2048:
             raise ValueError("kernel_max_turns_invalid")
         self._max_turns = max_turns
@@ -319,6 +331,7 @@ class TurnRunner(Protocol):
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
+        project_context: str = "",
     ) -> kernel.KernelTurnResult | IsolatedTurnReply:
         ...
 
@@ -355,6 +368,7 @@ class ProviderKernelRunner:
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
+        project_context: str = "",
     ) -> kernel.KernelTurnResult:
         executor = self.executor_factory()
         try:
@@ -371,12 +385,21 @@ class ProviderKernelRunner:
                 cancel_event=cancel_event,
                 options=self.options,
                 input_files=input_files,
+                project_context=project_context,
             )
         finally:
-            if isinstance(executor, kernel.PersistentPythonExecutor):
-                executor.close()
-            elif isinstance(executor, kernel.HttpChatSandboxExecutor) and not executor.close():
-                print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
+            # 任何带 close() 的执行器都要显式关：bwrap 会话不关会一直占着
+            # cgroup 子树与 bwrap 进程，靠"子进程退出会带走"是不够干净的。
+            closer = getattr(executor, "close", None)
+            if callable(closer):
+                if isinstance(executor, kernel.HttpChatSandboxExecutor):
+                    if not closer():
+                        print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
+                else:
+                    try:
+                        closer()
+                    except Exception as error:
+                        print("a1_kernel_executor_close_failed:%s" % type(error).__name__, file=sys.stderr)
 
 
 @dataclass(frozen=True)
@@ -394,13 +417,20 @@ class _IsolatedProviderBalanceError(RuntimeError):
 
 def _is_provider_balance_error(error: Exception) -> bool:
     # The OpenAI SDK may normalize the nested error to its inner object.
-    # Only the provider's exact structured code is classified as balance.
+    # Only a structured 402 from the provider is classified as balance.
     provider_error = getattr(sys.modules.get("openai"), "APIStatusError", None)
     if (isinstance(provider_error, type) and isinstance(error, provider_error)
             and getattr(error, "status_code", None) == 402):
         body = error.body
         detail = body.get("error", body) if isinstance(body, Mapping) else None
-        return isinstance(detail, Mapping) and detail.get("code") == "insufficient_balance_error"
+        if not isinstance(detail, Mapping):
+            return False
+        # Providers disagree on where the reason lives. DeepSeek puts
+        # `insufficient_balance_error` in `type` while `code` says
+        # `invalid_request_error`; reading only `code` reported an empty account
+        # as "model unavailable" and sent the operator to inspect a deployment
+        # that was working. Both spellings are the same fact.
+        return "insufficient_balance_error" in {detail.get("code"), detail.get("type")}
     return False
 
 
@@ -432,6 +462,40 @@ def _send_turn_frame(channel: Connection, kind: str, value: Any) -> None:
     channel.send_bytes(raw)
 
 
+_CHILD_FAILURE_MAX = 200
+
+
+def _child_failure_detail(error: BaseException) -> str:
+    """Describe a failed turn without reproducing anything it was told.
+
+    Exception *messages* in this path are provider payloads: an upstream SDK
+    error carries the response body, and a balance error carries the account
+    notice. The journal is therefore allowed to name the failure class and the
+    numeric facts that classify it, and nothing else.
+    """
+    parts = [type(error).__name__]
+    status = getattr(error, "status_code", None)
+    if status is None:
+        status = getattr(error, "status", None)
+    if type(status) is int:
+        parts.append(f"status={status}")
+    if isinstance(error, ImportError):
+        missing = getattr(error, "name", None)
+        if isinstance(missing, str) and re.fullmatch(r"[A-Za-z0-9_.]{1,80}", missing):
+            parts.append(f"module={missing}")
+    errno = getattr(error, "errno", None)
+    if type(errno) is int:
+        parts.append(f"errno={errno}")
+    return " ".join(parts)[:_CHILD_FAILURE_MAX]
+
+
+def _report_child_failure(error: BaseException) -> None:
+    try:
+        print(f"a1_kernel_child_failed {_child_failure_detail(error)}", file=sys.stderr, flush=True)
+    except Exception:  # a diagnostic must never become the failure
+        pass
+
+
 def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
     try:
         if os.name == "posix":
@@ -452,14 +516,25 @@ def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
                 work_dir=request["workDir"], enabled=True, timeout_seconds=request["timeoutSeconds"],
                 history=request["history"], options=kernel.KernelAgentOptions(**request["options"]),
                 input_files=request["inputFiles"], on_event=lambda event: _send_turn_frame(channel, "event", event),
+                project_context=request.get("projectContext") or "",
             )
         finally:
-            if isinstance(executor, kernel.PersistentPythonExecutor):
-                executor.close()
+            # 同上：有 close() 就一定调，bwrap 会话不显式关会泄漏到子进程退出。
+            closer = getattr(executor, "close", None)
+            if callable(closer):
+                try:
+                    closer()
+                except Exception as error:
+                    print("a1_kernel_executor_close_failed:%s" % type(error).__name__, file=sys.stderr)
         _send_turn_frame(channel, "result", {"answer": result.answer, "rounds": result.rounds})
     except Exception as error:
         # The parent owns the public envelope; only this fixed classifier may
-        # cross the private channel as a failure value.
+        # cross the private channel as a failure value. The reason still has to
+        # exist somewhere, and the journal is that somewhere: without it the
+        # parent can only report `kernel_turn_child_failed` and every cause —
+        # missing provider key, unreachable endpoint, broken sandbox — looks
+        # identical from the outside.
+        _report_child_failure(error)
         try:
             code = _PROVIDER_BALANCE_CODE if _is_provider_balance_error(error) else None
             _send_turn_frame(channel, "failure", code)
@@ -532,6 +607,11 @@ def _run_isolated_turn(
                 continue
             if kind == "eof":
                 if result is None:
+                    print(
+                        f"a1_kernel_turn_child_exited exit={child.exitcode} ready={ready}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
                     raise RuntimeError("kernel_turn_child_failed")
                 while child.is_alive():
                     if cancel_event.is_set():
@@ -597,6 +677,7 @@ class IsolatedProviderKernelRunner:
         self, query: str, *, history: list[dict[str, str]],
         on_event: Callable[[dict[str, Any]], None], cancel_event: threading.Event,
         timeout_seconds: int, conversation_id: str, input_files: list[str], work_dir: str,
+        project_context: str = "",
     ) -> IsolatedTurnReply:
         executor = self.executor_factory() if isinstance(self.executor_factory, HttpExecutorFactory) else None
         try:
@@ -606,6 +687,7 @@ class IsolatedProviderKernelRunner:
                     "query": query, "history": history, "timeoutSeconds": timeout_seconds,
                     "inputFiles": input_files, "workDir": work_dir, "upstreamRoot": self.upstream_root,
                     "options": asdict(self.options), "workerSession": executor.session_id if executor else None,
+                    "projectContext": project_context,
                 },
                 on_event, cancel_event, timeout_seconds,
             )
@@ -657,8 +739,30 @@ def _provider_model_settings(
         "temperature": temperature,
         "max_tokens": int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         "timeout": float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
-        "max_retries": 1,
+        "max_retries": _max_retries_from_env(env),
     }
+
+
+_MAX_RETRIES_DEFAULT = 2
+
+
+def _max_retries_from_env(env: Mapping[str, str]) -> int:
+    """``BIOMNI_A1_KERNEL_MAX_RETRIES``，默认 2（与 langchain 默认一致），clamp 0..5。
+
+    旧值硬编码 1：一次 429/连接抖动就让整轮分析失败。2 次重试在"别把限额
+    耗光"和"别因为一次抖动丢掉一轮 20 分钟的分析"之间取得平衡；上限 5 防止
+    运维把它配成无限重试。
+    """
+    raw = env.get("BIOMNI_A1_KERNEL_MAX_RETRIES")
+    if raw is None or raw.strip() == "":
+        return _MAX_RETRIES_DEFAULT
+    try:
+        value = int(raw.strip(), 10)
+    except (TypeError, ValueError):
+        raise KernelServerDisabled("a1_kernel_max_retries_invalid") from None
+    if not 0 <= value <= 5:
+        raise KernelServerDisabled("a1_kernel_max_retries_invalid")
+    return value
 
 
 def _provider_model_type() -> Any:
@@ -684,8 +788,8 @@ class HttpExecutorFactory:
     """Create one bearer-authenticated worker session per kernel turn."""
 
     def __init__(self, env: Mapping[str, str]):
-        self.url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
-        self.token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOGENIUS_A1_CHAT_TOKEN") or ""
+        self.url = env.get("BIOMNI_A1_KERNEL_HTTP_URL") or env.get("BIOMNI_A1_CHAT_URL") or ""
+        self.token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOMNI_A1_CHAT_TOKEN") or ""
         if not self.url or len(self.token) < 16:
             raise KernelServerDisabled("a1_kernel_http_executor_configuration_missing")
 
@@ -730,6 +834,7 @@ class ScriptedKernelRunner:
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
+        project_context: str = "",
     ) -> kernel.KernelTurnResult:
         return kernel.run_turn(
             query,
@@ -744,6 +849,7 @@ class ScriptedKernelRunner:
             cancel_event=cancel_event,
             options=self.options,
             input_files=input_files,
+            project_context=project_context,
         )
 
 
@@ -755,7 +861,7 @@ def _json_bytes(payload: Mapping[str, Any]) -> bytes:
 
 
 def _work_root() -> Path:
-    return Path(os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
+    return Path(os.environ.get("BIOMNI_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
 
 
 def conversation_root(conversation_id: str) -> Path | None:
@@ -776,6 +882,61 @@ def conversation_data_lake(conversation_id: str) -> Path | None:
     return None if root is None else root / "biomni_data" / "data_lake"
 
 
+def shared_data_lake_root(env: Mapping[str, str] | None = None) -> Path | None:
+    """共享（只读）数据湖根；未配置返回 ``None``。
+
+    生产用 ``BIOMNI_A1_KERNEL_SHARED_DATA_LAKE`` 指向宿主整份数据湖
+    （例如 ``/opt/biomni/data-lake``）。沙箱只读挂载同一个绝对路径，kernel 这边
+    用符号链接把它暴露进本会话的 ``biomni_data/data_lake``，因此：
+      * 数据湖不进每一轮的 upload/prune 逻辑（不会被复制、不会被删）；
+      * 用户上传的同名真实文件永远优先（链接时跳过已存在的名字）。
+    """
+    source = env if env is not None else os.environ
+    raw = (source.get(_SHARED_LAKE_ENV) or "").strip()
+    if not raw:
+        return None
+    return Path(raw).absolute()
+
+
+def _inside(path: Path, root: Path) -> bool:
+    """``path`` 解析后是否落在 ``root`` 里（用于识别共享湖符号链接）。"""
+    try:
+        Path(os.path.realpath(path)).relative_to(Path(os.path.realpath(root)))
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def link_shared_data_lake(data_lake: Path, shared_root: Path | None) -> dict[str, Any]:
+    """把共享湖的每个文件以符号链接暴露到 ``data_lake``；绝不覆盖真实文件。"""
+    if shared_root is None:
+        return {"root": None, "linked": 0}
+    summary: dict[str, Any] = {"root": str(shared_root), "linked": 0}
+    try:
+        if not shared_root.is_dir():
+            # 与 executor 侧一致：配置了就必须存在，这里只记录（executor 会
+            # fail-closed 抛 a1_kernel_shared_data_lake_missing）。
+            summary["error"] = "a1_kernel_shared_data_lake_missing"
+            return summary
+        entries = sorted(shared_root.iterdir(), key=lambda item: item.name)
+    except OSError:
+        summary["error"] = "a1_kernel_shared_data_lake_unreadable"
+        return summary
+    for item in entries:
+        try:
+            if item.is_symlink() or not item.is_file():
+                continue
+            target = data_lake / item.name
+            if target.exists() or target.is_symlink():
+                # 用户上传的同名文件优先，绝覆盖。
+                continue
+            target.symlink_to(item)
+            summary["linked"] += 1
+        except OSError:
+            continue
+    return summary
+
+
 def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str]) -> dict[str, Any]:
     """Make the conversation work dir hold exactly this turn's inputs (A5-b).
 
@@ -789,10 +950,15 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
     if data_lake is None:
         raise contract.KernelRequestError("kernel_conversation_id_invalid")
     data_lake.mkdir(parents=True, exist_ok=True)
+    shared_root = shared_data_lake_root()
     keep = list(dict.fromkeys(input_files))
     pruned: list[str] = []
     for item in sorted(data_lake.iterdir(), key=lambda path: path.name):
         if item.name in keep:
+            continue
+        # 指向共享数据湖的符号链接是本会话的"基础设施"，不是上一轮的上传：
+        # 清理循环必须放过它们（否则每轮都要重建一次链接）。
+        if item.is_symlink() and shared_root is not None and _inside(item, shared_root):
             continue
         try:
             if item.is_symlink() or item.is_file():
@@ -808,7 +974,42 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
         "inputs": existing,
         "pruned": pruned,
         "missing": [name for name in keep if name not in existing],
+        "sharedLake": link_shared_data_lake(data_lake, shared_root),
     }
+
+
+def stage_skill_files(work_dir: str, extra_skills: Sequence[str] = ()) -> None:
+    """Stage the enabled skill packages into the conversation work dir.
+
+    ``extra_skills`` are the project's Auto attached Skills for this turn
+    (Settings → Projects). They are staged alongside the deployment-wide list:
+    the project block names them, and a name the model cannot open is worse than
+    no name at all. Order is deployment first, then the project's, de-duplicated.
+
+    The model's ``source('./skills/<skillId>/...')`` only works when the
+    package files exist on disk; the prompt alone cannot carry them. Staging
+    happens after ``prepare_conversation_workdir`` because that call prunes the
+    data lake to this turn's inputs -- packages live in ``<workDir>/skills``
+    instead, which the pruning never touches. Failures are logged by id only
+    (never file contents) and never abort the turn.
+    """
+    try:
+        selected = list(dict.fromkeys([*kernel_skills.enabled_skills(), *extra_skills]))
+        state = kernel_skills.materialize(work_dir, skills=selected)
+    except Exception as cause:  # materialize is fail-closed; belt and braces
+        print(f"[a1-kernel] skill_staging_failed kind={type(cause).__name__}", file=sys.stderr)
+        return
+    for skill_id, entry in state["skills"].items():
+        if entry["missing"]:
+            print(f"[a1-kernel] skill_missing id={skill_id}", file=sys.stderr)
+        elif entry["error"]:
+            print(f"[a1-kernel] skill_error id={skill_id} reason={entry['error']}", file=sys.stderr)
+        else:
+            print(
+                f"[a1-kernel] skill_staged id={skill_id}"
+                f" staged={len(entry['staged'])} skipped={len(entry['skipped'])}",
+                file=sys.stderr,
+            )
 
 
 def _sha256_file(path: Path) -> str:
@@ -1162,6 +1363,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     self._send(error.status, {"code": error.code})
                     return
                 prepared = prepare_conversation_workdir(request["conversationId"], request["inputFiles"])
+                stage_skill_files(prepared["workDir"], request["projectSkills"])
                 streaming = True
                 if isinstance(runner, IsolatedProviderKernelRunner):
                     self.connection.settimeout(min(5, request["timeoutSeconds"]))
@@ -1175,6 +1377,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     conversation_id=request["conversationId"],
                     input_files=list(prepared["inputs"]),
                     work_dir=str(prepared["workDir"]),
+                    project_context=request["projectContext"],
                 )
             except contract.KernelRequestError as error:
                 detail = {"code": error.code, "message": "The turn request was invalid.", "retryable": False}
@@ -1272,7 +1475,7 @@ def create_server(
 
 
 def _responses_from_env(env: Mapping[str, str]) -> list[str]:
-    path = env.get("BIOGENIUS_A1_KERNEL_RESPONSES_FILE", "")
+    path = env.get("BIOMNI_A1_KERNEL_RESPONSES_FILE", "")
     if not path:
         raise KernelServerDisabled("a1_kernel_responses_file_missing")
     try:
@@ -1284,32 +1487,76 @@ def _responses_from_env(env: Mapping[str, str]) -> list[str]:
     return payload
 
 
+def _sandbox_session_dir(env: Mapping[str, str], work_dir: str | None = None) -> str:
+    """bwrap 执行器要的会话目录：``<work_root>/conversations/<session>``。
+
+    provider 路径已经由 ``prepare_conversation_workdir`` 造好了
+    ``<work_root>/conversations/<conversationId>``，直接用它；scripted/dev 路径
+    没有会话，就在 work dir 下用一个固定的本地会话名（同样受
+    ``KernelSandboxConfig`` 的"直接子目录"校验约束）。
+    """
+    if work_dir:
+        return str(work_dir)
+    root = Path(env.get("BIOMNI_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
+    name = (env.get("BIOMNI_A1_KERNEL_SESSION_ID") or "kernel-local").strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", name):
+        name = "kernel-local"
+    local = root / "conversations" / name
+    try:
+        # 只有这条 dev/scripted 路径没有经过 prepare_conversation_workdir，
+        # 因此这里自己把目录建出来（权限交给 executor 的 _ensure_workdir）。
+        local.mkdir(mode=0o700, parents=True, exist_ok=True)
+    except OSError:
+        pass
+    return str(local)
+
+
+def _sandbox_config_from_env(env: Mapping[str, str], work_dir: str | None = None):
+    """构造 ``KernelSandboxConfig``；不可用时抛 ``KernelServerDisabled``。
+
+    绝不回退到 persistent：沙箱起不来就必须让 turn 明确失败（fail-closed）。
+    """
+    try:
+        return kernel_sandbox.KernelSandboxConfig.from_env(env, _sandbox_session_dir(env, work_dir))
+    except kernel_sandbox.KernelSandboxError as error:
+        raise KernelServerDisabled(error.code) from None
+
+
 def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
-    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    kind = env.get("BIOMNI_A1_KERNEL_EXECUTOR", "subprocess")
     if kind == "http":
-        url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
-        token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOGENIUS_A1_CHAT_TOKEN") or ""
-        session_id = env.get("BIOGENIUS_A1_KERNEL_SESSION_ID", "kernel-http")
+        url = env.get("BIOMNI_A1_KERNEL_HTTP_URL") or env.get("BIOMNI_A1_CHAT_URL") or ""
+        token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOMNI_A1_CHAT_TOKEN") or ""
+        session_id = env.get("BIOMNI_A1_KERNEL_SESSION_ID", "kernel-http")
         return kernel.HttpChatSandboxExecutor(url, token, session_id)
     if kind == "subprocess":
-        return kernel.SubprocessPythonExecutor(cwd=env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+        return kernel.SubprocessPythonExecutor(cwd=env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
     if kind == "persistent":
-        return kernel.PersistentPythonExecutor(cwd=env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+        return kernel.PersistentPythonExecutor(cwd=env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
+    if kind in _SANDBOX_EXECUTOR_KINDS:
+        config = _sandbox_config_from_env(env)
+        return kernel_sandbox.KernelSandboxExecutor(config)
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
 def _provider_executor_factory(
     env: Mapping[str, str], *, work_dir: str | None = None,
 ) -> Callable[[], kernel.SandboxExecutor]:
-    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    kind = env.get("BIOMNI_A1_KERNEL_EXECUTOR", "subprocess")
     if kind == "http":
         return HttpExecutorFactory(env)
     if kind == "persistent":
-        cwd = work_dir or env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None
+        cwd = work_dir or env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None
         return lambda: kernel.PersistentPythonExecutor(cwd=cwd)
     if kind == "subprocess":
-        executor = kernel.SubprocessPythonExecutor(cwd=work_dir or env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+        executor = kernel.SubprocessPythonExecutor(cwd=work_dir or env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
         return lambda: executor
+    if kind in _SANDBOX_EXECUTOR_KINDS:
+        # 每个 turn 一个 bwrap 会话；构造失败（bwrap/cgroup/egress 缺失）在
+        # 子进程里抛 KernelServerDisabled，turn 直接失败，绝不回退 persistent。
+        def _build_sandbox() -> kernel.SandboxExecutor:
+            return kernel_sandbox.KernelSandboxExecutor(_sandbox_config_from_env(env, work_dir))
+        return _build_sandbox
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 

@@ -2,7 +2,7 @@ import { chatCompletion, hasConfiguredLlm, overrideLlmConfig } from "@/lib/agent
 /**
  * Generic HPC failure classification.
  *
- * The existing rule engine in `agent/revise.ts` recognises BioGenius' own
+ * The existing rule engine in `agent/revise.ts` recognises BioAgent's own
  * domain messages (sample groups, metadata columns, ...) but nothing about the
  * failure modes an actual cluster emits. This module supplies:
  *
@@ -376,6 +376,6 @@ export async function classifyFailurePreferred(
 ): Promise<FailureDiagnosis> {
   const rule = classifyFailure(evidence);
   if (rule.category !== "unknown") return rule;
-  if (opts.disableLlm || process.env.BIOGENIUS_CHAT_LLM === "0") return rule;
+  if (opts.disableLlm || process.env.BIOMNI_CHAT_LLM === "0") return rule;
   return (await classifyFailureWithLlm(evidence, opts)) ?? rule;
 }

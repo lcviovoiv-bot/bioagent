@@ -1,0 +1,1109 @@
+[
+  {
+    "path": "/v2/agent/",
+    "count": 111,
+    "status": "partial",
+    "ours": [
+      "src/app/api/chat/route.ts GET,POST",
+      "src/app/api/chat/stream/route.ts POST",
+      "src/app/api/conversations/route.ts GET",
+      "src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE",
+      "src/app/api/agent-runs/route.ts GET,POST",
+      "src/app/api/agent-runs/[id]/route.ts GET",
+      "src/app/api/conversations/[id]/chat-access/route.ts PATCH"
+    ],
+    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享、交接等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；share 的 invited 模式已校验（`src/lib/shares/session-replay.ts:74-75`：受邀人 + 与归属人同 active 组织）。**任务交接已支持**：`PATCH /api/conversations/[id]/chat-access {target_user_id}` 按「归属转移」实现（目标须为项目成员；前 owner 保留只读；system 消息留审计；幂等），语义见 docs/biomni-parity/HANDOFF-SEMANTICS-20261127.md"
+  },
+  {
+    "path": "/v2/projects/",
+    "count": 97,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/[id]/route.ts GET,PATCH,DELETE",
+      "src/app/api/projects/[id]/members/route.ts GET,PUT",
+      "src/app/api/projects/[id]/members/[userId]/route.ts DELETE",
+      "src/app/api/projects/[id]/workspace-access/route.ts GET,PUT,DELETE",
+      "src/app/api/agent-runs/route.ts GET"
+    ],
+    "note": "详情/改名删/成员/工作区可见性/项目内文件树（/api/projects/{id}/files/tree）齐；仍缺项目内会话、结果、数据集的命名空间端点。P0 项目作用域已修：写入面（上传/新会话/数据集/作业）接受显式 projectId，未给才落最早项目，不可写一律 404/403 而不静默改投默认项目，因此「按项目邀请却持续错配」不再发生"
+  },
+  {
+    "path": "/v2/know-how/skills/",
+    "count": 25,
+    "status": "covered",
+    "ours": [
+      "src/app/api/skills/route.ts GET,POST",
+      "src/app/api/skills/[id]/route.ts GET,PATCH,DELETE",
+      "src/app/api/skills/[id]/duplicate/route.ts POST"
+    ],
+    "note": "技能 CRUD + 复制；列表支持 scope/category/q"
+  },
+  {
+    "path": "/v2/projects",
+    "count": 15,
+    "status": "covered",
+    "ours": [
+      "src/app/api/projects/route.ts GET,POST"
+    ],
+    "note": "项目列表（同时带默认项目的 files/datasets 供文件页使用）与创建"
+  },
+  {
+    "path": "/v2/users/",
+    "count": 15,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/profile/route.ts GET,PUT"
+    ],
+    "note": "只有本人资料；无 /users/{id} 他人资料读取（成员信息走 organizations/[id]/members）"
+  },
+  {
+    "path": "/v2/cloud-storage/",
+    "count": 12,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/connectors/route.ts GET,POST"
+    ],
+    "note": "只有 Google Drive/Dropbox/Box 目录项与 connected 布尔；无云存储实体、OAuth、浏览/拉取（上传走独立 /api/uploads）"
+  },
+  {
+    "path": "/v2/cloud-storage/imports/active",
+    "count": 12,
+    "status": "absent",
+    "ours": [],
+    "note": "无导入任务/活跃导入轮询实体"
+  },
+  {
+    "path": "/v2/organizations/",
+    "count": 12,
+    "status": "partial",
+    "ours": [
+      "src/app/api/organizations/[organizationId]/members/route.ts GET,PATCH",
+      "src/app/api/organizations/[organizationId]/invitations/route.ts GET,POST",
+      "src/app/api/organizations/[organizationId]/invitations/[invitationId]/route.ts DELETE",
+      "src/app/api/organizations/[organizationId]/summary/route.ts GET",
+      "src/app/api/organizations/active/usage/route.ts GET"
+    ],
+    "note": "成员/邀请/摘要/用量在；缺组织设置（改名、type/开关、删除）端点"
+  },
+  {
+    "path": "/v2/agent/sessions/create",
+    "count": 10,
+    "status": "partial",
+    "ours": [
+      "src/app/api/chat/route.ts POST",
+      "src/app/api/conversations/route.ts GET"
+    ],
+    "note": "无独立建会话端点：首条 chat 隐式建线程；不能单独指定名称/项目，标题由首轮生成"
+  },
+  {
+    "path": "/v2/files/results/",
+    "count": 9,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/route.ts GET",
+      "src/app/api/files/[...path]/route.ts GET",
+      "src/app/api/files/[id]/route.ts DELETE",
+      "src/app/api/files/archive/route.ts POST",
+      "src/app/api/files/[id]/provenance/route.ts GET"
+    ],
+    "note": "结果按 ProjectFile 列表 + 下载/删除/ZIP；无 result 实体与 limit/skip 分页，也没有上游的 message_id 级来源锚点"
+  },
+  {
+    "path": "/v2/product-analytics/delivery-failures",
+    "count": 9,
+    "status": "internal",
+    "ours": [],
+    "note": "上游产品分析投递失败，属商业面"
+  },
+  {
+    "path": "/v2/product-analytics/events",
+    "count": 9,
+    "status": "internal",
+    "ours": [],
+    "note": "上游产品分析埋点，属商业面"
+  },
+  {
+    "path": "/v2/files/",
+    "count": 8,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/route.ts GET",
+      "src/app/api/files/route.ts POST",
+      "src/app/api/files/[...path]/route.ts GET",
+      "src/app/api/files/[id]/route.ts DELETE",
+      "src/app/api/files/[id]/route.ts PATCH",
+      "src/app/api/files/[id]/move/route.ts POST",
+      "src/app/api/files/archive/route.ts POST",
+      "src/app/api/files/folder/route.ts POST,PATCH",
+      "src/app/api/files/bulk-delete/route.ts POST"
+    ],
+    "note": "列表/上传/下载/删/移/打包/建目录/改名/批量删除有；仍缺 all、project-uploads，以及文件夹移动流（SSE）。文件夹级下载已由 GET /api/projects/{id}/files/archive 覆盖（`src/app/api/projects/[id]/files/archive/route.ts:57`，见 /v2/files/folders/download 条）"
+  },
+  {
+    "path": "/v2/public/replays/",
+    "count": 8,
+    "status": "covered",
+    "ours": [
+      "src/app/api/share/[token]/route.ts GET",
+      "src/app/api/share/route.ts GET,POST,PATCH,DELETE",
+      "src/app/api/share/[token]/files/[fileId]/route.ts GET"
+    ],
+    "note": "public 与 invited 两档都可用：ShareLink.access ∈ anyone|invited，invited 的受邀人存 replayOptionsJson.invitedUserIds，authorizeReplay 要求「受邀人 + 与归属人同 active 组织」，受邀人仅能读分享页与该分享勾选的产物；回放页 src/app/share/[token]/page.tsx，逐文件下载走 /api/share/[token]/files/{fileId}"
+  },
+  {
+    "path": "/v2/admin/apps/config",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：app 配置"
+  },
+  {
+    "path": "/v2/admin/auto-onboarding/config",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：自动引导"
+  },
+  {
+    "path": "/v2/admin/capabilities/",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：能力目录维护"
+  },
+  {
+    "path": "/v2/admin/gpu-machine-limits/config",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：GPU 机器限额"
+  },
+  {
+    "path": "/v2/admin/iteration-limits/config",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：迭代限额"
+  },
+  {
+    "path": "/v2/admin/model-overrides/config",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：模型覆盖"
+  },
+  {
+    "path": "/v2/admin/team-profiles/config",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：团队档案"
+  },
+  {
+    "path": "/v2/auth/workos/invitations/",
+    "count": 6,
+    "status": "internal",
+    "ours": [],
+    "note": "WorkOS 邀请对象，上游身份供应商内部面"
+  },
+  {
+    "path": "/v2/agent/projects/",
+    "count": 5,
+    "status": "partial",
+    "ours": [
+      "src/app/api/agent-runs/route.ts GET",
+      "src/app/api/conversations/route.ts GET",
+      "src/app/api/projects/[id]/route.ts GET"
+    ],
+    "note": "仍无「项目内会话 + 运行 + 文件」的一次性聚合端点；但 conversations 与 agent-runs 都已支持 projectId 过滤（`src/app/api/conversations/route.ts:17-18`、`src/app/api/agent-runs/route.ts`），不需要客户端过滤"
+  },
+  {
+    "path": "/v2/agent/user/sessions/recent",
+    "count": 5,
+    "status": "covered",
+    "ours": [
+      "src/app/api/conversations/route.ts GET"
+    ],
+    "note": "侧栏任务流即最近会话（含产出的 plan）；与上游 recent 同语义"
+  },
+  {
+    "path": "/v2/users/me/preferences",
+    "count": 5,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/personalization/route.ts GET,PUT",
+      "src/app/api/settings/profile/route.ts GET,PUT"
+    ],
+    "note": "个性化七项与资料已落库；上游 preferences 还含 notifications_enabled/swarm_mode_tried 等未逐项落库（auto_review 已以 autoReview 落库，`src/lib/settings/personalization.ts:27,126`；default_org 由 organizations/active 承载）"
+  },
+  {
+    "path": "/v2/cron-jobs/",
+    "count": 4,
+    "status": "covered",
+    "ours": [
+      "src/app/api/scheduled-tasks/route.ts GET,POST",
+      "src/app/api/scheduled-tasks/[id]/route.ts PATCH,DELETE"
+    ],
+    "note": "定时任务定义/暂停/删除；执行由 scheduler 负责，与上游 cron-jobs 同语义"
+  },
+  {
+    "path": "/v2/shared/artifacts/",
+    "count": 4,
+    "status": "covered",
+    "ours": [
+      "src/app/api/shared/artifacts/[shareId]/route.ts GET",
+      "src/app/api/shared/artifacts/[shareId]/files/[index]/route.ts GET"
+    ],
+    "note": "逐文件分享的匿名读（状态化可见性，不泄露文件名）+ 单文件内容"
+  },
+  {
+    "path": "/v2/users/me",
+    "count": 4,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/profile/route.ts GET,PUT",
+      "src/app/api/auth/me/route.ts GET"
+    ],
+    "note": "本人资料读写（姓名/组织/职位/邮箱/学术主页/ORCID/研究方向）"
+  },
+  {
+    "path": "/v2/users/me/memory",
+    "count": 4,
+    "status": "covered",
+    "ours": [
+      "src/app/api/users/me/memory/route.ts GET,PUT"
+    ],
+    "note": "用户级记忆文本：GET/PUT /api/users/me/memory，body 收 memory 或 content，上限 8000 字符（超 413），单用户唯一行；非空时以「用户记忆」段注入 A1 系统提示，BIOMNI_USER_MEMORY_INJECT=0 可关闭，读库失败降级为不注入。偏差：上游是否带历史版本/工作区维度未确证，我方只存最新一条"
+  },
+  {
+    "path": "/v2/admin/capabilities",
+    "count": 3,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：能力目录集合"
+  },
+  {
+    "path": "/v2/admin/capabilities/import-defaults",
+    "count": 3,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：默认能力导入"
+  },
+  {
+    "path": "/v2/admin/changelogs/",
+    "count": 3,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：单条更新日志"
+  },
+  {
+    "path": "/v2/admin/model-routing/override-models",
+    "count": 3,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：模型路由覆盖"
+  },
+  {
+    "path": "/v2/apps/available",
+    "count": 3,
+    "status": "partial",
+    "ours": [],
+    "note": "无列表端点；两款应用目录静态写在 workbench/apps 页面与 lib/atlas/catalog.ts"
+  },
+  {
+    "path": "/v2/auth/logout",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/auth/logout/route.ts POST"
+    ],
+    "note": "清 cookie 会话"
+  },
+  {
+    "path": "/v2/auth/me",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/auth/me/route.ts GET"
+    ],
+    "note": "当前账号 + 组织 + 偏好快照；上游同名字段（workos/cognito 标识除外）"
+  },
+  {
+    "path": "/v2/auth/session",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/auth/me/route.ts GET"
+    ],
+    "note": "无独立 session 刷新端点；cookie 会话态由 /auth/me 呈现"
+  },
+  {
+    "path": "/v2/auth/workos/authorize",
+    "count": 3,
+    "status": "internal",
+    "ours": [],
+    "note": "上游 WorkOS 托管登录编排，属于上游身份供应商面；我方用手机号/邮箱 + Google OAuth"
+  },
+  {
+    "path": "/v2/auth/workos/invitations",
+    "count": 3,
+    "status": "internal",
+    "ours": [],
+    "note": "WorkOS 邀请列表，上游身份供应商内部面"
+  },
+  {
+    "path": "/v2/capabilities",
+    "count": 3,
+    "status": "partial",
+    "ours": [
+      "src/app/api/health/route.ts GET",
+      "src/app/api/skills/route.ts GET",
+      "src/app/api/bioskills/route.ts GET"
+    ],
+    "note": "无同名 capability 实体；能力散在运行时开关（/health）、技能目录（/skills）、SOP 索引（/bioskills）三处"
+  },
+  {
+    "path": "/v2/cloud-storage/connections",
+    "count": 3,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/connectors/route.ts GET,POST",
+      "src/app/api/settings/connectors/[key]/route.ts PATCH,DELETE"
+    ],
+    "note": "连接器只有展示/开关状态，无凭证校验与连接测试；上游是云存储连接实体"
+  },
+  {
+    "path": "/v2/cloud-storage/import",
+    "count": 3,
+    "status": "absent",
+    "ours": [],
+    "note": "无云存储文件导入；数据入口是网页直传/分片 + dataset register-path"
+  },
+  {
+    "path": "/v2/cloud-storage/import-by-link",
+    "count": 3,
+    "status": "absent",
+    "ours": [],
+    "note": "无链接导入（S3/URL 拉取）端点"
+  },
+  {
+    "path": "/v2/cloud-storage/list-s3-bucket",
+    "count": 3,
+    "status": "absent",
+    "ours": [],
+    "note": "无 S3 bucket 列举；无 AWS 凭证模型"
+  },
+  {
+    "path": "/v2/feedback/",
+    "count": 3,
+    "status": "partial",
+    "ours": [
+      "src/app/api/feedback/route.ts GET,POST"
+    ],
+    "note": "本人反馈列表（take/skip）与提交；无 /feedback/{id} 单条详情/更新端点，详情只能从列表条目取"
+  },
+  {
+    "path": "/v2/files/sessions/",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/projects/route.ts GET",
+      "src/app/api/files/[...path]/route.ts GET",
+      "src/app/api/files/sessions/[id]/trace/download/route.ts GET"
+    ],
+    "note": "会话结果按 out/{conversationId}/ 前缀过滤；trace/download 已按上游语义（单件 .ipynb / 多件 .zip / 无则 404 trace_not_available）"
+  },
+  {
+    "path": "/v2/organizations",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/organizations/route.ts GET,POST"
+    ],
+    "note": "我所属组织列表 + 建团队（创建者成为 owner）"
+  },
+  {
+    "path": "/v2/pipelines/catalog",
+    "count": 3,
+    "status": "partial",
+    "ours": [],
+    "note": "无 /api 端点；目录编译在 src/lib/pipelines/catalog.ts，由 /pipelines 页服务端渲染，外部 API 客户端读不到"
+  },
+  {
+    "path": "/v2/users/me/avatar",
+    "count": 3,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/profile/route.ts GET"
+    ],
+    "note": "settings/profile 只读返回 User.avatar；无上传/裁剪端点，设置页不能换头像"
+  },
+  {
+    "path": "/v2/users/me/default-org",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/organizations/active/route.ts GET,POST"
+    ],
+    "note": "默认/活动组织选择，cookie 重校验成员资格"
+  },
+  {
+    "path": "/v2/users/me/external-api-keys",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/api-keys/route.ts GET,POST"
+    ],
+    "note": "外部 API key 列表与创建（含 scope、上限、前缀展示）"
+  },
+  {
+    "path": "/v2/users/organizations/",
+    "count": 3,
+    "status": "covered",
+    "ours": [
+      "src/app/api/organizations/route.ts GET",
+      "src/app/api/organizations/active/route.ts GET",
+      "src/app/api/organizations/[organizationId]/members/route.ts GET"
+    ],
+    "note": "只能读本人所属组织成员关系；无按任意 user_id 查询"
+  },
+  {
+    "path": "/v2/admin/changelogs",
+    "count": 2,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：更新日志集合"
+  },
+  {
+    "path": "/v2/admin/notifications",
+    "count": 2,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：通知配置"
+  },
+  {
+    "path": "/v2/admin/notifications/",
+    "count": 2,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：通知投递"
+  },
+  {
+    "path": "/v2/agent/model-profiles",
+    "count": 2,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/model-profiles/route.ts GET,POST",
+      "src/app/api/settings/model-profiles/[id]/route.ts PATCH,DELETE"
+    ],
+    "note": "模型档案（自定义 baseUrl/model/默认项）的增删改查"
+  },
+  {
+    "path": "/v2/api-keys",
+    "count": 2,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/api-keys/route.ts GET,POST"
+    ],
+    "note": "上游旧路径的 API key 集合；我方同名资源在 /api/settings/api-keys"
+  },
+  {
+    "path": "/v2/apps/",
+    "count": 2,
+    "status": "partial",
+    "ours": [
+      "src/app/api/atlas/[appId]/route.ts GET"
+    ],
+    "note": "只有 Atlas 两款（target-atlas/mjff）的只读 config/demo 数据；无 app 实体 CRUD"
+  },
+  {
+    "path": "/v2/artifact-shares",
+    "count": 2,
+    "status": "covered",
+    "ours": [
+      "src/app/api/artifact-shares/route.ts GET,POST",
+      "src/app/api/artifact-shares/[shareId]/route.ts GET,DELETE"
+    ],
+    "note": "独立分享实体：发起、按 kind/artifactId 列出、撤销；个人工作区 POST 403"
+  },
+  {
+    "path": "/v2/dictation/languages",
+    "count": 2,
+    "status": "internal",
+    "ours": [],
+    "note": "上游语音听写语言目录，非我方产品面"
+  },
+  {
+    "path": "/v2/files/apps/",
+    "count": 2,
+    "status": "absent",
+    "ours": [],
+    "note": "无 app 专属文件命名空间"
+  },
+  {
+    "path": "/v2/files/folders",
+    "count": 2,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/folder/route.ts POST,PATCH"
+    ],
+    "note": "建目录（POST）与目录改名（PATCH，有界同步：受影响行 >500 回 409 且一条不改，`src/app/api/files/folder/route.ts:111`）有；仍缺 GET 目录列举与 DELETE 删空目录，目录移动未做（见 /v2/files/folders/move/stream 条）。目录级下载见 /v2/files/folders/download 条"
+  },
+  {
+    "path": "/v2/files/results/bulk-download",
+    "count": 2,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/archive/route.ts POST"
+    ],
+    "note": "同步 ZIP 打包在；无 prepare/stream 两段式与大集合流式"
+  },
+  {
+    "path": "/v2/sessions/",
+    "count": 2,
+    "status": "covered",
+    "ours": [
+      "src/app/api/conversations/[id]/notes/route.ts GET,PUT"
+    ],
+    "note": "会话笔记 GET/PUT 已实现（w3）：Conversation.notes + notesUpdatedAt；body 兼容上游 {content} 与 {notes}。偏差：存 DB，不落 execution_trace/NOTES.md"
+  },
+  {
+    "path": "/v2/admin/changelog-assets/upload-url",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：日志素材上传签名"
+  },
+  {
+    "path": "/v2/admin/changelog-imports",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：日志导入"
+  },
+  {
+    "path": "/v2/admin/changelog-imports/",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游管理后台：日志导入详情"
+  },
+  {
+    "path": "/v2/agent/files/recent",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/route.ts GET"
+    ],
+    "note": "无 recent 专用端点；/api/projects 的 files 按 createdAt desc 全量返回，前端截取"
+  },
+  {
+    "path": "/v2/agent/files/uploads/search",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/files/search/route.ts GET"
+    ],
+    "note": "按文件名与相对路径大小写不敏感子串匹配，范围限定自己可读（逐条 resolveProjectFileAccess，含 ProjectMember / workspaceAccess 共享），过滤 execution_trace*.ipynb；空 q 回空数组，take<=50，扫描上限 5000 行并回 truncated"
+  },
+  {
+    "path": "/v2/agent/sessions/",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/chat/route.ts GET",
+      "src/app/api/conversations/[id]/route.ts GET"
+    ],
+    "note": "会话详情 = 消息列表 + 线程元数据（title/project/createdAt/skill）"
+  },
+  {
+    "path": "/v2/agent/sessions/search",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/conversations/search/route.ts GET"
+    ],
+    "note": "按 title/content 子串匹配本人会话，take<=20；跨项目/跨组织检索未开（成员侧共享搜索另批）"
+  },
+  {
+    "path": "/v2/agent/tinker-checkpoints/validate",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游开发期检查点校验工具，非用户面，我方不该实现"
+  },
+  {
+    "path": "/v2/agent/user/sessions/status",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/agent-runs/[id]/route.ts GET",
+      "src/app/api/jobs/[id]/route.ts GET"
+    ],
+    "note": "无「我的会话运行状态」聚合端点；运行态按 run/job 单查，前端自行拼装"
+  },
+  {
+    "path": "/v2/analytics/enterprise-signal",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游企业信号分析，属商业面"
+  },
+  {
+    "path": "/v2/analytics/single-tenant-docdb-signal",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游单租户 DocDB 信号，属运维面"
+  },
+  {
+    "path": "/v2/api-keys/",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/api-keys/[id]/route.ts DELETE"
+    ],
+    "note": "按 id 吊销，与 external-api-keys 同一实现"
+  },
+  {
+    "path": "/v2/auth/workos/invite",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "WorkOS 发邀请，上游身份供应商内部面"
+  },
+  {
+    "path": "/v2/changelogs",
+    "count": 1,
+    "status": "absent",
+    "ours": [],
+    "note": "用户可见的产品更新日志无实现（无路由、无页面）；上方 admin/changelogs 才是内部维护面"
+  },
+  {
+    "path": "/v2/changelogs/",
+    "count": 1,
+    "status": "absent",
+    "ours": [],
+    "note": "无单条更新日志详情端点/页面"
+  },
+  {
+    "path": "/v2/changelogs/latest",
+    "count": 1,
+    "status": "absent",
+    "ours": [],
+    "note": "无最新更新日志端点/未读标记"
+  },
+  {
+    "path": "/v2/cron-jobs",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/scheduled-tasks/route.ts GET,POST"
+    ],
+    "note": "定时任务集合的列表与创建"
+  },
+  {
+    "path": "/v2/dictation/sessions",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游语音听写会话，非我方产品面"
+  },
+  {
+    "path": "/v2/feedback",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/feedback/route.ts GET,POST"
+    ],
+    "note": "反馈提交（bug/suggestion/other，标题/正文/联系方式）"
+  },
+  {
+    "path": "/v2/feedback/experience",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/feedback/route.ts POST"
+    ],
+    "note": "单一反馈入口；无 experience 专用类型/评分字段"
+  },
+  {
+    "path": "/v2/feedback/session/",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/feedback/route.ts POST"
+    ],
+    "note": "Feedback 模型无 conversationId/session 快照，反馈无法自动带会话上下文"
+  },
+  {
+    "path": "/v2/files/all",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/route.ts GET"
+    ],
+    "note": "只返回 ensureProject 默认项目的文件，不是全部项目的聚合"
+  },
+  {
+    "path": "/v2/files/bulk-download/stream",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/archive/route.ts POST"
+    ],
+    "note": "只有一次性 ZIP 响应，无 SSE/分块进度流"
+  },
+  {
+    "path": "/v2/files/folder-contents",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/projects/[id]/files/tree/route.ts GET"
+    ],
+    "note": "以 tree?path=<dir> 等价列目录；无独立端点，语义一致（同一聚合逻辑，避免两套实现漂移）"
+  },
+  {
+    "path": "/v2/files/folders/download",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/projects/[id]/files/archive/route.ts GET",
+      "src/app/api/files/archive/route.ts POST"
+    ],
+    "note": "目录级 ZIP 已可下载：GET /api/projects/{id}/files/archive?path=&depth=，由 relPath 递归聚合、逐条过 resolveProjectFileAccess、过滤 execution_trace*.ipynb，zip 内保留相对路径；条目/体积超限直接报错不静默截断。另有既有的按路径清单打包 POST /api/files/archive"
+  },
+  {
+    "path": "/v2/files/folders/move/stream",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/[id]/move/route.ts POST"
+    ],
+    "note": "单文件可跨项目移动；文件夹移动与进度流未实现"
+  },
+  {
+    "path": "/v2/files/folders/rename",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/files/folder/route.ts PATCH"
+    ],
+    "note": "目录重命名：PATCH /api/files/folder {path,name}，有界同步（受影响行 > 500 回 409 folder_rename_requires_stream，一条都不改），逐条过 resolveProjectFileAccess 且要求可写，重名 409、非法名 400、不可读 404；上游是 SSE 流式进度，我方不做流式"
+  },
+  {
+    "path": "/v2/files/move-to-path",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/files/[id]/move/route.ts POST"
+    ],
+    "note": "按 file id + dest_project_id/folderId 移动（上游按路径）；跨项目时可回退复制+删源"
+  },
+  {
+    "path": "/v2/files/multipart/abort",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/uploads/[id]/route.ts GET"
+    ],
+    "note": "上传会话只能查状态；无 abort/取消端点（只能等过期）"
+  },
+  {
+    "path": "/v2/files/multipart/part-urls",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/uploads/init/route.ts POST",
+      "src/app/api/uploads/[id]/parts/[n]/route.ts PUT"
+    ],
+    "note": "init 给 uploadId/partSize/partCount，分片直接 PUT；无预签名 part URL"
+  },
+  {
+    "path": "/v2/files/project-uploads",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/route.ts GET",
+      "src/app/api/datasets/route.ts GET"
+    ],
+    "note": "上传件在 files、外部数据在 datasets，无统一 project-uploads 列表"
+  },
+  {
+    "path": "/v2/files/results",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/projects/route.ts GET"
+    ],
+    "note": "结果列表并入 /api/projects 的 files 数组；无独立结果集合端点"
+  },
+  {
+    "path": "/v2/files/results/bulk-delete",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/files/bulk-delete/route.ts POST"
+    ],
+    "note": "批量删除已补（W8）：上限 100、整批原子（任一不可写则一条不删）、viewer 403 project_read_only"
+  },
+  {
+    "path": "/v2/files/results/bulk-download/prepare",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/archive/route.ts POST"
+    ],
+    "note": "无 prepare 阶段（直接同步打包）"
+  },
+  {
+    "path": "/v2/files/results/copy-to-uploads/stream",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/results/copy-to-uploads/route.ts POST"
+    ],
+    "note": "已实现同步端点 `POST /api/files/results/copy-to-uploads`（上游是 SSE 进度流，我方无流式进度面，故记 partial）：把一次 run 的 AgentArtifact 复制进目标项目 `in/`，原件保留；同名同字节 skipped（幂等），同名异字节 dest_conflict 进 failed[]；部分失败逐条返回 failed[]，整体 ok 置 false"
+  },
+  {
+    "path": "/v2/files/tree",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/projects/[id]/files/tree/route.ts GET"
+    ],
+    "note": "目录树已补（W8）：?path= 前缀、逐条任务可见性、depth<=8 与单层 500 上限；隐藏产物（execution_trace*.ipynb）仍过滤"
+  },
+  {
+    "path": "/v2/files/upload/batch",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/route.ts POST",
+      "src/app/api/uploads/init/route.ts POST"
+    ],
+    "note": "单文件直传 + 分片会话；无 batch 预登记/idempotency_key 多文件信封"
+  },
+  {
+    "path": "/v2/files/upload/complete",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/uploads/[id]/complete/route.ts POST"
+    ],
+    "note": "分片汇总完成，缺片返回已收清单"
+  },
+  {
+    "path": "/v2/flags",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/flags/route.ts GET"
+    ],
+    "note": "回显 BIOMNI_FEATURE_FLAGS 的取值与判定谓词；enable_team_sharing 不是第二权限源，挡分享的是 org.type"
+  },
+  {
+    "path": "/v2/integrations/buckets",
+    "count": 1,
+    "status": "absent",
+    "ours": [],
+    "note": "integrations 只有第三方 API key（Adaptyv/Boltz/NVIDIA 等），无 bucket 绑定"
+  },
+  {
+    "path": "/v2/know-how/all-skills",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/skills/route.ts GET"
+    ],
+    "note": "官方 101 条 + 自建/团队/社区的全量技能目录"
+  },
+  {
+    "path": "/v2/know-how/imports/folder",
+    "count": 1,
+    "status": "absent",
+    "ours": [],
+    "note": "无目录导入技能；只能手工创建或复制"
+  },
+  {
+    "path": "/v2/know-how/imports/result-folder",
+    "count": 1,
+    "status": "absent",
+    "ours": [],
+    "note": "无从结果目录导入技能"
+  },
+  {
+    "path": "/v2/kyc/inquiries",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游 KYC 问询，属商业面"
+  },
+  {
+    "path": "/v2/kyc/status",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游 KYC 状态，属商业面"
+  },
+  {
+    "path": "/v2/license/lease",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游许可证租约，属商业/合规面"
+  },
+  {
+    "path": "/v2/license/refresh",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游许可证刷新，属商业/合规面"
+  },
+  {
+    "path": "/v2/license/status",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游许可证状态，属商业/合规面"
+  },
+  {
+    "path": "/v2/mcp/connections/preflight",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/connectors/route.ts POST"
+    ],
+    "note": "创建自定义 connector 时做 URL 安全校验；无连通性预检端点"
+  },
+  {
+    "path": "/v2/mcp/servers",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/connectors/route.ts GET,POST",
+      "src/app/api/settings/connectors/[key]/route.ts PATCH,DELETE"
+    ],
+    "note": "2 个内置 MCP（github/linear）+ 自定义 connector；只有启用/连接状态布尔，无 OAuth 握手"
+  },
+  {
+    "path": "/v2/notifications",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/notifications/route.ts GET",
+      "src/app/api/notifications/[id]/route.ts PATCH"
+    ],
+    "note": "站内通知列表 + 单条已读；仅站内记录，不做邮件/短信投递"
+  },
+  {
+    "path": "/v2/public-platform-notice",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游平台公告（运维广播），我方不该按 API 实现"
+  },
+  {
+    "path": "/v2/queue/",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游内部队列操作"
+  },
+  {
+    "path": "/v2/queue/status",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/queue/status/route.ts GET"
+    ],
+    "note": "端点已回本人 running/queued 计数；我方没有准入队列，position 恒 null，不编造排队位次"
+  },
+  {
+    "path": "/v2/redoc",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游 API 文档页（Redoc），非产品端点"
+  },
+  {
+    "path": "/v2/surveys/product-nps",
+    "count": 1,
+    "status": "internal",
+    "ours": [],
+    "note": "上游 NPS 问卷，属商业面"
+  },
+  {
+    "path": "/v2/users/invitations",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/organizations/invitations/lookup/route.ts POST",
+      "src/app/api/organizations/invitations/accept/route.ts POST"
+    ],
+    "note": "可凭 token 预览/接受邀请；不能列出「我的全部待接受邀请」"
+  },
+  {
+    "path": "/v2/users/me/email/change-confirm",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/profile/route.ts PUT"
+    ],
+    "note": "无确认阶段（也就没有 token 校验与旧邮箱通知）"
+  },
+  {
+    "path": "/v2/users/me/email/change-request",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/profile/route.ts PUT"
+    ],
+    "note": "改邮箱是即时写入，无验证码/双确认请求阶段"
+  },
+  {
+    "path": "/v2/users/me/email/eligibility",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/profile/route.ts PUT"
+    ],
+    "note": "邮箱可直接在资料里改，无需预检；无 eligibility/占用检查端点"
+  },
+  {
+    "path": "/v2/users/me/external-api-keys/",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/api-keys/[id]/route.ts DELETE"
+    ],
+    "note": "按 id 吊销"
+  },
+  {
+    "path": "/v2/users/me/onboarding-info",
+    "count": 1,
+    "status": "partial",
+    "ours": [
+      "src/app/api/settings/profile/route.ts GET,PUT"
+    ],
+    "note": "只有组织/职位/研究方向；无 onboarding 完成态、use_case、data_types 字段"
+  },
+  {
+    "path": "/v2/users/me/personalization",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/settings/personalization/route.ts GET,PUT"
+    ],
+    "note": "代码语言/图片格式/主题/附加要求/复用/自动评审/子任务整对象读写"
+  },
+  {
+    "path": "/v2/users/me/tos",
+    "count": 1,
+    "status": "covered",
+    "ours": [
+      "src/app/api/users/me/tos/route.ts GET,POST"
+    ],
+    "note": "服务条款接受记录：GET 回 {currentVersion,acceptedVersion,acceptedAt,needsAcceptance}，POST 记录接受（INSERT ON CONFLICT DO NOTHING，重复接受不增行、不改首次时间）；版本不符 400 terms_version_mismatch；只记 userId+version+acceptedAt（不记 IP/UA），条款页底部提供同意入口；未做「未接受就拦截其它 API」"
+  }
+]

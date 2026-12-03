@@ -29,14 +29,14 @@ const BLOCKED_IMAGING: Record<string, string> = {
 const THRESHOLD_ONLY = new Set(["threshold"]);
 
 export function bioimagingGpuWeightsConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(String(env.BIOGENIUS_NNUNET_WEIGHTS || env.BIOGENIUS_BIOIMAGING_WEIGHTS || "").trim());
+  return Boolean(String(env.BIOMNI_NNUNET_WEIGHTS || env.BIOMNI_BIOIMAGING_WEIGHTS || "").trim());
 }
 
 export function bioimagingFullSegRefusal(env: NodeJS.ProcessEnv = process.env): string {
   if (bioimagingGpuWeightsConfigured(env)) {
-    return "检测到 BIOGENIUS_NNUNET_WEIGHTS 或 BIOGENIUS_BIOIMAGING_WEIGHTS，但本进程不加载这些权重，也不调用 nnU-Net 或配准。作业失败，不返回占位分割。";
+    return "检测到 BIOMNI_NNUNET_WEIGHTS 或 BIOMNI_BIOIMAGING_WEIGHTS，但本进程不加载这些权重，也不调用 nnU-Net 或配准。作业失败，不返回占位分割。";
   }
-  return "没有 GPU 权重（未设置 BIOGENIUS_NNUNET_WEIGHTS）。本进程不调用 nnU-Net，也不做刚体、仿射或形变配准。作业失败，不返回占位分割。";
+  return "没有 GPU 权重（未设置 BIOMNI_NNUNET_WEIGHTS）。本进程不调用 nnU-Net，也不做刚体、仿射或形变配准。作业失败，不返回占位分割。";
 }
 
 function refuseVolumes(ctx: RunnerContext) {

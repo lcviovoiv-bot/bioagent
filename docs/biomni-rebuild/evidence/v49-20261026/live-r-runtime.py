@@ -5,14 +5,14 @@ import os
 import sys
 import time
 
-BASE = Path('/opt/biogenius-acceptance-20261025')
-RROOT = Path('/opt/biogenius-acceptance-20261026/r-runtime')
+BASE = Path('/opt/biomni-acceptance-20261025')
+RROOT = Path('/opt/biomni-acceptance-20261026/r-runtime')
 sys.path.insert(0, str(BASE / 'v49-code/services/biomni-worker'))
 from a1_sandbox_session import A1SandboxSession, SessionConfig
 from sandbox_backend import SandboxConfig
 
-state = Path('/var/lib/biogenius-acceptance-v46').resolve()
-root = Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service')
+state = Path('/var/lib/biomni-acceptance-v46').resolve()
+root = Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service')
 if os.getuid() != 63952 or root.stat().st_uid != os.getuid():
     raise SystemExit('unexpected_acceptance_identity')
 (root / 'cgroup.subtree_control').write_text('+cpu +memory +pids')
@@ -28,12 +28,12 @@ suppressPackageStartupMessages(library(apeglm))
 stopifnot(!dir.exists('/root'), Sys.getenv('OMP_NUM_THREADS') == '1', Sys.getenv('OPENBLAS_NUM_THREADS') == '1')
 stopifnot(identical(list.files('/etc', all.files=TRUE, no..=TRUE), 'alternatives'),
           identical(list.files('/etc/alternatives', all.files=TRUE, no..=TRUE), 'which'),
-          !dir.exists('/opt/biogenius-acceptance-20261026/private'),
+          !dir.exists('/opt/biomni-acceptance-20261026/private'),
           Sys.getenv('OPENAI_API_KEY') == '', Sys.getenv('DEEPSEEK_API_KEY') == '')
 mounts <- strsplit(readLines('/proc/self/mountinfo'), ' ', fixed=TRUE)
-for (prefix in c('/r-runtime', '/opt/biogenius-acceptance-20261026/r-runtime')) {
+for (prefix in c('/r-runtime', '/opt/biomni-acceptance-20261026/r-runtime')) {
   stopifnot(any(vapply(mounts, function(m) m[5] == prefix && 'ro' %in% strsplit(m[6], ',', fixed=TRUE)[[1]], logical(1))))
-  writable <- suppressWarnings(file.create(paste0(prefix, '/biogenius-write-probe')))
+  writable <- suppressWarnings(file.create(paste0(prefix, '/biomni-write-probe')))
   stopifnot(!writable)
 }
 cat(paste0('R=',getRversion()), paste0('DESeq2=',packageVersion('DESeq2')),

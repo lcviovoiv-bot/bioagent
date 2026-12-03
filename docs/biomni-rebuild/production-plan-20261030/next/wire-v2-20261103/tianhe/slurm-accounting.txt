@@ -1,3 +1,0 @@
-JobID|JobName|State|ExitCode|Elapsed|NodeList|ReqMem|Partition
-7283206|a1wirev2|COMPLETED|0:0|00:00:08|cn6153|4G|ft_test
-7283206.batch|batch|COMPLETED|0:0|00:00:08|cn6153||

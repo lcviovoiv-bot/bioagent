@@ -20,7 +20,15 @@ import { getActiveProSubscription, PRO_HPC_PRIORITY } from "@/lib/billing/pro-su
 /** HPC claim priority for a paying Pro subscriber. */
 const PRO_PRIORITY = PRO_HPC_PRIORITY;
 
-type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
+/**
+ * The pricing identity of one approved submission: the frozen spec the caller
+ * reviewed. It is not a database row, and no ``Job.planId`` is derived from it.
+ */
+type ApprovedPlan = {
+  id: string;
+  pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number;
+  sampleCount: number; paramsJson: string;
+};
 
 function runtimeTokenEstimate(paramsJson?: string): number {
   if (paramsJson === undefined) return 15;
@@ -77,11 +85,19 @@ export async function fundApprovedRuntime(input: {
     // `freezeForPlanConfirm` refuses it before any outbound call. Short-circuiting
     // earlier would leave the caller's funding_unknown path without the Job and
     // quota reservation it has to reconcile.
-    const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
-    const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
-    if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
-    const decision=await readFundingDecision(closeGrantSql(tx),run.id,funding.options);
-    if(decision?.kind==="no_funds_close") throw new Error("runtime_funding_closed");
+    // Biomni parity: a usage-funded run owns no epoch, origin or freeze decision,
+    // so resolving one here would reject every approve on a deployment that
+    // legitimately has no epoch rows (`funding_epoch_unverified`) even though
+    // nothing was ever frozen. The usage mirror in Job/TaskBill is the whole gate.
+    let funding: Awaited<ReturnType<typeof resolveFundingContext>> | null = null;
+    let decision: Awaited<ReturnType<typeof readFundingDecision>> | null = null;
+    if (billingAuthority !== "usage") {
+      funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
+      const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
+      if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
+      decision=await readFundingDecision(closeGrantSql(tx),run.id,funding.options);
+      if(decision?.kind==="no_funds_close") throw new Error("runtime_funding_closed");
+    }
     const approvedBudget = JSON.parse(run.budgetJson) as { maxCostFen?: unknown };
     if (!Number.isSafeInteger(approvedBudget.maxCostFen) || Number(approvedBudget.maxCostFen) < estimateFrozenFen(budget)) throw new Error("runtime_cost_ceiling_changed");
     const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
@@ -89,7 +105,7 @@ export async function fundApprovedRuntime(input: {
       const prior = parseWorkflowMeta(existing.workflowMetaJson) as ReturnType<typeof parseWorkflowMeta> & { runtimeFundingInputHash?: string };
       if (prior.runtimeModelMeter === "broker") metadata.runtimeModelMeter = "broker";
       if (existing.userId !== input.userId || existing.projectId !== input.plan.projectId ||
-        existing.planId !== input.plan.id || existing.pipelineId !== input.plan.pipelineId ||
+        existing.pipelineId !== input.plan.pipelineId ||
         existing.adapter !== "agent-runtime" || existing.externalId !== `agent-runtime:${input.runId}` ||
         existing.cpus !== input.plan.cpus || existing.memMb !== input.plan.memMb || existing.timeSec !== input.plan.timeSec ||
         existing.status !== "queued" || prior.runtimeFundingInputHash !== runtimeFundingInputHash || prior.agentRuntimeRunId !== input.runId ||
@@ -110,13 +126,13 @@ export async function fundApprovedRuntime(input: {
           if (!decision || decision.kind!=="local_freeze" || decision.billId!==existing.bill.id || !decision.freezeLedgerId || decision.amountFen!==estimateFrozenFen(budget)) {
             throw new Error("runtime_funding_retry_scope_mismatch");
           }
-          await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding.options);
+          await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding!.options);
           alreadyFunded = true;
         }
       } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
     } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
     else await tx.job.create({ data: {
-      id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: input.plan.id,
+      id: jobId, userId: input.userId, projectId: input.plan.projectId,
       pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
       cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec,
@@ -171,7 +187,7 @@ export async function assertRuntimeFunded(runId: string) {
 export async function closeRuntimeBilling(runId: string, status: "completed" | "failed" | "cancelled", request?: Request) {
   const run = await prisma.agentRun.findUnique({ where: { id: runId } });
   if (!run || run.status !== status || run.billingSettledAt || !run.billingJobId) return;
-  const job = await prisma.job.findUnique({ where: { id: run.billingJobId }, include: { bill: true, plan: true } });
+  const job = await prisma.job.findUnique({ where: { id: run.billingJobId }, include: { bill: true } });
   if (!job) throw new Error("runtime_billing_job_missing");
   // A control freeze may have succeeded before its local mirror was persisted.
   // Never mark it settled based only on the absence of that mirror.

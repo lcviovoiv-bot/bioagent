@@ -6,11 +6,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
 )
 
 func TestPaymentV2CrossRecipientRaceAndAtomicFailure(t *testing.T) {
-	pool, installer := testfunding.PoolWithInstaller(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
+	pool, installer := testfunding.PoolWithInstaller(t, "BIOMNI_GO_TEST_DATABASE_URL")
 	ctx := context.Background()
 	t.Setenv("BIOAGENT_PAYMENT_WRITER_EPOCH", "atomic-test")
 	var epoch string

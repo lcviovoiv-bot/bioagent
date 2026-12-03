@@ -40,6 +40,10 @@ from a1_sandbox_session import A1SandboxSession, SessionConfig
 from sandbox_backend import SandboxConfig
 
 _MAX_BODY = 1_000_000
+# The endpoint authenticates with a bearer token only, so it must never be
+# reachable from off-host. Anything else requires
+# BIOMNI_CHAT_A1_ALLOW_NON_LOOPBACK=1, a separate and explicit opt-in.
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 # A1SandboxSession labels chat sandboxes "chat-<sessionId>" and rejects run ids
 # longer than 120 characters, so a session id may be at most 115 here. The
 # shared _SESSION_ID pattern is narrowed to keep that limit a validation error
@@ -76,7 +80,11 @@ class ChatConfig:
         runtime_root = Path(os.environ.get("BIOMNI_SANDBOX_RUNTIME_ROOT", sys.prefix)).absolute()
         config = cls()
         config.token = token
-        config.host = os.environ.get("BIOMNI_CHAT_A1_HOST", "127.0.0.1")
+        config.host = os.environ.get("BIOMNI_CHAT_A1_HOST", "127.0.0.1").strip()
+        # A bearer-only execution door bound to 0.0.0.0 is a public door. Refuse
+        # at startup rather than serving on an unintended interface.
+        if config.host not in _LOOPBACK_HOSTS and os.environ.get("BIOMNI_CHAT_A1_ALLOW_NON_LOOPBACK") != "1":
+            raise RuntimeError("chat_a1_host_not_loopback")
         config.port = int(os.environ.get("BIOMNI_CHAT_A1_PORT", "18792"))
         config.max_sessions = int(os.environ.get("BIOMNI_CHAT_A1_MAX_SESSIONS", "4"))
         config.idle_seconds = int(os.environ.get("BIOMNI_CHAT_A1_IDLE_SECONDS", "900"))
@@ -388,6 +396,12 @@ def main() -> int:
     except RuntimeError as error:
         print(str(error), file=sys.stderr)
         return 2
+    except OSError as error:
+        # Bind failures (EADDRINUSE / EACCES) used to escape as a traceback.
+        # With Restart=on-failure + RestartSec=3 that turned one occupied port
+        # into a silent 3-second crash loop instead of one readable line.
+        print(f"chat_a1_bind_failed:{error.errno}", file=sys.stderr)
+        return 3
     return 0
 
 

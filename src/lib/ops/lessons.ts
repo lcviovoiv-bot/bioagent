@@ -17,8 +17,8 @@ import { cjkBigrams, lexicalScore, normalizeQuery } from "@/lib/agent/text";
  */
 
 /** Tests may redirect the store; production/dev default to <cwd>/data/lessons. */
-export const LESSONS_ROOT = process.env.BIOGENIUS_LESSONS_ROOT
-  ? join(process.env.BIOGENIUS_LESSONS_ROOT)
+export const LESSONS_ROOT = process.env.BIOMNI_LESSONS_ROOT
+  ? join(process.env.BIOMNI_LESSONS_ROOT)
   : join(process.cwd(), "data/lessons");
 
 export type LessonMeta = {
@@ -46,11 +46,11 @@ export function lessonExistsForJob(root: string, jobId: string): boolean {
 
 /** Metadata is embedded as a single HTML comment — grep-able, human-readable. */
 export function metaComment(meta: LessonMeta): string {
-  return `<!-- biogenius-lesson ${JSON.stringify(meta)} -->`;
+  return `<!-- biomni-lesson ${JSON.stringify(meta)} -->`;
 }
 
 export function parseLessonMeta(content: string): LessonMeta | null {
-  const m = content.match(/<!-- biogenius-lesson (\{.*?\}) -->/);
+  const m = content.match(/<!-- biomni-lesson (\{.*?\}) -->/);
   if (!m) return null;
   try {
     const meta = JSON.parse(m[1]) as LessonMeta;
@@ -85,7 +85,7 @@ function readLessonFile(root: string, file: string): Lesson | null {
     const raw = readFileSync(full, "utf8");
     const meta = parseLessonMeta(raw);
     if (!meta) return null;
-    const withoutMeta = raw.replace(/<!-- biogenius-lesson \{.*?\} -->\n?/, "");
+    const withoutMeta = raw.replace(/<!-- biomni-lesson \{.*?\} -->\n?/, "");
     const title = withoutMeta.match(/^# (.+)$/m)?.[1] ?? meta.jobId;
     return { ...meta, file: full, title, markdown: withoutMeta };
   } catch {

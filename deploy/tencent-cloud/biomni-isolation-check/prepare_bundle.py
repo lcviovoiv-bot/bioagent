@@ -33,7 +33,7 @@ def main():
     files = {path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
              for path in sorted(output.rglob("*")) if path.is_file()}
     proposals = {}
-    for name in ("biogenius-isolation-check-c0465ef9.service", "config.env.example", "apparmor-profile.example", "README.md"):
+    for name in ("biomni-isolation-check-c0465ef9.service", "config.env.example", "apparmor-profile.example", "README.md"):
         shutil.copyfile(here / name, output / name)
         proposals[name] = hashlib.sha256((output / name).read_bytes()).hexdigest()
     raw = (json.dumps({"commit": COMMIT, "files": files}, sort_keys=True, indent=2) + "\n").encode()

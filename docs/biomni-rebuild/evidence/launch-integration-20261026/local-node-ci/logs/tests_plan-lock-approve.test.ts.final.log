@@ -8,7 +8,7 @@ TAP version 13
 # (node:32164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Prisma schema loaded from prisma\\schema.prisma
-# Datasource "db": SQLite database "plan-lock.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-plan-lock-jBdWmO/plan-lock.db"
+# Datasource "db": SQLite database "plan-lock.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-plan-lock-jBdWmO/plan-lock.db"
 # Your database is now in sync with your Prisma schema. Done in 282ms
 # (node:32164) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # Subtest: plan summary and approve routing

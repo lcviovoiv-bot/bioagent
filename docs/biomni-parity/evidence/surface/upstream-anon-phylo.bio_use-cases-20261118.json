@@ -1,0 +1,411 @@
+{
+ "requested": "https://phylo.bio/use-cases",
+ "ts": "2026-11-18T08:35:46.521Z",
+ "docStatus": [
+  200,
+  200
+ ],
+ "url": "https://phylo.bio/use-cases",
+ "title": "Use Cases | Phylo",
+ "ready": "interactive",
+ "htmlLen": 91598,
+ "bodyKids": 24,
+ "scripts": 40,
+ "chars": 1838,
+ "head": "Use Cases\nEnterprise\nResearch\nBlog\nCompany\nAbout\nCareers\nPricing\nBiomni Lab\nUseCaseGallery\n\nSeehowresearchersuseBiomniLabtoacceleratediscoverieseveryday.\n\nDESeq2 RNA-seq Analysis\n\nView use case in Biomni Lab →\n\nSurvival Analysis\n\nView use case in Biomni Lab →\n\nBinder Design\n\nView use case in Biomni Lab →\n\nPrimer Design\n\nView use case in Biomni Lab →\n\nGene Regulatory Network Analysis\n\nView use case in Biomni Lab →\n\nPolygenic Risk Score Analysis\n\nView use case in Biomni Lab →\n\nFine-mapping Analysis\n\nView use case in Biomni Lab →\n\nBinding Affinity ML Model Building\n\nView use case in Biomni Lab →\n\nBiomarker Panel Design\n\nView use case in Biomni Lab →\n\nVariant Annotation\n\nView use case in Biomni Lab →\n\nMendelian Randomization\n\nView use case in Biomni Lab →\n\nPseudotime Trajectory Analysis\n\nView ",
+ "ctrls": [
+  {
+   "tag": "button",
+   "role": "",
+   "text": "",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Company",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "About",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Pricing",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab",
+   "href": "/biomni",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "DESeq2 RNA-seq Analysis\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_3bcad522e5da4a398db8494d1fb3d7df",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Survival Analysis\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_7a192f560c9340818a36d3e002d7a0d9",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Binder Design\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_577a18af9c554ab8a02729b5e94c2d5d",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Primer Design\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_1f27f981690a454bb7ea28ae272649b0",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Gene Regulatory Network Analysis\n\nView use case in Biomni La",
+   "href": "https://biomni.phylo.bio/replay/share_e6d8e114c68a44a4834f656af570a085",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Polygenic Risk Score Analysis\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_e666a200320941178d4a012cd394583f",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Fine-mapping Analysis\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_765f36d4d3004e29812c5e2159c738d3",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Binding Affinity ML Model Building\n\nView use case in Biomni ",
+   "href": "https://biomni.phylo.bio/replay/share_07da0b7a7d5341949618352ddb7323a0",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomarker Panel Design\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_b89a6417fe70489f8486653aa72a275b",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Variant Annotation\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_e15040d8463946c68f6fba560bdad5b9",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Mendelian Randomization\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_a1449d98deb04b74929b5efa15cd46f4",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Pseudotime Trajectory Analysis\n\nView use case in Biomni Lab ",
+   "href": "https://biomni.phylo.bio/replay/share_fc4165e325a341ff9e7039b60e84af53",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Clinical Trial Landscaping\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_b7b5e6af4162415c8cb1e57a9a4ad9a2",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Proteomics Differential Expression Analysis\n\nView use case i",
+   "href": "https://biomni.phylo.bio/replay/share_010162a13f0f4920945b25ced069021e",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "scRNA-seq Cell Annotation\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_406d7ba723da4068b3dcd2bf1de03606",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Spatial Transcriptomics Analysis\n\nView use case in Biomni La",
+   "href": "https://biomni.phylo.bio/replay/share_2a2fe0824d204457ab63514b1d6d363a",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Protein Structure Prediction\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_9dc17cb347a04106aa8f0113f4cf00a6",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Gene Co-expression Network Analysis\n\nView use case in Biomni",
+   "href": "https://biomni.phylo.bio/replay/share_359c5ec67cda461e9640a9d6da7324cc",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Cell-cell Communication Analysis\n\nView use case in Biomni La",
+   "href": "https://biomni.phylo.bio/replay/share_97484c88361547bc984c70955eb82496",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Microbiome Analysis\n\nView use case in Biomni Lab →",
+   "href": "https://biomni.phylo.bio/replay/share_38f0d3d4567a4a22bac6677a73a885b0",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Try Biomni Lab",
+   "href": "https://biomni.phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "View research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Team",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "FAQ",
+   "href": "/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Trust Center",
+   "href": "https://trust.phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie Settings",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "X",
+   "href": "https://x.com/phylo_bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "LinkedIn",
+   "href": "https://linkedin.com/company/phylo-bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Email",
+   "href": "mailto:contact@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Slack",
+   "href": "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Decline",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Accept All",
+   "href": "",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 49
+}

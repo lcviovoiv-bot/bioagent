@@ -12,7 +12,7 @@ const dbPath = join(process.cwd(), "prisma", "chat-memory.db").replace(/\\/g, "/
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 // Rule replies only, unless a test opts in by setting a key (see the LLM test).
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 
@@ -83,15 +83,26 @@ describe("renderCardsDigest", () => {
     const { renderCardsDigest } = await import("../src/lib/agent/history");
     const payload = JSON.stringify({
       cards: [
-        { kind: "plan", plan: { name: "Bulk RNA-Seq", estimateCredits: "12", status: "draft" } },
+        { kind: "pipelines", items: [{ id: "a" }, { id: "b" }] },
+        { kind: "job", jobId: "ar_1", status: "queued" },
         { kind: "citations", docs: [{ id: "1" }, { id: "2" }] },
       ],
       mode: "orchestrate",
     });
     const digest = renderCardsDigest(payload);
-    assert.match(digest, /已起草计划「Bulk RNA-Seq」/);
-    assert.match(digest, /预估 12 积分/);
+    assert.match(digest, /展示了 2 个分析项目目录/);
+    assert.match(digest, /任务 ar_1 当前状态 queued/);
     assert.match(digest, /引用了 2 条内部依据/);
+  });
+
+  it("digests nothing for the retired plan cards", async () => {
+    const { renderCardsDigest } = await import("../src/lib/agent/history");
+    const plan = JSON.stringify({ cards: [{ kind: "plan", plan: { name: "Bulk RNA-Seq", estimateCredits: "12", status: "draft" } }] });
+    const upgrade = JSON.stringify({ cards: [{ kind: "upgrade_draft", name: "Bulk RNA-Seq" }] });
+    // A resurrected plan card must be visible here, not silently replayed as if
+    // the product still drafted plans.
+    assert.equal(renderCardsDigest(plan), "");
+    assert.equal(renderCardsDigest(upgrade), "");
   });
 
   it("counts a catalog card so 「刚才那些流程」 stays answerable", async () => {
@@ -151,9 +162,9 @@ describe("conversation memory (DB)", () => {
       data: {
         conversationId: conv.id,
         role: "assistant",
-        content: "已按单细胞流程起草。",
+        content: "已交给 A1 执行。",
         payload: JSON.stringify({
-          cards: [{ kind: "plan", plan: { name: "scRNA-Seq", estimateCredits: "30", status: "draft" } }],
+          cards: [{ kind: "job", jobId: "ar_mem-1", status: "queued" }],
         }),
       },
     });
@@ -164,8 +175,9 @@ describe("conversation memory (DB)", () => {
       ["user", "assistant"],
     );
     assert.equal(turns[0].content, "做单细胞 RNA-Seq 分析");
-    // The card digest rides along, so 智生 remembers it drafted a plan.
-    assert.match(turns[1].content, /已起草计划「scRNA-Seq」/);
+    // The card digest rides along, so 智生 remembers which run it started.
+    assert.match(turns[1].content, /任务 ar_mem-1 当前状态 queued/);
+    assert.doesNotMatch(turns[1].content, /已起草计划/);
 
     // Someone else's id must not surface this transcript.
     const foreign = await loadConversationHistory({ conversationId: conv.id, userId: "u-mem-other" });
@@ -187,7 +199,7 @@ describe("conversation memory (DB)", () => {
     });
 
     // Opt this test into the LLM path and capture what the engine actually posts.
-    process.env.BIOGENIUS_CHAT_LLM = "";
+    process.env.BIOMNI_CHAT_LLM = "";
     process.env.DEEPSEEK_API_KEY = "test-key";
     const calls: { messages: { role: string; content: string }[]; response_format?: unknown }[] = [];
     const realFetch = globalThis.fetch;
@@ -236,7 +248,7 @@ describe("conversation memory (DB)", () => {
       assert.doesNotMatch(second[0].content, /做单细胞 RNA-Seq 分析/);
     } finally {
       globalThis.fetch = realFetch;
-      process.env.BIOGENIUS_CHAT_LLM = "0";
+      process.env.BIOMNI_CHAT_LLM = "0";
       delete process.env.DEEPSEEK_API_KEY;
       await prisma.$disconnect();
     }
@@ -250,7 +262,7 @@ describe("conversation memory (DB)", () => {
     let requestModel = "";
     try {
       for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "snapshot-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "snapshot-private-key", LLM_MAX_OUTPUT_TOKENS: "1024" });
+      Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "snapshot-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "snapshot-private-key", LLM_MAX_OUTPUT_TOKENS: "1024" });
       globalThis.fetch = (async (_url, init) => {
         requestModel = JSON.parse(String(init?.body)).model;
         const message = await prisma.message.findFirst({ where: { role: "user", conversation: { userId: "u-model-snapshot" } }, orderBy: { createdAt: "desc" } });
@@ -290,7 +302,7 @@ describe("conversation memory (DB)", () => {
     });
     try {
       for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "failure-test-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "failure-test-private-key" });
+      Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "failure-test-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "failure-test-private-key" });
       globalThis.fetch = (async () => { dispatched++; throw new Error("model dispatch must not occur"); }) as typeof fetch;
       const { runZhisheng } = await import("../src/lib/agent/engine");
       const result = await runZhisheng({ query: "Explain a research concept", userId: "u-model-snapshot-write-fail" });
@@ -321,7 +333,7 @@ describe("conversation memory (DB)", () => {
     let first: Promise<unknown> | undefined;
     try {
       for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "concurrent-model-one", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "concurrent-private-key" });
+      Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "concurrent-model-one", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "concurrent-private-key" });
       globalThis.fetch = (async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         const query = body.messages.at(-1).content as string;
@@ -364,24 +376,13 @@ describe("conversation memory (DB)", () => {
   });
 });
 
-describe("ChatPane remembers the thread", () => {
-  it("persists the conversation id per account and replays it on mount", () => {
-    const chat = read("src/components/workbench/ChatPane.tsx");
-    // The id is namespaced by user so two accounts on one browser never resume
-    // each other's thread.
-    assert.match(chat, /zs_chatCid:\$\{localStorage\.getItem\(USER_KEY\)/);
-    assert.match(chat, /localStorage\.setItem\(key, payload\.conversationId\)/);
-    // History is fetched from the (previously unused) GET endpoint on mount.
-    assert.match(chat, /\/api\/chat\?conversationId=/);
-    assert.match(chat, /localStorage\.removeItem\(key\)/);
-    // The greeting waits for the restore so it does not flash over history.
-    assert.match(chat, /!restoring && messages\.length === 0/);
-    assert.match(chat, /新对话/);
-  });
-
+describe("conversation history", () => {
   it("serves history from the stored transcript", () => {
     const route = read("src/app/api/chat/route.ts");
-    assert.match(route, /prisma\.message\.findMany/);
-    assert.match(route, /conversation: \{ userId \}/);
+    // S3 retired the inline Prisma query in favour of the shared conversation
+    // read model that GET /api/conversations/[id] also uses.
+    assert.match(route, /loadConversationView/);
+    assert.match(route, /conversationExists: true/);
+    assert.match(route, /messages: view\.messages/);
   });
 });

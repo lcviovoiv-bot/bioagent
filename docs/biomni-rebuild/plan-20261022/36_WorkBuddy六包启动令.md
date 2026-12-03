@@ -20,7 +20,7 @@
 新实例沿用客户端已有模型/工具，不需安装/下载/新插件。将下文OWNER替换为WorkBuddy-1至6；QC实例继续原包，不抢本表。
 
 ```text
-你是 OWNER。仓库lcviovoiv-bot/BioGenius，先只读读取
+你是 OWNER。仓库lcviovoiv-bot/BioAgent，先只读读取
 codex/bioagent-dialogue-foundation-20261023分支的
 docs/biomni-rebuild/plan-20261022/36_WorkBuddy六包启动令.md、
 agents/OWNER.md、35_WB123与QC13交付复审.md及15_主控审查与派工.json本人记录。

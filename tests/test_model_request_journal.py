@@ -29,7 +29,7 @@ class RequestJournalTests(unittest.TestCase):
 
     def test_persist_before_send_distinct_logical_calls_and_reuse_same_request(self):
         first, second = self.request(), self.request()
-        first.headers.update({'Idempotency-Key': 'untrusted', 'X-Biogenius-Request-Id': 'different'})
+        first.headers.update({'Idempotency-Key': 'untrusted', 'X-Biomni-Request-Id': 'different'})
         self.journal.bind(first)
         first_id = first.headers['Idempotency-Key']
         raw = (self.root / 'calls' / (first_id + '.json')).read_bytes()
@@ -39,12 +39,12 @@ class RequestJournalTests(unittest.TestCase):
         self.assertEqual(record['status'], 'prepared')
         self.journal.bind(first)
         self.assertEqual(first.headers['Idempotency-Key'], first_id)
-        self.assertEqual(first.headers['X-Biogenius-Request-Id'], first_id)
+        self.assertEqual(first.headers['X-Biomni-Request-Id'], first_id)
         self.journal.bind(second)
         self.assertNotEqual(second.headers['Idempotency-Key'], first_id)
         self.assertEqual(len(list((self.root / 'calls').iterdir())), 2)
-        self.assertEqual(first.headers['X-Biogenius-Run-Id'], 'run-one')
-        self.assertEqual(first.headers['X-Biogenius-Revision'], '7')
+        self.assertEqual(first.headers['X-Biomni-Run-Id'], 'run-one')
+        self.assertEqual(first.headers['X-Biomni-Revision'], '7')
 
     def test_scoped_config_requires_matching_journal(self):
         base = 'http://127.0.0.1:18790/v1/approved-runs/run-one/revisions/7'
@@ -82,12 +82,12 @@ class RequestJournalTests(unittest.TestCase):
 
     def test_async_hook_and_trusted_scope_overwrite_caller_headers(self):
         request = self.request()
-        request.headers.update({'Idempotency-Key':'caller', 'X-Biogenius-Run-Id':'other',
-                                'X-Biogenius-Revision':'999'})
+        request.headers.update({'Idempotency-Key':'caller', 'X-Biomni-Run-Id':'other',
+                                'X-Biomni-Revision':'999'})
         asyncio.run(self.journal.bind_async(request))
         self.assertNotEqual(request.headers['Idempotency-Key'], 'caller')
-        self.assertEqual(request.headers['X-Biogenius-Run-Id'], 'run-one')
-        self.assertEqual(request.headers['X-Biogenius-Revision'], '7')
+        self.assertEqual(request.headers['X-Biomni-Run-Id'], 'run-one')
+        self.assertEqual(request.headers['X-Biomni-Revision'], '7')
 
     def test_existing_journal_and_excessive_calls_refused(self):
         with self.assertRaisesRegex(RequestJournalError, 'journal_unavailable'):

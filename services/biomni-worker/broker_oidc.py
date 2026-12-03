@@ -23,15 +23,15 @@ import time
 from dataclasses import dataclass
 
 ISSUER = 'https://broker-preprod.bioagent.cloud'
-# JWT aud configured on pool biogenius-preprod / provider broker-runtime.
+# JWT aud configured on pool biomni-preprod / provider broker-runtime.
 OIDC_AUDIENCE = (
     'https://iam.googleapis.com/projects/81413412308/locations/global/'
-    'workloadIdentityPools/biogenius-preprod/providers/broker-runtime'
+    'workloadIdentityPools/biomni-preprod/providers/broker-runtime'
 )
 # STS token-exchange audience. Distinct from OIDC_AUDIENCE; never placed in JWT aud.
 STS_AUDIENCE = (
     '//iam.googleapis.com/projects/81413412308/locations/global/'
-    'workloadIdentityPools/biogenius-preprod/providers/broker-runtime'
+    'workloadIdentityPools/biomni-preprod/providers/broker-runtime'
 )
 DISCOVERY_PATH = '/.well-known/openid-configuration'
 JWKS_PATH = '/.well-known/jwks.json'

@@ -1,0 +1,409 @@
+name: a1-inspect
+
+# Read-only inspection of the A1 kernel/worker units on the self-hosted
+# biomni-a1 runner, plus one deliberate side effect: `stabilize` stops units
+# that are stuck in a restart loop so a broken deployment does not churn the
+# box while it is being fixed.
+#
+# Why this exists: the A1 data plane is served by hand-built systemd units that
+# live outside this repository (biomni-rpc-a1-exec.sh, its env file, its
+# drop-ins). When the app tree is refreshed under a running process, the units
+# can be left holding a pre-rename environment, and then a plain `systemctl
+# restart` turns a stale-but-running service into a crash loop. Diagnosing that
+# needs the unit, the wrapper, the environment file and the listening sockets —
+# this workflow prints exactly those and changes nothing else.
+on:
+  workflow_dispatch:
+    inputs:
+      stabilize:
+        description: stop restart-looping A1 units before reporting
+        required: true
+        default: "true"
+      bridge:
+        description: start the configured data-plane unit and probe it
+        required: true
+        default: "false"
+      plane:
+        description: data-plane selection to write last in the env file ("keep" leaves it alone)
+        required: true
+        default: "keep"
+      kernel_probe:
+        description: run one kernel chat turn on the host and print its log lines
+        required: true
+        default: "false"
+      kernel_repro:
+        description: reproduce one kernel child turn in the foreground and print its traceback
+        required: true
+        default: "false"
+      provider_probe:
+        description: spend one token per provider credential found on the host to report which is funded
+        required: true
+        default: "false"
+      source_lock_probe:
+        description: re-run the source-lock checks against the unit's resolved upstream root and say which one trips
+        required: true
+        default: "false"
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    timeout-minutes: 15
+    steps:
+      - name: units, wrapper, environment, sockets
+        run: |
+          set -uo pipefail
+          echo "host=$(hostname) user=$(whoami) date=$(date -Is)"
+
+          if [ "${{ github.event.inputs.stabilize }}" = "true" ]; then
+            # Only stop; never disable. A looping unit burns a restart every few
+            # seconds and hides its own first failure in the noise.
+            for u in biomni-rpc-a1; do
+              if systemctl list-unit-files | grep -q "^${u}.service"; then
+                echo "== restart counter before stop"
+                systemctl show "$u" -p NRestarts -p Result -p ActiveState -p SubState
+                sudo systemctl stop "$u" || true
+                echo "== after stop"
+                systemctl show "$u" -p ActiveState -p SubState
+              fi
+            done
+          fi
+
+          for u in biomni-rpc-a1 a1-chat a1-kernel a1-kernel-proto biomni-agent-worker; do
+            echo "===== unit $u"
+            if ! systemctl list-unit-files | grep -q "^${u}.service"; then
+              echo "  (absent)"
+              continue
+            fi
+            systemctl show "$u" -p ActiveState -p SubState -p NRestarts -p Result -p MainPID -p ExecStart
+            echo "  -- unit file"
+            sudo systemctl cat "$u" 2>/dev/null || true
+            echo "  -- last 15 journal lines"
+            sudo journalctl -u "$u" -n 15 --no-pager || true
+          done
+
+          echo "===== listening sockets (8760-8780)"
+          sudo ss -lntp 2>/dev/null | grep -E ':(87[0-9]{2})\b' || echo "  (none)"
+
+          echo "===== rpc wrapper"
+          if [ -f /usr/local/sbin/biomni-rpc-a1-exec.sh ]; then
+            sudo sed -n '1,120p' /usr/local/sbin/biomni-rpc-a1-exec.sh
+          else
+            echo "  (missing)"
+          fi
+
+          echo "===== deployed worker tree"
+          ls -la /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
+          ls -la /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
+          echo "  env keys the deployed rpc server reads:"
+          grep -oE 'os\.environ\.get\("[A-Z0-9_]+"' /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null | sort -u || true
+          # `verify_source_lock` compares the vendored upstream against the
+          # checked-in SOURCE.lock.json, resolved as BIOMNI_SOURCE_ROOT or
+          # "upstream/biomni" relative to the unit's working directory. Both the
+          # resolution base and the tree's file count have to be visible, or a
+          # lock failure cannot be told apart from a deleted vendor directory.
+          echo "  unit working directory: $(systemctl show biomni-rpc-a1 -p WorkingDirectory --value 2>/dev/null)"
+          echo "  BIOMNI_SOURCE_ROOT (Environment=): $(systemctl show biomni-rpc-a1 -p Environment --value 2>/dev/null | tr ' ' '\n' | grep '^BIOMNI_SOURCE_ROOT=' || echo '(unset)')"
+          # EnvironmentFile is applied after Environment=, so the file — not the
+          # unit or any drop-in — is what the process actually receives.
+          echo "  BIOMNI_SOURCE_ROOT (env file): $(sudo sed -n 's/^BIOMNI_SOURCE_ROOT=//p' /etc/biomni-worker/rpc-a1.env 2>/dev/null | tail -1 || echo '(unset)')"
+          for d in /opt/biomni/app/upstream/biomni /opt/biomni/app/services/biomni-worker/upstream/biomni; do
+            if [ -d "$d" ]; then
+              echo "  upstream $d files=$(find "$d" -type f ! -name '*.pyc' | wc -l) lock=$(ls -la "$d/../SOURCE.lock.json" 2>/dev/null | wc -l)"
+            else
+              echo "  upstream $d (missing)"
+            fi
+          done
+          echo "  SOURCE.lock.json entries: $(python3 -c "import json;d=json.load(open('/opt/biomni/app/services/biomni-worker/SOURCE.lock.json'));print(len(d.get('files',{})))" 2>/dev/null || echo '?')"
+
+          echo "===== A1 env files"
+          for f in /etc/biomni-worker/rpc-a1.env /etc/biomni-worker/rpc.env /etc/biomni-worker/secrets.env /opt/biomni/biomni.env; do
+            if sudo test -f "$f"; then
+              echo "  -- $f (key names only, values never leave the host)"
+              sudo sed -n 's/^\([A-Za-z0-9_]*\)=.*/    \1/p' "$f" || true
+            fi
+          done
+
+      - name: rpc request log tail
+        run: |
+          set -uo pipefail
+          # The rpc server logs one line per request with its status, which is the
+          # only place the vendored server states how it answered a caller whose
+          # own diagnostics never made it into the app log.
+          echo "===== biomni-rpc-a1 requests (last 120 min)"
+          sudo journalctl -u biomni-rpc-a1 --since "-120 min" --no-pager 2>/dev/null \
+            | grep -E 'authorized-runs|approved-runs|data-plane' | tail -40 || echo "  (none)"
+          echo "===== a1-guardian state"
+          systemctl show a1-guardian -p ActiveState -p SubState -p NRestarts -p Result 2>/dev/null || echo "  (absent)"
+          sudo ls -la /run/a1-guardian 2>/dev/null || echo "  (/run/a1-guardian missing)"
+
+      - name: kernel turn probe with logs
+        if: github.event.inputs.kernel_probe == 'true'
+        run: |
+          set -uo pipefail
+          # Chat turns fail as `scientific_model_unavailable` on the app side while
+          # the kernel unit logs nothing, so the probe and the log read have to
+          # happen on the same host in the same minute: the wrapper only reports a
+          # generic a1_kernel_turn_failed over SSE.
+          TOKEN=""
+          for f in /etc/biomni-worker/chat.env /etc/biomni-worker/rpc.env /etc/biomni-worker/secrets.env; do
+            if sudo test -f "$f"; then
+              echo "-- token keys in $f:"
+              sudo sed -n 's/^\([A-Za-z0-9_]*TOKEN[A-Za-z0-9_]*\)=.*/     \1/p' "$f" || true
+              candidate=$(sudo sed -n 's/^\([A-Za-z0-9_]*KERNEL[A-Za-z0-9_]*TOKEN\)=.*/\1/p' "$f" | head -1)
+              # The kernel route authenticates with the chat token on this host;
+              # there is no BIOMNI_A1_KERNEL_TOKEN in any /etc/biomni-worker file.
+              [ -n "${candidate:-}" ] || candidate=$(sudo sed -n 's/^\(BIOMNI_CHAT_A1_TOKEN\)=.*/\1/p' "$f" | head -1)
+              if [ -n "${candidate:-}" ] && [ -z "$TOKEN" ]; then
+                TOKEN=$(sudo sed -n "s/^${candidate}=//p" "$f" | head -1 | tr -d '\r\n')
+                echo "   using $candidate"
+              fi
+            fi
+          done
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::no kernel token found in /etc/biomni-worker/*.env; skipping probe"
+            exit 0
+          fi
+          before=$(date -u +%H:%M:%S)
+          curl -skS -m 90 -X POST "https://127.0.0.1:8443/v1/chat/a1/kernel/turn" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"conversationId\":\"probeinspect1\",\"query\":\"只回答一个数字：2+2\",\"history\":[],\"turnId\":\"probeinspect1\",\"timeoutSeconds\":45,\"inputFiles\":[]}" \
+            | grep -E '^(event|data):' | tail -6 || true
+          echo "== journal since $before (unfiltered tail)"
+          sudo journalctl --since "$before" --no-pager -o cat 2>/dev/null | grep -viE 'prisma:error|\[agent-worker\] run failed|sudo\[' | tail -40 || true
+
+      - name: kernel child self-report
+        run: |
+          set -uo pipefail
+          # The kernel turn child swallows its own exception and reports only a
+          # fixed classifier over the private channel, so the parent can do no
+          # better than `kernel_turn_child_failed`. Until the child states why it
+          # died, collect the three things that can make it die silently: a
+          # stale code copy under the unit's own app dir, an environment file
+          # that no longer matches the code's variable names, and memory.
+          PROTO=/opt/biomni/a1-kernel-prototype/app
+          echo "===== prototype app dir"
+          sudo ls -la "$PROTO" 2>/dev/null | head -30 || echo "  (missing)"
+          echo "===== prototype vs app-tree copies (md5)"
+          for f in a1_kernel_server.py a1_kernel_adapter.py a1_kernel_contract.py kernel_extensions.py mcp_config.py; do
+            p=$(sudo md5sum "$PROTO/$f" 2>/dev/null | cut -d' ' -f1)
+            a=$(md5sum /opt/biomni/app/services/biomni-worker/"$f" 2>/dev/null | cut -d' ' -f1)
+            printf '  %-26s proto=%s app=%s %s\n' "$f" "${p:-absent}" "${a:-absent}" \
+              "$([ -n "${p:-}" ] && [ "${p:-x}" = "${a:-y}" ] && echo same || echo DIFF)"
+          done
+          echo "===== kernel unit environment file (names and value lengths only)"
+          ENVF=/etc/biomni-worker/a1-kernel-proto.env
+          if sudo test -f "$ENVF"; then
+            systemctl show a1-kernel-proto -p EnvironmentFiles 2>/dev/null || true
+            sudo awk -F= '/^[ \t]*[A-Za-z0-9_]+=/ {
+                k=$1; sub(/^[ \t]*/, "", k);
+                v=substr($0, index($0, "=") + 1);
+                printf "    %-42s len=%d\n", k, length(v)
+              }' "$ENVF" || true
+          else
+            echo "  ($ENVF missing)"
+          fi
+          echo "===== memory and OOM"
+          free -m 2>/dev/null | head -4 || true
+          nproc 2>/dev/null || true
+          sudo dmesg -T 2>/dev/null | grep -iE 'out of memory|killed process' | tail -5 || echo "  (no oom lines readable)"
+          echo "===== kernel journal, unfiltered"
+          sudo journalctl -u a1-kernel-proto -n 60 --no-pager -o cat 2>/dev/null | tail -60 || true
+
+      - name: kernel child reproduction
+        if: github.event.inputs.kernel_repro == 'true'
+        run: |
+          set -uo pipefail
+          # The running kernel server is a hand-copied snapshot under
+          # /opt/biomni/a1-kernel-prototype/app, so editing the app tree tells
+          # us nothing about it. This step instead runs one upstream turn with
+          # the prototype's own modules and the unit's own environment, with the
+          # child's catch-all removed — the traceback the service never prints.
+          PROTO=/opt/biomni/a1-kernel-prototype
+          cat > /tmp/kprobe.py <<'PY'
+          import json, os, sys, traceback
+          app, proto = sys.argv[1], sys.argv[2]
+          sys.path.insert(0, app)
+          work = os.path.join(proto, "probe-work")
+          os.makedirs(work, exist_ok=True)
+          import a1_kernel_server as server
+          import a1_kernel_adapter as kernel
+          print("server_file", server.__file__)
+          print("provider_helpers", [n for n in dir(server) if "provider" in n][:8])
+          print("executor_env", repr(os.environ.get("BIOMNI_A1_KERNEL_EXECUTOR")))
+          print("http_url_configured", bool(os.environ.get("BIOMNI_A1_KERNEL_HTTP_URL")))
+          upstream = os.environ.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT")
+          print("upstream_root", upstream, "exists", os.path.isdir(upstream or ""))
+          try:
+              defaults = kernel.UpstreamConfigDefaults.load(upstream)
+              llm = server.provider_model_from_env(os.environ, upstream_defaults=defaults, config_sources={})
+              factory = server._provider_executor_factory(os.environ, work_dir=work)
+              executor = factory(None) if isinstance(factory, server.HttpExecutorFactory) else factory()
+              result = kernel.run_turn(
+                  "只回答一个数字：2+2", executor=executor, llm=llm, upstream_root=upstream,
+                  work_dir=work, enabled=True, timeout_seconds=120, history=[],
+                  options=kernel.KernelAgentOptions(), input_files=[],
+                  on_event=lambda e: print("EVENT", json.dumps(e, ensure_ascii=False)[:160], flush=True),
+              )
+              print("ANSWER", (result.answer or "")[:300])
+              print("ROUNDS", result.rounds)
+          except BaseException:
+              print("REPRO_FAILED", flush=True)
+              traceback.print_exc()
+              sys.exit(3)
+          PY
+          sudo bash -c "set -a; for f in /etc/biomni-worker/secrets.env /etc/biomni-worker/chat.env /etc/biomni-worker/a1-kernel-proto.env; do [ -f \"\$f\" ] && . \"\$f\"; done; set +a; cd $PROTO/app && exec $PROTO/venv/bin/python /tmp/kprobe.py $PROTO/app $PROTO" 2>&1 | tail -70 || true
+
+      - name: provider balance probe
+        if: github.event.inputs.provider_probe == 'true'
+        run: |
+          set -uo pipefail
+          # A kernel turn now dies with `402 Insufficient Balance`, which the
+          # server's classifier does not recognise (this provider puts the
+          # reason in `type`, not `code`), so it reaches the app as "model
+          # unavailable". Before touching any code, find out which credential is
+          # actually funded: every env file that carries a provider key gets one
+          # one-token completion, and only the status plus the machine-readable
+          # error type is printed. Keys never leave the host.
+          for f in /etc/biomni-worker/secrets.env /etc/biomni-worker/chat.env /etc/biomni-worker/a1-kernel-proto.env; do
+            [ -f "$f" ] || continue
+            for keyname in DEEPSEEK_API_KEY LLM_API_KEY BIOMNI_CUSTOM_API_KEY OPENAI_API_KEY; do
+              val=$(sudo sed -n "s/^${keyname}=//p" "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$val" ] || continue
+              base=$(sudo sed -n 's/^DEEPSEEK_BASE_URL=//p' "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$base" ] || base=https://api.deepseek.com
+              model=$(sudo sed -n 's/^DEEPSEEK_MODEL=//p' "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$model" ] || model=deepseek-chat
+              code=$(curl -sS -m 30 -o /tmp/probe.json -w '%{http_code}' -X POST "$base/chat/completions" \
+                -H "Authorization: Bearer $val" -H 'content-type: application/json' \
+                -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":1}" || echo "000")
+              etype=$(python3 -c "import json,sys;d=json.load(open('/tmp/probe.json'));e=d.get('error') or {};print(e.get('type') or e.get('code') or 'ok')" 2>/dev/null || echo "unparsed")
+              printf '  %-34s %-22s base=%-28s model=%-14s keylen=%-3s status=%s type=%s\n' \
+                "$(basename "$f")" "$keyname" "$base" "$model" "${#val}" "$code" "$etype"
+            done
+          done
+
+      - name: source lock probe
+        if: github.event.inputs.source_lock_probe == 'true'
+        run: |
+          set -uo pipefail
+          # `verify_source_lock` collapses every reason into one code, so a
+          # missing directory, a symlink, a changed file set and a changed byte
+          # all look the same from the RPC caller. This re-runs its three checks
+          # and prints which one trips, against the root the unit actually has.
+          echo "== environment of the running rpc unit"
+          systemctl show biomni-rpc-a1 -p Environment --value | tr ' ' '\n' | grep -E 'BIOMNI_SOURCE_ROOT|BIOMNI_A1_DATA|BIOMNI_A1_BROKER' || echo "  (none)"
+          pid=$(systemctl show biomni-rpc-a1 -p MainPID --value 2>/dev/null || echo 0)
+          if [ "${pid:-0}" != "0" ] && sudo test -r "/proc/$pid/environ"; then
+            echo "== BIOMNI_SOURCE_ROOT as the process sees it"
+            sudo tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^BIOMNI_SOURCE_ROOT=' || echo "  (unset in process)"
+          fi
+          cat > /tmp/lockprobe.py <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          lock = Path('/opt/biomni/app/services/biomni-worker/SOURCE.lock.json')
+          print('root', root, 'exists', root.is_dir())
+          if not root.is_dir():
+              sys.exit(0)
+          links = [p.name for p in root.iterdir() if p.is_symlink()]
+          print('top_level_symlinks', links)
+          expected = json.loads(lock.read_text(encoding='utf-8'))['files']
+          actual = {p.relative_to(root).as_posix() for p in (root / 'biomni').rglob('*')
+                    if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'} | {'LICENSE', 'pyproject.toml'}
+          print('lock_entries', len(expected), 'tree_entries', len(actual))
+          print('missing_in_tree', sorted(set(expected) - actual)[:6])
+          print('extra_in_tree', sorted(actual - set(expected))[:6])
+          bad = []
+          for rel, digest in expected.items():
+              path = root / rel
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              if path.suffix in {'.py', '.toml', '.md', '.txt', '.json', '.yaml', '.yml', '.csv', '.tsv'} or path.name == 'LICENSE':
+                  raw = raw.replace(b'\r\n', b'\n')
+              if hashlib.sha256(raw).hexdigest() != digest:
+                  bad.append(rel)
+          print('hash_mismatches', len(bad), bad[:6])
+          PY
+          root=/opt/biomni/app/upstream/biomni
+          echo "== $root"
+          python3 /tmp/lockprobe.py "$root" 2>&1 | tail -10 || true
+
+      - name: system snapshot
+        run: |
+          set -uo pipefail
+          echo "===== processes holding an A1 role"
+          ps -eo pid,user,etimes,cmd | grep -E 'kernel|a1-chat|rpc_server|guardian' | grep -v grep | head -20 || true
+          echo "===== disk"
+          df -h / /tmp /var 2>/dev/null | head -6 || true
+          df -i / /tmp /var 2>/dev/null | head -6 || true
+          echo "===== all listening sockets"
+          sudo ss -lntp 2>/dev/null | sort -k4 | head -30 || true
+          echo "===== nginx upstreams for the A1 routes"
+          sudo nginx -T 2>/dev/null | grep -nE 'location |proxy_pass ' | grep -iE 'kernel|approved-runs|authorized|v1/' | head -30 || true
+          echo "===== system journal, kernel/chat errors (last 15 min)"
+          sudo journalctl --since "-15 min" --no-pager 2>/dev/null \
+            | grep -iE 'kernel|a1_chat|Traceback|Error|failed' | grep -viE 'GET /v1/chat/a1/kernel/(files|file)|watchdog_sweep' | tail -40 || true
+
+      - name: select data plane
+        if: github.event.inputs.plane != 'keep'
+        run: |
+          set -uo pipefail
+          ENVF=/etc/biomni-worker/rpc-a1.env
+          if ! sudo test -f "$ENVF"; then
+            echo "::error::$ENVF is missing"
+            exit 1
+          fi
+          # systemd honours the LAST assignment of a repeated key, so appending the
+          # selection is a reversible override that never rewrites (or hides) what
+          # the hand-built file already said.
+          #
+          # Two selections, two contracts: `loopback` is the sealed data plane that
+          # mounts approved bytes and answers a *synchronous* 200 for copy/sha256
+          # operations only, so a kernel-authored analysis plan that declares
+          # outputFiles is refused as authorized_data_plane_unbound. Empty selects
+          # the guardian authority transport (202 + monitor), which is the
+          # documented production setting.
+          value=""
+          if [ "${{ github.event.inputs.plane }}" = "loopback" ]; then value="loopback"; fi
+          {
+            echo ""
+            echo "# Data-plane selection set by the a1-inspect workflow."
+            echo "BIOMNI_A1_AUTHORIZED_DATA_PLANE=${value}"
+          } | sudo tee -a "$ENVF" >/dev/null
+          sudo systemctl restart biomni-rpc-a1 || true
+          sleep 4
+          echo "== state after restart"
+          systemctl show biomni-rpc-a1 -p ActiveState -p SubState -p NRestarts -p Result
+          echo "== last 20 journal lines"
+          sudo journalctl -u biomni-rpc-a1 -n 20 --no-pager || true
+          echo "== listening sockets (8760-8780)"
+          sudo ss -lntp 2>/dev/null | grep -E ':(87[0-9]{2})\b' || echo "  (none)"
+
+      - name: start and verify the configured data-plane unit
+        if: github.event.inputs.bridge == 'true'
+        run: |
+          set -uo pipefail
+          ENVF=/etc/biomni-worker/rpc-a1.env
+          if ! sudo test -f "$ENVF"; then
+            echo "::error::$ENVF is missing"
+            exit 1
+          fi
+          sudo systemctl start biomni-rpc-a1 || true
+          sleep 4
+          echo "== state after start"
+          systemctl show biomni-rpc-a1 -p ActiveState -p SubState -p NRestarts -p Result
+          echo "== last 25 journal lines"
+          sudo journalctl -u biomni-rpc-a1 -n 25 --no-pager || true
+          echo "== listening sockets (8760-8780)"
+          sudo ss -lntp 2>/dev/null | grep -E ':(87[0-9]{2})\b' || echo "  (none)"
+          probe=$(curl -skS -m 10 -o /dev/null -w '%{http_code}' -X POST \
+            "https://127.0.0.1:8443/v1/approved-runs/00000000-0000-4000-8000-000000000000/inputs/1/f1" || true)
+          echo "data_plane_probe=$probe"
+          # 401 is the healthy answer: the route reached the rpc server and it
+          # refused an unauthenticated caller. Anything else means the upstream
+          # behind /v1/approved-runs still is not serving.
+          if [ "$probe" != "401" ]; then
+            echo "::error::/v1/approved-runs upstream is not answering (probe=$probe)"
+            exit 1
+          fi

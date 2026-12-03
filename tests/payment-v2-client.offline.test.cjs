@@ -20,7 +20,7 @@ const asPlain=value=>JSON.parse(JSON.stringify(value));
 test('recipient forwards original session request plus service auth and validates binding',async()=>{
   const s=setup();s.respond(binding());const req=new Request('http://synthetic',{headers:{cookie:'zs_session=synthetic',authorization:'Bearer selected-synthetic'}});
   assert.deepEqual(asPlain(await s.api.resolveControlPaymentRecipientV2(req)),binding());
-  const call=s.state.calls[0];assert.equal(call.req,req);assert.equal(call.path,'/v2/internal/wallet/payment-recipient');assert.equal(call.init.method,'GET');assert.equal(call.init.body,null);assert.equal(call.init.headers['x-biogenius-service-token'],'synthetic-service');
+  const call=s.state.calls[0];assert.equal(call.req,req);assert.equal(call.path,'/v2/internal/wallet/payment-recipient');assert.equal(call.init.method,'GET');assert.equal(call.init.body,null);assert.equal(call.init.headers['x-biomni-service-token'],'synthetic-service');
   await assert.rejects(()=>s.api.resolveControlPaymentRecipientV2(new Request('http://synthetic')),e=>e.status===401);assert.equal(s.state.calls.length,1);
   for(const row of [{...binding(),recipientSubject:'control:other:uid-one'},{...binding(),protocolVersion:1},{...binding(),ledgerInstanceId:'bad\n'}, {...binding(),unexpected:true},null,[]]){s.respond(row);await assert.rejects(()=>s.api.resolveControlPaymentRecipientV2(req),e=>e.status===503)}
 });
@@ -29,7 +29,7 @@ test('credit returns strict receipt and service-only request with no caller sess
   assert.deepEqual(asPlain(await s.api.creditControlPaymentV2(input())),{receipt:receipt(),replayed:false});
   const c=s.state.calls[0];assert.equal(c.path,'/v2/internal/wallet/payment-credit');assert.equal(c.init.method,'POST');assert.deepEqual(JSON.parse(c.init.body),input());
   for(const key of ['cookie','authorization','x-auth-token'])assert.equal(c.req.headers.get(key),null);
-  assert.equal(c.init.headers['x-biogenius-service-token'],'synthetic-service');assert.equal(c.init.headers.cookie,undefined);
+  assert.equal(c.init.headers['x-biomni-service-token'],'synthetic-service');assert.equal(c.init.headers.cookie,undefined);
   s.respond({receipt:receipt(),replayed:true});assert.equal((await s.api.creditControlPaymentV2(input())).replayed,true);
 });
 test('every business receipt binding must match, metadata and envelope cannot be missing or malformed',async()=>{

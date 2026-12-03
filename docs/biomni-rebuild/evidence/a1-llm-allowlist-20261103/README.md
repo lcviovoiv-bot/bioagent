@@ -65,5 +65,5 @@ Already observed after live allowlist+proxy on biomni-a1:
 
 - No DNS / ICP change
 - No production tip APPLY / deploy
-- No `BIOGENIUS_A1_ENABLED=1` flip in this PR
+- No `BIOMNI_A1_ENABLED=1` flip in this PR
 - No real API keys committed

@@ -32,7 +32,7 @@ type Mode = "settle" | "forfeit";
 type Payload = {runId:string;jobId:string;billId:string;authority:"local"|"control";controlBillId:string;mode:Mode;actualFen:number;reason:string;evidenceDigest:string};
 export type CloseIntent = Payload & {payloadDigest:string;state:"prepared"|"external_unknown"|"completed"};
 type Evidence = {runId:string;jobId:string;billId:string;protocol:string;terminalStatus:string;mode:Mode;actualFen:number;reason:string;revisionSetDigest:string;cleanupDigest:string;fundingAuthority:string;fundingControlBillId:string;amountSourceDigest:string;proofDigest:string};
-type Row = {runId:string;jobId:string;billId:string;runStatus:string;runUserId:string;runProjectId:string;runPlanId:string|null;jobUserId:string;jobProjectId:string;jobPlanId:string|null;adapter:string;externalId:string;workflowMetaJson:string;billUserId:string;billStatus:string;authority:string;controlBillId:string;frozenFen:number};
+type Row = {runId:string;jobId:string;billId:string;runStatus:string;runUserId:string;runProjectId:string;jobUserId:string;jobProjectId:string;adapter:string;externalId:string;workflowMetaJson:string;billUserId:string;billStatus:string;authority:string;controlBillId:string;frozenFen:number};
 function hash(value:unknown):string { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
 function normalize(sql:string):string { return sql.toLowerCase().replace(/if\s+not\s+exists/g,"").replace(/[\s"`\[\];]/g,""); }
 function fail(code:string):never { throw new Error(code); }
@@ -86,13 +86,13 @@ export async function prepareRuntimeClose(tx:GrantSql,runId:string,financialPerm
     await requireFinancialClosePermit(tx,financialPermit,runId,proof[0].proofDigest);
   }
   await ready(tx); await assertGrantSchemaReady(tx);
-  const rows=await tx.query<Row>(`SELECT r.id AS runId,j.id AS jobId,b.id AS billId,r.status AS runStatus,r.userId AS runUserId,r.projectId AS runProjectId,r.planId AS runPlanId,
-    j.userId AS jobUserId,j.projectId AS jobProjectId,j.planId AS jobPlanId,j.adapter,j.externalId,j.workflowMetaJson,
+  const rows=await tx.query<Row>(`SELECT r.id AS runId,j.id AS jobId,b.id AS billId,r.status AS runStatus,r.userId AS runUserId,r.projectId AS runProjectId,
+    j.userId AS jobUserId,j.projectId AS jobProjectId,j.adapter,j.externalId,j.workflowMetaJson,
     b.userId AS billUserId,b.status AS billStatus,b.billingAuthority AS authority,b.controlBillId,b.frozenFen
     FROM AgentRun r JOIN Job j ON j.id=r.billingJobId JOIN TaskBill b ON b.jobId=j.id WHERE r.id=?`,runId);
   if(rows.length!==1) fail("runtime_binding_missing");
   const r=rows[0];
-  if(!["completed","failed","cancelled"].includes(r.runStatus) || r.runUserId!==r.jobUserId || r.runUserId!==r.billUserId || r.runProjectId!==r.jobProjectId || r.runPlanId!==r.jobPlanId || r.adapter!=="agent-runtime" || r.externalId!==`agent-runtime:${runId}`) fail("runtime_binding_invalid");
+  if(!["completed","failed","cancelled"].includes(r.runStatus) || r.runUserId!==r.jobUserId || r.runUserId!==r.billUserId || r.runProjectId!==r.jobProjectId || r.adapter!=="agent-runtime" || r.externalId!==`agent-runtime:${runId}`) fail("runtime_binding_invalid");
   if(!["local","control"].includes(r.authority) || (r.authority==="control" ? !r.controlBillId : !!r.controlBillId)) fail("funding_authority_unknown");
   let metadata:Record<string,unknown>; try { metadata=JSON.parse(r.workflowMetaJson || "{}"); } catch { return fail("funding_authority_unknown"); }
   if(!metadata || typeof metadata!=="object" || (metadata.billingAuthority != null && metadata.billingAuthority!==r.authority) || (metadata.controlBilled===true && r.authority!=="control")) fail("funding_authority_unknown");

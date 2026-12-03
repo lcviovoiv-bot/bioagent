@@ -1,15 +1,13 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { stageFileName } from "@/lib/files";
-import { collapseByStageName } from "@/lib/plan/input-binding";
+import { collapseByStageName } from "@/lib/execution/input-binding";
 import {
-  dedupeById,
   dedupeByRelPath,
   fileMentions,
   formatFileIdentity,
   isDegLikeName,
   isIntermediateTableName,
-  jobIdFromRelPath,
   matchesFileMention,
   type FileMentions,
 } from "@/lib/uploads/file-identity";
@@ -40,7 +38,6 @@ const CHAT_SEARCH_CAP = 60;
 const CHAT_RECENT_CAP = 20;
 const BIND_CAP = 80;
 const MENTION_CAP = 200;
-const PICKER_CAP = 80;
 const PDF_CAP = 20;
 
 export type ProjectFileRecord = {
@@ -53,14 +50,12 @@ export type ProjectFileRecord = {
   sha256: string;
   createdAt: Date;
   mime?: string;
-};
-
-export type BindableProjectFile = {
-  id: string;
-  name: string;
-  relPath: string;
-  jobId: string | null;
-  label: string;
+  /**
+   * Cached table profile written by the upload path. Queries below use no
+   * `select`, so the column already comes back; the type names it so the
+   * agent's read tool can use the cache instead of re-deriving row counts.
+   */
+  profileJson?: string | null;
 };
 
 function tableSuffixOr(): Prisma.ProjectFileWhereInput[] {
@@ -372,52 +367,6 @@ export async function selectAutoBoundFiles(input: {
     (file) => file.projectId === input.projectId && stageFileName(file.kind, file.name, input.pipelineId),
   );
   return collapsed.slice(0, 12);
-}
-
-/** Re-pick list for the task card. The current binding stays even when it is old. */
-export async function listBindableProjectFiles(input: {
-  projectId: string;
-  pipelineId: string;
-  boundIds?: string[];
-  query?: string;
-}): Promise<BindableProjectFile[]> {
-  const boundIds = [...new Set((input.boundIds || []).map(String).filter(Boolean))];
-  const q = input.query?.trim() || "";
-  const boundRows = boundIds.length
-    ? await prisma.projectFile.findMany({
-        where: { id: { in: boundIds }, projectId: input.projectId },
-      })
-    : [];
-  const rows = q
-    ? await prisma.projectFile.findMany({
-        where: {
-          projectId: input.projectId,
-          OR: [{ name: { contains: q } }, { relPath: { contains: q } }],
-        },
-        orderBy: { createdAt: "desc" },
-        take: PICKER_CAP,
-      })
-    : await collectStageable(input.projectId, input.pipelineId);
-  const boundIdSet = new Set(boundRows.map((file) => file.id));
-  const stageable = rows.filter(
-    (file) => file.projectId === input.projectId && Boolean(stageFileName(file.kind, file.name, input.pipelineId)),
-  );
-  const merged = dedupeById([...boundRows, ...sortForDisplay(stageable)]);
-  const capped: ProjectFileRecord[] = [];
-  let extras = 0;
-  for (const file of merged) {
-    const pinned = boundIdSet.has(file.id);
-    if (!pinned && extras >= PICKER_CAP) continue;
-    if (!pinned) extras += 1;
-    capped.push(file);
-  }
-  return capped.map((file) => ({
-    id: file.id,
-    name: file.name,
-    relPath: file.relPath,
-    jobId: jobIdFromRelPath(file.relPath),
-    label: `${boundIdSet.has(file.id) ? "当前绑定 · " : ""}${formatFileIdentity(file)}`,
-  }));
 }
 
 export { formatFileIdentity };

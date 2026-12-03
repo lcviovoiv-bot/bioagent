@@ -22,7 +22,7 @@ describe("login UI after HeroUI removal", () => {
     assert.equal(pkg.dependencies["@heroui/styles"], undefined);
   });
 
-  it("keeps the BioGenius token system in globals.css without a library stylesheet", () => {
+  it("keeps the Biomni token system in globals.css without a library stylesheet", () => {
     const css = read("src/app/globals.css");
     const tw = css.indexOf('@import "tailwindcss"');
     assert.ok(tw >= 0);

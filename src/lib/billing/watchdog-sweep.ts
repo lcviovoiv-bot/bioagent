@@ -35,7 +35,7 @@ export function frozenCreditAlert(row: FrozenCreditRow, nowMs: number, threshold
 }
 
 export function frozenCreditAlertThresholdMs(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = Number(env.BIOGENIUS_FROZEN_CREDIT_ALERT_MS || DEFAULT_FROZEN_CREDIT_ALERT_MS);
+  const raw = Number(env.BIOMNI_FROZEN_CREDIT_ALERT_MS || DEFAULT_FROZEN_CREDIT_ALERT_MS);
   if (!Number.isFinite(raw) || raw < 60_000) return DEFAULT_FROZEN_CREDIT_ALERT_MS;
   return raw;
 }
@@ -95,18 +95,18 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let ticking = false;
 
 /**
- * In-process sweep for biogenius.service. The separate hpc-poller unit only
+ * In-process sweep for biomni.service. The separate hpc-poller unit only
  * syncs tianhe-yh jobs (and syncJob already ticks that one job). Running the
  * unscoped pass there as well would open a second SSH status call.
  *
- * Set BIOGENIUS_WATCHDOG_SWEEP=0 to disable this timer or use external in
+ * Set BIOMNI_WATCHDOG_SWEEP=0 to disable this timer or use external in
  * the shared environment to hand it off to the active scheduled-tasks timer.
  */
 export function startWatchdogSweep(env: NodeJS.ProcessEnv = process.env): void {
   if (timer) return;
-  if (env.NODE_ENV === "test" || env.BIOGENIUS_TEST_MODE === "1") return;
-  if (env.BIOGENIUS_WATCHDOG_SWEEP === "0" || env.BIOGENIUS_WATCHDOG_SWEEP === "external") return;
-  const configuredMs = Number(env.BIOGENIUS_WATCHDOG_SWEEP_MS || DEFAULT_SWEEP_MS);
+  if (env.NODE_ENV === "test" || env.BIOMNI_TEST_MODE === "1") return;
+  if (env.BIOMNI_WATCHDOG_SWEEP === "0" || env.BIOMNI_WATCHDOG_SWEEP === "external") return;
+  const configuredMs = Number(env.BIOMNI_WATCHDOG_SWEEP_MS || DEFAULT_SWEEP_MS);
   const intervalMs = Number.isSafeInteger(configuredMs) && configuredMs > 0 && configuredMs <= 2_147_483_647
     ? Math.max(15_000, configuredMs)
     : DEFAULT_SWEEP_MS;

@@ -96,12 +96,12 @@ describe("batch I fail-closed runners", () => {
       llm: process.env.LLM_API_KEY,
       deepseek: process.env.DEEPSEEK_API_KEY,
       cell: process.env.CELLAGENT_API_KEY,
-      dbs: process.env.BIOGENIUS_EXTERNAL_DBS,
+      dbs: process.env.BIOMNI_EXTERNAL_DBS,
     };
     delete process.env.LLM_API_KEY;
     delete process.env.DEEPSEEK_API_KEY;
     delete process.env.CELLAGENT_API_KEY;
-    delete process.env.BIOGENIUS_EXTERNAL_DBS;
+    delete process.env.BIOMNI_EXTERNAL_DBS;
     try {
       assert.match(missingEdgeCredential("api_key") || "", /needs_env/);
       const blocked = await mkdtemp(join(tmpdir(), "batch-i-bus-key-"));
@@ -112,14 +112,14 @@ describe("batch I fail-closed runners", () => {
       await writeFile(join(blocked, "in", "routes.tsv"), "edge\tsku\tcred\nmissing\tsc-foundation-v1\tnone\n", "utf8");
       await assert.rejects(() => executeRealRunner({ pipelineId: "tooluniverse-bus-v1", workDir: blocked }), /没有已注册/);
       await writeFile(join(blocked, "in", "routes.tsv"), "edge\tsku\tcred\npdb\tstructure-query-v1\tnone\n", "utf8");
-      await assert.rejects(() => executeRealRunner({ pipelineId: "tooluniverse-bus-v1", workDir: blocked }), /needs_env|BIOGENIUS_EXTERNAL_DBS/);
+      await assert.rejects(() => executeRealRunner({ pipelineId: "tooluniverse-bus-v1", workDir: blocked }), /needs_env|BIOMNI_EXTERNAL_DBS/);
       await rm(blocked, { recursive: true, force: true });
     } finally {
       if (saved.llm) process.env.LLM_API_KEY = saved.llm;
       if (saved.deepseek) process.env.DEEPSEEK_API_KEY = saved.deepseek;
       if (saved.cell) process.env.CELLAGENT_API_KEY = saved.cell;
-      if (saved.dbs === undefined) delete process.env.BIOGENIUS_EXTERNAL_DBS;
-      else process.env.BIOGENIUS_EXTERNAL_DBS = saved.dbs;
+      if (saved.dbs === undefined) delete process.env.BIOMNI_EXTERNAL_DBS;
+      else process.env.BIOMNI_EXTERNAL_DBS = saved.dbs;
     }
   });
 
@@ -164,22 +164,22 @@ describe("batch I fail-closed runners", () => {
       () => collectPublicHits([{ source: "pdb", id: "4HHB" }], structureQueryUrl, parseStructurePayload, async () => ({ status: 302, body: "" }), 1000),
       /重定向/,
     );
-    const prev = process.env.BIOGENIUS_EXTERNAL_DBS;
-    process.env.BIOGENIUS_EXTERNAL_DBS = "1";
+    const prev = process.env.BIOMNI_EXTERNAL_DBS;
+    process.env.BIOMNI_EXTERNAL_DBS = "1";
     try {
       await assert.rejects(() => runDemo("structure-query-v1", { mode: "vina" }), /没有对接引擎/);
     } finally {
-      if (prev === undefined) delete process.env.BIOGENIUS_EXTERNAL_DBS;
-      else process.env.BIOGENIUS_EXTERNAL_DBS = prev;
+      if (prev === undefined) delete process.env.BIOMNI_EXTERNAL_DBS;
+      else process.env.BIOMNI_EXTERNAL_DBS = prev;
     }
-    delete process.env.BIOGENIUS_EXTERNAL_DBS;
+    delete process.env.BIOMNI_EXTERNAL_DBS;
     assert.doesNotThrow(() =>
       assertInputBudget("structure-query-v1", [
         { name: "query.tsv", bytes: 32, text: "source\tid\npdb\t4HHB\n" },
         { name: "biomni-grna.csv", bytes: 400, text: `id\n${Array.from({ length: 24 }, (_, i) => `g${i}`).join("\n")}\n` },
       ]),
     );
-    await assert.rejects(() => runDemo("structure-query-v1"), /BIOGENIUS_EXTERNAL_DBS/);
+    await assert.rejects(() => runDemo("structure-query-v1"), /BIOMNI_EXTERNAL_DBS/);
   });
 
   it("builds openFDA URLs, parses payloads, and refuses a missing local ADMET model", async () => {
@@ -202,15 +202,15 @@ describe("batch I fail-closed runners", () => {
     assert.throws(() => parsePharmacologyPayload("fda", "aspirin", JSON.stringify({ results: [] })), /不写入占位反应/);
     assert.throws(() => parsePharmacologyPayload("ddi", "warfarin", JSON.stringify({ results: [{ drug_interactions: [] }] })), /不写入占位 DDI/);
     assert.throws(() => pharmacologyQueryUrl("admet", "aspirin"), /不在药物查询白名单/);
-    const prev = process.env.BIOGENIUS_EXTERNAL_DBS;
-    process.env.BIOGENIUS_EXTERNAL_DBS = "1";
+    const prev = process.env.BIOMNI_EXTERNAL_DBS;
+    process.env.BIOMNI_EXTERNAL_DBS = "1";
     try {
       await assert.rejects(() => runDemo("pharmacology-admet-v1", { mode: "admet" }), /本地 ADMET 模型未安装/);
     } finally {
-      if (prev === undefined) delete process.env.BIOGENIUS_EXTERNAL_DBS;
-      else process.env.BIOGENIUS_EXTERNAL_DBS = prev;
+      if (prev === undefined) delete process.env.BIOMNI_EXTERNAL_DBS;
+      else process.env.BIOMNI_EXTERNAL_DBS = prev;
     }
-    delete process.env.BIOGENIUS_EXTERNAL_DBS;
-    await assert.rejects(() => runDemo("pharmacology-admet-v1"), /BIOGENIUS_EXTERNAL_DBS/);
+    delete process.env.BIOMNI_EXTERNAL_DBS;
+    await assert.rejects(() => runDemo("pharmacology-admet-v1"), /BIOMNI_EXTERNAL_DBS/);
   });
 });

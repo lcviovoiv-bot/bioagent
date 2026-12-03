@@ -6,6 +6,13 @@
  * dead network, rejected message — may ever fail the proposal itself.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports leaves the client on `.env`'s dev.db while
+// this file's `db push` seeds a different file. A per-process directory also
+// makes residue between runs impossible — the old relative `file:./ops-notify.db`
+// sat inside the checkout, and `before()` could not delete it while the previous
+// run's engine still held it, so the second run collided on AdminUser.username.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, afterEach, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -23,9 +30,9 @@ import {
 // This file drives the transports against a stubbed fetch / stubbed child
 // process, so it opts out of the test-mode send guard. Without it every send
 // below would be suppressed and the assertions would pass vacuously.
-process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS = "1";
+process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS = "1";
 
-const dbUrl = "file:./ops-notify.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 
 type Recorded = { url: string; body: Record<string, unknown> };
@@ -33,11 +40,11 @@ const recorded: Recorded[] = [];
 const realFetch = globalThis.fetch;
 const savedEnv: Record<string, string | undefined> = {};
 const envKeys = [
-  "BIOGENIUS_FEISHU_WEBHOOK_URL",
-  "BIOGENIUS_FEISHU_WEBHOOK_SECRET",
-  "BIOGENIUS_LARK_NOTIFY_USER",
-  "BIOGENIUS_LARK_CLI_BIN",
-  "BIOGENIUS_OPS_BASE_URL",
+  "BIOMNI_FEISHU_WEBHOOK_URL",
+  "BIOMNI_FEISHU_WEBHOOK_SECRET",
+  "BIOMNI_LARK_NOTIFY_USER",
+  "BIOMNI_LARK_CLI_BIN",
+  "BIOMNI_OPS_BASE_URL",
 ];
 
 type CliCall = { bin: string; args: string[] };
@@ -86,8 +93,6 @@ function stubFetch(opts: { status?: number; body?: Record<string, unknown>; thro
 
 before(async () => {
   installDefaultCliStub();
-  await rm("prisma/ops-notify.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ops-notify.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -108,7 +113,7 @@ afterEach(() => {
 
 after(async () => {
   setCliRunnerForTests(null);
-  await rm("prisma/ops-notify.db", { force: true }).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 async function waitForWebhook(timeoutMs = 2000): Promise<Recorded | null> {
@@ -126,8 +131,8 @@ async function waitForCliCall(timeoutMs = 2000): Promise<void> {
 
 describe("notifyFeishu", () => {
   it("is a silent no-op without a configured URL", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", undefined);
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", undefined);
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", undefined);
+    setEnv("BIOMNI_LARK_NOTIFY_USER", undefined);
     stubFetch();
     stubCli();
     assert.equal(await notifyFeishu("标题", ["- 行"]), false);
@@ -136,7 +141,7 @@ describe("notifyFeishu", () => {
   });
 
   it("posts a text message with title and lines", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
     stubFetch();
     assert.equal(await notifyFeishu("【测试】标题", ["- 动作：lesson.review", "- 理由：首现"]), true);
     assert.equal(recorded.length, 1);
@@ -149,8 +154,8 @@ describe("notifyFeishu", () => {
   });
 
   it("signs the payload when a secret is configured", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_SECRET", "unit-secret");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_SECRET", "unit-secret");
     stubFetch();
     assert.equal(await notifyFeishu("标题", ["行"]), true);
     const body = recorded[0].body as { timestamp?: string; sign?: string };
@@ -159,7 +164,7 @@ describe("notifyFeishu", () => {
   });
 
   it("swallows transport, HTTP, and Feishu rejections", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
     stubFetch({ throw: true });
     assert.equal(await notifyFeishu("标题", ["行"]), false);
     stubFetch({ status: 500 });
@@ -169,9 +174,9 @@ describe("notifyFeishu", () => {
   });
 
   it("builds the review entry from the optional site origin", () => {
-    setEnv("BIOGENIUS_OPS_BASE_URL", "https://bioagent.cloud");
+    setEnv("BIOMNI_OPS_BASE_URL", "https://bioagent.cloud");
     assert.equal(opsReviewEntry(), "https://bioagent.cloud/admin/reviews");
-    setEnv("BIOGENIUS_OPS_BASE_URL", undefined);
+    setEnv("BIOMNI_OPS_BASE_URL", undefined);
     assert.match(opsReviewEntry(), /\/admin\/reviews/);
   });
 });
@@ -179,13 +184,13 @@ describe("notifyFeishu", () => {
 describe("test-run guard", () => {
   /** Run `fn` with the opt-in cleared, so the real test-mode guard applies. */
   async function withoutOptIn(fn: () => Promise<void>) {
-    const saved = process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS;
-    delete process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS;
+    const saved = process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS;
+    delete process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS;
     try {
       await fn();
     } finally {
-      if (saved === undefined) delete process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS;
-      else process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS = saved;
+      if (saved === undefined) delete process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS;
+      else process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS = saved;
     }
   }
 
@@ -193,8 +198,8 @@ describe("test-run guard", () => {
     // The regression this guards: scripts/test-env.ts clears the Feishu vars,
     // but importing Prisma Client re-hydrates .env and restores them, so a live
     // channel reappeared mid-run and the suite pushed real approval notices.
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     await withoutOptIn(async () => {
       stubFetch();
       stubCli();
@@ -207,19 +212,19 @@ describe("test-run guard", () => {
 
   it("suppresses sends when the Node test runner is the only signal", async () => {
     // Regression: `npx tsx --test tests/ai-ops.test.ts` skips the npm script's
-    // NODE_ENV / BIOGENIUS_TEST_MODE, so the guard stayed off, .env supplied a
+    // NODE_ENV / BIOMNI_TEST_MODE, so the guard stayed off, .env supplied a
     // live lark-cli recipient, and the suite delivered real approval notices
     // for proposals that only existed in a throwaway SQLite file. The runner's
     // own NODE_TEST_CONTEXT has to arm the guard by itself.
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     const saved = {
       NODE_ENV: process.env.NODE_ENV,
-      BIOGENIUS_TEST_MODE: process.env.BIOGENIUS_TEST_MODE,
+      BIOMNI_TEST_MODE: process.env.BIOMNI_TEST_MODE,
       NODE_TEST_CONTEXT: process.env.NODE_TEST_CONTEXT,
     };
     delete process.env.NODE_ENV;
-    delete process.env.BIOGENIUS_TEST_MODE;
+    delete process.env.BIOMNI_TEST_MODE;
     process.env.NODE_TEST_CONTEXT = "child-v8";
     try {
       await withoutOptIn(async () => {
@@ -239,8 +244,8 @@ describe("test-run guard", () => {
   });
 
   it("suppresses the transports directly, not just the composite entry point", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     await withoutOptIn(async () => {
       stubFetch();
       stubCli();
@@ -252,7 +257,7 @@ describe("test-run guard", () => {
   });
 
   it("does not suppress when the opt-in is present", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
     stubFetch();
     assert.equal(notificationsSuppressed(), false);
     assert.equal(await notifyFeishu("标题", ["行"]), true);
@@ -261,15 +266,15 @@ describe("test-run guard", () => {
 
 describe("lark-cli channel", () => {
   it("is a no-op without a recipient", async () => {
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", undefined);
+    setEnv("BIOMNI_LARK_NOTIFY_USER", undefined);
     stubCli();
     assert.equal(await notifyFeishuCli("标题", ["- 行"]), false);
     assert.equal(cliCalls.length, 0);
   });
 
   it("sends the message through lark-cli im +messages-send", async () => {
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
-    setEnv("BIOGENIUS_LARK_CLI_BIN", undefined);
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_LARK_CLI_BIN", undefined);
     stubCli();
     assert.equal(await notifyFeishuCli("【智生云算】审批提醒", ["- 动作：lesson.review"]), true);
     assert.equal(cliCalls.length, 1);
@@ -287,15 +292,15 @@ describe("lark-cli channel", () => {
   });
 
   it("honours a configured binary path", async () => {
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
-    setEnv("BIOGENIUS_LARK_CLI_BIN", "C:\\tools\\lark-cli.exe");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_LARK_CLI_BIN", "C:\\tools\\lark-cli.exe");
     stubCli();
     assert.equal(await notifyFeishuCli("标题", ["行"]), true);
     assert.equal(cliCalls[0].bin, "C:\\tools\\lark-cli.exe");
   });
 
   it("swallows a missing binary and a CLI-level failure", async () => {
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     stubCli({ throw: true });
     assert.equal(await notifyFeishuCli("标题", ["行"]), false);
     stubCli({ stdout: JSON.stringify({ ok: false, error: { type: "authorization" } }) });
@@ -305,8 +310,8 @@ describe("lark-cli channel", () => {
   });
 
   it("falls back to lark-cli when the webhook is not configured", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", undefined);
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", undefined);
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     stubFetch();
     stubCli();
     assert.equal(await notifyFeishu("标题", ["行"]), true);
@@ -315,8 +320,8 @@ describe("lark-cli channel", () => {
   });
 
   it("falls back to lark-cli when the webhook rejects the message", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     stubFetch({ body: { code: 19021, msg: "sign match fail" } });
     stubCli();
     assert.equal(await notifyFeishu("标题", ["行"]), true);
@@ -325,8 +330,8 @@ describe("lark-cli channel", () => {
   });
 
   it("prefers the webhook and does not double-send", async () => {
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     stubFetch();
     stubCli();
     assert.equal(await notifyFeishu("标题", ["行"]), true);
@@ -342,7 +347,7 @@ describe("proposeChange → Feishu push", () => {
     const admin = await prisma.adminUser.create({
       data: { username: "ops-notify-admin", passwordHash: "!", role: "super" },
     });
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
     stubFetch();
 
     const { proposeChange } = await import("../src/lib/ops/ai-ops");
@@ -371,8 +376,8 @@ describe("proposeChange → Feishu push", () => {
     const admin =
       (await prisma.adminUser.findUnique({ where: { username: "ops-notify-admin" } })) ??
       (await prisma.adminUser.create({ data: { username: "ops-notify-admin", passwordHash: "!", role: "super" } }));
-    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
-    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    setEnv("BIOMNI_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOMNI_LARK_NOTIFY_USER", "ou_test_recipient");
     stubFetch({ throw: true });
 
     const { proposeChange } = await import("../src/lib/ops/ai-ops");

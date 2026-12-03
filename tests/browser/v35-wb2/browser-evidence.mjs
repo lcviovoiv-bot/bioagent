@@ -14,14 +14,14 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const evidenceDir = process.env.BIOGENIUS_EVIDENCE_DIR || join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v35-20261023", "WB2B");
+const evidenceDir = process.env.BIOMNI_EVIDENCE_DIR || join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v35-20261023", "WB2B");
 const outDir = join(evidenceDir, "screenshots");
 mkdirSync(outDir, { recursive: true });
 
-const requireTools = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR || process.cwd(), "package.json"));
+const requireTools = createRequire(join(process.env.BIOMNI_PLAYWRIGHT_DIR || process.cwd(), "package.json"));
 const { chromium } = requireTools("playwright-core");
-const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:4392";
+const CHROME = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const BASE_URL = process.env.BIOMNI_BASE_URL || "http://127.0.0.1:4392";
 const HEAD = execSync("git rev-parse HEAD", { cwd: join(here, "..", "..", ".."), encoding: "utf8" }).trim();
 
 const evidence = { head: HEAD, baseUrl: BASE_URL, steps: [], consoleErrors: [], herouiRuntimeRequests: [] };
@@ -57,7 +57,7 @@ try {
   // reachable shell is the biomni workbench — its composer is a borderless
   // textarea next to the 发送 button; the greeting heading is real thread
   // content. A missing composer/heading fails the harness.
-  const seedPath = process.env.BIOGENIUS_WB2B_SEED || join(here, "seed-output.external.json");
+  const seedPath = process.env.BIOMNI_WB2B_SEED || join(here, "seed-output.external.json");
   if (!existsSync(seedPath)) throw new Error(`seed account file missing: ${seedPath} (produced by seed.mjs, kept out of the repo)`);
   const seed = JSON.parse(readFileSync(seedPath, "utf8"));
   await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle", timeout: 120_000 });

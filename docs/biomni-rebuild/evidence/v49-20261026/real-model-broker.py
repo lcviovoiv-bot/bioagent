@@ -11,9 +11,9 @@ import threading
 from typing import Any
 
 
-WORKER = Path("/opt/biogenius-acceptance-20261025/v49-code/services/biomni-worker")
+WORKER = Path("/opt/biomni-acceptance-20261025/v49-code/services/biomni-worker")
 CREDENTIAL = Path(os.environ.get("CREDENTIALS_DIRECTORY", "/nonexistent")) / "provider.json"
-AUDIT = Path("/var/lib/biogenius-model-acceptance-v49/audit-r-discovery.jsonl")
+AUDIT = Path("/var/lib/biomni-model-acceptance-v49/audit-r-discovery.jsonl")
 AUDIT_LOCK = threading.Lock()
 AUDIT_BYTES_LIMIT = 8 * 1024 * 1024
 _BROKER: Any = None

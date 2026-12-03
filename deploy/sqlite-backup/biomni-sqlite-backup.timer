@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily BioAgent SQLite online backup
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Shanghai
+Persistent=yes
+Unit=biomni-sqlite-backup.service
+[Install]
+WantedBy=timers.target

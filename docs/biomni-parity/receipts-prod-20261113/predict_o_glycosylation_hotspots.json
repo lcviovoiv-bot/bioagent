@@ -1,0 +1,54 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "predict_o_glycosylation_hotspots",
+ "upstream": "biomni.tool.glycoengineering.predict_o_glycosylation_hotspots",
+ "generatedAt": "2026-11-14T03:56:59.762306+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "d30c7c41f0d2038891a91b706c4585a53552ab68ed617f860fe54f21859d4704",
+   "seed": 1,
+   "outputSha256": "d30c7c41f0d2038891a91b706c4585a53552ab68ed617f860fe54f21859d4704"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "8d52a986a53c1f9330dec8a31be66c57f022cbd9f9fb62042c84d8071f6b7334",
+   "seed": 1,
+   "outputSha256": "8d52a986a53c1f9330dec8a31be66c57f022cbd9f9fb62042c84d8071f6b7334"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 2,
+  "passed": 2,
+  "failed": 0
+ },
+ "outputSha256": "044fdb184d978af75298a65a890d03d6eff2656873730603e92d6a0a581631ae"
+}

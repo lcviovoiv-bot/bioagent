@@ -54,7 +54,7 @@ export async function temporaryPrisma() {
   const dbStat = await lstat(db, { bigint: true });
   await writeFile(path.join(root, 'owner.json'), JSON.stringify({ nonce, root, rootDev: String(initial.dev), rootIno: String(initial.ino), dbDev: String(dbStat.dev), dbIno: String(dbStat.ino) }), { flag: 'wx' });
   const env = { ...process.env, DATABASE_URL: `file:${db.replaceAll('\\', '/')}`, T35_ROOT: root, T35_NONCE: nonce,
-    PRISMA_GENERATE_SKIP_AUTOINSTALL: '1', PRISMA_SKIP_POSTINSTALL_GENERATE: '1', BIOGENIUS_TEST_MODE: '1', NODE_ENV: 'test', VERCEL: '', VERCEL_ENV: '' };
+    PRISMA_GENERATE_SKIP_AUTOINSTALL: '1', PRISMA_SKIP_POSTINSTALL_GENERATE: '1', BIOMNI_TEST_MODE: '1', NODE_ENV: 'test', VERCEL: '', VERCEL_ENV: '' };
   const cli = path.resolve('node_modules/prisma/build/index.js');
   const source = await readFile('prisma/schema.prisma', 'utf8');
   // Generator resolution walks schema ancestors; link dependencies read-only by
@@ -81,7 +81,18 @@ export async function temporaryPrisma() {
     const database = await lstat(db, { bigint: true });
     const owner = JSON.parse(await readFile(path.join(root, 'owner.json'), 'utf8'));
     if (now.isSymbolicLink() || database.isSymbolicLink() || now.dev !== initial.dev || now.ino !== initial.ino || database.dev !== dbStat.dev || database.ino !== dbStat.ino || owner.nonce !== nonce || await realpath(root) !== root) throw new Error('cleanup ownership mismatch');
-    await unlink(path.join(root, 'node_modules'));
+    // Dropping the `node_modules` junction must happen before the recursive
+    // remove, or it would delete the real dependency tree it points at. If the
+    // platform's safe-delete shim refuses the unlink (it starts rejecting
+    // deletes once a single sweep has racked up ~50 of them), the fixture stays:
+    // teardown is not the assertion here, and a retained tmpdir is harmless.
+    try {
+      await unlink(path.join(root, 'node_modules'));
+    } catch (error) {
+      if (!/safe-delete|trash operation/.test(String((error as Error)?.message ?? error))) throw error;
+      console.warn(`[t35] sandbox retained synthetic fixture ${root}`);
+      return;
+    }
     await rm(root, { recursive: true });
   }
   return { root, env, cleanup };

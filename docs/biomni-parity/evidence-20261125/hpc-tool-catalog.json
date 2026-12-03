@@ -1,0 +1,822 @@
+{
+  "totalEntries": 67,
+  "uniqueIds": 66,
+  "byCategory": {
+    "Other": [
+      {
+        "name": "EMDB",
+        "id": "virtues-sp31",
+        "category": "Other",
+        "description": "Electron Microscopy Data Bank - 3D EM density maps"
+      }
+    ],
+    "Image Analysis": [
+      {
+        "name": "GigaPath-Flash",
+        "id": "gigapath-flash",
+        "category": "Image Analysis",
+        "description": "Research tile and slide embeddings from H&E tissue images using the full pretrained slide encoder"
+      },
+      {
+        "name": "GigaTIME-Flash",
+        "id": "gigatime-flash",
+        "category": "Image Analysis",
+        "description": "Research virtual multiplex staining maps from H&E images, with whole-slide streaming and optional overlap blen"
+      }
+    ],
+    "Structure Prediction": [
+      {
+        "name": "BioEmu2",
+        "id": "bioemu2",
+        "category": "Structure Prediction",
+        "description": "Predict biomolecular structures, sample equilibrium ensembles, and propagate structures through time, with Phy"
+      },
+      {
+        "name": "AlphaFold",
+        "id": "alphafold-v2",
+        "category": "Structure Prediction",
+        "description": "AI-based protein structure prediction with atomic accuracy"
+      },
+      {
+        "name": "Boltz-2",
+        "id": "boltz-2",
+        "category": "Structure Prediction",
+        "description": "Next-generation protein structure prediction model"
+      },
+      {
+        "name": "BoltzGen",
+        "id": "boltzgen",
+        "category": "Structure Prediction",
+        "description": "Generative model for protein structure design"
+      },
+      {
+        "name": "Chai-1",
+        "id": "chai-1",
+        "category": "Structure Prediction",
+        "description": "Multi-modal foundation model for molecular structure prediction"
+      },
+      {
+        "name": "ImmuneBuilder",
+        "id": "immunebuilder",
+        "category": "Structure Prediction",
+        "description": "Deep learning tool for antibody and TCR structure prediction"
+      },
+      {
+        "name": "RFAntibody",
+        "id": "rfantibody",
+        "category": "Structure Prediction",
+        "description": "RoseTTAFold-based antibody structure prediction"
+      },
+      {
+        "name": "RFDiffusion",
+        "id": "rfdiffusion",
+        "category": "Structure Prediction",
+        "description": "Diffusion model for de novo protein design"
+      },
+      {
+        "name": "ProteinMPNN",
+        "id": "proteinmpnn",
+        "category": "Structure Prediction",
+        "description": "Deep learning for protein sequence design"
+      },
+      {
+        "name": "ThermoMPNN",
+        "id": "thermompnn",
+        "category": "Structure Prediction",
+        "description": "Protein stability prediction and design"
+      },
+      {
+        "name": "Foldseek",
+        "id": "foldseek",
+        "category": "Structure Prediction",
+        "description": "Fast and accurate protein structure search"
+      },
+      {
+        "name": "OpenFold3",
+        "id": "openfold3",
+        "category": "Structure Prediction",
+        "description": "Open-source AlphaFold3-class model predicting structures of proteins, DNA, RNA, ligands and their complexes"
+      },
+      {
+        "name": "OpenDDE",
+        "id": "opendde",
+        "category": "Structure Prediction",
+        "description": "Open-source all-atom model predicting structures of proteins, DNA, RNA, ligands and their complexes, with an a"
+      },
+      {
+        "name": "RFD4-Proteina",
+        "id": "rfd4-proteina",
+        "category": "Structure Prediction",
+        "description": "Generate and evaluate protein binders, nanobodies and motif scaffolds, with OpenFold3 refolding and oracle-gui"
+      },
+      {
+        "name": "FreeBindCraft",
+        "id": "freebindcraft",
+        "category": "Structure Prediction",
+        "description": "Design protein and peptide binders with AlphaFold2, ProteinMPNN and open-source interface scoring"
+      },
+      {
+        "name": "ESMC",
+        "id": "esmc",
+        "category": "Structure Prediction",
+        "description": "Protein language model embeddings, masked-LM logits and masked-marginal mutation scores"
+      },
+      {
+        "name": "ESMCFold2",
+        "id": "esmcfold2",
+        "category": "Structure Prediction",
+        "description": "Full ESMCFold2 protein structure prediction"
+      },
+      {
+        "name": "ESMCFold2-Fast",
+        "id": "esmcfold2-fast",
+        "category": "Structure Prediction",
+        "description": "Fast ESMCFold2 protein structure prediction"
+      }
+    ],
+    "Drug Discovery": [
+      {
+        "name": "Psi4",
+        "id": "psi4",
+        "category": "Drug Discovery",
+        "description": "Quantum chemistry energies, geometry optimization, frequencies and noncovalent interaction analysis through Ps"
+      },
+      {
+        "name": "OpenFE Plan",
+        "id": "openfe-plan",
+        "category": "Drug Discovery",
+        "description": "Plan relative binding free energy networks from posed ligands, and gather the results into ddG tables, or dG f"
+      },
+      {
+        "name": "OpenFE Run",
+        "id": "openfe-run",
+        "category": "Drug Discovery",
+        "description": "Simulate relative binding free energy transformation legs on a GPU with OpenMM, with repeats sharing the GPU"
+      },
+      {
+        "name": "GROMACS (GPU)",
+        "id": "gromacs-gpu",
+        "category": "Drug Discovery",
+        "description": "Molecular dynamics of proteins and protein–ligand complexes on one GPU, with checkpoints to continue long runs"
+      },
+      {
+        "name": "GROMACS (CPU)",
+        "id": "gromacs-cpu",
+        "category": "Drug Discovery",
+        "description": "GROMACS system setup, energy minimization and analysis, ligand parameters with OpenFF Sage or GAFF2, and MM/PB"
+      },
+      {
+        "name": "OpenMM (GPU)",
+        "id": "openmm-gpu",
+        "category": "Drug Discovery",
+        "description": "Run molecular dynamics on a GPU with OpenMM scripts, with Amber and OpenFF force fields and machine-learned po"
+      },
+      {
+        "name": "OpenMM (CPU)",
+        "id": "openmm-cpu",
+        "category": "Drug Discovery",
+        "description": "Prepare and parametrize simulation systems with AmberTools and OpenFF, and run energy minimizations with OpenM"
+      },
+      {
+        "name": "REINVENT4",
+        "id": "reinvent4",
+        "category": "Drug Discovery",
+        "description": "Generative small-molecule design: de novo sampling, scaffold decoration, linker design and Mol2Mol, with reinf"
+      },
+      {
+        "name": "Syntheseus + RetroChimera",
+        "id": "retrochimera",
+        "category": "Drug Discovery",
+        "description": "Small-molecule precursor proposals and bounded multi-step Retro* route searches against a supplied starting-ma"
+      },
+      {
+        "name": "Chemprop",
+        "id": "chemprop",
+        "category": "Drug Discovery",
+        "description": "Train message-passing neural networks for molecular property prediction, and predict with trained models, incl"
+      }
+    ],
+    "Assembly": [
+      {
+        "name": "Canu",
+        "id": "canu",
+        "category": "Assembly",
+        "description": "Long-read genome assembler for PacBio and Nanopore"
+      },
+      {
+        "name": "Flye",
+        "id": "flye",
+        "category": "Assembly",
+        "description": "De novo assembler for long reads using repeat graphs"
+      },
+      {
+        "name": "hifiasm",
+        "id": "hifiasm",
+        "category": "Assembly",
+        "description": "Haplotype-resolved assembler for accurate long reads"
+      },
+      {
+        "name": "MEGAHIT",
+        "id": "megahit",
+        "category": "Assembly",
+        "description": "Ultra-fast metagenome assembler"
+      },
+      {
+        "name": "NextDenovo",
+        "id": "nextdenovo",
+        "category": "Assembly",
+        "description": "Fast and accurate long-read genome assembler"
+      },
+      {
+        "name": "Raven",
+        "id": "raven",
+        "category": "Assembly",
+        "description": "De novo genome assembler for long uncorrected reads"
+      },
+      {
+        "name": "SPAdes",
+        "id": "spades",
+        "category": "Assembly",
+        "description": "Genome assembler for small genomes and metagenomes"
+      },
+      {
+        "name": "Trinity",
+        "id": "trinity",
+        "category": "Assembly",
+        "description": "De novo reconstruction of transcriptomes from RNA-seq"
+      },
+      {
+        "name": "Unicycler",
+        "id": "unicycler",
+        "category": "Assembly",
+        "description": "Hybrid assembly pipeline for bacterial genomes"
+      },
+      {
+        "name": "Verkko",
+        "id": "verkko",
+        "category": "Assembly",
+        "description": "Telomere-to-telomere assembly of diploid genomes"
+      },
+      {
+        "name": "wtdbg2",
+        "id": "wtdbg2",
+        "category": "Assembly",
+        "description": "Fast and accurate long-read assembler"
+      }
+    ],
+    "Alignment": [
+      {
+        "name": "minimap2",
+        "id": "minimap2",
+        "category": "Alignment",
+        "description": "Fast and versatile pairwise aligner for long reads"
+      },
+      {
+        "name": "HISAT2",
+        "id": "hisat2",
+        "category": "Alignment",
+        "description": "Fast and sensitive spliced alignment to reference genomes"
+      },
+      {
+        "name": "STAR",
+        "id": "star",
+        "category": "Alignment",
+        "description": "Spliced transcripts alignment to a reference"
+      },
+      {
+        "name": "bowtie2",
+        "id": "bowtie2",
+        "category": "Alignment",
+        "description": "Fast and accurate short read alignment"
+      }
+    ],
+    "Variant Calling": [
+      {
+        "name": "BCFtools",
+        "id": "bcftools",
+        "category": "Variant Calling",
+        "description": "Utilities for variant calling and manipulating VCF files"
+      },
+      {
+        "name": "FreeBayes",
+        "id": "freebayes",
+        "category": "Variant Calling",
+        "description": "Bayesian haplotype-based genetic polymorphism discovery"
+      },
+      {
+        "name": "Longshot",
+        "id": "longshot",
+        "category": "Variant Calling",
+        "description": "Diploid variant calling from long reads"
+      },
+      {
+        "name": "NanoCaller",
+        "id": "nanocaller",
+        "category": "Variant Calling",
+        "description": "Deep learning variant caller for Nanopore data"
+      },
+      {
+        "name": "PEPPER-DeepVariant",
+        "id": "pepper-deepvariant",
+        "category": "Variant Calling",
+        "description": "Accurate variant calling for long reads"
+      },
+      {
+        "name": "Sniffles",
+        "id": "sniffles",
+        "category": "Variant Calling",
+        "description": "Structural variant caller for long reads"
+      },
+      {
+        "name": "Strelka2",
+        "id": "strelka2",
+        "category": "Variant Calling",
+        "description": "Fast and accurate variant caller"
+      }
+    ],
+    "Transcriptomics": [
+      {
+        "name": "Kallisto",
+        "id": "kallisto",
+        "category": "Transcriptomics",
+        "description": "Near-optimal probabilistic RNA-seq quantification"
+      },
+      {
+        "name": "Salmon",
+        "id": "salmon",
+        "category": "Transcriptomics",
+        "description": "Fast and bias-aware transcript quantification"
+      },
+      {
+        "name": "StringTie",
+        "id": "stringtie",
+        "category": "Transcriptomics",
+        "description": "Transcript assembly and quantification"
+      }
+    ],
+    "Annotation": [
+      {
+        "name": "Bakta",
+        "id": "bakta",
+        "category": "Annotation",
+        "description": "Rapid and standardized bacterial genome annotation"
+      },
+      {
+        "name": "CheckM2",
+        "id": "checkm2",
+        "category": "Annotation",
+        "description": "Assessing genome bin quality using machine learning"
+      },
+      {
+        "name": "Prokka",
+        "id": "prokka",
+        "category": "Annotation",
+        "description": "Rapid prokaryotic genome annotation"
+      },
+      {
+        "name": "QUAST",
+        "id": "quast",
+        "category": "Annotation",
+        "description": "Quality assessment tool for genome assemblies"
+      },
+      {
+        "name": "MultiQC",
+        "id": "multiqc",
+        "category": "Annotation",
+        "description": "Aggregate bioinformatics results across samples"
+      }
+    ],
+    "Search": [
+      {
+        "name": "DIAMOND",
+        "id": "diamond",
+        "category": "Search",
+        "description": "Ultra-fast sequence aligner for protein and translated DNA"
+      },
+      {
+        "name": "MMseqs2",
+        "id": "mmseqs2",
+        "category": "Search",
+        "description": "Fast and sensitive sequence search and clustering"
+      }
+    ],
+    "Single Cell": [
+      {
+        "name": "CellBender",
+        "id": "cellbender",
+        "category": "Single Cell",
+        "description": "Removing ambient RNA from single-cell data"
+      },
+      {
+        "name": "Cellpose",
+        "id": "cellpose",
+        "category": "Single Cell",
+        "description": "Deep learning cell segmentation"
+      },
+      {
+        "name": "RegVelo",
+        "id": "regvelo",
+        "category": "Single Cell",
+        "description": "Regulatory RNA velocity and transcription factor perturbation analysis"
+      }
+    ]
+  },
+  "all": [
+    {
+      "name": "EMDB",
+      "id": "virtues-sp31",
+      "category": "Other",
+      "description": "Electron Microscopy Data Bank - 3D EM density maps"
+    },
+    {
+      "name": "GigaPath-Flash",
+      "id": "gigapath-flash",
+      "category": "Image Analysis",
+      "description": "Research tile and slide embeddings from H&E tissue images using the full pretrained slide encoder"
+    },
+    {
+      "name": "GigaTIME-Flash",
+      "id": "gigatime-flash",
+      "category": "Image Analysis",
+      "description": "Research virtual multiplex staining maps from H&E images, with whole-slide streaming and optional overlap blen"
+    },
+    {
+      "name": "BioEmu2",
+      "id": "bioemu2",
+      "category": "Structure Prediction",
+      "description": "Predict biomolecular structures, sample equilibrium ensembles, and propagate structures through time, with Phy"
+    },
+    {
+      "name": "AlphaFold",
+      "id": "alphafold-v2",
+      "category": "Structure Prediction",
+      "description": "AI-based protein structure prediction with atomic accuracy"
+    },
+    {
+      "name": "Boltz-2",
+      "id": "boltz-2",
+      "category": "Structure Prediction",
+      "description": "Next-generation protein structure prediction model"
+    },
+    {
+      "name": "BoltzGen",
+      "id": "boltzgen",
+      "category": "Structure Prediction",
+      "description": "Generative model for protein structure design"
+    },
+    {
+      "name": "Chai-1",
+      "id": "chai-1",
+      "category": "Structure Prediction",
+      "description": "Multi-modal foundation model for molecular structure prediction"
+    },
+    {
+      "name": "ImmuneBuilder",
+      "id": "immunebuilder",
+      "category": "Structure Prediction",
+      "description": "Deep learning tool for antibody and TCR structure prediction"
+    },
+    {
+      "name": "RFAntibody",
+      "id": "rfantibody",
+      "category": "Structure Prediction",
+      "description": "RoseTTAFold-based antibody structure prediction"
+    },
+    {
+      "name": "RFDiffusion",
+      "id": "rfdiffusion",
+      "category": "Structure Prediction",
+      "description": "Diffusion model for de novo protein design"
+    },
+    {
+      "name": "ProteinMPNN",
+      "id": "proteinmpnn",
+      "category": "Structure Prediction",
+      "description": "Deep learning for protein sequence design"
+    },
+    {
+      "name": "ThermoMPNN",
+      "id": "thermompnn",
+      "category": "Structure Prediction",
+      "description": "Protein stability prediction and design"
+    },
+    {
+      "name": "Foldseek",
+      "id": "foldseek",
+      "category": "Structure Prediction",
+      "description": "Fast and accurate protein structure search"
+    },
+    {
+      "name": "OpenFold3",
+      "id": "openfold3",
+      "category": "Structure Prediction",
+      "description": "Open-source AlphaFold3-class model predicting structures of proteins, DNA, RNA, ligands and their complexes"
+    },
+    {
+      "name": "OpenDDE",
+      "id": "opendde",
+      "category": "Structure Prediction",
+      "description": "Open-source all-atom model predicting structures of proteins, DNA, RNA, ligands and their complexes, with an a"
+    },
+    {
+      "name": "Psi4",
+      "id": "psi4",
+      "category": "Drug Discovery",
+      "description": "Quantum chemistry energies, geometry optimization, frequencies and noncovalent interaction analysis through Ps"
+    },
+    {
+      "name": "OpenFE Plan",
+      "id": "openfe-plan",
+      "category": "Drug Discovery",
+      "description": "Plan relative binding free energy networks from posed ligands, and gather the results into ddG tables, or dG f"
+    },
+    {
+      "name": "OpenFE Run",
+      "id": "openfe-run",
+      "category": "Drug Discovery",
+      "description": "Simulate relative binding free energy transformation legs on a GPU with OpenMM, with repeats sharing the GPU"
+    },
+    {
+      "name": "GROMACS (GPU)",
+      "id": "gromacs-gpu",
+      "category": "Drug Discovery",
+      "description": "Molecular dynamics of proteins and protein–ligand complexes on one GPU, with checkpoints to continue long runs"
+    },
+    {
+      "name": "GROMACS (CPU)",
+      "id": "gromacs-cpu",
+      "category": "Drug Discovery",
+      "description": "GROMACS system setup, energy minimization and analysis, ligand parameters with OpenFF Sage or GAFF2, and MM/PB"
+    },
+    {
+      "name": "OpenMM (GPU)",
+      "id": "openmm-gpu",
+      "category": "Drug Discovery",
+      "description": "Run molecular dynamics on a GPU with OpenMM scripts, with Amber and OpenFF force fields and machine-learned po"
+    },
+    {
+      "name": "OpenMM (CPU)",
+      "id": "openmm-cpu",
+      "category": "Drug Discovery",
+      "description": "Prepare and parametrize simulation systems with AmberTools and OpenFF, and run energy minimizations with OpenM"
+    },
+    {
+      "name": "RFD4-Proteina",
+      "id": "rfd4-proteina",
+      "category": "Structure Prediction",
+      "description": "Generate and evaluate protein binders, nanobodies and motif scaffolds, with OpenFold3 refolding and oracle-gui"
+    },
+    {
+      "name": "FreeBindCraft",
+      "id": "freebindcraft",
+      "category": "Structure Prediction",
+      "description": "Design protein and peptide binders with AlphaFold2, ProteinMPNN and open-source interface scoring"
+    },
+    {
+      "name": "REINVENT4",
+      "id": "reinvent4",
+      "category": "Drug Discovery",
+      "description": "Generative small-molecule design: de novo sampling, scaffold decoration, linker design and Mol2Mol, with reinf"
+    },
+    {
+      "name": "Syntheseus + RetroChimera",
+      "id": "retrochimera",
+      "category": "Drug Discovery",
+      "description": "Small-molecule precursor proposals and bounded multi-step Retro* route searches against a supplied starting-ma"
+    },
+    {
+      "name": "Chemprop",
+      "id": "chemprop",
+      "category": "Drug Discovery",
+      "description": "Train message-passing neural networks for molecular property prediction, and predict with trained models, incl"
+    },
+    {
+      "name": "ESMC",
+      "id": "esmc",
+      "category": "Structure Prediction",
+      "description": "Protein language model embeddings, masked-LM logits and masked-marginal mutation scores"
+    },
+    {
+      "name": "ESMCFold2",
+      "id": "esmcfold2",
+      "category": "Structure Prediction",
+      "description": "Full ESMCFold2 protein structure prediction"
+    },
+    {
+      "name": "ESMCFold2-Fast",
+      "id": "esmcfold2-fast",
+      "category": "Structure Prediction",
+      "description": "Fast ESMCFold2 protein structure prediction"
+    },
+    {
+      "name": "Canu",
+      "id": "canu",
+      "category": "Assembly",
+      "description": "Long-read genome assembler for PacBio and Nanopore"
+    },
+    {
+      "name": "Flye",
+      "id": "flye",
+      "category": "Assembly",
+      "description": "De novo assembler for long reads using repeat graphs"
+    },
+    {
+      "name": "hifiasm",
+      "id": "hifiasm",
+      "category": "Assembly",
+      "description": "Haplotype-resolved assembler for accurate long reads"
+    },
+    {
+      "name": "MEGAHIT",
+      "id": "megahit",
+      "category": "Assembly",
+      "description": "Ultra-fast metagenome assembler"
+    },
+    {
+      "name": "NextDenovo",
+      "id": "nextdenovo",
+      "category": "Assembly",
+      "description": "Fast and accurate long-read genome assembler"
+    },
+    {
+      "name": "Raven",
+      "id": "raven",
+      "category": "Assembly",
+      "description": "De novo genome assembler for long uncorrected reads"
+    },
+    {
+      "name": "SPAdes",
+      "id": "spades",
+      "category": "Assembly",
+      "description": "Genome assembler for small genomes and metagenomes"
+    },
+    {
+      "name": "Trinity",
+      "id": "trinity",
+      "category": "Assembly",
+      "description": "De novo reconstruction of transcriptomes from RNA-seq"
+    },
+    {
+      "name": "Unicycler",
+      "id": "unicycler",
+      "category": "Assembly",
+      "description": "Hybrid assembly pipeline for bacterial genomes"
+    },
+    {
+      "name": "Verkko",
+      "id": "verkko",
+      "category": "Assembly",
+      "description": "Telomere-to-telomere assembly of diploid genomes"
+    },
+    {
+      "name": "wtdbg2",
+      "id": "wtdbg2",
+      "category": "Assembly",
+      "description": "Fast and accurate long-read assembler"
+    },
+    {
+      "name": "minimap2",
+      "id": "minimap2",
+      "category": "Alignment",
+      "description": "Fast and versatile pairwise aligner for long reads"
+    },
+    {
+      "name": "HISAT2",
+      "id": "hisat2",
+      "category": "Alignment",
+      "description": "Fast and sensitive spliced alignment to reference genomes"
+    },
+    {
+      "name": "STAR",
+      "id": "star",
+      "category": "Alignment",
+      "description": "Spliced transcripts alignment to a reference"
+    },
+    {
+      "name": "bowtie2",
+      "id": "bowtie2",
+      "category": "Alignment",
+      "description": "Fast and accurate short read alignment"
+    },
+    {
+      "name": "BCFtools",
+      "id": "bcftools",
+      "category": "Variant Calling",
+      "description": "Utilities for variant calling and manipulating VCF files"
+    },
+    {
+      "name": "FreeBayes",
+      "id": "freebayes",
+      "category": "Variant Calling",
+      "description": "Bayesian haplotype-based genetic polymorphism discovery"
+    },
+    {
+      "name": "Longshot",
+      "id": "longshot",
+      "category": "Variant Calling",
+      "description": "Diploid variant calling from long reads"
+    },
+    {
+      "name": "NanoCaller",
+      "id": "nanocaller",
+      "category": "Variant Calling",
+      "description": "Deep learning variant caller for Nanopore data"
+    },
+    {
+      "name": "PEPPER-DeepVariant",
+      "id": "pepper-deepvariant",
+      "category": "Variant Calling",
+      "description": "Accurate variant calling for long reads"
+    },
+    {
+      "name": "Sniffles",
+      "id": "sniffles",
+      "category": "Variant Calling",
+      "description": "Structural variant caller for long reads"
+    },
+    {
+      "name": "Strelka2",
+      "id": "strelka2",
+      "category": "Variant Calling",
+      "description": "Fast and accurate variant caller"
+    },
+    {
+      "name": "Kallisto",
+      "id": "kallisto",
+      "category": "Transcriptomics",
+      "description": "Near-optimal probabilistic RNA-seq quantification"
+    },
+    {
+      "name": "Salmon",
+      "id": "salmon",
+      "category": "Transcriptomics",
+      "description": "Fast and bias-aware transcript quantification"
+    },
+    {
+      "name": "StringTie",
+      "id": "stringtie",
+      "category": "Transcriptomics",
+      "description": "Transcript assembly and quantification"
+    },
+    {
+      "name": "Bakta",
+      "id": "bakta",
+      "category": "Annotation",
+      "description": "Rapid and standardized bacterial genome annotation"
+    },
+    {
+      "name": "CheckM2",
+      "id": "checkm2",
+      "category": "Annotation",
+      "description": "Assessing genome bin quality using machine learning"
+    },
+    {
+      "name": "Prokka",
+      "id": "prokka",
+      "category": "Annotation",
+      "description": "Rapid prokaryotic genome annotation"
+    },
+    {
+      "name": "QUAST",
+      "id": "quast",
+      "category": "Annotation",
+      "description": "Quality assessment tool for genome assemblies"
+    },
+    {
+      "name": "MultiQC",
+      "id": "multiqc",
+      "category": "Annotation",
+      "description": "Aggregate bioinformatics results across samples"
+    },
+    {
+      "name": "DIAMOND",
+      "id": "diamond",
+      "category": "Search",
+      "description": "Ultra-fast sequence aligner for protein and translated DNA"
+    },
+    {
+      "name": "MMseqs2",
+      "id": "mmseqs2",
+      "category": "Search",
+      "description": "Fast and sensitive sequence search and clustering"
+    },
+    {
+      "name": "CellBender",
+      "id": "cellbender",
+      "category": "Single Cell",
+      "description": "Removing ambient RNA from single-cell data"
+    },
+    {
+      "name": "Cellpose",
+      "id": "cellpose",
+      "category": "Single Cell",
+      "description": "Deep learning cell segmentation"
+    },
+    {
+      "name": "RegVelo",
+      "id": "regvelo",
+      "category": "Single Cell",
+      "description": "Regulatory RNA velocity and transcription factor perturbation analysis"
+    }
+  ]
+}

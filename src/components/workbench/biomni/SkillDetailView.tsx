@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   ArrowLeft,
   Check,
@@ -14,7 +15,10 @@ import {
   Folder,
   FolderOpen,
   FolderTree,
+  Loader2,
+  MessageSquare,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { mdComponents } from "@/components/workbench/biomni/BiomniWorkbench";
 import { cn } from "@/lib/utils";
 import type { BioAgentSkillMeta } from "@/lib/biomni/skills-index";
@@ -114,19 +118,128 @@ function PackageTree({
   );
 }
 
+export interface SkillDetailRecord {
+  id: string;
+  scope: string;
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  tags: string[];
+  prompt: string;
+  readOnly: boolean;
+}
+
 export function SkillDetailView({
   skill,
   markdown,
   brandingNotice,
+  dbSkill,
 }: {
   skill: BioAgentSkillMeta;
   markdown: string;
   brandingNotice?: string;
+  /** Skill 表里的真实行；官方 101 条也来自这里，缺行时退回静态抓取数据。 */
+  dbSkill?: SkillDetailRecord | null;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
+  const router = useRouter();
   const { locale } = useI18n();
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState<"" | "save" | "delete" | "copy">("");
+  const [actionError, setActionError] = useState("");
+  const [form, setForm] = useState(() => ({
+    name: dbSkill?.name ?? skill.name,
+    description: dbSkill?.description ?? skill.description,
+    category: dbSkill?.category || skill.category || "General",
+    tags: (dbSkill?.tags ?? []).join(", "),
+    prompt: dbSkill?.prompt ?? "",
+  }));
+
+  const editable = Boolean(dbSkill && !dbSkill.readOnly && dbSkill.scope === "mine");
+
+  const refresh = () => router.refresh();
+
+  const duplicate = async () => {
+    if (!dbSkill) return;
+    setBusy("copy");
+    setActionError("");
+    try {
+      const res = await fetch(`/api/skills/${encodeURIComponent(dbSkill.id)}/duplicate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ locale }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; skill?: { id: string } };
+      if (!res.ok || !data.skill) {
+        setActionError(data.error ?? (locale === "en" ? "Copy failed." : "复制失败，请稍后重试。"));
+        return;
+      }
+      router.push(`/skills/${data.skill.id}`);
+      refresh();
+    } catch {
+      setActionError(locale === "en" ? "Copy failed." : "复制失败，请稍后重试。");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const save = async () => {
+    if (!dbSkill) return;
+    setBusy("save");
+    setActionError("");
+    try {
+      const res = await fetch(`/api/skills/${encodeURIComponent(dbSkill.id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          description: form.description,
+          category: form.category,
+          tags: form.tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+          prompt: form.prompt,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setActionError(data.error ?? (locale === "en" ? "Save failed." : "保存失败，请稍后重试。"));
+        return;
+      }
+      setEditing(false);
+      refresh();
+    } catch {
+      setActionError(locale === "en" ? "Save failed." : "保存失败，请稍后重试。");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const remove = async () => {
+    if (!dbSkill) return;
+    const ok = window.confirm(locale === "en" ? "Delete this skill?" : "确定删除这个技能？删除后无法恢复。");
+    if (!ok) return;
+    setBusy("delete");
+    setActionError("");
+    try {
+      const res = await fetch(`/api/skills/${encodeURIComponent(dbSkill.id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setActionError(data.error ?? (locale === "en" ? "Delete failed." : "删除失败，请稍后重试。"));
+        return;
+      }
+      router.push("/skills");
+      refresh();
+    } catch {
+      setActionError(locale === "en" ? "Delete failed." : "删除失败，请稍后重试。");
+    } finally {
+      setBusy("");
+    }
+  };
 
   // 手工整理的 3 个流水线技能优先；其余走 Files 页采集还原的清单
   const pkg = SKILL_PACKAGES[skill.id] ?? SKILL_PACKAGES_CAPTURED[skill.id];
@@ -242,11 +355,68 @@ export function SkillDetailView({
                     )}
                   </div>
 
+                  {dbSkill && dbSkill.tags.length > 0 ? (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {dbSkill.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
                   <p className="mt-4 text-xs text-muted-foreground">
-                    <T>{"复制该技能可创建你自己的可编辑副本。"}</T></p>
+                    {editable ? (
+                      <T>{"这是你自己的技能，可以编辑、删除或再次复制。"}</T>
+                    ) : (
+                      <T>{"官方技能为只读：复制一份即可得到可编辑的副本。"}</T>
+                    )}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-3 self-start">
+                  {editable ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={locale === "en" ? "Edit skill" : "编辑技能"}
+                        onClick={() => setEditing((v) => !v)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/10 bg-background px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        {editing ? (locale === "en" ? "Close edit" : "收起编辑") : locale === "en" ? "Edit" : "编辑"}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={locale === "en" ? "Delete skill" : "删除技能"}
+                        onClick={() => void remove()}
+                        disabled={busy === "delete"}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-destructive/40 bg-background px-4 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+                      >
+                        {busy === "delete" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        {locale === "en" ? "Delete" : "删除"}
+                      </button>
+                    </>
+                  ) : null}
+                  {/* Biomni parity: every skill page carries an "Open in chat"
+                      entry that opens a task with this skill already bound.
+                      Before this, the only entries were 复制/停用, which the
+                      audit recorded as 0/101 pages offering a conversation
+                      entry point. */}
+                  <button
+                    type="button"
+                    aria-label={locale === "en" ? "Open in chat" : "在对话中打开"}
+                    onClick={() => router.push(
+                      `/new?skill=${encodeURIComponent(skill.id)}&skillName=${encodeURIComponent(skillDisplayName(skill.id, skill.name))}`,
+                    )}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/10 bg-background px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    {locale === "en" ? "Open in chat" : "在对话中打开"}
+                  </button>
                   <button
                     type="button"
                     aria-label={enabled ? "停用技能" : "启用技能"}
@@ -282,7 +452,7 @@ export function SkillDetailView({
                     </button>
                     {menuOpen ? (
                       <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-xl">
-                        <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Copy skill" : "复制技能"}</button>
+                        <button type="button" role="menuitem" disabled={!dbSkill || busy === "copy"} onClick={() => { setMenuOpen(false); void duplicate(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50">{locale === "en" ? "Duplicate skill" : "复制技能"}</button>
                         <button type="button" role="menuitem" onClick={() => { setEnabled(!enabled); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{enabled ? (locale === "en" ? "Disable skill" : "停用技能") : locale === "en" ? "Enable skill" : "启用技能"}</button>
                       </div>
                     ) : null}
@@ -332,6 +502,89 @@ export function SkillDetailView({
 
             {/* 内容 */}
             <div className="px-6 py-6">
+              {actionError ? (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {actionError}
+                </div>
+              ) : null}
+
+              {editing && editable ? (
+                <form
+                  className="mb-6 rounded-[28px] border border-black/10 bg-card px-5 py-5 shadow-[0_16px_40px_rgba(39,34,26,0.06)]"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void save();
+                  }}
+                >
+                  <p className="mb-4 text-sm font-medium">{locale === "en" ? "Edit skill" : "编辑技能"}</p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="text-xs text-muted-foreground">
+                      {locale === "en" ? "Name" : "名称"}
+                      <input
+                        value={form.name}
+                        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                        className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
+                        required
+                      />
+                    </label>
+                    <label className="text-xs text-muted-foreground">
+                      {locale === "en" ? "Category" : "分类"}
+                      <input
+                        value={form.category}
+                        onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                        className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
+                      />
+                    </label>
+                  </div>
+                  <label className="mt-4 block text-xs text-muted-foreground">
+                    {locale === "en" ? "Description" : "描述"}
+                    <textarea
+                      value={form.description}
+                      onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                      rows={2}
+                      className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
+                    />
+                  </label>
+                  <label className="mt-4 block text-xs text-muted-foreground">
+                    {locale === "en" ? "Tags (comma separated)" : "标签（逗号分隔）"}
+                    <input
+                      value={form.tags}
+                      onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+                      className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
+                    />
+                  </label>
+                  <label className="mt-4 block text-xs text-muted-foreground">
+                    {locale === "en" ? "Prompt / SKILL.md body" : "提示词 / SKILL.md 正文"}
+                    <textarea
+                      value={form.prompt}
+                      onChange={(e) => setForm((f) => ({ ...f, prompt: e.target.value }))}
+                      rows={8}
+                      className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm text-foreground outline-none"
+                    />
+                  </label>
+                  <div className="mt-4 flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={busy === "save"}
+                      className="inline-flex items-center gap-2 rounded-md border border-[#D3E2FF] bg-[#DBE7FE] px-5 py-2 text-sm font-medium text-[#0F1115] hover:bg-[#C7D7FF] disabled:opacity-50"
+                    >
+                      {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                      {locale === "en" ? "Save" : "保存"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(false)}
+                      className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:bg-muted"
+                    >
+                      {locale === "en" ? "Cancel" : "取消"}
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
               {tab === "overview" ? (
                 <div className="rounded-[28px] border border-black/10 bg-card shadow-[0_16px_40px_rgba(39,34,26,0.06)]">
                   <div className="border-b border-black/10 px-5 py-4">
@@ -345,7 +598,7 @@ export function SkillDetailView({
                   <div className="px-5 py-5">
                     {markdown ? (
                       <div className="max-w-full break-words [overflow-wrap:anywhere]">
-                        <ReactMarkdown components={mdComponents}>{markdown}</ReactMarkdown>
+                        <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">
@@ -386,7 +639,7 @@ export function SkillDetailView({
                       <div className="max-h-[62vh] overflow-auto rounded-2xl border border-black/10 bg-background px-6 py-5">
                         {picked?.name === "SKILL.md" && markdown ? (
                           <div className="max-w-full break-words [overflow-wrap:anywhere]">
-                            <ReactMarkdown components={mdComponents}>{markdown}</ReactMarkdown>
+                            <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
                           </div>
                         ) : bodyText ? (
                           <>
@@ -398,7 +651,7 @@ export function SkillDetailView({
                             )}
                             {picked?.name.endsWith(".md") ? (
                               <div className="max-w-full break-words [overflow-wrap:anywhere]">
-                                <ReactMarkdown components={mdComponents}>{bodyText}</ReactMarkdown>
+                                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>{bodyText}</ReactMarkdown>
                               </div>
                             ) : (
                               <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">

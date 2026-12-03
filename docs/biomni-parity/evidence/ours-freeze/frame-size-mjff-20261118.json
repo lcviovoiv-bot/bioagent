@@ -1,0 +1,24 @@
+{
+ "url": "https://bioagent.cloud/workbench/apps/mjff",
+ "lang": "zh",
+ "ts": "2026-11-18T08:49:40.359Z",
+ "frozen": false,
+ "probe": {
+  "src": "gent.cloud/bioagent-apps/mjff/index.html",
+  "width": 641,
+  "hostElements": 337,
+  "elements": 6508,
+  "textNodes": 683,
+  "textChars": 42603,
+  "zhTextNodes": 65,
+  "attrTargets": {
+   "placeholder": 1,
+   "title": 25,
+   "aria-label": 1,
+   "alt": 0
+  },
+  "options": 40,
+  "tables": 1,
+  "rows": 230
+ }
+}

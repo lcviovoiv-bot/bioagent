@@ -26,7 +26,7 @@ async function withDeadline<T>(promise: Promise<T>, ms: number, message: string)
 test("disconnecting a TCP delivery client aborts and reaps its archive process", { timeout: 120_000 }, async () => {
   const originalCwd = process.cwd();
   const originalDb = process.env.DATABASE_URL;
-  const originalTestMode = process.env.BIOGENIUS_TEST_MODE;
+  const originalTestMode = process.env.BIOMNI_TEST_MODE;
   const tempParent = resolve(tmpdir());
   const temp = await mkdtemp(join(tempParent, "delivery-disconnect-"));
   assert.equal(dirname(temp), tempParent);
@@ -44,7 +44,7 @@ test("disconnecting a TCP delivery client aborts and reaps its archive process",
 
   try {
     process.env.DATABASE_URL = dbUrl;
-    process.env.BIOGENIUS_TEST_MODE = "1";
+    process.env.BIOMNI_TEST_MODE = "1";
     const { DatabaseSync } = await import("node:sqlite");
     new DatabaseSync(join(temp, "test.db")).close();
     childProcess.execFileSync(process.execPath, [resolve(originalCwd, "node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
@@ -146,7 +146,7 @@ test("disconnecting a TCP delivery client aborts and reaps its archive process",
       syncBuiltinESMExports();
       process.chdir(originalCwd);
       if (originalDb === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = originalDb;
-      if (originalTestMode === undefined) delete process.env.BIOGENIUS_TEST_MODE; else process.env.BIOGENIUS_TEST_MODE = originalTestMode;
+      if (originalTestMode === undefined) delete process.env.BIOMNI_TEST_MODE; else process.env.BIOMNI_TEST_MODE = originalTestMode;
     }
     if (safeToRemove) await rm(temp, { recursive: true, force: true });
     if (cleanupError) throw cleanupError;

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "builtAt": "2026-11-07T03:10:14Z",
   "host": "GCP biomni-a1 34.80.31.64",
-  "image": "biogenius/biomni-tools:cpu-20261107",
+  "image": "biomni/biomni-tools:cpu-20261107",
   "imageId": "sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e",
   "sizeBytes": 1158416019,
   "repoDigests": [],

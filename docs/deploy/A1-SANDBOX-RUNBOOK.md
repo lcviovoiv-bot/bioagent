@@ -1,25 +1,26 @@
 # A1 沙箱 worker 部署与验收（2026-11-04）
 
-> 适用：GCP `biomni-a1`（项目 `biogenius-preprod`、`asia-east1-c`），受审沙箱策略 `bwrap-cgroup-v2-deny-v1`。
+> 适用：GCP `biomni-a1`（项目 `biomni-preprod`、`asia-east1-c`），受审沙箱策略 `bwrap-cgroup-v2-deny-v1`。
 > 本文记录**实际踩过的三个坑**与一次成功验收，供重建时直接照做。
 
 ## 1. 服务拓扑
 
 | 项 | 值 |
 |---|---|
-| 主机 | `biomni-a1` / `34.80.31.64` |
+| 主机 | `biomni-a1` / `35.201.147.195` |
 | 服务 | `biomni-rpc.service`（User=ubuntu，监听 127.0.0.1:8765，nginx 终结 TLS 于 :8443） |
 | 单元 | `/etc/systemd/system/biomni-rpc.service` + drop-in `/etc/systemd/system/biomni-rpc.service.d/` |
 | 启动包装 | `/usr/local/sbin/biomni-rpc-exec.sh` |
 | 环境 | `/etc/biomni-worker/rpc.env`、`/etc/biomni-worker/secrets.env` |
 | 沙箱运行时 | `/home/ubuntu/miniconda3/envs/biomni_e1` |
+| 地址变更 | 2026-11 起该主机从 `34.80.31.64` 迁到 `35.201.147.195`；旧地址已不可达，勿再用作探活依据 |
 
 关键 env（`rpc.env`）：
 
 ```text
 BIOMNI_SANDBOX_POLICY=bwrap-cgroup-v2-deny-v1
 BIOMNI_EGRESS_POLICY=deny-all-v1
-BIOGENIUS_A1_ENABLED=1
+BIOMNI_A1_ENABLED=1
 BIOMNI_SANDBOX_CGROUP_ROOT=<由 exec 脚本注入>=$CG/sandbox
 ```
 
@@ -77,8 +78,8 @@ systemctl is-active biomni-rpc   # active
 # A1 本机
 curl -s -k https://127.0.0.1:8443/healthz          # {"status":"ok"}
 # 腾讯云产机（防火墙只放行产机出口 IP）
-curl -sS --cacert /opt/biogenius/certs/biomni-a1-8443-ca.pem \
-  https://34.80.31.64:8443/healthz                  # {"status":"ok"} 200
+curl -sS --cacert /opt/biomni/certs/biomni-a1-8443-ca.pem \
+  https://35.201.147.195:8443/healthz                # {"status":"ok"} 200
 ```
 
 ### 3.2 一次真实受审工具执行（pcr_simple）

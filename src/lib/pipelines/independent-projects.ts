@@ -18,7 +18,7 @@ function project(
 
 /**
  * Chain hubs + ordered spatial experts + split annotation layers.
- * Original BioGenius copy. No BioMaster `openclaw-*` files vendored.
+ * Original Biomni copy. No BioMaster `openclaw-*` files vendored.
  * Compose/env files live in sibling-owned `deploy/sc-spatial-tme/` (sc-base, sc-r, spatial-r, ngs-cli, biomni).
  */
 export const INDEPENDENT_PROJECTS: PipelineDef[] = [
@@ -187,7 +187,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     installPhase: 4,
     fiSkillDir: "scfoundation-model-agent",
     runtimeNotes:
-      "Calls scGPT embed_data or BIOGENIUS_SC_FOUNDATION when GPU and weights are present. Otherwise fails closed. Does not fall through to a Scanpy label.",
+      "Calls scGPT embed_data or BIOMNI_SC_FOUNDATION when GPU and weights are present. Otherwise fails closed. Does not fall through to a Scanpy label.",
   }),
   project({
     id: "st-agent-v1",

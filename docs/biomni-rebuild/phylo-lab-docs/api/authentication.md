@@ -1,10 +1,6 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Authentication
 
-> Create an API key and authenticate your requests to the Phylo API
+> Create an API key and authenticate your requests to the BioAgent API
 
 ## Plan and billing
 
@@ -35,26 +31,26 @@ that workspace.
 For the self-serve platform, use:
 
 ```
-https://api.phylo.bio/v1
+https://api.bioagent.cloud/v1
 ```
 
-If you're an Enterprise customer, contact your Phylo representative for your
+If you're an Enterprise customer, contact your BioAgent representative for your
 API base URL.
 
 ## Authenticate a request
 
 Send the key as a **bearer token** in the `Authorization` header:
 
-```bash curl theme={null}
-curl https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY"
+```bash curl
+curl https://api.bioagent.cloud/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-```python Python theme={null}
+```python Python
 import os, requests
 
-BASE = "https://api.phylo.bio/v1"
-headers = {"Authorization": f"Bearer {os.environ['PHYLO_API_KEY']}"}
+BASE = "https://api.bioagent.cloud/v1"
+headers = {"Authorization": f"Bearer {os.environ['BIOAGENT_API_KEY']}"}
 
 resp = requests.get(f"{BASE}/projects", headers=headers)
 resp.raise_for_status()
@@ -70,13 +66,10 @@ Keys can carry an expiration. An expired key stops working automatically.
 
 ## Next steps
 
-> [card] [Quickstart](https://bioagent.cloud/docs/api/quickstart.md)
+> [card] [Quickstart](/docs/api/quickstart)
 >
 > Key → project → task → results, end to end.
 
-> [card] [Errors](https://bioagent.cloud/docs/api/errors.md)
+> [card] [Errors](/docs/api/errors)
 >
 > Status codes, error handling, and retries.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

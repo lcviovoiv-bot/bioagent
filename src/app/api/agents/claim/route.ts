@@ -5,6 +5,7 @@ import { agentAuthorized, agentIdAllowed, agentTokenConfigured } from "@/lib/hpc
 import { getPipeline, pipelineRuntimePin } from "@/lib/pipelines/catalog";
 import { logAgentEvent } from "@/lib/hpc/agent-channel";
 import { getJobPriorities } from "@/lib/billing/pro-subscription";
+import { frozenRunFactsForJobs } from "@/lib/agent/runtime/run-facts";
 
 type ClaimBody = {
   agentId?: string;
@@ -23,14 +24,13 @@ type ClaimableJob = {
   externalId: string;
   startedAt: Date | null;
   agentLeaseToken: string | null;
-  plan: { paramsJson: string } | null;
 };
 
 const CLAIM_MINUTES = 15;
 
 function allowedPipelines() {
   return new Set(
-    (process.env.BIOGENIUS_AGENT_PIPELINES || "bulk-rnaseq-fastq-v1")
+    (process.env.BIOMNI_AGENT_PIPELINES || "bulk-rnaseq-fastq-v1")
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
@@ -52,14 +52,13 @@ function isSchedulerExternalId(externalId: string) {
  * second yhbatch. `startedAt` is the immutable elapsed baseline saved once at
  * first claim; status callbacks must never overwrite it.
  */
-function jobPayload(job: ClaimableJob, leaseToken: string, now: Date) {
-  const params = JSON.parse(job.plan?.paramsJson || "{}") as Record<string, unknown>;
+function jobPayload(job: ClaimableJob, leaseToken: string, now: Date, params: Record<string, unknown>) {
   const pipe = getPipeline(job.pipelineId);
   const pin = pipelineRuntimePin(pipe);
   const queue =
     typeof params.queue === "string"
       ? params.queue
-      : process.env.BIOGENIUS_HPC_DEFAULT_QUEUE || pin.queue;
+      : process.env.BIOMNI_HPC_DEFAULT_QUEUE || pin.queue;
   const submitted = isSchedulerExternalId(job.externalId);
   return {
     jobId: job.id,
@@ -114,10 +113,10 @@ export async function POST(req: Request) {
       externalId: { startsWith: "yh-" },
       OR: [{ agentLeaseUntil: null }, { agentLeaseUntil: { lt: now } }],
     },
-    include: { plan: { select: { paramsJson: true } } },
     orderBy: { updatedAt: "asc" },
     take: maxJobs,
   });
+  const resumeParams = await frozenRunFactsForJobs(resumeCandidates.map((candidate) => candidate.id));
 
   for (const candidate of resumeCandidates) {
     if (jobs.length >= maxJobs) break;
@@ -130,7 +129,7 @@ export async function POST(req: Request) {
       },
     });
     resumedIds.add(candidate.id);
-    jobs.push(jobPayload(candidate, leaseToken, now));
+    jobs.push(jobPayload(candidate, leaseToken, now, resumeParams.get(candidate.id)?.params ?? {}));
   }
 
   // Fresh queued jobs fill the remaining slots (CAS on the lease).
@@ -141,10 +140,10 @@ export async function POST(req: Request) {
       pipelineId: { in: requested },
       OR: [{ agentLeaseUntil: null }, { agentLeaseUntil: { lt: now } }],
     },
-    include: { plan: { select: { paramsJson: true } } },
     orderBy: { createdAt: "asc" },
     take: maxJobs * 3,
   });
+  const candidateParams = await frozenRunFactsForJobs(candidates.map((candidate) => candidate.id));
   const priorities = await getJobPriorities(candidates.map((job) => job.id));
   candidates.sort((left, right) => {
     const delta = (priorities.get(right.id) ?? 0) - (priorities.get(left.id) ?? 0);
@@ -171,7 +170,7 @@ export async function POST(req: Request) {
         startedAt: candidate.startedAt ?? now,
       },
     });
-    if (claimed.count === 1) jobs.push(jobPayload(candidate, leaseToken, now));
+    if (claimed.count === 1) jobs.push(jobPayload(candidate, leaseToken, now, candidateParams.get(candidate.id)?.params ?? {}));
   }
 
   const cancelled = await prisma.job.findMany({

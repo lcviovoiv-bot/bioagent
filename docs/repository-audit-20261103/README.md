@@ -26,7 +26,7 @@ Locally merged #446, #450, #449, #452, #323, #315, #316. Upload workflow conflic
 
 #448 is not accepted as-is: run_with_timeout counts execution blocks, not individual tool calls; both legacy gates remain disabled. #211 trial merge was aborted after 18 conflicts across newer billing and historical planning files; residual commits still need semantic porting. #408 dependency #411 is merged, but payment reconciliation has not passed integration validation and remains pending. Other non-ancestor branches require individual review and are preserved.
 
-Funding authority hardening requires server-owned BIOGENIUS_FUNDING_EPOCH_DIGEST in addition to deployment and verification record IDs. It is the independently verified digest of the exact epoch, scope and evidence, not a digest automatically trusted from the database. Without it, production writes remain denied. One approved epoch digest is supported per process.
+Funding authority hardening requires server-owned BIOMNI_FUNDING_EPOCH_DIGEST in addition to deployment and verification record IDs. It is the independently verified digest of the exact epoch, scope and evidence, not a digest automatically trusted from the database. Without it, production writes remain denied. One approved epoch digest is supported per process.
 
 ## Verification
 Python worker: 24 passed. Streamed upload reader: 7 passed. Initial funding run: 19 passed/9 failed due to stale generated Prisma client lacking AgentRun. Matching installed dependency tree used for rerun; see final validation log. No packages installed, no production deployment performed.

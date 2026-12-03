@@ -8,7 +8,7 @@
  *   npx tsx scripts/release-stuck-freezes.ts
  *   npx tsx scripts/release-stuck-freezes.ts --apply
  *   npx tsx scripts/release-stuck-freezes.ts --include-orphaned
- *   npx tsx scripts/release-stuck-freezes.ts --database file:/opt/biogenius/app/prisma/dev.db
+ *   npx tsx scripts/release-stuck-freezes.ts --database file:/opt/biomni/app/prisma/dev.db
  */
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";

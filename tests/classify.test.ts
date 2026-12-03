@@ -8,7 +8,7 @@ describe("classifyZhishengQuery", () => {
   });
 
   it("does not treat 单细胞 RNA-Seq as bulk RNA-Seq", () => {
-    assert.equal(classifyZhishengQuery("帮我做单细胞 RNA-Seq"), "biogenius");
+    assert.equal(classifyZhishengQuery("帮我做单细胞 RNA-Seq"), "biomni");
   });
 
   it("keeps bulk RNA-Seq as the counts-in pipeline", () => {
@@ -19,19 +19,19 @@ describe("classifyZhishengQuery", () => {
     assert.equal(classifyZhishengQuery("画一张火山图"), "plot");
   });
 
-  it("routes ChIP-seq to BioGenius multi-agent", () => {
-    assert.equal(classifyZhishengQuery("规划 ChIP-seq peak calling"), "biogenius");
+  it("routes ChIP-seq to Biomni multi-agent", () => {
+    assert.equal(classifyZhishengQuery("规划 ChIP-seq peak calling"), "biomni");
   });
 
-  it("routes human WGS into the BioGenius planner", () => {
-    assert.equal(classifyZhishengQuery("做人源全基因组 WGS"), "biogenius");
+  it("routes human WGS into the Biomni planner", () => {
+    assert.equal(classifyZhishengQuery("做人源全基因组 WGS"), "biomni");
   });
 
-  it("routes Hi-C to BioGenius multi-agent", () => {
-    assert.equal(classifyZhishengQuery("规划 Hi-C 互作分析"), "biogenius");
+  it("routes Hi-C to Biomni multi-agent", () => {
+    assert.equal(classifyZhishengQuery("规划 Hi-C 互作分析"), "biomni");
   });
 
-  it("routes BioGenius by name", () => {
-    assert.equal(classifyZhishengQuery("用 BioGenius 规划 ChIP-seq"), "biogenius");
+  it("routes Biomni by name", () => {
+    assert.equal(classifyZhishengQuery("用 Biomni 规划 ChIP-seq"), "biomni");
   });
 });

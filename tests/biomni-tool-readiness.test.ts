@@ -1,3 +1,8 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports leaves the handler on `.env`'s dev.db while
+// the fixtures write their own file — `unregisteredExecutions` then counts rows
+// that belong to other runs.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { handleToolReadiness } from "../src/lib/ops/biomni/tool-readiness-handler";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -27,20 +32,18 @@ import {
 import { BIOAGENT_TOOLS, biomniToolNames } from "../src/lib/agent/biomni/registry";
 import type { BioAgentToolMeta } from "../src/lib/agent/biomni/registry";
 
-const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-readiness-")), "readiness.db");
-const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm(dbPath, { force: true }).catch(() => undefined);
-  await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
+  // `owned-db-env` hands us a fresh file per process, so no leftover rows and no
+  // need to unlink anything up front.
+  const dbFile = ownedDbUrl.replace(/^file:/, "");
   execFileSync(
     "python",
     [
       "-c",
       "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()",
-      dbPath,
+      dbFile,
     ],
     { stdio: "inherit" },
   );
@@ -51,10 +54,9 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
+  const { rm } = await import("fs/promises");
   await prisma.$disconnect().catch(() => undefined);
-  await unlink(dbPath).catch(() => undefined);
-  await unlink(`${dbPath}-journal`).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 async function setup() {
@@ -197,8 +199,10 @@ describe("biomni / tool readiness projection (pure)", () => {
   it("treats a recorded same-name success as unverified environment evidence", async () => {
     const nativeImpl = await probeNativeImplementations();
     const report = computeToolReadiness({ nativeImpl, unregisteredExecutions: 0 });
-    const tool = report.items.find((t) => t.name === "find_restriction_sites")!;
-    // `find_restriction_sites` is native and not data-lake: implemented here.
+    // `extract_pdf_content` is native and not data-lake: implemented here.
+    // (`find_restriction_sites` used to carry this role; it is a routed SKU tool
+    // now — delegated to the A1 sandbox, never executed in the chat turn.)
+    const tool = report.items.find((t) => t.name === "extract_pdf_content")!;
     assert.equal(tool.status, "native");
     // A same-name run can never raise it to a "verified" claim — there is no
     // such state, and the projection source-lock evidence stays honest.
@@ -372,7 +376,7 @@ describe("biomni / tool readiness read API", () => {
     }
 
     // A recorded "success" for a native tool never upgrades it to "verified".
-    const native = body.items.find((t: { name: string }) => t.name === "find_restriction_sites");
+    const native = body.items.find((t: { name: string }) => t.name === "extract_pdf_content");
     assert.ok(native);
     assert.equal(native.status, "native");
 

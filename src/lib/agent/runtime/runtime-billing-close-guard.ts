@@ -9,8 +9,8 @@ export function closeGrantSql(tx: PrismaGrantTransaction): GrantSql {
  * Caller owns this transaction; the first write serializes binding and close. */
 async function runtimeBindingForJob(tx:GrantSql,jobId:string):Promise<{runId:string;jobId:string;billId?:string}|null> {
   if(await tx.execute("UPDATE Job SET id=id WHERE id=?",jobId)!==1) throw new Error("close_job_missing");
-  const [job]=await tx.query<{userId:string;projectId:string;planId:string|null;adapter:string;externalId:string|null;workflowMetaJson:string}>("SELECT userId,projectId,planId,adapter,externalId,workflowMetaJson FROM Job WHERE id=?",jobId);
-  const runs=await tx.query<{id:string;userId:string;projectId:string;planId:string|null}>("SELECT id,userId,projectId,planId FROM AgentRun WHERE billingJobId=?",jobId);
+  const [job]=await tx.query<{userId:string;projectId:string;adapter:string;externalId:string|null;workflowMetaJson:string}>("SELECT userId,projectId,adapter,externalId,workflowMetaJson FROM Job WHERE id=?",jobId);
+  const runs=await tx.query<{id:string;userId:string;projectId:string}>("SELECT id,userId,projectId FROM AgentRun WHERE billingJobId=?",jobId);
   let meta: Record<string,unknown>;
   try { meta=JSON.parse(job.workflowMetaJson || "{}"); } catch { throw new Error("close_job_binding_unknown"); }
   if(!meta || typeof meta!=="object" || Array.isArray(meta)) throw new Error("close_job_binding_unknown");
@@ -18,7 +18,7 @@ async function runtimeBindingForJob(tx:GrantSql,jobId:string):Promise<{runId:str
   if(!runs.length && !hinted) return null;
   if(runs.length!==1) throw new Error("close_runtime_binding_unknown");
   const run=runs[0];
-  if(job.adapter!=="agent-runtime" || job.externalId!==`agent-runtime:${run.id}` || job.userId!==run.userId || job.projectId!==run.projectId || job.planId!==run.planId) throw new Error("close_runtime_binding_unknown");
+  if(job.adapter!=="agent-runtime" || job.externalId!==`agent-runtime:${run.id}` || job.userId!==run.userId || job.projectId!==run.projectId) throw new Error("close_runtime_binding_unknown");
   const bills=await tx.query<{id:string;userId:string}>("SELECT id,userId FROM TaskBill WHERE jobId=?",jobId);
   if(bills.length>1 || (bills.length===1 && bills[0].userId!==run.userId)) throw new Error("close_runtime_binding_unknown");
   return {runId:run.id,jobId,...(bills[0]?{billId:bills[0].id}:{})};

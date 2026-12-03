@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import socket
 import stat
 import subprocess
 import sys
@@ -25,9 +26,21 @@ from typing import Any
 if "/upstream" not in sys.path:
     sys.path.insert(0, "/upstream")
 
+# 沙箱内出口 relay 的监听端口（TCP 127.0.0.1），与 a1_sandbox_session 的
+# proxy_port 默认值一致；客户端靠 http_proxy/https_proxy 指过来。
+A1_SANDBOX_PROXY_PORT = 3128
+# 单条 relay 连接的 socket 超时。代理侧读超时是 30s，这里留一倍余量。
+EGRESS_RELAY_TIMEOUT = 60.0
+EGRESS_RELAY_BACKLOG = 32
+
 MAX_FRAME_BYTES = 1_048_576
 MAX_OUTPUT_CHARS = 100_000
-LANGUAGES = {"python", "bash", "r"}
+# Kept as a literal on purpose: this file runs inside the sandbox under
+# ``python -I``, which drops the script directory from sys.path, so it cannot
+# import a1_languages. test_a1_languages.py asserts the two sets stay equal.
+# "cli" is a bash alias, not a fourth interpreter (see SHELL_ALIASES below).
+LANGUAGES = frozenset({"python", "bash", "r", "cli"})
+SHELL_ALIASES = frozenset({"bash", "cli"})
 ARTIFACT_MAX_COUNT = 16
 ARTIFACT_MAX_TOTAL_BYTES = 32 * 1024 * 1024
 ARTIFACT_MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -38,8 +51,34 @@ ARTIFACT_MIME_BY_EXT = {
     ".json": "application/json", ".txt": "text/plain",
     ".png": "image/png", ".pdf": "application/pdf",
 }
-_ARTIFACT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+# Size budget is 128 UTF-8 *bytes*, not 128 code points. The exporter reads
+# /work and the controller stages into an ext4/overlayfs directory, where
+# NAME_MAX is 255 bytes; every later hop (JSON frames, RFC 5987 header, DB
+# column, archive entry) is byte bounded too, so a 128-code-point CJK name
+# (384 bytes) would overflow a limit the old ASCII rule could never reach.
+# 128 bytes is also exactly the old budget for ASCII names, so existing ASCII
+# manifests keep passing unchanged. Names are never normalised: the manifest
+# must match the byte sequence the model actually wrote into /work.
+ARTIFACT_MAX_NAME_BYTES = 128
+# First character: a letter/digit that is neither "_" nor "." nor "-", so
+# separators, dots and dash/underscore prefixes stay rejected. Later characters:
+# the same set plus "." and "-". The ranges are explicit (ASCII + Han + kana +
+# Hangul) rather than `\w`: `\w` also admits accented Latin, and "résult.csv"
+# has two canonical encodings (NFC/NFD) of the same glyph, which the approved-
+# content digest refuses as an ambiguous name. Spaces, control characters,
+# quotes, path separators and combining marks stay out.
+_ARTIFACT_NAME = re.compile(r"[0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af][0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af._-]*\Z")
 sys.path.insert(0, "/upstream")
+
+
+def _artifact_name_bytes(name: Any) -> int | None:
+    """UTF-8 length, or None for non-str / unencodable (lone surrogate) input."""
+    if not isinstance(name, str):
+        return None
+    try:
+        return len(name.encode("utf-8"))
+    except UnicodeEncodeError:  # hostile frame can carry a lone surrogate
+        return None
 
 
 def _validated_artifact_names(names: Any) -> list[str]:
@@ -47,7 +86,9 @@ def _validated_artifact_names(names: Any) -> list[str]:
         raise ValueError("artifact_manifest_invalid")
     result: list[str] = []
     for name in names:
-        if (not isinstance(name, str) or not _ARTIFACT_NAME.fullmatch(name)
+        size = _artifact_name_bytes(name)
+        if (size is None or size > ARTIFACT_MAX_NAME_BYTES
+                or not _ARTIFACT_NAME.fullmatch(name)
                 or name in {".", ".."} or ".." in name
                 or "/" in name or "\\" in name or os.path.basename(name) != name):
             raise ValueError("artifact_name_invalid")
@@ -183,8 +224,21 @@ def _run_external(argv: list[str], code: str, capture: dict[str, Any] | None = N
     reader = None
     stderr_chunks: list[bytes] = []
     try:
-        env = {"PATH": "/r-runtime/bin:/usr/bin:/bin" if r_runtime else "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp",
+        # 继承沙箱自己的 PATH/TMPDIR，而不是硬编码系统路径：
+        #   * a1_chat 沙箱里 PATH 原本就是 /usr/bin:/bin、没有 TMPDIR，
+        #     因此这里的行为与旧实现逐字节相同；
+        #   * kernel workdir 沙箱里 PATH 首位是 venv bin，`#!BASH` 块里的
+        #     `python3` 才能落到带 pandas 的 venv 解释器，而不是 /usr/bin/python3。
+        ambient_path = os.environ.get("PATH") or "/usr/bin:/bin"
+        if r_runtime and ambient_path == "/usr/bin:/bin":
+            # 旧实现给 R 块前置 /r-runtime/bin；只在沙箱未提供 PATH 时补回。
+            ambient_path = "/r-runtime/bin:" + ambient_path
+        env = {"PATH": ambient_path, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+               "TMPDIR": os.environ.get("TMPDIR") or "/tmp",
                "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+        home = os.environ.get("HOME")
+        if home:
+            env["HOME"] = home
         if rscript:
             env['BIOMNI_RSCRIPT'] = rscript
         process = subprocess.Popen(argv + [code], cwd="/work", env=env,
@@ -264,7 +318,10 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
         capture: dict[str, Any] = {}
         if language == "python":
             text = _run_python(code, namespace)
-        elif language == "bash":
+        elif language in SHELL_ALIASES:
+            # "cli" mirrors upstream: a1.py collapses a #!CLI body to one command
+            # (normalizeCliCommand) and runs it through bash. The worker receives
+            # the already-collapsed body, so the same bash path is correct here.
             text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code, capture,
                                  r_runtime=rscript is not None, rscript=rscript)
         elif rscript:
@@ -286,7 +343,138 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
         return {"id": locals().get("request_id", ""), "ok": False, "error": type(exc).__name__}
 
 
+def _apply_extra_paths(argv: list[str]) -> None:
+    """把父进程用 ``--extra-path <dir>`` 传进来的目录追加到 sys.path。
+
+    为什么需要：本进程用 ``python -I -B`` 启动，``-I`` 隐含 ``-s``（禁用
+    user site），所以宿主 ``~/.local/lib/python3.11/site-packages`` 里的包
+    （pandas/scanpy/rdkit）即使被 bwrap 挂进沙箱也不会进入 sys.path。
+    conda env 的 site-packages 由 ``pyvenv.cfg`` 的
+    ``include-system-site-packages = true`` 自动带上，不在此列。
+
+    **只有父进程能设置 argv**：请求帧、生成代码都无法影响这份列表。
+    """
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--extra-path":
+            if index + 1 >= len(argv):
+                break
+            candidate = argv[index + 1]
+            index += 2
+        elif token.startswith("--extra-path="):
+            candidate = token.split("=", 1)[1]
+            index += 1
+        else:
+            index += 1
+            continue
+        if not candidate or candidate in sys.path:
+            continue
+        try:
+            if not os.path.isdir(candidate):
+                sys.stderr.write("a1-extra-path missing\n")
+                continue
+        except OSError:
+            continue
+        sys.path.append(candidate)
+
+
+def _relay_shutdown(*socks: "socket.socket") -> None:
+    """半关闭双方，让卡在 recv/sendall 的另一条流水线立刻退出。"""
+    for sock in socks:
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
+def _relay_pump(source: "socket.socket", sink: "socket.socket") -> None:
+    """单向搬运直到任一侧 EOF；异常只静默结束这条连接。"""
+    try:
+        while True:
+            block = source.recv(65536)
+            if not block:
+                break
+            sink.sendall(block)
+    except OSError:
+        pass
+    finally:
+        _relay_shutdown(source, sink)
+
+
+def _relay_connection(client: "socket.socket", socket_path: str) -> None:
+    """一条客户端连接 = 一条独立的 UDS 连接（代理侧一个连接只服务一个请求）。"""
+    upstream = None
+    try:
+        upstream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        client.settimeout(EGRESS_RELAY_TIMEOUT)
+        upstream.settimeout(EGRESS_RELAY_TIMEOUT)
+        upstream.connect(socket_path)
+    except (OSError, AttributeError, ValueError) as exc:
+        # 只写 stderr：绝不能影响 ready 帧与主请求循环。
+        sys.stderr.write("a1-egress-relay unavailable %s\n" % type(exc).__name__)
+        for sock in (client, upstream):
+            if sock is None:
+                continue
+            try:
+                sock.close()
+            except OSError:
+                pass
+        return
+    try:
+        reverse = threading.Thread(target=_relay_pump, args=(upstream, client), daemon=True)
+        reverse.start()
+        _relay_pump(client, upstream)
+        reverse.join(timeout=EGRESS_RELAY_TIMEOUT + 5)
+    finally:
+        for sock in (client, upstream):
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+
+def _relay_serve(listener: "socket.socket", socket_path: str) -> None:
+    while True:
+        try:
+            client, _peer = listener.accept()
+        except OSError:
+            return
+        client.settimeout(EGRESS_RELAY_TIMEOUT)
+        threading.Thread(target=_relay_connection, args=(client, socket_path), daemon=True).start()
+
+
+def _start_egress_relay() -> threading.Thread | None:
+    """监听 TCP 127.0.0.1:<port> 并把每条连接转成一条 UDS 连接。
+
+    仅在 ``A1_SANDBOX_EGRESS_SOCKET`` 非空时启用（沙箱内由 session 注入）。
+    全部 stdlib，失败只写 stderr：出口不可用不能让整个 turn 起不来 ——
+    无代理时代码会直接连接失败，这是明确可见的失败，而不是静默降级。
+    """
+    socket_path = os.environ.get("A1_SANDBOX_EGRESS_SOCKET", "").strip()
+    if not socket_path:
+        return None
+    listener = None
+    try:
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", A1_SANDBOX_PROXY_PORT))
+        listener.listen(EGRESS_RELAY_BACKLOG)
+    except OSError as exc:
+        sys.stderr.write("a1-egress-relay listen %s\n" % type(exc).__name__)
+        if listener is not None:
+            try:
+                listener.close()
+            except OSError:
+                pass
+        return None
+    thread = threading.Thread(target=_relay_serve, args=(listener, socket_path), daemon=True)
+    thread.start()
+    return thread
+
+
 def main() -> int:
+    _apply_extra_paths(sys.argv[1:])
     namespace: dict[str, Any] = {"__name__": "__biomni_session__", "__builtins__": __builtins__}
     rscript = os.environ.get("BIOMNI_RSCRIPT")
     # A private R runtime is optional. When the bridge does not mount one, use
@@ -294,6 +482,9 @@ def main() -> int:
     # absent too, the request stays fail-closed as r_runtime_unavailable.
     if not rscript and os.path.isfile("/usr/bin/Rscript"):
         rscript = "/usr/bin/Rscript"
+    # 出口 relay 必须在 ready 之前就绪：父进程随后会立刻发第一个请求。
+    # 失败不会中断启动（见 _start_egress_relay 的注释）。
+    _start_egress_relay()
     sys.__stdout__.write('{"type":"ready"}\n')
     sys.__stdout__.flush()
     while True:

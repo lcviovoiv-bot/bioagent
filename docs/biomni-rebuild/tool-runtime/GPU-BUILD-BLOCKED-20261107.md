@@ -5,7 +5,7 @@ User approved a P100 GPU build. The attempt did not create a VM.
 ## Findings
 
 ```text
-project        biogenius-preprod
+project        biomni-preprod
 current VM     biomni-a1 (asia-east1-c, e2-standard-8, no GPU)
 P100 quota     1 in asia-east1
 P100 available no zone in this project offers nvidia-tesla-p100
@@ -37,7 +37,7 @@ It is **not built** and **not GPU-validated**.
 `mt_test` is the MT-3000 DSP accelerator partition, not NVIDIA CUDA. The node has
 `/dev/mt0-3`, but no MT-3000 cross-compiler, runtime, headers or SDK. The project
 also has no NVIDIA partition name. Therefore Tianhe cannot validate torch/CUDA
-tools, and `BIOGENIUS_TIANHE_GPU_QUEUE=mt_test` must stay rejected.
+tools, and `BIOMNI_TIANHE_GPU_QUEUE=mt_test` must stay rejected.
 
 ## Required to continue
 

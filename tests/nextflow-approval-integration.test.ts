@@ -8,14 +8,20 @@ import { randomUUID } from "node:crypto";
 import { PROVENANCE_DDL, PROVENANCE_TRIGGERS } from "../src/lib/agent/runtime/runtime-execution-provenance";
 import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS } from "../src/lib/agent/runtime/runtime-billing-close-intent";
 import { FUNDING_TABLE_DDLS, FUNDING_INDEX_DDLS, FUNDING_TRIGGER_DDLS, fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import type { RunBudget } from "../src/lib/agent/runtime/submit-run";
 
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Submission funds and queues in one transaction. Pin the gate so a runner
+// exporting `biomni` cannot switch the funding scope mid-test.
+process.env.BIOMNI_A1_GATE = "frozen";
+process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:43129";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 
-test("approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list", async () => {
+test("submission dispatches the frozen bundle and refuses a tampered one", async () => {
   const root = mkdtempSync(join(tmpdir(), "nextflow-approval-"));
   const url = `file:${join(root, "fixture.db").replaceAll("\\", "/")}`;
   process.env.DATABASE_URL = url;
-  process.env.BIOGENIUS_CONTROL_PROXY = "0";
+  process.env.BIOMNI_CONTROL_PROXY = "0";
   let db: typeof import("../src/lib/db").prisma | undefined;
   let resetResolver: ((resolver: undefined) => void) | undefined;
   try {
@@ -38,17 +44,47 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     });
     setFundingFixtureResolverForTests(async (identity) => ({ epochId: `epoch-${identity.userId}`, options: { testOnlyVerifier: verifier } }));
     resetResolver = () => setFundingFixtureResolverForTests(undefined);
+    // Dispatch freezes the platform model policy and the reviewed execution
+    // policy in the same transaction, and fail-closes 503
+    // `a1_model_policy_unavailable` / `a1_execution_policy_*` when either
+    // PlatformConfig row is absent. They are operator-owned server config, so a
+    // fresh database has none: seed the reviewed shapes here. The resources fit
+    // this fixture's 2 cpu / 1024 MiB / 30 s submission.
+    await db.platformConfig.createMany({ data: [
+      { namespace: "model-routing", key: "a1-platform-model-policy", version: 1, updatedByAdminId: "synthetic-test", valueJson: JSON.stringify({
+        enabled: true, model: "test-model", rateVersion: "v1", rateSource: "synthetic-test",
+        inputMicrofenPerMillion: 1, outputMicrofenPerMillion: 1, promptValidatorId: "validator1",
+        contextSource: "synthetic-test", validUntil: "2099-01-01T00:00:00.000Z",
+        maxCostMicrofen: 2, maxRequests: 1, maxPromptTokens: 1, maxCompletionTokens: 1,
+      }) },
+      { namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "synthetic-test", valueJson: JSON.stringify({
+        schema: 1, executorSelector: "a1-broker-docker-v1",
+        policyVersion: "a1-docker-policy-candidate-v1", outputPolicyVersion: "a1-output-policy-candidate-v1",
+        image: `fixture.invalid/image@sha256:${"a".repeat(64)}`,
+        resources: { total_memory_mib: 256, controller_memory_mib: 32, payload_memory_mib: 224,
+          total_cpu_millis: 1000, controller_cpu_millis: 100, payload_cpu_millis: 900,
+          cumulative_cpu_millis: 10000, pids: 64, scratch_mib: 64, wall_seconds: 10 },
+      }) },
+    ] });
 
     const { createUserSession } = await import("../src/lib/auth");
-    const { POST: createRun } = await import("../src/app/api/agent-runs/route");
-    const { POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
+    const { submitRunRequest } = await import("../src/lib/agent/runtime/submit-and-dispatch");
+    const { createParkedRun } = await import("./support/park-run");
+    const { dispatchSealedRun } = await import("../src/lib/agent/runtime/approve-and-dispatch");
     const prisma = db;
     const nextflowFiles = [
       { path: "main.nf", content: "process X {\n  container 'docker.io/library/busybox@sha256:" + "a".repeat(64) + "'\n  script: 'echo ok'\n}\nworkflow { X() }\n" },
       { path: "nextflow.config", content: "process { cpus = 1 }\n" },
       { path: "conf/portable.config", content: "process.executor = 'local'\n" },
     ];
-    type DraftRun = { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    type Submitted = {
+      run: { id: string; status: string; inputHash: string; billingJobId?: string | null };
+      planRevision: { revision: number; status: string; inputHash: string; budget: RunBudget } | null;
+    };
+    const REQUEST_BODY = (idempotencyKey: string) => JSON.stringify({
+      pipelineId: "biomni-v1", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1,
+      params: { execution: "a1", inputFileIds: [], nextflowFiles }, idempotencyKey,
+    });
     async function fixture(label: string) {
       const user = await prisma.user.create({ data: {
         id: randomUUID(), phone: `nf-${process.pid}-${label}`, nickname: "fixture", orgName: "fixture",
@@ -61,30 +97,26 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
       await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
       const token = await createUserSession(user.id);
       const headers = { "x-auth-token": token, "content-type": "application/json" };
+      const req = (path: string, idempotencyKey: string) => new Request(`http://localhost${path}`, {
+        method: "POST", headers, body: REQUEST_BODY(idempotencyKey),
+      });
       return {
-        startRun: async (idempotencyKey: string) => {
-          const plan = await prisma.analysisPlan.create({ data: {
-            userId: user.id, projectId: project.id, pipelineId: "biogenius-v1", status: "locked",
-            paramsJson: JSON.stringify({ inputFileIds: [], nextflowFiles }), cpus: 2, memMb: 1024, timeSec: 30,
-            sampleCount: 1, estimateFen: 0,
-          } });
-          return createRun(new Request("http://localhost/api/agent-runs", {
-            method: "POST", headers, body: JSON.stringify({ projectId: project.id, planId: plan.id, idempotencyKey }),
-          }));
-        },
-        approve: ({ run, planRevision }: DraftRun) => approvePlan(new Request("http://localhost/approve", {
-          method: "POST", headers, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
-        }), { params: Promise.resolve({ id: run.id, revision: "1" }) }),
+        // The product surface: one call resolves, seals, funds and dispatches.
+        submit: (idempotencyKey: string) => submitRunRequest(req("/api/agent-runs", idempotencyKey)),
+        // Test-only: stop after sealing so dispatch can be driven by hand.
+        park: (idempotencyKey: string) => createParkedRun(req("/api/agent-runs", idempotencyKey)),
+        headers,
       };
     }
 
-    // Positive control: the frozen bundle must survive its SQLite JSON storage
-    // and still satisfy approve. Without this, a serializer that drops fields
-    // would only ever show up as a suspicious rejection.
+    // Positive control: the frozen bundle has to survive its SQLite JSON storage
+    // and still dispatch. Without this, a serializer that drops fields would only
+    // ever show up as a suspicious rejection.
     const approvedFixture = await fixture("approved");
-    const approvedCreated = await approvedFixture.startRun("nextflow-integrity-route-approved");
+    const approvedCreated = await approvedFixture.submit("nextflow-integrity-route-approved");
     assert.equal(approvedCreated.status, 201, await approvedCreated.clone().text());
-    const approvedBody = await approvedCreated.json() as DraftRun;
+    const approvedBody = await approvedCreated.json() as Submitted;
+    assert.equal(approvedBody.run.status, "queued", "submission dispatches without a second approval");
     const storedApproved = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: approvedBody.run.id, revision: 1 } });
     const roundTripped = JSON.parse(storedApproved.planJson).submissionBundle;
     assert.ok(roundTripped);
@@ -93,30 +125,37 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     assert.equal(roundTripped.containers[0].objectSha256, "a".repeat(64));
     assert.deepEqual(roundTripped.inputs, []);
     assert.deepEqual(roundTripped.mounts, []);
-    const approvedResponse = await approvedFixture.approve(approvedBody);
-    assert.equal(approvedResponse.status, 200, await approvedResponse.clone().text());
     const approvedRun = await db.agentRun.findUniqueOrThrow({ where: { id: approvedBody.run.id } });
-    assert.equal(approvedRun.status, "queued");
     assert.ok(approvedRun.billingJobId);
     const approvedBill = await db.taskBill.findUniqueOrThrow({ where: { jobId: approvedRun.billingJobId } });
     assert.equal(approvedBill.billingAuthority, "local");
     assert.ok(approvedBill.frozenFen > 0);
 
-    const secondRun = await approvedFixture.startRun("nextflow-integrity-route-over-limit");
+    const secondRun = await approvedFixture.submit("nextflow-integrity-route-over-limit");
     assert.equal(secondRun.status, 429, await secondRun.clone().text());
     assert.equal((await secondRun.json()).error, "concurrency_limit_reached");
 
+    // The dispatch transaction still re-checks the sealed hash: a bundle edited
+    // between sealing and dispatch must be refused, and the run must stay parked
+    // with no job and no money moved.
     const tamperedFixture = await fixture("tampered");
-    const tamperedCreated = await tamperedFixture.startRun("nextflow-integrity-route-tampered");
-    assert.equal(tamperedCreated.status, 201, await tamperedCreated.clone().text());
-    const tamperedBody = await tamperedCreated.json() as DraftRun;
+    const tamperedParked = await tamperedFixture.park("nextflow-integrity-route-tampered");
+    assert.equal(tamperedParked.status, 201, await tamperedParked.clone().text());
+    const tamperedBody = await tamperedParked.json() as Submitted;
     const { run } = tamperedBody;
+    const sealedRevision = tamperedBody.planRevision;
+    assert.ok(sealedRevision);
     const stored = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, revision: 1 } });
     const snapshot = JSON.parse(stored.planJson);
     assert.ok(snapshot.submissionBundle.submissionFiles.includes("main.nf"));
     snapshot.submissionBundle.submissionFiles = ["assets/unapproved.txt"];
     await db.agentPlanRevision.update({ where: { id: stored.id }, data: { planJson: JSON.stringify(snapshot) } });
-    const response = await tamperedFixture.approve(tamperedBody);
+    const response = await dispatchSealedRun({
+      runId: run.id,
+      inputHash: sealedRevision.inputHash,
+      budget: sealedRevision.budget,
+      request: new Request("http://localhost/api/agent-runs", { method: "POST", headers: tamperedFixture.headers }),
+    });
     assert.equal(response.status, 409, await response.clone().text());
     assert.match(await response.text(), /nextflow_approved_bundle_changed/);
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");

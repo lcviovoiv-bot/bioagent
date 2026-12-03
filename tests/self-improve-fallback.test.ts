@@ -9,6 +9,10 @@
  * closed loop for the exact failure shape that leaked.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports leaves the app on `.env`'s dev.db while the
+// fixture writes its own file — `hits` then counts rows from earlier runs.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -20,14 +24,14 @@ import { join } from "path";
 // This file asserts the notification fires, but stubs fetch, so it opts out of
 // the test-mode send guard. Without the opt-in the notification assertions
 // below would pass vacuously.
-process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS = "1";
+process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS = "1";
 
-const dbUrl = "file:./self-improve-fallback.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_SELF_IMPROVE = "1";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_SELF_IMPROVE = "1";
 const lessonsRoot = mkdtempSync(join(tmpdir(), "bg-lessons-fallback-"));
-process.env.BIOGENIUS_LESSONS_ROOT = lessonsRoot;
+process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
 
 // Same failure, different job ids / retry counters / hashes — the exact noise
 // the signature normalizer exists to collapse. No `error` field anywhere, which
@@ -62,15 +66,11 @@ async function seedFailedJob(jobId: string, logTail: string) {
     },
   });
   const project = await prisma.project.create({ data: { userId: uid, name: "t" } });
-  const plan = await prisma.analysisPlan.create({
-    data: { userId: uid, projectId: project.id, pipelineId: "plot-agent-v1", paramsJson: "{}" },
-  });
   await prisma.job.create({
     data: {
       id: jobId,
       userId: uid,
       projectId: project.id,
-      planId: plan.id,
       pipelineId: "plot-agent-v1",
       adapter: "mock",
       status: "failed",
@@ -90,8 +90,6 @@ before(async () => {
   // the CLI and would otherwise spawn the real one and send a live message.
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(async () => ({ stdout: JSON.stringify({ ok: false, error: { type: "test-double" } }) }));
-  await rm("prisma/self-improve-fallback.db", { force: true }).catch(() => undefined);
-  await rm("prisma/self-improve-fallback.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -102,8 +100,8 @@ after(async () => {
   globalThis.fetch = realFetch;
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(null);
-  delete process.env.BIOGENIUS_FEISHU_WEBHOOK_URL;
-  await rm("prisma/self-improve-fallback.db", { force: true }).catch(() => undefined);
+  delete process.env.BIOMNI_FEISHU_WEBHOOK_URL;
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("failure signature fallback (L1/L3)", () => {
@@ -171,7 +169,7 @@ describe("empty-error jobs stay inside the loop", () => {
 
     await seedFailedJob("job_fb_a", LOG_A);
 
-    process.env.BIOGENIUS_FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/unit";
+    process.env.BIOMNI_FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/unit";
     stubFetch();
     const first = await ingestFailedJob("job_fb_a");
     assert.ok(first?.created, "empty-error ingest must sediment a lesson");
@@ -218,7 +216,10 @@ describe("empty-error jobs stay inside the loop", () => {
     const text = String((recorded[0].body as { content?: { text?: string } }).content?.text || "");
     assert.match(text, /lesson\.review/);
     assert.match(text, /job_fb_a|plot-agent-v1/);
-    assert.match(text, /\/ops\/reviews/);
+    // The review queue moved to the admin console; the notification must link
+    // there and nowhere else (a stale /ops/reviews link is a dead end).
+    assert.match(text, /\/admin\/reviews/);
+    assert.doesNotMatch(text, /\/ops\/reviews/);
     await prisma.$disconnect();
   });
 

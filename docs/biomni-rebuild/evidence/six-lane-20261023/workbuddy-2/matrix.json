@@ -40,15 +40,17 @@
   },
   {
     "id": "llm-metrics",
-    "label": "LLM Metrics",
+    "label": "模型授权记录",
     "group": "运行与分析",
-    "status": "blocked",
+    "status": "partial",
     "permission": "platform-super",
     "readWrite": "read-only",
     "missingModel": "LlmCallEvent(provider/model/token/latency/error/cost)",
-    "dataSource": "未持久化provider/model/token/latency事件",
-    "api": [],
-    "note": "缺少可追溯模型调用数据，不能用估算数冒充。"
+    "dataSource": "AgentModelRegistrationReceipt, AgentModelApproval; 无逐次调用/token事件",
+    "api": [
+      "/api/ops/biomni/console?section=llm-metrics"
+    ],
+    "note": "查看模型授权登记与状态；这不是模型实际调用、token或时延统计。"
   },
   {
     "id": "query-analytics",
@@ -136,10 +138,10 @@
     "status": "blocked",
     "permission": "platform-super",
     "readWrite": "read-only",
-    "missingModel": "OrganizationInvitation(invitee/status/expiresAt/acceptedAt)",
-    "dataSource": "组织与成员模型已存在；尚无邀请记录",
+    "missingModel": "PlatformInvitationFeed(跨组织邀请清单视图)",
+    "dataSource": "OrganizationInvitation, OrganizationMember",
     "api": [],
-    "note": "邀请发放、接受与过期持久化尚未实现。"
+    "note": "组织内邀请（发放/列表/撤销/接受/过期）已用 org-admin 门禁实现，token 只存哈希；平台级跨组织邀请清单尚未开放，本入口不返回记录，因此不声明任何读 API。"
   },
   {
     "id": "enterprise-orgs",
@@ -226,13 +228,18 @@
     "id": "notifications",
     "label": "Notifications",
     "group": "内容与产品",
-    "status": "blocked",
+    "status": "partial",
     "permission": "platform-super",
-    "readWrite": "read-only",
-    "missingModel": "NotificationTemplate + Delivery(recipient/status/attemptedAt)",
-    "dataSource": "仅现有Feishu运维通知，无用户通知记录",
-    "api": [],
-    "note": "平台没有用户通知中心或可治理模板；后台操作审计不能代替通知送达。"
+    "readWrite": "write-via-existing-api",
+    "writeRoute": "/api/ops/biomni/notification-deliveries",
+    "dataSource": "NotificationTemplate, NotificationDelivery",
+    "api": [
+      "/api/ops/biomni/console?section=notifications",
+      "/api/notifications",
+      "/api/ops/biomni/notification-templates",
+      "/api/ops/biomni/notification-deliveries"
+    ],
+    "note": "WB3A：站内通知已持久化（仅 in_app recorded）；模板与投递创建仅平台super；(recipientUserId,eventKey) 幂等，同键不同内容409；不含邮件/短信送达，运维Feishu通知不等于用户送达。"
   },
   {
     "id": "apps",

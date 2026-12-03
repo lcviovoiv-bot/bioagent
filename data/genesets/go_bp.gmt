@@ -1,4 +1,4 @@
-# BioGenius curated offline sets for air-gapped ORA/GSEA. Not an official database dump.
+# Biomni curated offline sets for air-gapped ORA/GSEA. Not an official database dump.
 APOPTOTIC_PROCESS	GO:0006915 apoptotic process (curated)	BAX	BAK1	CASP3	CASP8	CASP9	TP53	BBC3	PMAIP1	FAS	BID	CYCS	APAF1	BCL2	BCL2L1	XIAP
 CELL_CYCLE	GO:0007049 cell cycle (curated)	MKI67	TOP2A	CDK1	CCNB1	CCNA2	PCNA	MCM2	BUB1	AURKA	PLK1	CDC20	CCNB2	MCM4	E2F1	FOXM1
 INTERFERON_SIGNALING	GO:0060337 type I interferon signaling (curated)	STAT1	IRF1	CXCL10	IFNG	MX1	OAS1	ISG15	IFI6	GBP1	CD274	TAP1	PSMB9	IRF7	IFI44

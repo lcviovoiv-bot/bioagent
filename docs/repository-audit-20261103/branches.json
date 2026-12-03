@@ -1105,17 +1105,17 @@
     "ancestorOfMain": false
   },
   {
-    "branch": "cursor/biogenius-dataset-cli-45d3",
+    "branch": "cursor/biomni-dataset-cli-45d3",
     "sha": "bb79d3820370059ac9948d253b006a27b9d35967",
     "ancestorOfMain": true
   },
   {
-    "branch": "cursor/biogenius-deep-dive-da8d",
+    "branch": "cursor/biomni-deep-dive-da8d",
     "sha": "b50be8795f423c88561252ae8d2f7185115b3ba5",
     "ancestorOfMain": true
   },
   {
-    "branch": "cursor/biogenius-gateway-bootstrap-c744",
+    "branch": "cursor/biomni-gateway-bootstrap-c744",
     "sha": "095fc66e982061ba026b971ead432d5d4d389f6e",
     "ancestorOfMain": true
   },
@@ -1235,7 +1235,7 @@
     "ancestorOfMain": false
   },
   {
-    "branch": "cursor/harden-biogenius-gateway-install-gate-28b1",
+    "branch": "cursor/harden-biomni-gateway-install-gate-28b1",
     "sha": "883be3dd8e692ee4d9216c9b26989a816aa9e1fd",
     "ancestorOfMain": false
   },

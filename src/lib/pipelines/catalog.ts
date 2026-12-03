@@ -1,4 +1,4 @@
-import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
+import { BIOMNI_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
 import {
   EXISTING_SKU_RUNTIME,
   gpuTierOfSku,
@@ -187,12 +187,12 @@ const CORE_PIPELINES: PipelineDef[] = [
     domain: "support_tools",
   },
   {
-    id: "biogenius-v1",
-    name: "BioAgent 多智能体分析",
-    description: "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
-    priceFen: BIOGENIUS_PRICE_FEN,
+    id: "biomni-v1",
+    name: "BioAgent 自主分析",
+    description: "A1 依据研究目标自主规划并执行工具链；单细胞、ChIP-seq、Hi-C 等通用分析入口",
+    priceFen: BIOMNI_PRICE_FEN,
     priceMode: "per_run",
-    priceCopy: creditsCopy(BIOGENIUS_PRICE_FEN, "次"),
+    priceCopy: creditsCopy(BIOMNI_PRICE_FEN, "次"),
     defaultCpus: 8,
     defaultMemMb: 16384,
     defaultTimeSec: 3600,
@@ -645,7 +645,7 @@ const HYBRID_CHAIN_IDS = new Set([
   "spatial-agent-v1",
   "tooluniverse-bus-v1",
   "tme-immune-v1",
-  "biogenius-v1",
+  "biomni-v1",
   "plot-pro-v1",
   /** Wired OpenClaw hubs — hybrid maturity; formalUse=needs_env (sc-base), not stub. */
   "scrna-seq-v1",
@@ -689,7 +689,7 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
 export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
   if (pipelineCapabilityStatus(id) === "stub") return "template";
   if (pipelineCapabilityStatus(id) === "demo" || pipelineCapabilityStatus(id) === "live") return "real_tool";
-  if (id === "biogenius-v1") return "external_agent";
+  if (id === "biomni-v1") return "external_agent";
   if (id === "bulk-rnaseq-fastq-v1") return "real_tool";
   return "generated_script";
 }
@@ -705,7 +705,7 @@ export function pipelineIsBillable(id: string): boolean {
  * submit ordinary analyses.
  */
 export function stubProductionSubmissionAllowed(): boolean {
-  return process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1";
+  return process.env.BIOMNI_ALLOW_STUB_PRODUCTION === "1";
 }
 
 /** User-facing list of SKUs that actually finish a real run today. */
@@ -713,7 +713,7 @@ export const USER_RUNNABLE_PIPELINE_IDS = [
   "plot-agent-v1",
   "bulk-rnaseq-v1",
   "bulk-rnaseq-fastq-v1",
-  "biogenius-v1",
+  "biomni-v1",
 ] as const;
 
 export function userRunnablePipelineLabel(): string {
@@ -728,20 +728,20 @@ export function userRunnablePipelineLabel(): string {
 
 /**
  * Remap a catalog / intent SKU onto a runnable path so chat and catalog picks
- * never strand the user on a placeholder. Everything unfinished → BioGenius
+ * never strand the user on a placeholder. Everything unfinished → Biomni
  * multi-agent hub. plot-pro-v1 is catalogued and runs on Tianhe, so it is kept.
  */
 export function userFacingPipelineId(id: string): string {
-  // Keep the id so chat does not silently reroute a GPU/weight refusal onto BioGenius.
+  // Keep the id so chat does not silently reroute a GPU/weight refusal onto Biomni.
   if (isGpuWeightSku(id)) return id;
   if (productionComputeWired(id)) return id;
-  return "biogenius-v1";
+  return "biomni-v1";
 }
 
 /**
  * SKUs that can finish confirm → run → download with a real local/gateway
  * path. The catalog local-analyze runners cover every registered pipeline.
- * Demo / FASTQ / BioGenius stay
+ * Demo / FASTQ / Biomni stay
  * first-class; hybrid/stub maturities now also compute from inputs.
  */
 export function productionComputeWired(id: string): boolean {
@@ -759,7 +759,7 @@ export function productionComputeWired(id: string): boolean {
 /**
  * Fallback delivery acceptance for SKUs whose execution path is the stub or
  * gateway delivery assembler: both organizeStubDelivery (local stub runner)
- * and integrations/biogenius/delivery.py (gateway) always write REPORT.md and
+ * and integrations/biomni/delivery.py (gateway) always write REPORT.md and
  * MANIFEST.tsv, so a completed job missing them produced nothing deliverable
  * and must not settle as a successful billed run. demo / local-fastq SKUs keep
  * their own (or no) acceptance — their runners do not assemble this envelope.
@@ -867,7 +867,7 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
  * evidence (`selected_route_id`)" — a plan must be grounded in a resolvable
  * route, not hand-picked from memory.
  *
- * BioGenius resolves routes from its own catalog registry rather than SQLite, so
+ * Biomni resolves routes from its own catalog registry rather than SQLite, so
  * the equivalent evidence is the catalog route that produced this pipeline plus
  * the intent that selected it. This gate fails closed when a plan carries neither
  * a resolvable pipeline route nor (optionally required) route provenance.
@@ -875,16 +875,14 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
 export function assertPlanRouteEvidence(
   pipelineId: string,
   params?: Record<string, unknown> | null,
-  opts: { requireProvenance?: boolean } = {},
 ): PipelineDef {
-  const pipe = getPipeline(pipelineId); // throws on an unknown route id
-  const provenance = readRouteProvenance(params);
-  if (opts.requireProvenance && !provenance) {
-    throw new Error(
-      "计划缺少路由证据（selected_route_id / routeSource）：无法确认该计划由检索得到，已拒绝生成。请通过检索或目录点选起草计划。",
-    );
-  }
-  return pipe;
+  // The params argument is kept in the signature because callers pass the resolved request
+  // through here; the route id is read from it by readRouteProvenance() when a
+  // caller needs provenance. There is no optional "must have provenance" mode:
+  // nothing ever required it, and the rejection copy described a plan draft that
+  // no longer exists.
+  void params;
+  return getPipeline(pipelineId); // throws on an unknown route id
 }
 
 /** Route provenance carried on plan params, if any. */
@@ -911,7 +909,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
       "取回 counts 与 task.log",
     ];
   }
-  if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
+  if (p.id === "biomni-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   if (p.id === "ngs-analysis-v1") {
     return ["识别峰表 / ATAC / miRNA / 甲基化 / WGS / WES", "WGS/WES 已呼叫 VCF 在这里汇总，FASTQ 走天河", "路由到已接通 runner", "生产机不改跑重表"];
   }

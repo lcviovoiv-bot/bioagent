@@ -1,0 +1,92 @@
+[
+ {
+  "path": "BRIEF_generation.md",
+  "size": 4224,
+  "mtime": "2026-11-13T16:43:16+00:00"
+ },
+ {
+  "path": "children_generation.json",
+  "size": 832,
+  "mtime": "2026-11-13T16:43:48+00:00"
+ },
+ {
+  "path": "hypotheses/timing_measurement.json",
+  "size": 55131,
+  "mtime": "2026-11-13T16:48:30+00:00"
+ },
+ {
+  "path": "hypotheses/organ_niche.json",
+  "size": 60938,
+  "mtime": "2026-11-13T16:48:49+00:00"
+ },
+ {
+  "path": "hypotheses/treatment_history.json",
+  "size": 64330,
+  "mtime": "2026-11-13T16:49:36+00:00"
+ },
+ {
+  "path": "hypotheses/immune_genetics.json",
+  "size": 64795,
+  "mtime": "2026-11-13T16:49:57+00:00"
+ },
+ {
+  "path": "hypotheses/tumor_genetics.json",
+  "size": 58979,
+  "mtime": "2026-11-13T16:50:05+00:00"
+ },
+ {
+  "path": "BRIEF_review.md",
+  "size": 3132,
+  "mtime": "2026-11-13T16:51:09+00:00"
+ },
+ {
+  "path": "reviews/reviewer_b.json",
+  "size": 78852,
+  "mtime": "2026-11-13T17:00:02+00:00"
+ },
+ {
+  "path": "reviews/reviewer_a.json",
+  "size": 74619,
+  "mtime": "2026-11-13T17:06:48+00:00"
+ },
+ {
+  "path": "hypotheses/evolved_round1.json",
+  "size": 24723,
+  "mtime": "2026-11-13T17:14:28+00:00"
+ },
+ {
+  "path": "hypotheses/evolved_round2.json",
+  "size": 26214,
+  "mtime": "2026-11-13T17:18:30+00:00"
+ },
+ {
+  "path": "hypotheses_all_labeled.json",
+  "size": 365624,
+  "mtime": "2026-11-13T17:18:42+00:00"
+ },
+ {
+  "path": "hypotheses_extras.json",
+  "size": 101587,
+  "mtime": "2026-11-13T17:18:42+00:00"
+ },
+ {
+  "path": "children_review.json",
+  "size": 1324,
+  "mtime": "2026-11-13T17:18:45+00:00"
+ },
+ {
+  "path": "reviews/reviewer_c.json",
+  "size": 38108,
+  "mtime": "2026-11-13T17:19:51+00:00"
+ },
+ {
+  "path": "reviews/reviewer_d.json",
+  "size": 33541,
+  "mtime": "2026-11-13T17:22:42+00:00"
+ },
+ {
+  "path": "tournament_matches.json",
+  "size": 37304,
+  "mtime": "2026-11-13T17:33:16+00:00"
+ }
+]

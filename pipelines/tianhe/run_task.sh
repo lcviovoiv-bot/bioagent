@@ -40,7 +40,7 @@ SCRIPT_DIR=""
 for candidate in \
   "${TIANHE_PIPELINE_DIR:-}" \
   "$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" \
-  "${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biogenius-agent}/pipelines/tianhe"; do
+  "${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biomni-agent}/pipelines/tianhe"; do
   if [[ -n "$candidate" && -f "$candidate/env.sh" && -f "$candidate/analysis.py" ]]; then
     SCRIPT_DIR="$candidate"
     break

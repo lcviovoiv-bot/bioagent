@@ -2,7 +2,7 @@
 /**
  * Refresh Tianhe SSH (yhbatch) jobs without waiting for someone to open the job page.
  * The Next server also starts this loop when HPC_ADAPTER=tianhe-yh, unless
- * BIOGENIUS_HPC_POLLER=0. Run this process instead when the web tier is scaled out.
+ * BIOMNI_HPC_POLLER=0. Run this process instead when the web tier is scaled out.
  */
 import { prisma } from "../src/lib/db";
 import { runPollPass, startHpcStatusPoller, stopHpcStatusPoller } from "../src/lib/hpc/status-poller";

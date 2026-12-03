@@ -1,9 +1,0 @@
-=== sacct ===\n7282350      pr420-aut+  COMPLETED                   None          cn6169   00:00:46      0:0         4G         64            
-7282350.bat+      batch  COMPLETED                                 cn6169   00:00:46      0:0                    64     54860K 
-=== scontrol ===\n=== pg_controldata ===\nDatabase cluster state:               shut down
-=== cleanup ===\nPOSTMASTER_PID_ABSENT=yes
-PASSFILE_ABSENT=yes
-=== logs ===\n4cfd4a80cfb0b739f50977947cd90851493bc99b675d5936d7ac4bb218479b4c  probe-7282350.out
-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  probe-7282350.err
-probe-7282350.out 948 bytes 2026-11-02 11:47:22.000000000 +0800
-probe-7282350.err 0 bytes 2026-11-02 11:46:36.000000000 +0800

@@ -24,7 +24,7 @@ Your database is now in sync with your Prisma schema. Done in 1.05s
   ✔ writes a success event and reports created=true (59.0281ms)
 prisma:error 
 Invalid `db.organizationAuditEvent.create()` invocation in
-D:\Bioserver\biogenius-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
+D:\Bioserver\biomni-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
 
   213 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
   214 
@@ -34,7 +34,7 @@ Foreign key constraint violated: `foreign key`
   ✔ same eventKey + same payload is idempotent (one row) (58.669ms)
 prisma:error 
 Invalid `db.organizationAuditEvent.create()` invocation in
-D:\Bioserver\biogenius-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
+D:\Bioserver\biomni-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
 
   213 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
   214 
@@ -44,7 +44,7 @@ Foreign key constraint violated: `foreign key`
   ✔ same eventKey + different payload is conflict, original hash unchanged (47.4723ms)
 prisma:error 
 Invalid `db.organizationAuditEvent.create()` invocation in
-D:\Bioserver\biogenius-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
+D:\Bioserver\biomni-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
 
   213 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
   214 
@@ -111,7 +111,7 @@ Your database is now in sync with your Prisma schema. Done in 1.52s
   ✔ does not release anything while the execution state is not terminal (184.1073ms)
 prisma:error 
 Invalid `tx.userWallet.findUniqueOrThrow()` invocation in
-D:\Bioserver\biogenius-integration-20261023\src\lib\billing\wallet.ts:90:40
+D:\Bioserver\biomni-integration-20261023\src\lib\billing\wallet.ts:90:40
 
   87 if (!bill) throw new Error("bill missing");
   88 if (bill.status === "settled") return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };

@@ -257,10 +257,10 @@ class TestCliSubprocess(unittest.TestCase):
             self.assertNotIn(sentinel, out, argv)
 
     def test_output_never_leaks_environment_variables(self):
-        secret = "biogenius-do-not-leak-this-value"
+        secret = "biomni-do-not-leak-this-value"
         code, out, err = run_cli(
             "--strict", "--tool", "annotate_celltype_scRNA",
-            env_extra={"BIOGENIUS_FAKE_SECRET": secret},
+            env_extra={"BIOMNI_FAKE_SECRET": secret},
         )
         self.assertEqual(code, strict_expected_exit("annotate_celltype_scRNA"))
         self.assertNotIn(secret, out)

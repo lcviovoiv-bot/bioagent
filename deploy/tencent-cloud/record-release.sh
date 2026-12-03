@@ -2,7 +2,7 @@
 # Write release identifiers for the payloads currently on disk.
 set -euo pipefail
 
-APP_ROOT="${APP_ROOT:-/opt/biogenius}"
+APP_ROOT="${APP_ROOT:-/opt/biomni}"
 APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
 REL="${APP_ROOT}/releases"
 [[ "${1:-commit}" == "commit" ]] || { echo "usage: record-release.sh commit" >&2; exit 2; }

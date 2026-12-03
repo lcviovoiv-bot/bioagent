@@ -8,9 +8,9 @@ import json
 import os
 import secrets
 
-root = Path('/opt/biogenius-acceptance-20261026/private')
-state = Path('/var/lib/private/biogenius-acceptance-v46')
-audit = Path('/var/lib/private/biogenius-model-acceptance-v49/audit.jsonl')
+root = Path('/opt/biomni-acceptance-20261026/private')
+state = Path('/var/lib/private/biomni-acceptance-v46')
+audit = Path('/var/lib/private/biomni-model-acceptance-v49/audit.jsonl')
 if os.geteuid() != 0:
     raise SystemExit('operator_required')
 records = [json.loads(line) for line in audit.read_text().splitlines()]

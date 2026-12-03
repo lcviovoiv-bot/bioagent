@@ -1,4 +1,4 @@
-# BioGenius curated offline sets for air-gapped ORA/GSEA. Not an official database dump.
+# Biomni curated offline sets for air-gapped ORA/GSEA. Not an official database dump.
 hsa04210	KEGG Apoptosis (curated subset)	BAX	BAK1	CASP3	CASP8	CASP9	TP53	BID	CYCS	APAF1	BCL2	XIAP	FAS
 hsa04110	KEGG Cell cycle (curated subset)	CDK1	CCNB1	CCNA2	MCM2	BUB1	PLK1	CDC20	E2F1	PCNA	MCM4
 hsa04630	KEGG JAK-STAT signaling (curated subset)	STAT1	IFNG	IL6	IL2	IL2RA	JAK1	JAK2	STAT3	SOCS1	IRF1

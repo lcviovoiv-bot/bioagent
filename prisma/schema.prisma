@@ -42,6 +42,13 @@ model Organization {
   slug        String   @unique
   ownerUserId String
   status      String   @default("active")
+  /// 工作区类型（上游 `org.type`）：personal | team | enterprise。
+  /// 我方没有 Organization 行的用户即 personal workspace；本表的行由
+  /// 「创建团队」产生，所以既有行一律是 team，个人工作区不会出现在这里。
+  type        String   @default("team")
+  /// 组织级开关 JSON，当前只有 `only_admins_can_share_projects_with_workspace`。
+  /// 与上游 `PUT /v2/organizations/{id} {settings:{…}}` 同义。
+  settingsJson String  @default("{}")
   createdAt   DateTime @default(now())
 }
 
@@ -158,12 +165,17 @@ model User {
   phone        String
   email        String   @default("")
   passwordHash String   @default("")
+  /// `user.gpu_access` —— 门控 GPU 类工具与「GPU available」徽标。
+  /// 默认 false：错发的 GPU 时间比错藏的按钮贵得多。
+  gpuAccess         Boolean  @default(false)
+  /// `user.hpc_pipeline_access` —— 门控 /hpc-pipelines 整个面。
+  /// 与 gpuAccess 独立：只跑 CPU 工具但只给付费账号开 Nextflow 是合法组合。
+  hpcPipelineAccess Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   wallet        UserWallet?
   projects      Project[]
   conversations Conversation[]
-  plans         AnalysisPlan[]
   jobs          Job[]
   bills         TaskBill[]
   ledger        WalletLedger[]
@@ -179,6 +191,7 @@ model User {
   preference       UserPreference?
   customConnectors CustomConnector[]
   connectorStates  ConnectorState[]
+  connectorCredentials ConnectorCredential[]
   integrations     IntegrationCredential[]
   scheduledTasks   ScheduledTask[]
   subagentTasks    SubagentTask[]
@@ -187,8 +200,18 @@ model User {
   proCheckouts     ProCheckout[]
   proSubscriptions ProSubscription[]
   subscriptionUsage SubscriptionUsage[]
+  memory           UserMemory?
+  tosAcceptances   UserTosAcceptance[]
+  changelogReceipt    ChangelogReceipt?
+  privacyDeletionJobs PrivacyDeletionJob[]
+  privacyExportJobs   PrivacyExportJob[]
+  dictationPreference DictationPreference?
+  hpcJobs             HpcJob[]
+  hpcPipelines        HpcPipeline[]
+  npsResponses        NpsResponse[]
 
   @@index([phone])
+  @@index([gpuAccess])
 }
 
 /// WP7-f: one recurring agent task. Execution is done by the scheduler script;
@@ -460,12 +483,97 @@ model Project {
   /// Empty until inferred or set. Values match Tianhe ref/<species>/<build>.
   species     String   @default("")
   genomeBuild String   @default("")
+  /// 工作区可见性（对齐上游 `workspace-access`）：
+  /// `""` = Only people invited · `viewer` = Everyone Viewer · `editor` = Everyone Editor。
+  workspaceAccess String @default("")
+  /// 项目上下文（对齐上游 Project settings → Project context）：每个新任务都要知道
+  /// 的长效事实。空串 = 没写过（列表副标题显示 `No project context configured`）。
+  /// 增量列，见 prisma/sql/20261202_project_settings_additive.sql。
+  context            String @default("")
+  /// 自定义指令（对齐 Custom instructions），保序 JSON 字符串数组。
+  /// 上游是**有序**列表，所以用数组而不是单个文本块。
+  customInstructions String @default("[]")
+  /// 自动附加技能（对齐 Auto attached Skills），保序 JSON 字符串数组，元素是
+  /// `Skill.slug`（与 `Conversation.skill` 同一套标识，避免 skill 行重建后失效）。
+  autoSkillSlugs     String @default("[]")
   createdAt DateTime @default(now())
   files     ProjectFile[]
   datasets  Dataset[]
-  plans     AnalysisPlan[]
   jobs      Job[]
   uploads   UploadSession[]
+  members   ProjectMember[]
+  groups    ProjectTaskGroup[]
+  publications ProjectPublication[]
+}
+
+/// 任务分组（对齐上游 `POST|GET /v2/projects/{p}/groups` 与 `groups/reorder`）。
+/// 一个项目内的自定义分区，`position` 决定侧栏里分区的先后；会话通过
+/// `Conversation.groupId` 归属，空串＝未分组（还在「等待输入」区）。
+/// 增量建表，见 prisma/sql/20261202_project_groups_create.sql。
+model ProjectTaskGroup {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  /// 0-based；同项目内允许并列，排序时以 (position, createdAt) 稳定。
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, name])
+  @@index([projectId])
+}
+
+/// 项目结果发布（对齐上游 `project-files/proposals` → `publish` → `publications`）。
+///
+/// 「提案」不是一张表：任何 `out/<conversationId>/` 下的产物、且在本表里既没有
+/// 发布记录也没有忽略记录，就是一个待处理的提案。用户发布后落成一行
+/// publication（可再次发布 → `version` 递增，旧版本进 `revisionsJson`），
+/// 忽略则写 `dismissedAt`，取消发布写 `unpublishedAt`（历史与修订保留）。
+/// 增量建表，见 prisma/sql/20261202_project_publication_create.sql。
+model ProjectPublication {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// 发布时刻指向的 ProjectFile 行；文件被删后保留为快照（空串＝无来源行）。
+  fileId    String   @default("")
+  /// 项目内相对路径，同项目唯一：再次发布同一路径 = 新版本。
+  relPath   String
+  name      String
+  mime      String   @default("application/octet-stream")
+  size      BigInt   @default(0)
+  sha256    String   @default("")
+  /// 1-based 版本号，等于 `revisionsJson` 的长度。
+  version   Int      @default(1)
+  /// JSON 数组 [{version,fileId,sha256,size,relPath,publishedAt,publishedByUserId}]，按版本升序。
+  revisionsJson String @default("[]")
+  /// 产物来自哪个任务（`out/<conversationId>/`）。
+  sourceConversationId String @default("")
+  publishedByUserId String @default("")
+  /// 发布时刻；NULL 表示这行只是「忽略」记录，从未发布过。
+  publishedAt   DateTime?
+  /// 取消发布时间；非空表示已从结果列表撤下，但版本历史仍在。
+  unpublishedAt DateTime?
+  /// 用户忽略这条提案的时间；再次发布同一路径会清空它。
+  dismissedAt   DateTime?
+
+  @@unique([projectId, relPath])
+  @@index([projectId])
+}
+
+/// 项目成员（对齐上游 `projects/{id}/members`）。角色只有 viewer/editor：
+/// 归属人（`Project.userId`）是 owner，不重复建行；这样「owner 判定」仍是一列，
+/// 不会出现两处 owner 互相打架。
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  /// viewer | editor
+  role      String   @default("viewer")
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId])
 }
 
 /// Large / TB-scale inputs: prefer external_path (compute near data); object for CLI sync.
@@ -523,9 +631,20 @@ model ProjectFile {
   size      BigInt
   sha256    String   @default("")
   uploadMethod String @default("direct")
+  /// `exact`       = stored bytes are the uploaded bytes (readers decode, never rewrite).
+  /// `generated`   = produced by a run/agent, so there is no user upload to compare with.
+  /// `cleaned_legacy` = uploaded before the byte-fidelity switch and irreversibly
+  ///                 canonicalised (CSV→TSV, header rewrite); surfaced as a badge.
+  /// `""`          = pre-switch row whose bytes cannot be verified (migration default).
+  byteFidelity String @default("")
+  /// Cached table profile (JSON) so a file has one profile regardless of reader.
+  profileJson  String @default("")
+  /// Provenance for rows published by a run: `agent-artifact:<id>` | `kernel-turn:<cid>`.
+  sourceRef    String @default("")
   createdAt DateTime @default(now())
 
   @@index([projectId])
+  @@index([projectId, relPath])
 }
 
 /// Multipart / object-store upload session for large inputs.
@@ -552,20 +671,103 @@ model UploadSession {
 }
 
 model Conversation {
+  /// NULL keeps new and legacy tasks private. A grant applies only to this exact project.
+  sharedWithProjectId String?
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id])
   projectId String?
+  /// 侧栏任务分组（`ProjectTaskGroup.id`）；空串＝未分组，仍在「等待输入」区。
+  /// 增量列，见 prisma/sql/20261202_conversation_group_additive.sql。
+  groupId   String    @default("")
   /// When set, chat token fen accrue only on this job's running bill.
   jobId     String?
   /// Task label shown in the workbench sidebar — derived from the first user
   /// turn so a thread that never produced a plan is still recognisable.
   title     String?
+  /// Skill slug the thread started with (composer skill chip). Written once, on
+  /// the first turn that carried a skill; NULL for threads that never had one.
+  /// Lets the task topbar show the same skill after a reload / new tab, where
+  /// neither the `?skill=` query nor the in-memory draft state survives.
+  /// Added additively via prisma/sql/20261124_conversation_skill_additive.sql.
+  skill     String?
+  /// Free-form Markdown notes for this task, written by the user in the dock
+  /// 「笔记」panel. Mirrors upstream `GET|PUT /v2/sessions/{id}/notes`. Upstream
+  /// keeps them in the sandbox at `execution_trace/NOTES.md`; we keep them in
+  /// the row because the A1 workdir lifetime / artifact reclamation is not
+  /// settled yet. Empty string = never wrote a note (or cleared it).
+  /// Added additively via prisma/sql/20261125_conversation_notes_additive.sql.
+  notes          String    @default("")
+  /// Last successful write of `notes`. NULL for rows that predate the column and
+  /// for notes that were never written.
+  notesUpdatedAt DateTime?
+  /// Biomni Swarm（beta）开关：这一轮是否按「agent swarm / child tasks」发起。
+  /// 上游只在为 true 时才把 `agent_swarm` 带进 create-session 请求体，所以这里
+  /// 默认 false —— 老会话与普通会话保持 false，不改变单会话语义。
+  /// 字段名与上游 wire contract 一致（snake 在 API 层，Prisma 这里用 camel）。
+  /// Added additively via prisma/sql/20261125_conversation_swarm_additive.sql.
+  agentSwarm     Boolean   @default(false)
+  /// 父会话 id：子任务就是普通会话，靠这一列串树（上游 `parent_session_id`）。
+  /// NULL = 根会话。没有 swarm 实体表，也没有单独的 child-task 表。
+  parentSessionId String?
+  /// 根会话 id：从任意后代一键回到整棵树的根（上游 `root_session_id`）。
+  /// NULL = 自己就是根，或该会话不属于任何 swarm 树。
+  rootSessionId   String?
+  /// 后代会话计数，用于「这个会话是不是 swarm 根」以及树入口的角标。
+  /// 上游在同名字段之外还有 `child_count` 回退；我方先只落这一个计数，
+  /// 由后续 swarm 执行器维护，本轮不做写入（见 SPEC 的「未做」一节）。
+  descendantCount Int       @default(0)
+  /// 会话自身状态（上游 `session_status`）：pending | queued | running | pausing |
+  /// paused | completed | error。空串 = 未开始，派生时按 `pending` 处理。
+  sessionStatus          String    @default("")
+  /// 科学评审状态（上游 `review_status`）：running 时显示 "Scientific review running"。
+  reviewStatus           String    @default("")
+  /// 会话在等用户输入（上游 `awaiting_input`）。优先级高于 `sessionStatus`：
+  /// 一个 awaiting 的会话其 session_status 仍是 running，见 `deriveDisplayStatus`。
+  awaitingInput          Boolean   @default(false)
+  /// 后台活动（上游 `background_activity`）：`hpc_jobs / hpc_pipelines / processes /
+  /// subagents / child_task_monitors`。JSON 而不是列，因为它是五类计数的集合，
+  /// 拆成五列会让"再加一类"变成一次迁移。
+  backgroundActivityJson String    @default("{}")
+  /// 直接子会话里仍在动的个数（上游 `active_child_count`）。维护方是执行器，
+  /// 不是读路径；读路径只读不算（算一遍就是一次全树扫描）。
+  activeChildCount       Int       @default(0)
+  /// 是否在等子智能体（上游 `waiting_on_agents`）。与 `activeChildCount` 一起构成
+  /// `hasActiveChildren`（E1-4）。
+  waitingOnAgents        Boolean   @default(false)
+  /// 建会话请求里的 `auto_mode`（上游只在为真时带这个键，缺席即 false）。
+  /// 落库而不是只进 optionsJson，是因为「A/B 对比里的 auto 会话」必须可查询。
+  /// Added additively via prisma/sql/20261202_session_model_identity_additive.sql.
+  autoMode               Boolean   @default(false)
+  /// 请求里的 `agent_runtime`；空串 = 请求没带（不代调用方选运行时）。
+  agentRuntime           String    @default("")
+  /// 请求里的 `llm` 原值（tier 或完整 model id，受 SHOW_MODEL_SELECTOR 闸）。
+  /// 空串 = 请求没带 `llm`（此时模型身份走 `modelProfile`）。
+  requestedLlm           String    @default("")
+  /// `requestedLlm` 是否是档位（standard/fast/max/adaptive/premium）而不是 model id。
+  requestedLlmIsTier     Boolean   @default(false)
+  /// 请求里的 `model_profile` 原值；空串 = 请求没带，**不等于** standard。
+  modelProfile           String    @default("")
+  /// 服务端解析后实际落到的模型（上游 `registry_model_id`，如 `fireworks/…`）。
+  registryModelId        String    @default("")
+  /// `registryModelId` 的厂商/家族前缀（`a/b` → `a`；`gpt-6.1-sol-high` → `gpt`）。
+  modelFamily            String    @default("")
+  /// 档位 → 模型的解析快照：standard 档映射到的模型 id。
+  standardProfileModelId String    @default("")
+  /// 档位 → 模型的解析快照：Max 档（上游 wire 值 `premium`）映射到的模型 id。
+  maxProfileModelId      String    @default("")
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
+  sessionState           AgentSessionState?
+  feedbackLinks          FeedbackConversation[]
 
   @@index([userId, jobId])
+  /// 子会话列举（child-tree / 树视图）按父会话过滤。
+  @@index([parentSessionId])
+  /// 从任意后代反查整棵树。
+  @@index([rootSessionId])
+  @@index([sessionStatus])
 }
 
 model Message {
@@ -575,45 +777,29 @@ model Message {
   role           String
   content        String
   payload        String       @default("{}")
+  /// 会话内单调序号（1 起）。0 = 迁移前旧行，读路径回退到 createdAt 排序。
+  /// Added additively via prisma/sql/20261202_message_columns_additive.sql.
+  messageIndex   Int          @default(0)
+  /// 上游 message_id（msg_<hex>）。跨系统对账 / 幂等重放的锚点；旧行 NULL。
+  externalId     String?
+  /// 上游 message_kind，与 role 正交；空串 = 未标注。
+  kind           String       @default("")
+  /// tool 消息回指的调用 id；非 tool 消息 NULL。
+  toolCallId     String?
+  /// 工具名（如 Write / Bash）；按工具聚合走列。
+  toolName       String?
+  /// 嵌套工具 / 子智能体调用树的父调用 id。
+  parentToolCallId String?
+  /// 消息级系统事件（session_interrupted / machines_hibernated）；空串 = 无。
+  systemEventType String      @default("")
+  /// 逐消息 token；0 = 未知 / 未计。结算口径仍在 ExecutionLedger / TaskBill。
+  tokensUsed     Int          @default(0)
+  /// 读路径默认过滤内部 trace；旧行默认可见。
+  isVisible      Boolean      @default(true)
   /// WP7-h AI disclosure marker. Empty means "no disclosure" (legacy rows).
   /// Added additively via prisma/sql/20261009_analysis_plan_species.sql.
   aiDisclosure   String       @default("")
   createdAt      DateTime     @default(now())
-}
-
-model AnalysisPlan {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  projectId   String
-  project     Project  @relation(fields: [projectId], references: [id])
-  /// Owning chat thread. Set at draft time so the sidebar task list can pair a
-  /// conversation with the plan it produced (legacy plans stay null).
-  conversationId String?
-  pipelineId  String
-  /// Reference organism for this plan (human, mouse, …). Empty on legacy rows.
-  /// Production SQLite adds this with prisma/sql/20261009_analysis_plan_species.sql
-  /// (ensure-sqlite-additive.sh). Do not use `prisma db push --accept-data-loss`.
-  species     String   @default("")
-  genomeBuild String   @default("")
-  /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
-  status      String   @default("draft")
-  paramsJson  String   @default("{}")
-  cpus        Int      @default(4)
-  memMb       Int      @default(8192)
-  timeSec     Int      @default(1800)
-  sampleCount Int      @default(1)
-  estimateFen Int      @default(0)
-  /// plan | confirm | execute | debug | check | revise_draft | completed
-  workflowStage String @default("plan")
-  workflowMetaJson String @default("{}")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  jobs        Job[]
-
-  @@index([userId, status])
-  @@index([userId, workflowStage])
-  @@index([userId, conversationId])
 }
 
 model Job {
@@ -622,12 +808,10 @@ model Job {
   user        User      @relation(fields: [userId], references: [id])
   projectId   String
   project     Project   @relation(fields: [projectId], references: [id])
-  planId      String?
-  plan        AnalysisPlan? @relation(fields: [planId], references: [id])
   pipelineId  String
   adapter     String    @default("mock")
   externalId  String    @default("")
-  /// queued | planning | running | completed | failed | paused_forfeit (see src/lib/plan/status.ts)
+  /// queued | planning | running | completed | failed | paused_forfeit 
   status      String    @default("queued")
   /// Adapter-side snapshot so local/mock status survives process restart.
   adapterStatus String  @default("")
@@ -637,12 +821,15 @@ model Job {
   timeSec     Int
   logTail     String    @default("")
   error       String    @default("")
+  /// Same four-value enum as AgentRun.failureStage, so a failed pipeline job also
+  /// states which stage refused instead of one generic sentence.
+  failureStage String   @default("")
   /// Test hook: if > 0, watchdog uses this as accrued compute fen
   forceAccruedFen Int   @default(0)
-  /// Mirrors AnalysisPlan workflow gate; persisted across refresh.
+  /// Persisted review/execution stage so it survives a refresh.
   workflowStage String @default("plan")
   workflowMetaJson String @default("{}")
-  /// Short-lived claim used by the BioGenius worker and API polling to serialize one phase.
+  /// Short-lived claim used by the Biomni worker and API polling to serialize one phase.
   workerLeaseUntil DateTime?
   workerLeaseToken String?
   /// Pull-based HPC execution agent claim and result manifest.
@@ -671,7 +858,11 @@ model AgentRun {
   userId                String
   projectId             String
   conversationId        String?
-  planId                String?
+  /// Set when the task is handed over (`src/lib/conversations/handoff.ts`): the user who
+  /// received the conversation and may now READ this run. `userId` stays the executor and
+  /// the billed account and is never rewritten, so attribution and settled billing keep
+  /// naming whoever actually ran it.
+  handoffToUserId       String?
   status                String    @default("queued")
   engineVersion         String
   idempotencyKey        String
@@ -686,6 +877,12 @@ model AgentRun {
   attempt               Int       @default(0)
   cancelRequestedAt     DateTime?
   errorCode             String?
+  /// One of plan_validation | plan_create_billing | sandbox_execution | artifact_publish.
+  /// Inferred from `errorCode` at failure time so every failure states its stage.
+  failureStage          String?
+  /// RunManifestV1 JSON: engine+version, inputs (sha256/rows/cols), metrics,
+  /// artifacts, narrative claims — the contract behind narrative/file/recompute agreement.
+  manifestJson          String    @default("{}")
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   startedAt             DateTime?
@@ -696,6 +893,7 @@ model AgentRun {
   @@index([projectId, createdAt])
   @@index([status, workerLeaseUntil])
   @@index([status, billingSettledAt])
+  @@index([handoffToUserId, createdAt])
 }
 
 model AgentRunEvent {
@@ -867,7 +1065,7 @@ model PaymentOrder {
   providerTxnKey  String?   @unique
   note            String    @default("")
   paidAt          DateTime?
-  /// Go credit for `payment:<id>` when BIOGENIUS_CONTROL_PROXY=1.
+  /// Go credit for `payment:<id>` when BIOMNI_CONTROL_PROXY=1.
   /// `none` — not a Go credit (flag off, or not attempted). `credited` — Go accepted the key. `failed` — last attempt did not land.
   controlCreditStatus String   @default("none")
   /// Go wallet_ledger.id when controlCreditStatus is credited.
@@ -1018,6 +1216,7 @@ model Feedback {
   handledAt   DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+  conversationLink FeedbackConversation?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -1210,10 +1409,49 @@ model UserProfile {
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+// 上游 `GET/PUT /v2/users/me/memory`：跨会话的用户级记忆文本，由用户本人读写。
+// 一个用户一行；没有行 = 还没写过（GET 回 updatedAt: null），空串是合法的用户值。
+// 这不是会话上下文，也不做自动抽取 / 历史版本：只有这一条文本。
+model UserMemory {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  content   String   @default("")
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// 服务条款接受记录（对齐上游 `GET/POST /v2/users/me/tos`）。
+/// 一个用户对每个条款版本最多一行；重复接受是幂等的（不覆盖首次时间）。
+/// 只记「谁在何时同意了哪一版」，不记 IP / User-Agent。
+model UserTosAcceptance {
+  id         String   @id @default(cuid())
+  userId     String
+  version    String
+  acceptedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, version])
+}
+
 // Settings → Privacy. A missing row means the reference default (opt in).
+// Settings → Personalisation. Stored as one row per user and written as a whole
+// row (not per-key) so changing two preferences cannot leave one slot behind.
 model UserPreference {
   userId            String   @id
   improveExperience Boolean  @default(true)
+  /// python | r | any — computation language for new tasks.
+  codeLang          String   @default("any")
+  /// png | svg | any — default image format for new tasks.
+  imageFormat       String   @default("any")
+  /// classic | modern — task workspace theme.
+  theme             String   @default("classic")
+  /// JSON array of custom instructions snapshotted when a task is created.
+  instructionsJson  String   @default("[]")
+  reuseLast         Boolean  @default(false)
+  autoReview        Boolean  @default(true)
+  subAgents         Boolean  @default(true)
+  /// 是否试过 swarm 模式（行为标记，只增不减，用于新手引导只提示一次）。
+  swarmModeTried    Boolean  @default(false)
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -1239,10 +1477,29 @@ model ConnectorState {
   userId       String
   connectorKey String
   enabled      Boolean  @default(false)
-  connected    Boolean  @default(false)
-  accountLabel String   @default("")
-  updatedAt    DateTime @updatedAt
+  connected               Boolean  @default(false)
+  accountLabel            String   @default("")
+  requiresReauthorization Boolean  @default(false)
+  toolsJson               String   @default("[]")
+  updatedAt               DateTime @updatedAt
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, connectorKey])
+  @@index([userId])
+}
+
+// Settings → Connectors. Sealed OAuth/token bundle for one connector key.
+// Kept apart from ConnectorState (UI flags) so a token can never be rendered
+// by a plain settings read. Deleting the row is the only way to disconnect.
+model ConnectorCredential {
+  id           String    @id @default(cuid())
+  userId       String
+  connectorKey String
+  sealedJson   String
+  expiresAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, connectorKey])
   @@index([userId])
@@ -1274,11 +1531,51 @@ model ShareLink {
   userId         String
   access         String    @default("anyone")
   includeFiles   Boolean   @default(false)
+  replayOptionsJson String @default("{}")
   revokedAt      DateTime?
   createdAt      DateTime  @default(now())
 
   @@index([conversationId])
   @@index([userId])
+}
+
+/// 逐文件分享（对齐上游 `artifact-shares`）。与会话级 `ShareLink` 并存：
+/// 上游也是两条通道（`TaskShareButton` 与 artifact share 互不替代）。
+///
+/// `kind` 是上游的产物类别，`audience` 决定可见范围，`granteeUserIds` 只在
+/// `people` 下有意义。`state` 只存 `available | revoked` 两个持久态；
+/// `gone`（行在、字节没了）与 `not_shared_with_viewer`（非授权查看者）是读时派生的，
+/// 与上游四态命名一致但不写成列。
+model ArtifactShare {
+  id             String    @id @default(cuid())
+  /// session_result | project_file | project_upload
+  kind           String
+  /// people | workspace
+  audience       String    @default("people")
+  /// JSON array of user ids; meaningful only when audience = "people".
+  granteeUserIds String    @default("[]")
+  sharedByUserId String
+  /// available | revoked
+  state          String    @default("available")
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  files          ArtifactShareFile[]
+
+  @@index([sharedByUserId, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// 分享里的单个文件；`index` 是公开 URL 用的位置（对齐上游 `/files/{index}`）。
+model ArtifactShareFile {
+  id      String        @id @default(cuid())
+  shareId String
+  share   ArtifactShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  index   Int
+  fileId  String
+
+  @@unique([shareId, index])
+  @@index([fileId])
 }
 
 /// WP7-d: one delegated child task. Execution is a separate, reviewed step; the
@@ -1423,7 +1720,7 @@ model JobPriority {
 // docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json
 // (Project, Task, Message, File, ResultFile). These rows sit beside Project /
 // Conversation / Message and do not reference User, wallet, or AnalysisPlan.
-// Apply with prisma/sql/20261110_biomni_entities.sql. Do not DROP legacy tables.
+// Apply with prisma/sql/20261110_biomni_entities_create.sql. Do not DROP legacy tables.
 // The reference data lake stays on the filesystem; it has no table here.
 // ---------------------------------------------------------------------------
 
@@ -1584,4 +1881,481 @@ model BiomniResultFile {
   @@index([taskId, createdAt])
   @@index([publicResultId])
   @@index([projectId])
+}
+
+/// Skill catalog. The 101 official entries are seeded from the captured
+/// `BIOAGENT_SKILLS` constant; `mine`/`team`/`community` rows are user data so
+/// "Mine" can count, filter and download a copy instead of hard-coding zero.
+model Skill {
+  id           String   @id @default(cuid())
+  /// official | mine | team | community
+  scope        String   @default("official")
+  /// Empty for official rows shared by everyone.
+  ownerUserId  String   @default("")
+  slug         String
+  name         String
+  category     String   @default("General")
+  description  String   @default("")
+  /// SKILL.md body (may be empty when the capture never exported it).
+  body         String   @default("")
+  /// JSON array of package nodes `{path, kind, bytes}`; "[]" means not collected.
+  filesJson    String   @default("[]")
+  /// Set when this row is a site-side alias of an upstream slug.
+  aliasOf      String   @default("")
+  sourceUrl    String   @default("")
+  version      String   @default("")
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([scope, slug])
+  @@unique([ownerUserId, slug])
+  @@index([scope, category])
+}
+
+/// Swarm 编排的根：一份计划（`swarm_plan`）、N 个成员、若干轮。
+/// 归属只认 `userId`（普通列，与 AgentRun 同法），不给 User 挂级联关系——
+/// 删用户不该悄悄带走别人可回放的研究记录。
+model SwarmRun {
+  id             String    @id @default(cuid())
+  userId         String
+  projectId      String
+  /// 根会话（上游：`agent_swarm=true` 的那个 session）。一对一 —— 一次 swarm 就是
+  /// 一个会话里的一个过程，不是会话旁边的另一个实体。可空只为兼容「先建 run 后建会话」
+  /// 之外的旧路径；执行器接入后按会话建 run。
+  conversationId String?   @unique
+  /// 主任务（lead）的 AgentRun id。成员不挂这里 —— 成员是 SwarmRun 下的子会话行。
+  parentRunId    String
+  /// planning | awaiting_approval | running | paused | synthesizing | done | error | cancelled
+  status         String    @default("planning")
+  goal           String
+  /// 范围问答的结构化结果（器官系统数、样本数、评估指标…）。
+  scopeJson      String    @default("{}")
+  /// 与上游同构的 swarm_plan（JSON 字符串）。校验走 src/lib/agent/swarm/plan.ts。
+  planJson       String    @default("{}")
+  /// 计划版本。批准时提交的就是这一版的号，对不上必须 409，不许"批的是一版、跑的是另一版"。
+  planRevision   Int       @default(1)
+  approvedAt     DateTime?
+  /// 批准时承诺的 agent 数 / 并发 / 轮数——是成本闸，不是建议值。
+  maxAgents      Int       @default(0)
+  concurrency    Int       @default(10)
+  maxRounds      Int       @default(5)
+  round          Int       @default(0)
+  repeatIf       String    @default("")
+  budgetJson     String    @default("{}")
+  consumedJson   String    @default("{}")
+  /// Results：汇总报告的文件 id。
+  summaryFileId  String?
+  errorCode      String    @default("")
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  endedAt        DateTime?
+  members        SwarmMember[]
+  rounds         SwarmRound[]
+  notes          SwarmNote[]
+  steers         SwarmSteer[]
+  ideas          SwarmIdea[]
+  comparisons    SwarmComparison[]
+
+  @@index([userId, status])
+  @@index([parentRunId])
+}
+
+/// 一个成员 = 计划节点的一个实例。`(nodeName, ordinal, round)` 唯一，
+/// 这样重放同一轮不会凭空多出成员，扇出也能按 ordinal 稳定对齐。
+model SwarmMember {
+  id          String    @id @default(cuid())
+  swarmRunId  String
+  swarmRun    SwarmRun  @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  /// 成员的身份就是这个子会话（上游：子任务也是普通 session，靠
+  /// `parent_session_id` 挂在根会话下）。唯一 —— 一个子会话只能对应一行成员，
+  /// 否则树里会出现两个同名节点。
+  ///
+  /// **必填**：S2.1 起派发时同事务建子会话，不存在「没有会话的成员」。
+  /// 成员的产出也不在这里 —— 它写在子会话的助手消息里（`payload.source =
+  /// "swarm_member"`），因为打开一个节点读到的必须是会话本身的内容。
+  conversationId String @unique
+  userId      String
+  /// 计划节点名（= swarm_plan.tasks[].name，也就是 child-tree 节点的 `task_name`）。
+  nodeName    String
+  ordinal     Int       @default(0)
+  /// 扇出区分后缀（sample_a / COL1A1 / 疾病名），供跨支配对与展示。
+  suffix      String    @default("")
+  /// researcher | reviewer | planner | proposer | critic | judge | synthesizer
+  role        String    @default("researcher")
+  round       Int       @default(1)
+  /// queued | running | done | error | skipped
+  status      String    @default("queued")
+  /// 派发上下文：builds_on 的结果摘要 + 命中的黑板条目（送出去的那份 prompt，供回放复算）。
+  inputJson   String    @default("{}")
+  /// 失败码。产出与 trace 都在子会话的助手消息里（见 `member-session.ts`），
+  /// 这里只留失败原因，让账本能单独回答「谁失败了、为什么」。
+  errorCode   String    @default("")
+  budgetFen   Int       @default(0)
+  consumedFen Int       @default(0)
+  /// 领取租约：CAS 领成员靠 status 从 queued 变 running，租约防的是进程猝死后成员永久卡在 running。
+  leaseToken  String?
+  leaseUntil  DateTime?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@unique([swarmRunId, nodeName, ordinal, round])
+  @@index([swarmRunId, status])
+}
+
+/// 一轮的账：什么时候开的、按什么指标选的、best 是谁、为什么进/不进下一轮。
+model SwarmRound {
+  id           String    @id @default(cuid())
+  swarmRunId   String
+  swarmRun     SwarmRun  @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  /// 从 1 开始。
+  index        Int
+  /// open | closed | failed
+  status       String    @default("open")
+  /// 选择函数的结果（指标名、best member、数值）。
+  metricJson   String    @default("{}")
+  bestMemberId String?
+  /// lead 对本轮的决策摘要：为什么进下一轮、为什么停。
+  note         String    @default("")
+  startedAt    DateTime  @default(now())
+  endedAt      DateTime?
+
+  @@unique([swarmRunId, index])
+}
+
+/// 共享黑板：成员把可复用的判断与**具名实体**写进来，跨支连接全靠 `key`
+/// （基因用 HGNC symbol、化合物用 ChEMBL id 或 InChIKey、疾病用 MONDO/OMIM 名）。
+/// 写入时机是成员落 `done` 之后：pump 从结构化输出的 `entities` 落行，不从散文里抽。
+model SwarmNote {
+  id         String   @id @default(cuid())
+  swarmRunId String
+  swarmRun   SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  round      Int
+  memberId   String?
+  /// finding | entity | claim | caveat
+  kind       String
+  /// 具名实体键；非实体条目留空。
+  key        String   @default("")
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([swarmRunId, key])
+  @@index([swarmRunId, round])
+}
+
+/// steering：改方向的消息，**不打断当前轮**，下一轮开工时读取（合同 §四）。
+model SwarmSteer {
+  id           String   @id @default(cuid())
+  swarmRunId   String
+  swarmRun     SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  userId       String
+  text         String
+  /// 生效轮次：写入时锁定「下一轮」的号，回放按它取用。
+  appliedRound Int
+  createdAt    DateTime @default(now())
+
+  @@index([swarmRunId, appliedRound])
+}
+
+/// 锦标赛的假设/方案。一次修订 = 新行 + `revision` 递增 + `parentIdeaId` 指向上一条：
+/// 不原地改文本，「第 3 版赢的」必须能追到前两版长什么样。
+model SwarmIdea {
+  id               String   @id @default(cuid())
+  swarmRunId       String
+  swarmRun         SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  round            Int
+  proposerMemberId String?
+  parentIdeaId     String?
+  revision         Int      @default(1)
+  text             String
+  /// open | critiqued | revised | ranked | dropped
+  status           String   @default("open")
+  createdAt        DateTime @default(now())
+
+  @@index([swarmRunId, round])
+  @@index([swarmRunId, status])
+}
+
+/// 两两比较的账本。**没有它不许在 UI 上叫 Elo**（合同 R3）：
+/// 每条比较都要有 rationale，结论区固定带 `not_experimentally_validated`。
+model SwarmComparison {
+  id            String   @id @default(cuid())
+  swarmRunId    String
+  swarmRun      SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  aId           String
+  bId           String
+  /// a | b | tie
+  winner        String
+  rationale     String
+  judgeMemberId String?
+  createdAt     DateTime @default(now())
+
+  @@index([swarmRunId])
+  @@index([swarmRunId, aId])
+  @@index([swarmRunId, bId])
+}
+
+// ---------------------------------------------------------------------------
+// A08 — Privacy/compliance state & dictation preferences
+// SQL: prisma/sql/20261201_a08_privacy_state_create.sql
+// ---------------------------------------------------------------------------
+
+model ChangelogReceipt {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 最近一次标记已读的时间（跨设备一致 + 合规留痕；**不是**通知未读计数）。
+  lastReadAt       DateTime?
+  /// JSON 数组，最近 50 个 changelog_id（与 localStorage 集合同语义）。
+  dismissedIdsJson String    @default("[]")
+  syncedAt         DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId])
+}
+
+model PrivacyDeletionJob {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// queued | processing | completed | failed | canceled
+  status         String    @default("queued")
+  reason         String    @default("")
+  /// 冷静期到期时间；到期前可取消。
+  scheduledFor   DateTime
+  attempts       Int       @default(0)
+  /// 软删后的匿名化计数 `{sessions,memberships,preferences}`，作为执行证据。
+  anonymizedJson String?
+  error          String?
+  completedAt    DateTime?
+  canceledAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, scheduledFor])
+  @@index([userId])
+}
+
+model PrivacyExportJob {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// queued | processing | completed | failed | canceled
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  /// 一次性下载 token 的 sha256（token 本身只在创建时返回一次，永不落库）。
+  tokenHash  String?
+  byteSize   Int?
+  sha256     String?
+  /// 对象存储键；字节不进业务库。
+  storageKey String?
+  expiresAt  DateTime?
+  error      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@index([expiresAt])
+}
+
+model DictationPreference {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// JSON 数组，最多 3 个语言代码；single_only 语言必须独占。
+  languagesJson String   @default("[\"zh-CN\",\"en-US\"]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId])
+}
+
+// ---------------------------------------------------------------------------
+// A09 — Know-How skill packages
+// SQL: prisma/sql/20261201_wave3f_a09_a10_tables_create.sql
+// ---------------------------------------------------------------------------
+
+model KnowHowSkill {
+  /// 技能包 id（= 文件名 `<id>.json`，正则 `^[A-Za-z0-9][A-Za-z0-9._-]*$`）。
+  id            String   @id
+  /// 包内相对路径，必须命中 `KnowHowFile.path`。
+  entrypoint    String
+  /// 三态状态机：private ↔ pending_publication ↔ published。
+  status        String   @default("private")
+  /// `private` / `org` / `public`；与 status 正交（已发布但只开放给组织）。
+  orgVisibility String   @default("private")
+  /// 覆盖层所有者；官方包为空串（只读真值，想改先 fork）。
+  ownerId       String   @default("")
+  /// 汇总口径，便于列表端点不读正文（chars 是 UTF-16 长度，bytes 是 UTF-8）。
+  fileCount     Int      @default(0)
+  chars         Int      @default(0)
+  bytes         Int      @default(0)
+  /// fork 来源；官方包为 null。
+  forkedFrom    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  files  KnowHowFile[]
+  events KnowHowStatusEvent[]
+
+  @@index([status, orgVisibility])
+  @@index([ownerId])
+}
+
+model KnowHowFile {
+  skillId String
+  /// 包内相对路径，`/` 分隔；目录由路径前缀算出，不单独建行。
+  path    String
+  /// 必须等于 text 的 UTF-16 长度（旧包 `chars` 就是这个口径）。
+  chars   Int
+  bytes   Int
+  text    String
+
+  skill KnowHowSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([skillId, path])
+}
+
+/// 状态迁移流水：状态机只有六个动作，每次落一行便于审计「谁在什么时候把它发布了」。
+model KnowHowStatusEvent {
+  id        String   @id @default(cuid())
+  skillId   String
+  fromState String
+  toState   String
+  /// `request_publication` / `cancel_publication_request` / `request_republication`
+  /// / `unpublish` / `make_private` / `approve_publication`
+  action    String
+  actorId   String
+  createdAt DateTime @default(now())
+
+  skill KnowHowSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([skillId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// A10 — HPC / GPU jobs & Nextflow pipelines
+// SQL: prisma/sql/20261201_wave3f_a09_a10_tables_create.sql
+// ---------------------------------------------------------------------------
+
+model HpcJob {
+  id        String   @id
+  userId    String
+  sessionId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// canonical hpcToolId（见 src/lib/hpc/tool-catalog.ts），绝不存显示名
+  toolId      String
+  status      String // queued | running | paused | succeeded | failed | cancelled
+  adapter     String // mock | docker-gpu | k8s-gpu | modal | elastic-cloud-gpu
+  externalId  String @default("")
+  cpus        Int
+  memMb       Int
+  timeSec     Int
+  accelerator String // gpu | cpu | either
+
+  /// 产物一律在 /mnt/results/ 下；不用 outputs[] 结构化（INV-05 §1.6）
+  resultsPath String
+  resultsJson String @default("[]")
+  logTail     String @default("")
+  error       String @default("")
+  seedPrompt  String @default("")
+  paramsJson  String @default("{}")
+
+  cancelRequestedAt DateTime?
+  createdAt         DateTime  @default(now())
+  startedAt         DateTime?
+  endedAt           DateTime?
+
+  @@index([sessionId, userId, createdAt])
+  @@index([userId, status])
+}
+
+model HpcPipeline {
+  id        String @id
+  userId    String
+  sessionId String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// nf-core workflow 名，如 rnaseq
+  name        String
+  pipelineUrl String
+  revision    String
+  status      String
+  adapter     String
+  externalId  String  @default("")
+  workDir     String
+  resultsPath String
+  dagJson     String?
+  tasksJson   String  @default("[]")
+  reportsJson String  @default("[]")
+  logTail     String  @default("")
+  error       String  @default("")
+
+  cancelRequestedAt DateTime?
+  createdAt         DateTime  @default(now())
+  startedAt         DateTime?
+  endedAt           DateTime?
+
+  @@index([sessionId, userId, createdAt])
+  @@index([userId, status])
+}
+
+// ---------------------------------------------------------------------------
+// A12 — Session lifecycle state, feedback↔conversation links, NPS responses
+// SQL: prisma/sql/20261201_agent_session_state_create.sql
+//      prisma/sql/20261201_feedback_links_create.sql
+// ---------------------------------------------------------------------------
+
+/// 会话的生命周期附加状态。一行对应一个会话，不存在的行 = 全部取默认值。
+model AgentSessionState {
+  conversationId String       @id
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// 归档时间（epoch 毫秒）。NULL = 未归档；归档只影响列表可见性，不取消 run。
+  archivedAtMs   Int?
+  /// ""（继承项目）| "private" | "project"
+  visibility     String       @default("")
+  /// fork 血缘：本会话是从哪个会话复制来的。
+  forkedFromId   String?
+  /// 最后一次心跳（epoch 毫秒）。
+  pingedAtMs     Int?
+  /// sessions/create 的透传参数（model_profile / auto_mode / agent_swarm …），
+  /// 在对应列落地之前不丢字段。
+  optionsJson    String       @default("{}")
+  /// 无活心跳的 cancel 分支写下的中断截止时间（上游 `cancel_cutoff_at`）。
+  /// NULL = 这个分支没发生过（有心跳的 cancel 不写，正常结束也不写）。
+  /// Added additively via prisma/sql/20261202_session_model_identity_additive.sql.
+  cancelCutoffAt DateTime?
+  updatedAtMs    Int
+
+  @@index([archivedAtMs])
+  @@index([forkedFromId])
+}
+
+/// 一条反馈来自哪个会话。会话删除时级联删除（关联没有独立价值）。
+model FeedbackConversation {
+  feedbackId     String       @id
+  feedback       Feedback     @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  createdAtMs    Int
+
+  @@index([conversationId])
+}
+
+/// NPS 评分样本。唯一键 (userId, periodKey) 是去重的**唯一**保证：
+/// periodKey 是 Asia/Shanghai 的自然季度（2026-Q4）。
+model NpsResponse {
+  id             String  @id @default(uuid())
+  userId         String
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  /// 0–10 的整数
+  score          Int
+  periodKey      String
+  createdAtMs    Int
+
+  @@unique([userId, periodKey])
 }

@@ -76,7 +76,7 @@
   ✔ control off keeps the local Prisma authority branch intact (93.3386ms)
 prisma:error 
 Invalid `prisma.taskBill.create()` invocation in
-D:\Bioserver\biogenius-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
+D:\Bioserver\biomni-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
 
   138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
   139 const controlBillId = typeof body.id === "string" ? body.id : "";
@@ -86,7 +86,7 @@ Unique constraint failed on the fields: (`jobId`)
   ✔ unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze (93.0537ms)
 prisma:error 
 Invalid `prisma.taskBill.create()` invocation in
-D:\Bioserver\biogenius-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
+D:\Bioserver\biomni-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
 
   138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
   139 const controlBillId = typeof body.id === "string" ? body.id : "";
@@ -150,17 +150,17 @@ test at tests\runtime-workbench-flow.test.tsx:2:9536
 ✖ WB2S Part 5: real ResearchRunPane surfaces readable run errors (3.7344ms)
   Error: Cannot find module 'jsdom'
   Require stack:
-  - D:\Bioserver\biogenius-v42-integration-20261025\package.json
+  - D:\Bioserver\biomni-v42-integration-20261025\package.json
       at node:internal/modules/cjs/loader:1476:15
-      at nextResolveSimple (D:\Bioserver\biogenius-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:10:1006)
-      at D:\Bioserver\biogenius-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:9:4959
-      at D:\Bioserver\biogenius-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:9:4261
-      at resolveTsPaths (D:\Bioserver\biogenius-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:10:759)
-      at D:\Bioserver\biogenius-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:10:1199
-      at j._resolveFilename (file:///D:/Bioserver/biogenius-biomni-rebuild/node_modules/tsx/dist/register-SoqaU4rg.mjs:2:17957)
+      at nextResolveSimple (D:\Bioserver\biomni-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:10:1006)
+      at D:\Bioserver\biomni-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:9:4959
+      at D:\Bioserver\biomni-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:9:4261
+      at resolveTsPaths (D:\Bioserver\biomni-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:10:759)
+      at D:\Bioserver\biomni-biomni-rebuild\node_modules\tsx\dist\register-OY9cqBEN.cjs:10:1199
+      at j._resolveFilename (file:///D:/Bioserver/biomni-biomni-rebuild/node_modules/tsx/dist/register-SoqaU4rg.mjs:2:17957)
       at wrapResolveFilename (node:internal/modules/cjs/loader:1049:27)
       at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1073:10)
       at defaultResolve (node:internal/modules/cjs/loader:1124:20) {
     code: 'MODULE_NOT_FOUND',
-    requireStack: [ 'D:\\Bioserver\\biogenius-v42-integration-20261025\\package.json' ]
+    requireStack: [ 'D:\\Bioserver\\biomni-v42-integration-20261025\\package.json' ]
   }

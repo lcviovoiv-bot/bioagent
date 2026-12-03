@@ -1,0 +1,24 @@
+{
+ "url": "https://bioagent.cloud/workbench/apps/target-atlas",
+ "lang": "en",
+ "ts": "2026-11-18T08:49:55.366Z",
+ "frozen": false,
+ "probe": {
+  "src": "ent.cloud/bioagent-apps/atlas/index.html",
+  "width": 641,
+  "hostElements": 337,
+  "elements": 6026,
+  "textNodes": 594,
+  "textChars": 78280,
+  "zhTextNodes": 0,
+  "attrTargets": {
+   "placeholder": 1,
+   "title": 68,
+   "aria-label": 53,
+   "alt": 0
+  },
+  "options": 34,
+  "tables": 1,
+  "rows": 148
+ }
+}

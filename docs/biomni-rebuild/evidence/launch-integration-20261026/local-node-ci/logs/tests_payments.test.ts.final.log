@@ -8,7 +8,7 @@ TAP version 13
 # (node:21176) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Prisma schema loaded from prisma\\schema.prisma
-# Datasource "db": SQLite database "pay-test.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-payments-k1rCyq/pay-test.db"
+# Datasource "db": SQLite database "pay-test.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-payments-k1rCyq/pay-test.db"
 # Your database is now in sync with your Prisma schema. Done in 287ms
 # (node:21176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # Subtest: payment catalog

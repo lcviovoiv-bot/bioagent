@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: en ? "FAQ" : "常见问题",
     description: en
       ? `BioAgent (${PRODUCT_NAME_EN}) FAQ: how the one-click end-to-end flow works, how it saves time, effort and money, how credits are pre-frozen after confirmation, Tianhe core-hour settlement, trials and restrictions on human genome data.`
-      : `智生云算（${PRODUCT_NAME_EN}）常见问题：一键式全流程怎么走，如何省时、省力、省经费，确认后如何预冻结积分，天河与核时结算，试用以及人源基因组限制。`,
+      : `智生云算（${PRODUCT_NAME_EN}）常见问题：一键式全流程怎么走，如何省时、省力、省经费，积分如何冻结与结算，天河与核时结算，试用以及人源基因组限制。`,
     path: "/faq",
   });
 }
@@ -84,7 +84,7 @@ export default async function FaqPage() {
       <JsonLd data={faqJsonLd()} />
       <h1 className="text-3xl font-semibold tracking-tight"><T>{"常见问题"}</T></h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        <T>{"下面这些回答说明智生云算如何把对话、计划确认、积分和国家超算长沙（天河）调度收成一键式全流程，以及它怎样帮课题组省时、省力、省经费。计费数额、充值渠道和当前可提交的分析，以站点页面为准。"}</T></p>
+        <T>{"下面这些回答说明智生云算如何把对话、自主执行、积分和国家超算长沙（天河）调度收成一键式全流程，以及它怎样帮课题组省时、省力、省经费。计费数额、充值渠道和当前可提交的分析，以站点页面为准。"}</T></p>
       <div className="mt-10 space-y-8">
         {(en ? FAQ_ITEMS_EN : FAQ_ITEMS).map((item) => (
           <section key={item.question}>

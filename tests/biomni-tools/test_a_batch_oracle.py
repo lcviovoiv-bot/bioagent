@@ -110,8 +110,8 @@ class ABatchOracleTests(unittest.TestCase):
                     f"snapshot changed",
                 )
 
-    def test_biogenius_mirror_matches_recorded(self):
-        mirror = upstream_loader.load_biogenius_mirror()
+    def test_biomni_mirror_matches_recorded(self):
+        mirror = upstream_loader.load_biomni_mirror()
         for case in self.fixture["cases"]:
             with self.subTest(case=case["id"]):
                 if not case.get("mirrorExpected"):

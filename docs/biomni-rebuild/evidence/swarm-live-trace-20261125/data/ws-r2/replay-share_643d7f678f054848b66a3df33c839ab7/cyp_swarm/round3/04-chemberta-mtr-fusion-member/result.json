@@ -1,0 +1,143 @@
+{
+  "idea_name": "04-chemberta-mtr-fusion-member",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7214152334050035,
+  "macro_mae": 0.5295960759861063,
+  "macro_r2": 0.395848987898372,
+  "macro_spearman": 0.6189576572451136,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7999621450552061,
+      "mae": 0.5856520737477822,
+      "r2": 0.3574813886898366,
+      "spearman": 0.583946578985972,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5826305547242177,
+      "mae": 0.43481413564700866,
+      "r2": 0.393006622760239,
+      "spearman": 0.6358231387240438,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8374169791661805,
+      "mae": 0.5925756966090117,
+      "r2": 0.2273233260708475,
+      "spearman": 0.48453454538220486,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6656512546744093,
+      "mae": 0.5053423979406225,
+      "r2": 0.6055846140725649,
+      "spearman": 0.7715263658882341,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Fine-tuned DeepChem/ChemBERTa-77M-MTR (the accessible MTR variant; the 'ChemBERTa-2-77M-MTR' name does not exist on the HF Hub) as a 4th fusion member. Checkpoint is a RoBERTa (hidden 384, 3 layers, vocab 600, ~3.4M params) pretrained with multi-task regression on the <s> token; we reuse its encoder and train a fresh 4-task head (Linear-GELU-Dropout-Linear) on <s>. Masked-label multitask regression: per-enzyme z-scored labels (train stats), NaN-masked MSE, AdamW (encoder lr 3e-5, head lr 1e-3, wd 0.01), batch 32, 50 epochs, max_len 128, linear warmup 10% + decay, grad clip 5, seed 42. Full-train fit predicts val (standalone macro_rmse=0.8524); 5-fold CV (seed 42) gives OOF predictions on train. Fusion reuses the round-2 winner's OOF files and round-1 base-model val predictions unchanged (chemprop D-MPNN, fingerprint stack, 2D/3D LightGBM) and refits the per-enzyme non-negative ridge meta-learner on the 4 OOF columns with the identical protocol (OOF mu/sd standardization, alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only, positive coefficients). 3-member mean-ensemble ablation macro_rmse=0.7315.",
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047534,
+    "gbm3d": 0.7635401837137458,
+    "chemberta": 0.8523846376093622
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8819814266481896,
+      "coefs_standardized": {
+        "chemprop": 0.1941,
+        "fpstack": 0.0675,
+        "gbm3d": 0.227,
+        "chemberta": 0.1167
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935,
+        5.0407
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316,
+        0.8689
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 1.0,
+      "cv_rmse": 0.5789787150508369,
+      "coefs_standardized": {
+        "chemprop": 0.2882,
+        "fpstack": 0.0051,
+        "gbm3d": 0.152,
+        "chemberta": 0.1551
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793,
+        4.6468
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577,
+        0.6851
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8263937595227127,
+      "coefs_standardized": {
+        "chemprop": 0.2072,
+        "fpstack": 0.0655,
+        "gbm3d": 0.0658,
+        "chemberta": 0.0813
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049,
+        4.84
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255,
+        0.7424
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.6676801763808483,
+      "coefs_standardized": {
+        "chemprop": 0.3269,
+        "fpstack": 0.1394,
+        "gbm3d": 0.2029,
+        "chemberta": 0.2423
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769,
+        4.1774
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918,
+        0.9973
+      ],
+      "n_oof": 1890
+    }
+  },
+  "mean3_macro_rmse": 0.7315360952771547,
+  "predictions_file": "predictions_val_fused4.csv"
+}

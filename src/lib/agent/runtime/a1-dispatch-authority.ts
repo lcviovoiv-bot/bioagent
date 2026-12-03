@@ -91,9 +91,9 @@ export async function prepareA1Dispatch(deps:DispatchAuthorityDependencies,b:Bin
  * default or fixture fallback. File custody/ACL is a deployment prerequisite;
  * this module neither changes permissions nor auto-provisions keys. */
 export async function prepareProductionA1Dispatch(b:Binding,nodeLeaseToken:string,requestDigest:string):Promise<A1DispatchEnvelope> {
- const principalId=process.env.BIOGENIUS_A1_RUNTIME_PRINCIPAL_ID?.trim();
- const kid=process.env.BIOGENIUS_A1_TICKET_KID?.trim();
- const path=process.env.BIOGENIUS_A1_TICKET_PRIVATE_KEY_FILE?.trim();
+ const principalId=process.env.BIOMNI_A1_RUNTIME_PRINCIPAL_ID?.trim();
+ const kid=process.env.BIOMNI_A1_TICKET_KID?.trim();
+ const path=process.env.BIOMNI_A1_TICKET_PRIVATE_KEY_FILE?.trim();
  if (!principalId || !kid || !path || !isAbsolute(path)) throw new Error("dispatch_authority_unconfigured");
  const stat=await lstat(path);
  if (!stat.isFile() || stat.isSymbolicLink() || stat.size>16_384) throw new Error("dispatch_key_file_invalid");

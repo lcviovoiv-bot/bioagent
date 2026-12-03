@@ -62,7 +62,7 @@ describe("A1 project-observation prompt injection", () => {
 
 describe("A1 round ceiling", () => {
   afterEach(() => {
-    delete process.env.BIOGENIUS_DIALOGUE_MAX_ROUNDS;
+    delete process.env.BIOMNI_DIALOGUE_MAX_ROUNDS;
   });
 
   it("stops a model that executes forever at the explicit ceiling", async () => {
@@ -76,7 +76,7 @@ describe("A1 round ceiling", () => {
   });
 
   it("honours the operator env guard", async () => {
-    process.env.BIOGENIUS_DIALOGUE_MAX_ROUNDS = "2";
+    process.env.BIOMNI_DIALOGUE_MAX_ROUNDS = "2";
     const result = await runBiomniA1({
       query: "loop",
       complete: scripted(["<think>again</think><execute>print(1)</execute>"]).fn,
@@ -110,7 +110,7 @@ describe("A1 observation bound", () => {
 
 describe("chat stream error redaction", () => {
   it("never echoes exception text or secrets", () => {
-    const error = new Error("connect ECONNREFUSED postgres://bioagent:sup3rsecret@10.0.0.5:5432/biogenius");
+    const error = new Error("connect ECONNREFUSED postgres://bioagent:sup3rsecret@10.0.0.5:5432/biomni");
     const event = redactChatError(error);
     assert.deepEqual(event, { code: "chat_turn_failed", message: CHAT_TURN_FAILED_MESSAGE });
     const serialized = JSON.stringify(event);

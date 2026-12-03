@@ -185,7 +185,7 @@ describe("delete uploaded file", () => {
 });
 
 describe("content-addressed re-upload", () => {
-  it("keeps one row, reports the duplicate and bumps it to the top", async () => {
+  it("keeps one row for the same name and reports the duplicate", async () => {
     const { saveDirectUpload } = await import("../src/lib/uploads/session");
     const prisma = createTestClient();
     const uid = "u-dup";
@@ -203,19 +203,78 @@ describe("content-addressed re-upload", () => {
     const first = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix.csv") });
     assert.equal(first.duplicate, false, "a first upload is not a duplicate");
 
-    // Same bytes, different name: content addressing ignores the filename.
     await new Promise((r) => setTimeout(r, 15));
-    const again = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix-copy.csv") });
+    const again = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix.csv") });
     assert.equal(again.duplicate, true, "the caller is told why nothing was added");
     assert.equal(again.file.id, first.file.id, "the existing row is reused");
-    assert.equal(again.file.name, "matrix.csv", "the first name wins, the row is not renamed");
     assert.ok(
       again.file.createdAt.getTime() > first.file.createdAt.getTime(),
       "the row is bumped so the re-upload shows at the top of the drive",
     );
 
     const rows = await prisma.projectFile.findMany({ where: { projectId: first.file.projectId } });
-    assert.equal(rows.length, 1, "one content address yields one row");
+    assert.equal(rows.length, 1, "one name yields one row, no matter how many times it is sent");
+
+    await prisma.$disconnect();
+  });
+
+  it("keeps a renamed copy as its own findable row", async () => {
+    const { saveDirectUpload } = await import("../src/lib/uploads/session");
+    const prisma = createTestClient();
+    const uid = "u-rename";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "rename",
+        orgName: "x",
+        phone: "13900000099",
+        wallet: { create: { availableFen: 0, frozenFen: 0 } },
+      },
+    });
+
+    // Content addressing used to collapse these into one row, which silently
+    // made the new name unsearchable and unselectable for a new task.
+    const bytes = Buffer.from("gene,s1\nG1,5\nG2,7\n");
+    const first = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix.csv") });
+    const renamed = await saveDirectUpload({ userId: uid, file: new File([bytes], "matrix-copy.csv") });
+
+    assert.equal(renamed.duplicate, false, "a different name is a new file, not a duplicate");
+    assert.notEqual(renamed.file.id, first.file.id);
+    assert.equal(renamed.file.name, "matrix-copy.csv");
+
+    const projectId = first.file.projectId;
+    const byNewName = await prisma.projectFile.findMany({ where: { projectId, name: "matrix-copy.csv" } });
+    assert.equal(byNewName.length, 1, "the new name is queryable, so the drive and the picker can find it");
+    const rows = await prisma.projectFile.findMany({ where: { projectId } });
+    assert.equal(rows.length, 2, "both names survive");
+
+    await prisma.$disconnect();
+  });
+
+  it("replaces the row in place when the same name carries new bytes", async () => {
+    const { saveDirectUpload } = await import("../src/lib/uploads/session");
+    const prisma = createTestClient();
+    const uid = "u-replace";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "replace",
+        orgName: "x",
+        phone: "13900000100",
+        wallet: { create: { availableFen: 0, frozenFen: 0 } },
+      },
+    });
+
+    const first = await saveDirectUpload({ userId: uid, file: new File([Buffer.from("a,b\n1,2\n")], "same.csv") });
+    const second = await saveDirectUpload({ userId: uid, file: new File([Buffer.from("a,b\n3,4\n5,6\n")], "same.csv") });
+
+    assert.equal(second.file.id, first.file.id, "one visible name means one row");
+    const rows = await prisma.projectFile.findMany({ where: { projectId: first.file.projectId } });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].size, BigInt(12), "the row points at the newest bytes");
+
+    const blob = await readFile(join(process.cwd(), "blobs", rows[0].relPath));
+    assert.deepEqual(blob, Buffer.from("a,b\n3,4\n5,6\n"), "the stored bytes are the last upload, verbatim");
 
     await prisma.$disconnect();
   });

@@ -1,8 +1,9 @@
 name: ci-linux
 
 # Authoring gates and Python suites on the GCP self-hosted runner (biomni-a1).
-# GitHub-hosted runners are out of minutes. The Windows self-hosted runner is
-# not the default.
+# CI runs only on the GCP runners (label gcp-build); GitHub-hosted runners are
+# out of minutes on this private repo, and scripts/check-ci-runners.mjs fails
+# the build if any workflow drifts off that label set.
 
 on:
   workflow_dispatch:
@@ -43,6 +44,9 @@ jobs:
 
       - name: Reviewed-CI coverage
         run: node scripts/check-reviewed-ci-coverage.mjs --strict
+
+      - name: CI runners are the GCP self-hosted set
+        run: node scripts/check-ci-runners.mjs
 
       - name: Catalogue, matrix and runner-contract tests
         run: |
@@ -101,6 +105,14 @@ jobs:
           python -B -S services/biomni-worker/test_mcp_config.py
           python -B -S services/biomni-worker/test_egress_policy.py
           python -B -S services/biomni-worker/test_biomni_c_batch_fail_closed.py
+
+      # 20261202 项目设置要"真进提示词"：契约收下 → handler 传下去 → adapter 拼进
+      # 系统提示，三段任一断了都只是设置静默无效，跑不出来也看不出来。
+      - name: Project settings reach the A1 kernel (contract, handler, prompt block)
+        run: python -B -S -m unittest discover -s tests -p test_a1_kernel_project_settings.py -v
+
+      - name: A1 artifact filename contract (CJK names admitted, traversal still refused)
+        run: python -B -S services/biomni-worker/test_a1_sandbox_payload.py
 
       - name: Biomni additive migrations
         run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v

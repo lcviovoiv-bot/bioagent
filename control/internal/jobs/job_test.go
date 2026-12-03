@@ -10,14 +10,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/billing"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/hpc"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
-	return testfunding.Pool(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
+	return testfunding.Pool(t, "BIOMNI_GO_TEST_DATABASE_URL")
 }
 
 func seedUser(t *testing.T, pool *pgxpool.Pool, available int64) string {

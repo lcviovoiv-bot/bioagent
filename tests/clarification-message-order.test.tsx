@@ -23,6 +23,18 @@ before(async () => {
     previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
+  // jsdom leaves `innerText` undefined, and the composer is a contenteditable
+  // whose input/Enter handlers read it (visible-text semantics for Shift+Enter
+  // breaks). Map it to `textContent` on this test document only.
+  Object.defineProperty(dom.window.HTMLElement.prototype, "innerText", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.textContent;
+    },
+    set(this: HTMLElement, value: string) {
+      this.textContent = value;
+    },
+  });
   ({ createRoot } = await import("react-dom/client"));
   ({ ChatView } = await import("../src/components/workbench/biomni/BiomniWorkbench"));
 });
@@ -104,13 +116,16 @@ async function mount(t: import("node:test").TestContext) {
     await act(async () => requests[index].response.resolve({ ok: true, json: async () => body } as Response));
   };
   const send = async () => {
-    const textarea = container.querySelector("textarea")!;
-    assert.ok(textarea);
+    // The composer input is a contenteditable textbox (`data-testid`), not a
+    // <textarea> — since 61ba6756 the captured-Biomni composer matches the
+    // archive field. Text enters through `onInput` reading `innerText`.
+    const field = container.querySelector<HTMLDivElement>('[data-testid="task-composer-input"]');
+    assert.ok(field);
     await act(async () => {
-      Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value")!.set!.call(textarea, "new query");
-      textarea.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+      field!.textContent = "new query";
+      field!.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
-    await act(async () => textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    await act(async () => field!.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
   };
   return { container, render, resolve, requests, posts, send, unmount };
 }
@@ -213,7 +228,7 @@ it("blocked local storage does not crash the conversation on mount", async (t) =
   Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("storage denied"); } });
   try {
     await view.render("A");
-    assert.ok(view.container.querySelector("textarea"), "conversation remains usable");
+    assert.ok(view.container.querySelector('[data-testid="task-composer-input"]'), "conversation remains usable");
   } finally {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
   }

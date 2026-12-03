@@ -32,7 +32,7 @@ No tool is marked runnable or validated.
 ## 2026-11-07 addendum: real CPU image and 3 receipts
 
 ```text
-image     biogenius/biomni-tools:cpu-20261107
+image     biomni/biomni-tools:cpu-20261107
 image ID  sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e
 modules   23, ok 22, failed 1 (bioimaging / nnunet)
 ```

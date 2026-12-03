@@ -24,7 +24,6 @@ export type WorkflowMeta = {
   checkFailed?: boolean;
   reportBlocked?: boolean;
   orchestration?: boolean;
-  chainTemplateId?: string;
   /** HPC-agent execution mode markers; dry-run completions are non-billable pseudo results. */
   agentExecutionMode?: "live" | "dry_run";
   agentDryRun?: boolean;
@@ -32,13 +31,13 @@ export type WorkflowMeta = {
   projectLog?: ProjectLogEntry[];
   /**
    * `local` — Prisma wallet freeze (flag off).
-   * `control` — Go `POST /v1/wallet/freeze` when BIOGENIUS_CONTROL_PROXY=1.
+   * `control` — Go `POST /v1/wallet/freeze` when BIOMNI_CONTROL_PROXY=1.
    * `usage` — Biomni gate: no pre-freeze; admitted by daily quota and settled
    * from metered usage after the run.
    * Settlement must follow the same authority so a mirrored bill does not move the local wallet.
    */
   billingAuthority?: "local" | "control" | "usage";
-  /** True when the freeze lives in Go. Settle/forfeit must call biogeniusd, not Prisma. */
+  /** True when the freeze lives in Go. Settle/forfeit must call biomnid, not Prisma. */
   controlBilled?: boolean;
   controlBillId?: string;
   /** Admission quota belongs to this organization; money still follows billingAuthority. */
@@ -65,7 +64,7 @@ export type WorkflowMeta = {
 };
 
 /**
- * One durable, auditable step record — the BioGenius analogue of BioMaster's
+ * One durable, auditable step record — the Biomni analogue of BioMaster's
  * `PROJECT_LOG.yaml`. It must be detailed enough for a fresh session to resume
  * the project without reading the chat transcript.
  */
@@ -92,7 +91,7 @@ export const WORKFLOW_STAGE_LABELS: Record<WorkflowStage, string> = {
 /** Complex assays use stepwise gateway orchestration; simple pipelines auto-pass debug/check. */
 export function usesStepOrchestration(pipelineId: string): boolean {
   return (
-    pipelineId === "biogenius-v1" ||
+    pipelineId === "biomni-v1" ||
     pipelineId === "ngs-analysis-v1" ||
     pipelineId === "spatial-agent-v1" ||
     pipelineId === "tme-immune-v1"
@@ -122,80 +121,6 @@ export function stageIndex(stage: WorkflowStage): number {
   if (stage === "revise_draft") return -1;
   if (stage === "completed") return WORKFLOW_STAGES.length;
   return WORKFLOW_STAGES.indexOf(stage as (typeof WORKFLOW_STAGES)[number]);
-}
-
-/** Hard gate: `current` must be strictly after `required` (or equal when allowEqual). */
-export class WorkflowGateError extends Error {
-  readonly status = 403;
-  readonly required: WorkflowStage;
-  readonly current: WorkflowStage;
-
-  constructor(required: WorkflowStage, current: WorkflowStage, detail?: string) {
-    super(detail || `工作流门禁：需要 ${WORKFLOW_STAGE_LABELS[required]}，当前 ${WORKFLOW_STAGE_LABELS[current]}`);
-    this.name = "WorkflowGateError";
-    this.required = required;
-    this.current = current;
-  }
-}
-
-export function assertStageAtLeast(current: WorkflowStage, required: WorkflowStage): void {
-  if (current === "revise_draft") {
-    throw new WorkflowGateError(required, current, "Check 未通过，计划已退回修订；需重新确认并预冻结后再试");
-  }
-  if (stageIndex(current) < stageIndex(required)) {
-    throw new WorkflowGateError(required, current);
-  }
-}
-
-export function assertCanConfirm(planStatus: string, workflowStage: WorkflowStage): void {
-  if (workflowStage === "revise_draft" || planStatus === "draft" || planStatus === "locked") return;
-  if (planStatus === "confirmed" || planStatus === "confirming") return;
-  throw new WorkflowGateError("confirm", workflowStage, "计划状态不允许确认");
-}
-
-export function assertCanSubmit(planStatus: string, workflowStage: WorkflowStage): void {
-  if (planStatus !== "confirming" && planStatus !== "confirmed") {
-    throw new WorkflowGateError("confirm", workflowStage, "未确认的计划禁止 adapter.submit");
-  }
-  assertStageAtLeast(workflowStage, "confirm");
-}
-
-export function assertCanAdvancePhase(
-  meta: WorkflowMeta,
-  step: number,
-  phase: StepPhase,
-): void {
-  if (meta.checkFailed || meta.reportBlocked) {
-    throw new WorkflowGateError("check", "revise_draft", "Check 失败：禁止下一步与 REPORT.md");
-  }
-  const rec = meta.steps?.find((s) => s.step === step);
-  if (phase === "debug") {
-    if (rec?.execute !== "passed") throw new WorkflowGateError("execute", "debug", `步骤 ${step} Execute 未完成`);
-  }
-  if (phase === "check") {
-    if (rec?.debug !== "passed") throw new WorkflowGateError("debug", "check", `步骤 ${step} Debug 未完成`);
-  }
-}
-
-export function markCheckFailed(meta: WorkflowMeta, step: number, analysis: string): WorkflowMeta {
-  const steps = [...(meta.steps || [])];
-  const idx = steps.findIndex((s) => s.step === step);
-  const rec: StepCheckRecord = idx >= 0 ? { ...steps[idx] } : { step };
-  rec.check = "failed";
-  rec.checkAnalysis = analysis;
-  if (idx >= 0) steps[idx] = rec;
-  else steps.push(rec);
-  return {
-    ...meta,
-    steps,
-    checkFailed: true,
-    reportBlocked: true,
-    currentStep: step,
-  };
-}
-
-export function initialWorkflowStage(): WorkflowStage {
-  return "plan";
 }
 
 /* ────────────────────────────────────────────────────────────────────────────

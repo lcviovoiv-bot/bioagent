@@ -1,29 +1,35 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { DragEvent, ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
+  Check,
   ChevronDown,
   Ellipsis,
+  FileText,
   LayoutGrid,
   PanelLeft,
   Plus,
   Search,
   Settings,
   Upload,
+  X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
+import { WorkbenchProjectId } from "../project-context";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { attachUploadedFilesToConversation, setConversationUploadPending } from "@/lib/uploads/composer-events";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
+  DRIVE_FILE_MIME,
   DriveFileRow,
   HResizer,
   IconButton,
   Rail,
+  ProjectNameContext,
   SectionBar,
   type RailKey,
   useDragSplitPercent,
@@ -39,11 +45,21 @@ import {
   RenameDialog,
   ReportBugPanel,
   TaskMenu,
+  WhatsNewDialog,
   rectOf,
   type AnchorRect,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
 import { cleanDisplayName } from "@/lib/display-name";
+import { ProjectSharePopover } from "./ProjectSharePopover";
+import { OrgChangelogBell } from "@/components/settings/OrgChangelogBell";
+import { useSwarmPolling } from "@/components/swarm/use-swarm-polling";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
+import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
+import { QuotaBanner } from "@/components/workbench/biomni/task/QuotaBanner";
+import { upgradeIntent, type UpgradeEntryPoint } from "@/components/billing/upgrade-entry";
+import { childTasksProgress } from "@/lib/agent/swarm/child-counts";
+import { refetchIntervalFor, type SwarmSessionView } from "@/lib/agent/swarm/polling";
 
 /* ---------------------------------------------------------------- *
  * 侧栏数据（任务 / 云盘）—— 所有页面共用，放这里只拉一次
@@ -57,6 +73,8 @@ export type SidebarTask = {
   status: string;
   pipelineId: string;
   projectId?: string;
+  /** 侧栏任务分组（`ProjectTaskGroup.id`）；空/缺省＝未分组。 */
+  groupId?: string;
   createdAt: string;
   /** 本轮已答完且没有仍在执行的任务：归到「已完成」，不再占「等待输入」。 */
   done?: boolean;
@@ -65,11 +83,39 @@ export type SidebarTask = {
    * the zh chrome surface. When set, prefer this over live formatRelative.
    */
   ageLabel?: string;
+  /** 共享任务的角色（`/api/conversations` 给出）；非 owner 的行在侧栏不能再改名/删除。 */
+  role?: "owner" | "editor" | "viewer";
+  /** 来自项目共享（成员或工作区可见）。 */
+  shared?: boolean;
+  /** Swarm 子任务树统计（由 `/api/conversations` 或 `child-tree` 轮询回填）。 */
+  descendant_count?: number | null;
+  child_count?: number | null;
+  active_descendant_count?: number | null;
+  active_child_count?: number | null;
 };
+
+/** 侧栏任务分组（对齐上游 `projects/{p}/groups`）。 */
+export type SidebarGroup = { id: string; name: string; position: number };
+
+/** 云盘「Project results」里的一条已发布结果（`/api/projects/{p}/results/publications`）。 */
+export type SidebarPublication = { id: string; name: string; relPath: string; version: number };
+
+/** 待处理的结果提案（`/api/projects/{p}/results/proposals`），id = ProjectFile.id。 */
+export type SidebarProposal = { id: string; name: string; relPath: string; previouslyPublished?: boolean };
+
+/**
+ * 侧栏分组拖拽排序的私有载荷。用私有 MIME：分组 id 掉进编辑器或终端只是噪声，
+ * 而且默认的 `text/plain` 会让浏览器按文本拖拽处理，落点判定更乱。
+ */
+const GROUP_DRAG_MIME = "application/x-bioagent-task-group";
 
 export type ListedFile = {
   id?: string;
   name: string;
+  /** 项目内相对路径（`<uid>/<pid>/in/<stored>`）：搜索命中要靠它定位到具体文件。 */
+  relPath?: string;
+  /** 文件所属项目：命令面板「仅此项目」用它做真实过滤。 */
+  projectId?: string;
   size?: number;
   createdAt?: string;
   /** See SidebarTask.ageLabel. */
@@ -119,6 +165,9 @@ export function BioAgentShell({
   capturedDoneCollapsed,
   initialSidebarWidth = BIOMNI_LAYOUT.sidebarWidthPx,
   capturedFlatTasks = false,
+  selectedProjectId,
+  activeOwnedTask,
+  agentSwarmEnabled,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -137,6 +186,9 @@ export function BioAgentShell({
   capturedDoneCollapsed?: boolean;
   initialSidebarWidth?: number;
   capturedFlatTasks?: boolean;
+  selectedProjectId?: string;
+  activeOwnedTask?: { id: string; title: string };
+  agentSwarmEnabled?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -156,7 +208,7 @@ export function BioAgentShell({
     name: "",
     email: "",
   });
-  const [project, setProject] = useState<{ id: string; name: string } | null>(
+  const [project, setProject] = useState<{ id: string; name: string; role?: string } | null>(
     capturedProjectName ? { id: "captured", name: capturedProjectName } : null,
   );
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
@@ -164,6 +216,16 @@ export function BioAgentShell({
   const [doneCollapsed, setDoneCollapsed] = useState(capturedDoneCollapsed ?? true);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
+  /** 侧栏任务分组：空数组＝这个项目还没建过分组，任务全在「等待输入」区。 */
+  const [groups, setGroups] = useState<SidebarGroup[]>([]);
+  /** 侧栏分组拖拽排序：正在拖的组 / 当前悬停的落点（只用来画插入线）。 */
+  const [draggingGroupId, setDraggingGroupId] = useState<string | null>(null);
+  const [groupDropTargetId, setGroupDropTargetId] = useState<string | null>(null);
+  /** 云盘 Project results：已发布结果 + 待处理提案，进 tab 时才拉。 */
+  const [publications, setPublications] = useState<SidebarPublication[]>([]);
+  const [proposals, setProposals] = useState<SidebarProposal[]>([]);
+  const [resultsBusy, setResultsBusy] = useState(false);
+  const [resultsError, setResultsError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   /** 上一次上传的内容云盘里已有：解释为什么列表没有新增条目，并高亮被顶到前面的那一行。 */
@@ -179,10 +241,89 @@ export function BioAgentShell({
   const [accountAnchor, setAccountAnchor] = useState<AnchorRect | null>(null);
   const [projectDialog, setProjectDialog] = useState<"rename" | "delete" | null>(null);
   const [projectDraft, setProjectDraft] = useState("");
+  const [projectError, setProjectError] = useState("");
   const [menu, setMenu] = useState<{ task: SidebarTask; anchor: AnchorRect } | null>(null);
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
+  const [taskActionError, setTaskActionError] = useState("");
+  const deletingTaskIdsRef = useRef<Set<string>>(new Set());
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  /** 「最新动态」是就地弹窗：没有 /workbench/whats-new 路由，跳过去只会落空。 */
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [upgradeDialog, setUpgradeDialog] = useState<{ open: boolean; entryPoint: UpgradeEntryPoint }>({
+    open: false,
+    entryPoint: "settings",
+  });
+  const openUpgrade = useCallback((entryPoint: UpgradeEntryPoint) => {
+    const intent = upgradeIntent(entryPoint);
+    setUpgradeDialog({ open: true, entryPoint: intent.entryPoint });
+  }, []);
+
+  useEffect(() => {
+    const onOpenUpgrade = (event: Event) => {
+      const detail = (event as CustomEvent<{ entryPoint?: UpgradeEntryPoint }>).detail;
+      openUpgrade(detail?.entryPoint ?? "settings");
+    };
+    window.addEventListener("bioagent:open-upgrade", onOpenUpgrade);
+    return () => window.removeEventListener("bioagent:open-upgrade", onOpenUpgrade);
+  }, [openUpgrade]);
+
+  const runtimeFlags = useClientRuntimeFlags(
+    agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : undefined,
+  );
+  const isCapturedShell = Boolean(capturedTasks || capturedFiles || capturedProjectName);
+  const activeConversationId = /^\/workbench\/t\/([^/?#]+)/.exec(pathname || "")?.[1] ?? "";
+  const swarmTreePollEnabled =
+    (agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm) &&
+    !isCapturedShell &&
+    Boolean(activeConversationId) &&
+    activeConversationId !== "draft";
+  const [sidebarTreeInterval, setSidebarTreeInterval] = useState<number | false>(false);
+  const sidebarTreePoll = useSwarmPolling<{
+    root?: SwarmSessionView | null;
+    nodes?: SwarmSessionView[];
+    descendant_count?: number;
+    active_child_count?: number;
+  }>({
+    url: swarmTreePollEnabled
+      ? `/api/agent/${encodeURIComponent(activeConversationId)}/child-tree`
+      : null,
+    interval: sidebarTreeInterval,
+    enabled: swarmTreePollEnabled,
+    fetcher: async (url, signal) => {
+      const res = await fetch(url, { signal, headers: { Accept: "application/json", ...authHeaders() } });
+      if (!res.ok) throw new Error(`http_${res.status}`);
+      return (await res.json()) as unknown;
+    },
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as {
+        tree?: {
+          root?: SwarmSessionView | null;
+          nodes?: SwarmSessionView[];
+          descendant_count?: number;
+          active_child_count?: number;
+        };
+        root?: SwarmSessionView | null;
+        nodes?: SwarmSessionView[];
+        descendant_count?: number;
+        active_child_count?: number;
+      };
+      const tree = body.tree && typeof body.tree === "object" ? body.tree : body;
+      return {
+        root: tree.root ?? null,
+        nodes: Array.isArray(tree.nodes) ? tree.nodes : [],
+        descendant_count: typeof tree.descendant_count === "number" ? tree.descendant_count : 0,
+        active_child_count: typeof tree.active_child_count === "number" ? tree.active_child_count : 0,
+      };
+    },
+  });
+
+  useEffect(() => {
+    setSidebarTreeInterval(
+      sidebarTreePoll.data ? refetchIntervalFor("child-tree", sidebarTreePoll.data) : false,
+    );
+  }, [sidebarTreePoll.data]);
 
   const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
   /** 任务/云盘竖向对半：与存档 `height: 50%` + `height: 50%` 一致；拖拽改百分比。 */
@@ -203,7 +344,9 @@ export function BioAgentShell({
     });
   }, []);
 
+  const latestLoad = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latestLoad.current;
     if (capturedTasks || capturedFiles || capturedProjectName) {
       if (capturedTasks) setTasks(capturedTasks);
       if (capturedFiles) setFiles(capturedFiles);
@@ -212,11 +355,11 @@ export function BioAgentShell({
       return;
     }
     try {
-      const [meRes, projectsRes, tasksRes] = await Promise.all([
+      const [meRes, tasksRes] = await Promise.all([
         fetch("/api/auth/me", { headers: authHeaders() }),
-        fetch("/api/projects", { headers: authHeaders() }),
-        fetch("/api/conversations", { headers: authHeaders() }),
+        fetch("/api/conversations" + (selectedProjectId ? "?projectId=" + encodeURIComponent(selectedProjectId) : ""), { headers: authHeaders(), cache: "no-store" }),
       ]);
+      if (request !== latestLoad.current) return;
       if (meRes.status === 401) {
         router.replace("/login");
         return;
@@ -228,8 +371,19 @@ export function BioAgentShell({
         setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "CL", email: mail });
         setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || "CL");
       }
+      const rawTaskRows: SidebarTask[] = tasksRes.ok ? (await tasksRes.json()).tasks ?? [] : [];
+      const taskRows = rawTaskRows.filter((row) => !deletingTaskIdsRef.current.has(row.conversationId || row.id));
+      const taskProjectId = activeConversationId && taskRows.find(row => row.conversationId === activeConversationId)?.projectId;
+      const projectId = selectedProjectId || taskProjectId;
+      if (!projectId && tasksRes.ok) {
+        setTasks(taskRows);
+      }
+      const projectsRes = await fetch("/api/projects" + (projectId ? "?projectId=" + encodeURIComponent(projectId) : ""),
+        { headers: authHeaders(), cache: "no-store" });
+      if (request !== latestLoad.current) return;
       if (projectsRes.ok) {
         const data = await projectsRes.json();
+        if (request !== latestLoad.current) return;
         // 云盘列表去重：同一份内容被重复上传/登记时只保留最新一条。
         const seen = new Set<string>();
         const unique = (Array.isArray(data.files) ? (data.files as ListedFile[]) : []).filter((file) => {
@@ -240,41 +394,189 @@ export function BioAgentShell({
         });
         setFiles(unique);
         if (data?.project?.id) {
-          setProject({ id: data.project.id, name: data.project.name });
+          setProject({ id: data.project.id, name: data.project.name, role: data.role ?? "owner" });
         }
-      }
-      if (tasksRes.ok) {
-        const data = await tasksRes.json();
-        setTasks(data.tasks || []);
+        const liveTaskRows = taskRows.filter((row) => !deletingTaskIdsRef.current.has(row.conversationId || row.id));
+        setTasks(projectId ? liveTaskRows.filter(row => row.projectId === projectId) : liveTaskRows);
+      } else if (projectId) {
+        setProject(null);
+        setFiles([]);
+        setTasks([]);
       }
     } catch {
       /* 侧栏数据缺失不影响主内容 */
     } finally {
       setSidebarReady(true);
     }
-  }, [capturedFiles, capturedProjectName, capturedTasks, router]);
+  }, [activeConversationId, capturedFiles, capturedProjectName, capturedTasks, router, selectedProjectId]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    const refresh = () => void load();
-    window.addEventListener("bioagent:files-changed", refresh);
-    return () => window.removeEventListener("bioagent:files-changed", refresh);
-  }, [load]);
-
-  // 换页后侧栏数据可能变了（新任务/新文件），轻量刷新一次
   useEffect(() => {
     void load();
   }, [pathname, load]);
 
-  const activeConversationId = useMemo(() => {
-    const m = /^\/workbench\/t\/([^/?#]+)/.exec(pathname || "");
-    return m ? decodeURIComponent(m[1]) : "";
-  }, [pathname]);
+  /** 任务分组列表：与任务 feed 分开拉，分组变动不需要重跑整个侧栏。 */
+  const loadGroups = useCallback(async () => {
+    const pid = project?.id;
+    if (!pid || pid === "captured") {
+      setGroups([]);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/groups`, {
+        headers: authHeaders(),
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const body = (await res.json().catch(() => null)) as { groups?: unknown } | null;
+      if (!Array.isArray(body?.groups)) return;
+      setGroups(
+        (body!.groups as SidebarGroup[]).filter(
+          (row) => !!row && typeof row.id === "string" && typeof row.name === "string",
+        ),
+      );
+    } catch {
+      /* 分组缺失时任务仍按「等待输入」显示，不阻塞侧栏 */
+    }
+  }, [project?.id]);
+
+  useEffect(() => {
+    void loadGroups();
+  }, [loadGroups, pathname]);
+
+  /** Project results：已发布结果 + 待处理提案（进 tab 才拉，云盘默认是 uploads）。 */
+  const loadResults = useCallback(async () => {
+    const pid = project?.id;
+    if (!pid || pid === "captured") return;
+    try {
+      const [pubRes, propRes] = await Promise.all([
+        fetch(`/api/projects/${encodeURIComponent(pid)}/results/publications`, {
+          headers: authHeaders(),
+          cache: "no-store",
+        }),
+        fetch(`/api/projects/${encodeURIComponent(pid)}/results/proposals`, {
+          headers: authHeaders(),
+          cache: "no-store",
+        }),
+      ]);
+      const pubBody = pubRes.ok ? ((await pubRes.json().catch(() => null)) as { publications?: SidebarPublication[] } | null) : null;
+      const propBody = propRes.ok ? ((await propRes.json().catch(() => null)) as { proposals?: SidebarProposal[] } | null) : null;
+      setPublications(Array.isArray(pubBody?.publications) ? pubBody!.publications : []);
+      setProposals(Array.isArray(propBody?.proposals) ? propBody!.proposals : []);
+      setResultsError(pubRes.ok && propRes.ok ? "" : locale === "en" ? "Could not load results." : "结果加载失败。");
+    } catch {
+      setResultsError(locale === "en" ? "Could not load results." : "结果加载失败。");
+    }
+  }, [locale, project?.id]);
+
+  useEffect(() => {
+    if (driveTab !== "results") return;
+    setResultsBusy(true);
+    void loadResults().finally(() => setResultsBusy(false));
+  }, [driveTab, loadResults]);
+
+  /** 发布 / 忽略提案、取消发布：全部走真接口，成功后重拉两个列表。 */
+  const actOnProposal = useCallback(
+    async (proposalId: string, action: "publish" | "dismiss") => {
+      const pid = project?.id;
+      if (!pid || pid === "captured") return;
+      setResultsBusy(true);
+      setResultsError("");
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/results/proposals/${encodeURIComponent(proposalId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ action }),
+        });
+        if (!res.ok) {
+          // 拖拽/点错的常见落点：拖上来的是用户上传（`in/`），发布接口按 400
+          // `not_a_result` 拒绝。静默失败会让人以为"拖了但没反应"。
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          setResultsError(
+            body?.error === "not_a_result"
+              ? locale === "en" ? "Only task results can be published." : "只有任务产物可以发布。"
+              : locale === "en" ? "That result could not be published." : "这条结果发布失败。",
+          );
+          return;
+        }
+        await loadResults();
+      } finally {
+        setResultsBusy(false);
+      }
+    },
+    [loadResults, locale, project?.id],
+  );
+
+  const unpublishResult = useCallback(
+    async (publicationId: string) => {
+      const pid = project?.id;
+      if (!pid || pid === "captured") return;
+      setResultsBusy(true);
+      try {
+        await fetch(`/api/projects/${encodeURIComponent(pid)}/results/publications/${encodeURIComponent(publicationId)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        await loadResults();
+      } finally {
+        setResultsBusy(false);
+      }
+    },
+    [loadResults, project?.id],
+  );
+
+  useEffect(() => {
+    const refresh = () => void load();
+    window.addEventListener("bioagent:files-changed", refresh);
+    if (selectedProjectId) window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("bioagent:files-changed", refresh);
+      window.removeEventListener("focus", refresh);
+      latestLoad.current++;
+    };
+  }, [load, selectedProjectId]);
+
+  /**
+   * 拖拽发布：云盘里的文件行拖到「Project results」页签或结果区即发布。
+   * 上游空态原话就是 "Drag results here to publish them"，只给按钮的话这句
+   * 提示就是在教用户做一件做不到的事。
+   *
+   * 只接受自家的 `DRIVE_FILE_MIME`：从桌面拖进来的文件是 `<input type=file>`
+   * 那条上传路径，混在这里会被当成"发布一个还不存在的产物"。
+   */
+  const [resultDropActive, setResultDropActive] = useState(false);
+  const publishDroppedFile = useCallback(
+    (event: DragEvent) => {
+      const fileId = event.dataTransfer.getData(DRIVE_FILE_MIME);
+      if (!fileId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setResultDropActive(false);
+      setDriveTab("results");
+      void actOnProposal(fileId, "publish");
+    },
+    [actOnProposal],
+  );
+  const resultDropProps = {
+    onDragOver: (event: DragEvent) => {
+      if (!event.dataTransfer.types.includes(DRIVE_FILE_MIME)) return;
+      // preventDefault 是 drop 生效的前提；只在自家载荷上拦，别抢文件上传。
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      setResultDropActive(true);
+    },
+    onDragLeave: () => setResultDropActive(false),
+    onDrop: publishDroppedFile,
+  };
+
+  const canManageProject = project?.role === "owner" || project?.role === "admin" || project?.id === "captured";
+  const canUsePersonalActions = project?.role === "owner" || (!selectedProjectId && !project?.role);
+  const currentOwnRow = tasks.find(task => !task.shared && task.conversationId === activeConversationId && task.projectId === project?.id);
+  const shareTask = currentOwnRow
+    ? { id: currentOwnRow.conversationId, title: currentOwnRow.title }
+    : project?.id === selectedProjectId && activeOwnedTask?.id === activeConversationId ? activeOwnedTask : undefined;
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
+  const driveHref = selectedProjectId ? "/files?projectId=" + encodeURIComponent(selectedProjectId) : "/files";
   const projectLabel =
     variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快速任务") : (project?.name ?? t("sidebar.quickTask")));
 
@@ -282,10 +584,33 @@ export function BioAgentShell({
   // flatTasks 曾把全部任务塞进 awaiting，丢掉分隔条并造成 active 行 ~25px 上移——像素门禁止。
   const awaitingTasks = tasks.filter((task) => !task.done);
   const doneTasks = tasks.filter((task) => task.done);
-  const awaitingCount = awaitingTasks.length;
+  /**
+   * 任务分组分区（对齐上游 projects/{p}/groups）：分组在前、「等待输入」只留
+   * 未分组的任务。空分组照常渲染 —— 刚建完分组必须能立刻看到入口，否则用户
+   * 会以为没建成。
+   */
+  const groupSections = groups.map((group) => ({
+    group,
+    tasks: awaitingTasks.filter((task) => task.groupId === group.id),
+  }));
+  const ungroupedAwaiting = awaitingTasks.filter(
+    (task) => !task.groupId || !groups.some((group) => group.id === task.groupId),
+  );
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
+    const counts = childTasksProgress(
+      active && sidebarTreePoll.data
+        ? {
+            descendant_count:
+              sidebarTreePoll.data.descendant_count ?? task.descendant_count,
+            child_count: task.child_count,
+            active_descendant_count:
+              sidebarTreePoll.data.active_child_count ?? task.active_descendant_count,
+            active_child_count: task.active_child_count,
+          }
+        : task,
+    );
     return (
       <div
         key={task.id}
@@ -330,6 +655,15 @@ export function BioAgentShell({
         {/* 13.3px beats Tailwind text-sm (14px) under Arimo/Noto vs Windows Segoe capture. */}
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13.3px] leading-5">
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
+          {counts.visible ? (
+            <span
+              data-testid="project-sidebar-task-children-count"
+              data-descendant-count={counts.total}
+              className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-primary"
+            >
+              {counts.done}/{counts.total}
+            </span>
+          ) : null}
         </span>
         <button
           type="button"
@@ -338,8 +672,13 @@ export function BioAgentShell({
             e.stopPropagation();
             setMenu({ task: task, anchor: rectOf(e.currentTarget) });
           }}
-          className="rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+          className={cn(
+            "rounded p-0.5 transition-opacity hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100",
+            menu?.task.id === task.id ? "opacity-100" : "opacity-0",
+          )}
           aria-label={t("sidebar.taskMenu")}
+          // 共享任务只读：菜单里的改名 / 删除在服务端会 403，干脆不给半截入口。
+          hidden={task.shared === true}
         >
           <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
@@ -369,6 +708,8 @@ export function BioAgentShell({
 
   const renameTask = useCallback(
     async (task: SidebarTask, title: string) => {
+      // 共享任务只读（服务端 403）；前端不发这次请求。
+      if (task.shared) return;
       await fetch(`/api/conversations/${encodeURIComponent(task.conversationId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
@@ -382,21 +723,54 @@ export function BioAgentShell({
   const deleteTask = useCallback(
     async (task: SidebarTask) => {
       setMenu(null);
+      // 共享任务只读（服务端 403）；前端不发这次请求。
+      if (task.shared) return;
       const taskId = task.conversationId || task.id;
+      if (!taskId || deletingTaskIdsRef.current.has(taskId)) return;
+      deletingTaskIdsRef.current.add(taskId);
+      setTaskActionError("");
       const failure = locale === "en" ? "Could not delete the task. Please try again." : "删除任务失败，请重试。";
+      const matchesTarget = (row: SidebarTask) =>
+        row.id === task.id || (Boolean(task.conversationId) && row.conversationId === task.conversationId);
+      // Optimistically remove immediately so rapid deletions don't leave a stale
+      // row in the sidebar while /api/projects reloads (which otherwise causes a
+      // repeat click to hit 404).
+      let removedIndex = -1;
+      setTasks((prev) => {
+        removedIndex = prev.findIndex(matchesTarget);
+        return removedIndex === -1 ? prev : prev.filter((row) => !matchesTarget(row));
+      });
+      const restore = () => {
+        setTasks((prev) => {
+          if (prev.some(matchesTarget)) return prev;
+          const next = [...prev];
+          if (removedIndex >= 0 && removedIndex <= next.length) next.splice(removedIndex, 0, task);
+          else next.unshift(task);
+          return next;
+        });
+      };
       try {
         const response = await fetch(`/api/conversations/${encodeURIComponent(taskId)}`, {
           method: "DELETE",
           headers: authHeaders(),
         });
-        if (!response.ok) {
+        // 404 means the conversation is already gone on the server; keep it
+        // removed and reconcile rather than leaving a ghost row behind.
+        if (!response.ok && response.status !== 404) {
           const data = (await response.json().catch(() => null)) as { error?: unknown } | null;
-          window.alert(typeof data?.error === "string" ? data.error : failure);
+          const message = typeof data?.error === "string" ? data.error : failure;
+          restore();
+          setTaskActionError(message);
+          window.alert(message);
           return;
         }
       } catch {
+        restore();
+        setTaskActionError(failure);
         window.alert(failure);
         return;
+      } finally {
+        deletingTaskIdsRef.current.delete(taskId);
       }
       if (task.conversationId && task.conversationId === activeConversationId) router.push("/new");
       await load();
@@ -419,31 +793,114 @@ export function BioAgentShell({
     [load, router],
   );
 
+  /** 任务移进分组（`groupId = ""` 即移出分组），只动归属不碰运行状态。 */
+  const moveTaskToGroup = useCallback(
+    async (task: SidebarTask, groupId: string) => {
+      setMenu(null);
+      if (!task.conversationId || task.shared) return;
+      const response = await fetch(`/api/conversations/${encodeURIComponent(task.conversationId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ groupId }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        setTaskActionError(
+          body?.error === "group_not_found"
+            ? locale === "en" ? "That group no longer exists." : "该分组已不存在。"
+            : locale === "en" ? "Could not move the task." : "任务未移动。",
+        );
+        return;
+      }
+      setTaskActionError("");
+      await Promise.all([load(), loadGroups()]);
+    },
+    [load, loadGroups, locale],
+  );
+
+  /**
+   * 分组拖拽排序（对齐上游 `POST /groups/reorder`）。
+   *
+   * 先把本地顺序挪好再发请求：拖完立刻看到结果，网络慢的时候也不会"回弹一下
+   * 再跳回去"。请求成功后以后端返回的顺序为准（别的标签页可能同时在改）。
+   */
+  const reorderGroups = useCallback(
+    async (draggedId: string, targetId: string) => {
+      if (!draggedId || draggedId === targetId) return;
+      const pid = project?.id;
+      if (!pid || pid === "captured") return;
+      const current = groups.map((group) => group.id);
+      const from = current.indexOf(draggedId);
+      const to = current.indexOf(targetId);
+      if (from < 0 || to < 0) return;
+      const next = [...current];
+      next.splice(from, 1);
+      next.splice(to, 0, draggedId);
+      setGroups((prev) =>
+        next
+          .map((id, index) => {
+            const row = prev.find((group) => group.id === id);
+            return row ? { ...row, position: index } : null;
+          })
+          .filter((row): row is SidebarGroup => row !== null),
+      );
+      try {
+        const response = await fetch(`/api/projects/${encodeURIComponent(pid)}/groups/reorder`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ order: next }),
+        });
+        if (!response.ok) {
+          setTaskActionError(locale === "en" ? "Group order was not saved." : "分组顺序未保存。");
+          return;
+        }
+        const body = (await response.json().catch(() => null)) as { groups?: unknown } | null;
+        if (Array.isArray(body?.groups)) setGroups(body!.groups as SidebarGroup[]);
+      } finally {
+        await loadGroups();
+      }
+    },
+    [groups, loadGroups, locale, project?.id],
+  );
+
   /** 项目重命名 —— 标题直接跟后端名字走，改完立刻刷新 */
   const renameProject = useCallback(
     async (name: string) => {
       if (!project?.id || !name.trim()) return;
-      await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+      const response = await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ name: name.trim() }),
       });
+      if (!response.ok) {
+        setProjectError(locale === "en" ? "Project name could not be saved." : "项目名称未保存。");
+        return;
+      }
       setProjectDialog(null);
       await load();
     },
-    [project?.id, load],
+    [project?.id, load, locale],
   );
 
   const deleteProject = useCallback(async () => {
     if (!project?.id) return;
-    await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+    const response = await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
       method: "DELETE",
       headers: authHeaders(),
     });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      setProjectError(detail.error === "project_has_other_members_content"
+        ? (locale === "en" ? "Another member still owns tasks or files in this project." : "项目中还有其他成员的任务或文件，暂时无法删除。")
+        : response.status === 409
+        ? (locale === "en" ? "The project has unfinished work." : "项目中仍有未完成的任务。")
+        : (locale === "en" ? "Project could not be deleted." : "项目未删除。"));
+      return;
+    }
     setProjectDialog(null);
     router.push("/new");
     await load();
-  }, [project?.id, load, router]);
+  }, [project?.id, load, router, locale]);
 
   const signOut = useCallback(async () => {
     try {
@@ -467,7 +924,11 @@ export function BioAgentShell({
       const uploadId = crypto.randomUUID();
       if (activeConversationId) setConversationUploadPending(activeConversationId, uploadId, true);
       try {
-        const result = await uploadFiles(candidates);
+        // Upload into the project this view is showing, not the oldest one. A
+        // shared read-only project refuses the write (403) instead of silently
+        // dropping the file into the owner's default project.
+        const targetProjectId = project?.id && project.id !== "captured" ? project.id : undefined;
+        const result = await uploadFiles(candidates, { projectId: targetProjectId });
         if (activeConversationId) attachUploadedFilesToConversation(activeConversationId, result.uploaded);
         if (result.uploaded.length) await load();
         // 内容去重命中时服务端不会新增条目，只会把原记录顶到最前：这里把话说清楚，
@@ -492,7 +953,7 @@ export function BioAgentShell({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [load, activeConversationId],
+    [load, activeConversationId, project?.id],
   );
 
   // 提示和高亮都不该长期占位：看到就够了，随后自己让开。
@@ -507,6 +968,12 @@ export function BioAgentShell({
     const timer = window.setTimeout(() => setHighlightFileId(null), 4000);
     return () => window.clearTimeout(timer);
   }, [highlightFileId]);
+
+  useEffect(() => {
+    if (!taskActionError) return;
+    const timer = window.setTimeout(() => setTaskActionError(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [taskActionError]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
@@ -594,6 +1061,10 @@ export function BioAgentShell({
             <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
           </button>
           <div className="flex items-center gap-1">
+            {!isCapturedShell ? <OrgChangelogBell /> : null}
+            {variant === "project" && project && project.id !== "captured" &&
+              <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask} />}
+            {(canUsePersonalActions || canManageProject) && (
             <IconButton
               title={t("sidebar.projectSettings")}
               ariaHasPopup="menu"
@@ -601,7 +1072,7 @@ export function BioAgentShell({
               className="h-8 w-8 flex-shrink-0"
             >
               <Settings className="h-4 w-4" />
-            </IconButton>
+            </IconButton>)}
             <IconButton
               title={t("sidebar.collapsePanel")}
               ariaExpanded={!sidebarCollapsed}
@@ -653,18 +1124,26 @@ export function BioAgentShell({
             topBorder
             right={
               <>
-                {variant === "project" && (
+                {variant === "project" && canUsePersonalActions && (
                   <button
                     type="button"
                     title={t("sidebar.newTask")}
-                    onClick={() => router.push("/new")}
+                    onClick={() => router.push(selectedProjectId ? "/projects/" + encodeURIComponent(selectedProjectId) : "/new")}
                     className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t("sidebar.newTask")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/new")}>
+                <IconButton
+                  title={t("sidebar.viewAll")}
+                  onClick={() => {
+                    // 「查看全部」落到项目任务表；没有项目上下文时退回项目页，
+                    // 不再跳到 /new（新建任务与看任务列表是两件事）。
+                    if (project && project.id !== "captured") router.push(`/projects/${project.id}/tasks`);
+                    else router.push("/workbench/projects");
+                  }}
+                >
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -674,6 +1153,67 @@ export function BioAgentShell({
           {!tasksCollapsed && (
             <div className="min-h-0 flex-1 overflow-y-auto py-1">
               <div className="mx-2 space-y-0.5">
+                {taskActionError && (
+                  <div
+                    role="alert"
+                    data-testid="sidebar-task-error"
+                    className="mx-1 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600"
+                  >
+                    {taskActionError}
+                  </div>
+                )}
+                {groupSections.map(({ group, tasks: groupTasks }) => (
+                  <div
+                    key={group.id}
+                    className={cn(
+                      "mb-1 rounded-md",
+                      // 拖到哪一组就画一条插入线，松手即插到它前面。
+                      groupDropTargetId === group.id && draggingGroupId && draggingGroupId !== group.id && "ring-1 ring-primary",
+                      draggingGroupId === group.id && "opacity-60",
+                    )}
+                    data-testid="project-sidebar-group-section"
+                    data-group-id={group.id}
+                    onDragOver={(event) => {
+                      if (!draggingGroupId || draggingGroupId === group.id) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      setGroupDropTargetId(group.id);
+                    }}
+                    onDragLeave={() => setGroupDropTargetId((current) => (current === group.id ? null : current))}
+                    onDrop={(event) => {
+                      const dragged = draggingGroupId || event.dataTransfer.getData(GROUP_DRAG_MIME);
+                      setGroupDropTargetId(null);
+                      setDraggingGroupId(null);
+                      if (!dragged) return;
+                      event.preventDefault();
+                      void reorderGroups(dragged, group.id);
+                    }}
+                  >
+                    <div
+                      className="group/header flex w-full cursor-grab items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground"
+                      // 只有分组标题能拖：任务行本身要留给「拖到别的分组 / 项目」。
+                      draggable
+                      onDragStart={(event) => {
+                        setDraggingGroupId(group.id);
+                        event.dataTransfer.setData(GROUP_DRAG_MIME, group.id);
+                        event.dataTransfer.setData("text/plain", group.name);
+                        event.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragEnd={() => {
+                        setDraggingGroupId(null);
+                        setGroupDropTargetId(null);
+                      }}
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      <span className="flex-1 cursor-pointer truncate font-semibold">{group.name}</span>
+                      <span className="text-xs font-normal text-muted-foreground/70">{groupTasks.length}</span>
+                    </div>
+                    {groupTasks.length > 0 && (
+                      <div className="space-y-0.5">{groupTasks.map((task) => renderTask(task))}</div>
+                    )}
+                  </div>
+                ))}
+
                 <div className="mb-1" data-testid="project-sidebar-awaiting-section">
                   <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
                     <button type="button" className="flex items-center">
@@ -683,7 +1223,7 @@ export function BioAgentShell({
                       {t("sidebar.awaitingInput")}
                     </span>
                     <span className="text-xs font-normal text-muted-foreground/70">
-                      {awaitingCount}
+                      {ungroupedAwaiting.length}
                     </span>
                   </div>
                 </div>
@@ -693,12 +1233,12 @@ export function BioAgentShell({
                     <p className="px-3 py-2 text-xs text-muted-foreground" aria-busy="true">
                       {locale === "en" ? "Loading\u2026" : "\u52a0\u8f7d\u4e2d\u2026"}
                     </p>
-                  ) : awaitingTasks.length === 0 ? (
+                  ) : ungroupedAwaiting.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                       {t("sidebar.noTasks")}
                     </p>
                   ) : (
-                    awaitingTasks.map((task) => renderTask(task))
+                    ungroupedAwaiting.map((task) => renderTask(task))
                   )}
                 </div>
 
@@ -759,7 +1299,7 @@ export function BioAgentShell({
                     <Search className="h-3.5 w-3.5" />
                   </IconButton>
                 ) : null}
-                {variant === "project" && driveTab === "uploads" && (
+                {variant === "project" && canUsePersonalActions && driveTab === "uploads" && (
                   <button
                     type="button"
                     title={t("common.upload")}
@@ -771,7 +1311,7 @@ export function BioAgentShell({
                     <span>{uploading ? "上传中…" : t("common.upload")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/files")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push(driveHref)}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -784,7 +1324,7 @@ export function BioAgentShell({
                 <div className="flex shrink-0 items-center gap-1 overflow-x-auto px-2 pt-1.5">
                   <button
                     type="button"
-                    onClick={() => { setDriveTab("uploads"); router.push("/files"); }}
+                    onClick={() => { setDriveTab("uploads"); router.push(driveHref); }}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "uploads"
@@ -793,14 +1333,17 @@ export function BioAgentShell({
                     )}
                   >
                     {t("sidebar.uploads")}
-                  </button>                  <button
+                  </button>
+                  <button
                     type="button"
-                    onClick={() => { setDriveTab("results"); router.push("/files?view=published"); }}
+                    onClick={() => { setDriveTab("results"); router.push(driveHref + (selectedProjectId ? "&" : "?") + "view=published"); }}
+                    {...resultDropProps}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "results"
                         ? "bg-input font-medium text-foreground shadow-sm"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      resultDropActive && "ring-1 ring-primary",
                     )}
                   >
                     {t("sidebar.publishedResults")}
@@ -814,7 +1357,15 @@ export function BioAgentShell({
                 </div>
               )}
 
-              <div ref={driveListRef} className="min-h-0 flex-1 overflow-y-auto pb-1">
+              <div
+                ref={driveListRef}
+                className={cn(
+                  "min-h-0 flex-1 overflow-y-auto pb-1",
+                  // 结果页签下整块列表都是落点：拖到任意空白处 = 发布，不用瞄准。
+                  resultDropActive && driveTab === "results" && "bg-accent/40 ring-1 ring-inset ring-primary",
+                )}
+                {...(driveTab === "results" ? resultDropProps : {})}
+              >
                 <div className="pointer-events-none sticky top-0 z-20 h-3 shrink-0 bg-gradient-to-b from-sidebar to-transparent" />
                 {uploadError && (
                   <div className="mx-2 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600">
@@ -831,9 +1382,72 @@ export function BioAgentShell({
                 )}
                 <div className="mx-2 space-y-0.5">
                   {driveTab === "results" ? (
-                    <p className="px-3 py-2 text-xs text-muted-foreground">
-                      No published results yet. Drag results here to publish them.
-                    </p>
+                    publications.length === 0 && proposals.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-muted-foreground">
+                        {resultsBusy
+                          ? locale === "en" ? "Loading…" : "加载中…"
+                          : resultsError || t("sidebar.noPublishedResults")}
+                      </p>
+                    ) : (
+                      <div className="space-y-0.5" data-testid="drive-project-results">
+                        {publications.map((publication) => (
+                          <div
+                            key={publication.id}
+                            data-testid="drive-publication"
+                            className="group/row flex items-center gap-2 rounded px-3 py-1.5 text-[13px] hover:bg-muted/40"
+                          >
+                            <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 flex-1 truncate">{publication.name}</span>
+                            {publication.version > 1 ? (
+                              <span className="flex-shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
+                                v{publication.version}
+                              </span>
+                            ) : null}
+                            <button
+                              type="button"
+                              title={t("sidebar.unpublishResult")}
+                              aria-label={t("sidebar.unpublishResult")}
+                              onClick={() => void unpublishResult(publication.id)}
+                              className="flex-shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-destructive group-hover/row:opacity-100"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        {proposals.length > 0 ? (
+                          <div className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
+                            {t("sidebar.resultProposals")}
+                          </div>
+                        ) : null}
+                        {proposals.map((proposal) => (
+                          <div
+                            key={proposal.id}
+                            data-testid="drive-proposal"
+                            className="group/row flex items-center gap-2 rounded px-3 py-1.5 text-[13px] hover:bg-muted/40"
+                          >
+                            <span className="min-w-0 flex-1 truncate text-muted-foreground">{proposal.name}</span>
+                            <button
+                              type="button"
+                              title={t("sidebar.publishResult")}
+                              aria-label={t("sidebar.publishResult")}
+                              onClick={() => void actOnProposal(proposal.id, "publish")}
+                              className="flex-shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title={t("sidebar.dismissResult")}
+                              aria-label={t("sidebar.dismissResult")}
+                              onClick={() => void actOnProposal(proposal.id, "dismiss")}
+                              className="flex-shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )
                   ) : files.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                       {t("sidebar.noFiles")}
@@ -844,6 +1458,7 @@ export function BioAgentShell({
                         key={f.id ?? f.name}
                         name={f.name}
                         fileId={f.id}
+                        dragPayload={f.relPath?.includes("/out/") ? f.id : undefined}
                         highlighted={Boolean(f.id && f.id === highlightFileId)}
                         time={f.ageLabel || formatRelative(f.createdAt)}
                         active={activePreviewFile === f.name}
@@ -881,7 +1496,18 @@ export function BioAgentShell({
       </div>
 
       <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
-        {children}
+        {!isCapturedShell ? (
+          <QuotaBanner
+            locale={locale}
+            className="mx-4 mt-2 shrink-0"
+            onUpgrade={openUpgrade}
+          />
+        ) : null}
+        <WorkbenchProjectId.Provider value={selectedProjectId}>
+          <ProjectNameContext.Provider value={project?.role && project.id !== "captured" ? projectLabel : undefined}>
+            {children}
+          </ProjectNameContext.Provider>
+        </WorkbenchProjectId.Provider>
       </div>
 
       <UploadProgressPanel />
@@ -891,12 +1517,14 @@ export function BioAgentShell({
         onClose={() => setCmdkOpen(false)}
         tasks={tasks}
         files={files}
+        currentProjectId={project?.id}
       />
 
       {pickerAnchor && (
         <ProjectPicker
           anchor={pickerAnchor}
           current={variant === "picker" ? t("sidebar.selectProject") : (project?.name ?? t("sidebar.quickTask"))}
+          currentProjectId={project?.id === "captured" ? undefined : project?.id}
           onClose={() => setPickerAnchor(null)}
         />
       )}
@@ -907,10 +1535,18 @@ export function BioAgentShell({
           onClose={() => setProjectAnchor(null)}
           onRename={() => {
             setProjectDraft(project?.name ?? "");
+            setProjectError("");
             setProjectDialog("rename");
             setProjectAnchor(null);
           }}
+          onShare={project?.id && project.id !== "captured"
+            ? () => {
+                setProjectAnchor(null);
+                router.push(`/projects/${encodeURIComponent(project.id)}/settings`);
+              }
+            : undefined}
           onDelete={() => {
+            setProjectError("");
             setProjectDialog("delete");
             setProjectAnchor(null);
           }}
@@ -932,6 +1568,8 @@ export function BioAgentShell({
             setAccountAnchor(null);
             void signOut();
           }}
+          onWhatsNew={() => setWhatsNewOpen(true)}
+          onUpgrade={() => openUpgrade("settings")}
         />
       )}
 
@@ -956,6 +1594,7 @@ export function BioAgentShell({
                 ? t("sidebar.renameProjectTitle")
                 : t("sidebar.deleteProjectTitle")}
             </h2>
+            {projectError && <p role="alert" className="mt-2 text-sm text-destructive">{projectError}</p>}
             {projectDialog === "rename" ? (
               <>
                 <label className="mt-3 block text-xs text-muted-foreground" htmlFor="project-name">
@@ -1015,19 +1654,36 @@ export function BioAgentShell({
             setCmdkOpen(false);
             setReportOpen(true);
           }}
+          onWhatsNew={() => setWhatsNewOpen(true)}
         />
       )}
 
+      <WhatsNewDialog open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
+
+      {upgradeDialog.open ? (
+        <ProUpgradeDialog
+          open={upgradeDialog.open}
+          onOpenChange={(open) => setUpgradeDialog((prev) => ({ ...prev, open }))}
+          entryPoint={upgradeDialog.entryPoint}
+        />
+      ) : null}
+
       {(sidebarCollapsed || tasksCollapsed) && !hideSidebar ? (
-        <button
-          type="button"
-          aria-label="通知"
-          title="通知"
-          className="fixed right-12 top-9 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <Bell className="h-[18px] w-[18px]" />
-          <span className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-[#b7c94a]" />
-        </button>
+        isCapturedShell ? (
+          <button
+            type="button"
+            aria-label="通知"
+            title="通知"
+            className="fixed right-12 top-9 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Bell className="h-[18px] w-[18px]" />
+            <span className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-[#b7c94a]" />
+          </button>
+        ) : (
+          <div className="fixed right-12 top-9 z-30">
+            <OrgChangelogBell />
+          </div>
+        )
       ) : null}
 
       {reportOpen && <ReportBugPanel open onClose={() => setReportOpen(false)} />}
@@ -1044,6 +1700,20 @@ export function BioAgentShell({
           onDelete={() => void deleteTask(menu.task)}
           onDuplicate={() => setMenu(null)}
           onMoveToProject={(projectId) => void moveTaskToProject(menu.task, projectId)}
+          groups={groups}
+          onMoveToGroup={(groupId) => void moveTaskToGroup(menu.task, groupId)}
+          onCreateGroup={async (name) => {
+            const pid = project?.id;
+            if (!pid || pid === "captured") return false;
+            const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/groups`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...authHeaders() },
+              body: JSON.stringify({ name }),
+            });
+            if (!res.ok) return false;
+            await loadGroups();
+            return true;
+          }}
         />
       )}
 

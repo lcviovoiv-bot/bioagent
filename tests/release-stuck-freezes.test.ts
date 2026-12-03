@@ -13,8 +13,8 @@ const dbDir = mkdtempSync(join(tmpdir(), "release-stuck-freezes-"));
 const dbFile = join(dbDir, "ledger.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_LOCAL_WALLET = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_LOCAL_WALLET = "1";
 
 before(async () => {
   new DatabaseSync(dbFile).close();
@@ -65,8 +65,8 @@ async function seedJob(input: {
       id: input.jobId,
       userId: input.userId,
       projectId: project.id,
-      pipelineId: input.pipelineId ?? "biogenius-v1",
-      adapter: input.adapter ?? "biogenius",
+      pipelineId: input.pipelineId ?? "biomni-v1",
+      adapter: input.adapter ?? "biomni",
       status: input.status,
       cpus: 2,
       memMb: 4096,
@@ -172,8 +172,8 @@ describe("release stuck freezes", () => {
       status: "running",
       frozenFen: 400,
       availableFen: 0,
-      adapter: "biogenius",
-      pipelineId: "biogenius-v1",
+      adapter: "biomni",
+      pipelineId: "biomni-v1",
     });
     const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
     const plan = await planStuckFreezeRelease({ includeOrphaned: true });
@@ -231,7 +231,7 @@ describe("release stuck freezes", () => {
         id: jobId,
         userId,
         projectId: project.id,
-        pipelineId: "biogenius-v1",
+        pipelineId: "biomni-v1",
         adapter: "agent-runtime",
         externalId: "agent-runtime:run-rel-chat",
         status: "queued",
@@ -335,7 +335,10 @@ it("default CLI dry-run leaves an older SQLite file byte-for-byte unchanged", ()
   copyFileSync(dbFile, oldDbPath);
   const oldDb = new DatabaseSync(oldDbPath);
   try {
-    oldDb.exec('ALTER TABLE "AnalysisPlan" DROP COLUMN "species"');
+    // S4 dropped AnalysisPlan entirely. Simulate a database predating an
+    // additive column with one the current additive script still manages; the
+    // dry-run must not repair it (or write anything else) by default.
+    oldDb.exec('ALTER TABLE "Project" DROP COLUMN "species"');
   } finally {
     oldDb.close();
   }
@@ -344,7 +347,7 @@ it("default CLI dry-run leaves an older SQLite file byte-for-byte unchanged", ()
     resolve("node_modules/tsx/dist/cli.mjs"), "scripts/release-stuck-freezes.ts", "--database",
     `file:${oldDbPath.replaceAll("\\", "/")}`,
   ], {
-    env: { ...process.env, NODE_ENV: "production", BIOGENIUS_TEST_MODE: "0" },
+    env: { ...process.env, NODE_ENV: "production", BIOMNI_TEST_MODE: "0" },
     encoding: "utf8", timeout: 15_000,
   });
   assert.match(output, /dry-run: no wallet rows were written/);

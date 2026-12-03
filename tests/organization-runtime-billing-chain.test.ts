@@ -15,6 +15,11 @@ const dbFile = fixture.path;
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// This suite asserts the frozen (wallet pre-freeze) authority end to end: one
+// reserve, one TaskBill freeze, one settle, one quota release. The default
+// `biomni` gate funds runs as usage instead — zero frozen, no epoch — so the
+// rollback switch is what this chain is about.
+process.env.BIOMNI_A1_GATE = "frozen";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let billing: typeof import("../src/lib/agent/runtime/billing");
@@ -87,8 +92,7 @@ async function seed(availableFen = 100_000, org: { maxConcurrent?: number; timez
   const project = await db.project.create({ data: { userId, name: `wb03b-project-${s}` } });
   // Synthetic epoch for this user/project, owned test DB only.
   { const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup"); await insertRuntimeFundingEpoch(db, { userId, projectId: project.id }); }
-  const planRow = await db.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ organizationId }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 } });
-  const plan: Plan = { id: planRow.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
+  const plan: Plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, pipelineId: "biomni-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
   return { db, userId, organizationId, projectId: project.id, plan };
 }
 
@@ -98,8 +102,8 @@ async function approve(db: PrismaClient, f: { userId: string; plan: Plan }, key:
   // exists for the close revision digest.
   const created = await db.agentRun.create({
     data: {
-      userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id, status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
+      userId: f.userId, projectId: f.plan.projectId, status: "waiting_for_approval",
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "b".repeat(64), budgetJson: JSON.stringify({ maxCostFen: billing.runtimeCostCeiling(f.plan) }),
     },
   });
@@ -115,7 +119,6 @@ describe("organization runtime billing real chain (WB-03b)", () => {
     try {
       const original = billing.runtimeCostCeiling(f.plan);
       f.plan.paramsJson = JSON.stringify({ organizationId: f.organizationId, execution: "a1" });
-      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
       const estimate = billing.runtimeCostCeiling(f.plan);
       assert.equal(original - estimate, 15);
       const run = await approve(f.db, f, `a1-org-${seq}`);
@@ -253,7 +256,7 @@ await billing.closeRuntimeBilling(run.id, status);
     try {
       // control 模式下 freeze 走 Go 权威账本。stub transport 只证明协议分支：
       // 模拟「请求已发出、响应丢失」，真实 Go 资金服务仍未验证。
-      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      process.env.BIOMNI_CONTROL_PROXY = "1";
       globalThis.fetch = (async () => { throw new Error("upstream response lost"); }) as typeof fetch;
       const run = await approve(f.db, f, `chain-unknown-${seq}`);
       // 真实入口 fundApprovedRuntime：内部先 job.create → reserveOrganizationUsage →
@@ -289,7 +292,7 @@ await billing.closeRuntimeBilling(run.id, status);
       assert.equal((await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } })).status, "reserved");
       assert.equal((await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).billingSettledAt, null);
     } finally {
-      delete process.env.BIOGENIUS_CONTROL_PROXY;
+      delete process.env.BIOMNI_CONTROL_PROXY;
       globalThis.fetch = originalFetch;
       await f.db.$disconnect().catch(() => undefined);
     }

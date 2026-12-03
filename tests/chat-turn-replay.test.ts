@@ -17,7 +17,7 @@ import { PrismaClient } from "@prisma/client";
  * relative sqlite URLs against the generated client's schema directory, which is
  * the main checkout when the suite runs from a worktree.
  */
-const dir = mkdtempSync(join(tmpdir(), "biogenius-replay-"));
+const dir = mkdtempSync(join(tmpdir(), "biomni-replay-"));
 const file = join(dir, "replay.db");
 process.env.DATABASE_URL = `file:${file.replaceAll("\\", "/")}`;
 

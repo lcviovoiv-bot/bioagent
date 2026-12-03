@@ -26,7 +26,7 @@
  * has no running bill (no chat job / bill already closed) the runner fails closed
  * with `billing_unavailable` instead of producing an unrecorded model charge.
  *
- * Enablement: `BIOGENIUS_SUBAGENT_RUNNER=default`. Anything else (including
+ * Enablement: `BIOMNI_SUBAGENT_RUNNER=default`. Anything else (including
  * unset) keeps the executor fail-closed.
  */
 
@@ -45,9 +45,9 @@ import { resolveTierModel, type ModelTier } from "./biomni/model-tier";
 import { MAX_PROMPT_CHARS } from "./subagent";
 import type { SubagentRunner, SubagentRunnerResult, SubagentTaskRecord } from "./subagent-executor";
 
-export const SUBAGENT_RUNNER_ENV = "BIOGENIUS_SUBAGENT_RUNNER";
-export const SUBAGENT_TIER_ENV = "BIOGENIUS_SUBAGENT_MODEL_TIER";
-export const SUBAGENT_MAX_OUTPUT_ENV = "BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS";
+export const SUBAGENT_RUNNER_ENV = "BIOMNI_SUBAGENT_RUNNER";
+export const SUBAGENT_TIER_ENV = "BIOMNI_SUBAGENT_MODEL_TIER";
+export const SUBAGENT_MAX_OUTPUT_ENV = "BIOMNI_SUBAGENT_MAX_OUTPUT_TOKENS";
 
 /** Cost conversion mirror of `tokenFenFromUsage` (1 fen per 200 tokens). */
 export const TOKENS_PER_FEN = 200;
@@ -136,7 +136,7 @@ function buildSystemPrompt(input: {
   return [
     `你是 BioAgent 的受限子代理（角色：${role}）。`,
     "你只执行父任务派发的一次有界单轮分析：不调用工具、不再派发子代理、不修改任何文件。",
-    `父运行：${input.task.parentRunId}`,
+    ...(input.task.parentRunId ? [`父运行：${input.task.parentRunId}`] : []),
     `父任务上下文摘要：${input.parentContext || "（无）"}`,
     `输出要求：直接给出可回传父任务的结论，不超过 ${input.maxSummaryChars} 字；不确定的内容明确写“不确定”。`,
   ].join("\n");
@@ -182,16 +182,25 @@ async function defaultLoadParentContext(task: SubagentTaskRecord): Promise<strin
   const { prisma } = await import("@/lib/db");
   const run = await prisma.agentRun.findFirst({
     where: { id: task.parentRunId, userId: task.userId },
-    select: { planId: true },
+    select: { status: true },
   });
-  if (!run?.planId) return "";
-  const plan = await prisma.analysisPlan.findFirst({
-    where: { id: run.planId, userId: task.userId },
-    select: { pipelineId: true, paramsJson: true, status: true },
+  if (!run) return "";
+  // The parent's contract is its sealed revision 1 — there is no plan row.
+  const revision = await prisma.agentPlanRevision.findUnique({
+    where: { runId_revision: { runId: task.parentRunId, revision: 1 } },
+    select: { planJson: true },
   });
-  if (!plan) return "";
-  const params = plan.paramsJson.length > 400 ? `${plan.paramsJson.slice(0, 400)}…` : plan.paramsJson;
-  return trimTo(`pipeline=${plan.pipelineId}; status=${plan.status}; params=${params}`, MAX_PARENT_CONTEXT_CHARS);
+  if (!revision) return "";
+  let snapshot: { pipelineId?: unknown; params?: unknown } = {};
+  try {
+    snapshot = JSON.parse(revision.planJson) as { pipelineId?: unknown; params?: unknown };
+  } catch {
+    return "";
+  }
+  const pipelineId = typeof snapshot.pipelineId === "string" ? snapshot.pipelineId : "";
+  const paramsJson = JSON.stringify(snapshot.params ?? {});
+  const params = paramsJson.length > 400 ? `${paramsJson.slice(0, 400)}…` : paramsJson;
+  return trimTo(`pipeline=${pipelineId}; status=${run.status}; params=${params}`, MAX_PARENT_CONTEXT_CHARS);
 }
 
 /**
@@ -316,7 +325,7 @@ export function createDefaultSubagentRunner(deps: DefaultSubagentRunnerDeps = {}
 }
 
 /**
- * Enablement gate. `BIOGENIUS_SUBAGENT_RUNNER=default` (trimmed, case-insensitive)
+ * Enablement gate. `BIOMNI_SUBAGENT_RUNNER=default` (trimmed, case-insensitive)
  * → real runner; anything else → null so the executor stays fail-closed.
  */
 export function subagentRunnerFromEnv(

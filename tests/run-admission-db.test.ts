@@ -103,12 +103,22 @@ test("storage exceptions are redacted", async () => {
   assert.deepEqual(await readRunAdmissionHistory(broken, 1), { status: "unavailable", reason: "history_storage_failure" });
 });
 
-test("legacy PUT ignores operation metadata: evidence, not rollback support", async () => {
+test("unsupported operation metadata is refused instead of read as a rollback", async () => {
   const requestId = "t35-legacy-binding-gap";
-  assert.equal((await publish(true, 0, { requestId, operationKind: "publish", reason: "original persisted publication reason" })).status, 201);
-  const response = await publish(true, 0, { requestId, operationKind: "rollback", rollbackTargetVersion: 999, reason: "different requested rollback reason" });
+  // The PUT accepts a closed field set. A caller that labels its write as a
+  // rollback (and names a target version) is not reinterpreted: the write is
+  // rejected before anything is stored, so a bogus rollback can never become a
+  // publication with an unrelated reason attached.
+  const refused = await publish(true, 0, { requestId, operationKind: "rollback", rollbackTargetVersion: 999, reason: "different requested rollback reason" });
+  assert.equal(refused.status, 400);
+  assert.deepEqual(await refused.json(), { error: "unsupported_operation" });
+  assert.equal(await db.platformConfigChange.count(), 0);
+  assert.equal(await db.platformConfig.count({ where: { namespace: RUN_ADMISSION_CONFIG.namespace, key: RUN_ADMISSION_CONFIG.key } }), 0);
+
+  // The same publication without the operation metadata still works, and the
+  // reason it stores is the reason the caller sent.
+  assert.equal((await publish(true, 0, { requestId, reason: "original persisted publication reason" })).status, 201);
   const persisted = await db.platformConfigChange.findUniqueOrThrow({ where: { requestId } });
-  console.info(JSON.stringify({ diagnostic: "legacy_operation_binding_gap", observedStatus: response.status, claimedTargetVersion: 999, storedVersion: persisted.version, reasonChanged: persisted.reason !== "original persisted publication reason" }));
   assert.equal(await db.platformConfigChange.count(), 1);
   assert.equal(persisted.reason, "original persisted publication reason");
   // No rollback endpoint exists. Do not infer cross-route idempotency guarantees.

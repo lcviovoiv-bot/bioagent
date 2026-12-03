@@ -31,7 +31,7 @@ IN_DIR="$DATA_DIR/in"
 OUT_DIR="$DATA_DIR/out"
 WORK_DIR="$DATA_DIR/work"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-RESOLVER="${BIOGENIUS_REF_RESOLVER:-$SCRIPT_DIR/tianhe/reference.py}"
+RESOLVER="${BIOMNI_REF_RESOLVER:-$SCRIPT_DIR/tianhe/reference.py}"
 
 mkdir -p "$IN_DIR" "$OUT_DIR" "$WORK_DIR"
 touch "$OUT_DIR/task.log"
@@ -44,8 +44,8 @@ SAMTOOLS="${SAMTOOLS:-/vol8/appsoftware/samtools-1.18/samtools/bin/samtools}"
 FEATURECOUNTS="${FEATURECOUNTS:-/vol8/appsoftware/featureCounts/subread-2.0.3-source/bin/featureCounts}"
 FASTP="${FASTP:-fastp}"
 FASTQC="${FASTQC:-fastqc}"
-QC_PYTHON="${BIOGENIUS_QC_PYTHON:-python3}"
-QC_HELPER="${BIOGENIUS_QC_HELPER:-/vol8/home/hnyy_lc/biogenius-agent/scripts/summarize_fastq_qc.py}"
+QC_PYTHON="${BIOMNI_QC_PYTHON:-python3}"
+QC_HELPER="${BIOMNI_QC_HELPER:-/vol8/home/hnyy_lc/biomni-agent/scripts/summarize_fastq_qc.py}"
 # samtools 依赖中心共享盘上的 libcurl（计算节点系统库缺少），通过用户可写目录加载
 LOCAL_LIBS=/vol8/home/hnyy_lc/zhisheng-test/libs
 export LD_LIBRARY_PATH="${LOCAL_LIBS}:${LD_LIBRARY_PATH:-}"

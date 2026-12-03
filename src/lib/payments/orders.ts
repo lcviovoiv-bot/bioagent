@@ -52,7 +52,7 @@ export async function resolvePaymentRoute(channel: PaymentChannel, authenticated
   }
   if (paymentMode === "live") {
     try {
-      const raw = process.env.BIOGENIUS_PUBLIC_URL || "";
+      const raw = process.env.BIOMNI_PUBLIC_URL || "";
       const url = new URL(raw);
       if (raw !== raw.trim() || raw.includes("?") || raw.includes("#") || url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw new Error("invalid_public_url");
     } catch { throw new PaymentError("支付回调地址未配置", 503); }

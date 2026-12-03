@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { runReadWhere } from "@/lib/agent/runtime/run-access";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
@@ -53,10 +54,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     userId.headers.set("Cache-Control", headers["Cache-Control"]);
     return userId;
   }
-  const run = await prisma.agentRun.findFirst({ where: { id, userId }, select: { id: true } });
+  // 读权按 run-access 判（自己跑的 / 交接给自己的）；run 通过后子任务是同一段执行
+  // 记录的一部分，按 parentRunId 列全，不再按执行人二次过滤，否则交接接收人看到空列表。
+  const run = await prisma.agentRun.findFirst({ where: { id, ...runReadWhere(userId) }, select: { id: true } });
   if (!run) return NextResponse.json({ error: "not_found" }, { status: 404, headers });
   const tasks = await prisma.subagentTask.findMany({
-    where: { parentRunId: id, userId },
+    where: { parentRunId: id },
     orderBy: [{ seq: "asc" }, { id: "asc" }],
   });
   return NextResponse.json({ subagents: tasks.map(view) }, { headers });

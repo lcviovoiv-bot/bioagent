@@ -10,25 +10,27 @@ import { randomUUID } from "node:crypto";
 
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { assertNoPlanLayer } from "./support/plan-layer";
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// These flows assert the frozen gate's retained-freeze close contract, so the
+// gate is pinned here rather than inherited from the runner environment.
+process.env.BIOMNI_A1_GATE = "frozen";
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 
 // Bind a new private database BEFORE loading any application module.
 const root = mkdtempSync(join(tmpdir(), "approved-a1-route-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 process.env.SESSION_SECRET = "synthetic-a1-route-session-only";
 let prisma: typeof import("../src/lib/db").prisma;
 let registry: typeof import("../src/lib/agent/biomni/registry");
 let engine: typeof import("../src/lib/agent/engine");
 let auth: typeof import("../src/lib/auth");
-let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
-let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
 let work: typeof import("../services/biomni-worker/worker").workOneAgentRun;
 let rpc: Server;
 const received: Record<string, any>[] = [];
@@ -38,7 +40,7 @@ before(async () => {
   new DatabaseSync(join(root, "test.db")).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
   // Prisma cannot express CHECK/trigger readiness; install canonical A1 runtime SQL
-  // so confirm→createRun provenance/funding gates match production (same as a1-dispatch-worker).
+  // so submission→approval provenance/funding gates match production (same as a1-dispatch-worker).
   const migrated = new DatabaseSync(join(root, "test.db"));
   try {
     migrated.exec("BEGIN IMMEDIATE");
@@ -91,8 +93,6 @@ before(async () => {
   registry = await import("../src/lib/agent/biomni/registry");
   engine = await import("../src/lib/agent/engine");
   auth = await import("../src/lib/auth");
-  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
-  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
   ({ workOneAgentRun: work } = await import("../services/biomni-worker/worker"));
   // REAL loopback HTTP transport, a labeled RPC refusal fixture, NOT A1.
   rpc = createServer(async (req, res) => {
@@ -104,7 +104,7 @@ before(async () => {
     res.end(JSON.stringify({ error: "tool_call_budget_enforcement_unavailable" }));
   });
   await new Promise<void>(resolve => rpc.listen(0, "127.0.0.1", resolve));
-  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
+  process.env.BIOMNI_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
 });
 after(async () => {
   if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
@@ -126,84 +126,107 @@ async function owner() {
   const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
   return { user, project, conversation, token: await auth.createUserSession(id) };
 }
-function request(token: string, body: unknown = {}) {
-  return new Request("http://localhost/api/plans/test/confirm", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
-}
 const argsFor = (tool: import("../src/lib/agent/biomni/registry").BioAgentToolMeta) => Object.fromEntries(tool.params.filter(p => p.required).map(p => [p.name, p.type === "string[]" ? ["synthetic.txt"] : p.type === "boolean" ? true : ["integer", "number"].includes(p.type) ? 1 : "synthetic-input"]));
 
-test("every routed tool creates an owned, visible A1 proposal with no legacy dispatch aliases or spending", async () => {
+/** A drafted run's sealed revision 1, as the card and the approval route see it. */
+async function sealedSnapshot(runId: string) {
+  const revision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId, revision: 1 } } });
+  return JSON.parse(revision.planJson) as { params: Record<string, unknown> };
+}
+
+test("a routed tool only delegates to A1 — no run, no sealed revision, no spend", async () => {
   const f = await owner();
-  for (const tool of registry.BIOAGENT_TOOLS.filter(t => t.kind === "routed")) {
-    let id = "";
-    const result = await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id, mayDraft: true, onProposal: async planId => { id = planId; } });
-    assert.match(result, /BioAgent A1/); assert.ok(id);
-    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id } });
-    assert.equal(plan.status, "draft"); assert.equal(plan.conversationId, f.conversation.id);
-    const params = JSON.parse(plan.paramsJson);
-    assert.equal(params.execution, "a1"); assert.equal(params.biomniTool, undefined); assert.equal(params.biomniArgs, undefined);
-    if (tool.name === "propose_official_biomni_research") {
-      assert.equal(params.requestedBiomniTool, undefined);
-      assert.deepEqual(params.a1ResearchContext.requestedOfficialTools, []);
-    } else {
-      assert.equal(params.requestedBiomniTool, tool.name); assert.match(params.goal, new RegExp(tool.name));
-      assert.deepEqual(params.requestedBiomniArgs, argsFor(tool));
-    }
+  const routed = registry.BIOAGENT_TOOLS.filter(t => t.kind === "routed");
+  assert.ok(routed.length > 0, "the registry keeps at least one routed tool");
+  for (const tool of routed) {
+    let proposed = "";
+    const result = await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), {
+      projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id,
+      mayDraft: true, onProposal: async runId => { proposed = runId; },
+    });
+    // The tool itself cannot run in a chat turn, and the platform no longer
+    // drafts a run for the user to approve — the A1 turn executes instead.
+    assert.match(result, /不能在对话中直接运行/, tool.name);
+    assert.match(result, /BioAgent A1/, tool.name);
+    assert.equal(proposed, "", `${tool.name} must not propose a run`);
   }
-  assert.equal(await prisma.agentRun.count(), 0); assert.equal(await prisma.job.count(), 0);
+  await assertNoPlanLayer(prisma);
+  assert.equal(await prisma.agentRun.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.agentPlanRevision.count(), 0);
+  assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen, 0);
 });
 
-test("clarify/read-only tool turn never creates an A1 proposal; invalid arguments and cross-owner projects reject", async () => {
+test("invalid arguments are refused and a missing project is reported, never silently accepted", async () => {
   const f = await owner(), other = await owner(); const tool = registry.BIOAGENT_TOOLS.find(t => t.kind === "routed")!;
-  const before = await prisma.analysisPlan.count();
   await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, mayDraft: false });
   assert.match(await registry.runBiomniTool(tool.name, "{}", { projectId: f.project.id, userId: f.user.id }), /请先补充/);
   assert.match(await registry.runBiomniTool(tool.name, "null", { projectId: f.project.id, userId: f.user.id }), /JSON 对象/);
-  assert.match(await registry.runBiomniTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: other.project.id, userId: f.user.id }), /错误/);
-  assert.equal(await prisma.analysisPlan.count(), before);
+  // A1's sandbox is scoped to a project: without one the tool says what it needs.
+  assert.match(await registry.runBiomniTool(tool.name, JSON.stringify(argsFor(tool)), {}), /打开一个项目/);
+  // A foreign project id is not an execution this call performs: nothing is
+  // created for either owner, so there is nothing to leak.
+  await registry.runBiomniTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: other.project.id, userId: f.user.id });
+  await assertNoPlanLayer(prisma);
+  assert.equal(await prisma.agentRun.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.agentRun.count({ where: { userId: other.user.id } }), 0);
+  assert.equal(await prisma.agentPlanRevision.count(), 0);
 });
 
-test("an official source tool outside the curated registry reaches a visible A1 proposal without fake in-process dispatch", async () => {
-  const f = await owner(); let id = "";
-  const result = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Annotate the open reading frames in my uploaded sequence", tool_names: ["annotate_open_reading_frames"] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{id=planId;} });
-  assert.match(result,/BioAgent A1/);assert.ok(id);
-  const params = JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id}})).paramsJson);
-  assert.equal(params.execution,"a1");assert.equal(params.biomniTool,undefined);
-  assert.deepEqual(params.a1ResearchContext.requestedOfficialTools,["annotate_open_reading_frames"]);
-  assert.match(params.goal,/annotate_open_reading_frames/);
-  assert.equal(await prisma.agentRun.count({where:{planId:id}}),0);
-  let emptyId = "";
-  const empty = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Let official A1 select the appropriate tools", tool_names: [] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{emptyId=planId;} });
-  assert.match(empty,/BioAgent A1/);assert.ok(emptyId);
-  const emptyParams=JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id:emptyId}})).paramsJson);
-  assert.deepEqual(emptyParams.a1ResearchContext.requestedOfficialTools,[]);
-
+test("the retired proposal entry point is gone and cannot create a run", async () => {
+  const f = await owner();
+  assert.deepEqual(registry.BIOAGENT_TOOLS.filter(t => t.name === "propose_official_biomni_research"), []);
+  const result = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Annotate the open reading frames in my uploaded sequence" }), {
+    projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id, mayDraft: true,
+    onProposal: async () => { throw new Error("a retired proposal path must never create a run"); },
+  });
+  assert.match(result, /未知 BioAgent 工具/);
+  await assertNoPlanLayer(prisma);
+  assert.equal(await prisma.agentRun.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.agentPlanRevision.count(), 0);
 });
 
 async function proposal(f: Awaited<ReturnType<typeof owner>>) {
-  const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
-  return createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Explain synthetic test result" } });
+  const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  return createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Explain synthetic test result" } });
 }
 
-test("task-card explicit approval reaches SAME runtime ledger/worker gate; pre-execution refusal refunds honestly", async () => {
-  const f = await owner(); const plan = await proposal(f);
-  assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409);
-  assert.equal(await prisma.agentRun.count(), 0);
-  await lock(plan.id, f.user.id);
-  const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
-  assert.equal(response.status, 200, await response.clone().text());
-  const data = await response.json(); assert.equal(data.job.adapter, "agent-runtime"); assert.equal(data.run.status, "queued");
-  assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "confirmed");
-  const replay = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
-  assert.equal(replay.status, 200); assert.equal((await replay.json()).job.id, data.job.id);
-  assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "confirmed");
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 1);
-  assert.equal(await prisma.taskBill.count({ where: { jobId: data.job.id } }), 1);
+/**
+ * Dispatch a sealed revision the way the submission path does. Used only to prove
+ * a revision cannot be dispatched twice or re-priced after tampering: an A1 goal
+ * reaches this transaction from `createA1RunProposal`, not from a card.
+ */
+async function dispatch(runId: string, token: string, extra: Record<string, unknown> = {}) {
+  const { approveAndDispatchRun } = await import("../src/lib/agent/runtime/approve-and-dispatch");
+  const revision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId, revision: 1 } } });
+  return approveAndDispatchRun(new Request(`http://localhost/api/agent-runs/${runId}/dispatch`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ inputHash: revision.inputHash, budget: JSON.parse(revision.budgetJson), ...extra }),
+  }), { params: Promise.resolve({ id: runId, revision: "1" }) });
+}
+
+test("the proposal funds and dispatches itself in one call", async () => {
+  const f = await owner(); const proposed = await proposal(f);
+  // The proposal *is* the submission: it comes back already queued, because the
+  // request that priced the goal is the request that funds it.
+  assert.equal(proposed.status, "queued");
+  const queued = await prisma.agentRun.findUniqueOrThrow({ where: { id: proposed.runId } });
+  assert.equal(queued.status, "queued");
+  assert.ok(queued.billingJobId);
+  const job = await prisma.job.findUniqueOrThrow({ where: { id: `ar_${proposed.runId}` } });
+  assert.equal(job.adapter, "agent-runtime"); assert.equal("planId" in job, false);
+  assert.equal(await prisma.taskBill.count({ where: { jobId: job.id } }), 1);
+  // One dispatch per sealed revision: replaying it must not fund a second job.
+  assert.equal((await dispatch(proposed.runId, f.token)).status, 409);
+  assert.equal(await prisma.taskBill.count({ where: { jobId: job.id } }), 1);
+  await assertNoPlanLayer(prisma);
+
   assert.equal(await work(), true);
   // #345 fail-closed: policy approval is not a model registration acknowledgement,
   // so the worker must refuse before any A1 HTTP dispatch.
   assert.equal(received.length, 0, "model registration gate must refuse before A1 HTTP");
-  const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
+  const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: proposed.runId } });
   assert.equal(ended.status, "failed"); assert.notEqual(ended.status, "completed");
   assert.equal(ended.errorCode, "a1_model_registration_unconfirmed");
   // Registration refusal is pre-execution, but billing close evidence is only
@@ -211,7 +234,7 @@ test("task-card explicit approval reaches SAME runtime ledger/worker gate; pre-e
   // evidence exists, closeRuntimeBilling records billing_close_pending and
   // leaves the freeze (same tip contract as input-staging unsettled bills).
   const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } });
-  const closePending = await prisma.agentRunEvent.findFirst({ where: { runId: data.run.id, type: "billing_close_pending" } });
+  const closePending = await prisma.agentRunEvent.findFirst({ where: { runId: proposed.runId, type: "billing_close_pending" } });
   if (wallet.frozenFen === 0) {
     assert.equal(ended.billingSettledAt != null, true);
   } else {
@@ -219,200 +242,62 @@ test("task-card explicit approval reaches SAME runtime ledger/worker gate; pre-e
     assert.ok(closePending, "unsettled freeze must be visible as billing_close_pending");
     assert.equal(ended.billingSettledAt, null);
   }
-  assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409);
   assert.equal(received.length, 0, "retry never resubmits a failed/unknown run");
 });
 
-test("changed approved input, demo substitution, cross-user and thread overrides never create another execution", async () => {
-  const f = await owner(), other = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
-  const ctx = { params: Promise.resolve({ id: plan.id }) };
-  assert.equal((await confirm(request(other.token), ctx)).status, 404);
-  assert.equal((await confirm(request(f.token, { useDemoData: true }), ctx)).status, 409);
-  assert.equal((await confirm(request(f.token, { conversationId: other.conversation.id }), ctx)).status, 409);
-  assert.equal((await confirm(request(f.token), ctx)).status, 200);
-  const saved = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } });
-  await prisma.analysisPlan.update({ where: { id: plan.id }, data: { paramsJson: JSON.stringify({ ...JSON.parse(saved.paramsJson), goal: "mutated" }) } });
-  assert.equal((await confirm(request(f.token), ctx)).status, 409);
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 1);
-});
-
-test("old thread plans explicitly relock into A1", async () => {
-  const f = await owner(); const { createDraftPlan } = await import("../src/lib/hpc/jobs");
-  const p = await createDraftPlan({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", params: { goal: "legacy", biomniTool: "run_python_repl", biomniArgs: { code: "print(1)" } } });
-  const next = await lock(p.id, f.user.id); const params = JSON.parse(next.paramsJson);
-  assert.equal(params.execution, "a1"); assert.equal(params.biomniTool, undefined);
-});
-
-test("invalid confirmation JSON is rejected before any run or financial write", async () => {
-  const f = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
-  for (const raw of ["{broken", "null", "[]"]) {
-    const req = new Request("http://localhost/api/plans/test/confirm", { method: "POST", headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" }, body: raw });
-    assert.equal((await confirm(req, { params: Promise.resolve({ id: plan.id }) })).status, 400);
-  }
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-});
-
-test("a changed sample count invalidates an existing approval snapshot without creating a second freeze", async () => {
-  const f = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
-  const ctx = { params: Promise.resolve({ id: plan.id }) };
-  assert.equal((await confirm(request(f.token), ctx)).status, 200);
-  await prisma.analysisPlan.update({ where: { id: plan.id }, data: { sampleCount: 2 } });
-  assert.equal((await confirm(request(f.token), ctx)).status, 409);
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 1);
-});
-
-test("changing the goal between bridge hash and runtime creation is not silently approved", async () => {
-  const f = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
-  const delegate = prisma.project as any;
-  const original = delegate.findFirst;
-  delegate.findFirst = async (...args: unknown[]) => {
-    await prisma.analysisPlan.update({ where: { id: plan.id }, data: { paramsJson: JSON.stringify({ execution: "a1", goal: "changed during confirmation" }) } });
-    return original.apply(delegate, args);
-  };
-  try {
-    const result = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
-    assert.equal(result.status, 409, await result.clone().text());
-  } finally { delegate.findFirst = original; }
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-});
-
-test("task-card review forwards warning acknowledgements to explicit approval under the Biomni gate", async () => {
-  const f = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
-  const previous = process.env.BIOGENIUS_A1_GATE;
-  try {
-    process.env.BIOGENIUS_A1_GATE = "biomni";
-    const res = await confirm(request(f.token, { acknowledgedWarnings: ["invented-warning"] }), { params: Promise.resolve({ id: plan.id }) });
-    assert.equal(res.status, 409, await res.clone().text());
-    assert.equal((await res.json()).error, "scientific_acknowledgements_invalid");
-    const run = await prisma.agentRun.findFirstOrThrow({ where: { planId: plan.id } });
-    assert.equal(run.status, "waiting_for_approval");
-    assert.equal(await prisma.agentRunEvent.count({ where: { runId: run.id, type: { in: ["approval_evidence", "plan_approved", "queued"] } } }), 0);
-    assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-    assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
-  } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-    else process.env.BIOGENIUS_A1_GATE = previous;
-  }
-});
-
-test("legacy plan confirmation retires new submissions and replays existing owned jobs without writes", async () => {
-  const f = await owner();
-  const outsider = await owner();
-  const plan = await prisma.analysisPlan.create({
-    data: {
-      userId: f.user.id, projectId: f.project.id, pipelineId: "biogenius-v1", status: "locked",
-      paramsJson: "{}", cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 100,
-    },
-  });
-  const ctx = { params: Promise.resolve({ id: plan.id }) };
-  const walletBefore = await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } });
-  const retired = await confirm(request(f.token), ctx);
-  assert.equal(retired.status, 410, await retired.clone().text());
-  assert.equal((await retired.json()).error, "sku_track_removed");
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-
-  const historic = await prisma.job.create({
-    data: {
-      userId: f.user.id, projectId: f.project.id, planId: plan.id, pipelineId: plan.pipelineId,
-      adapter: "biogenius", status: "running", externalId: "existing-gateway-job",
-      cpus: 1, memMb: 512, timeSec: 30,
-    },
-  });
-  // Cancelling or failing a legacy job could return the plan to draft.
-  await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "draft" } });
-  assert.equal((await confirm(request(outsider.token), ctx)).status, 404);
-  const replay = await confirm(request(f.token), ctx);
-  assert.equal(replay.status, 200, await replay.clone().text());
-  const payload = await replay.json() as { job: { id: string }; legacyReadOnly: boolean };
-  assert.equal(payload.job.id, historic.id);
-  assert.equal(payload.legacyReadOnly, true);
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 1);
-  assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
-  assert.deepEqual(await prisma.job.findUniqueOrThrow({ where: { id: historic.id } }), historic);
-  assert.deepEqual(await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } }), walletBefore);
-});
-
-test("locked reviewed plans remain on the versioned runtime approval path", async () => {
-  const f = await owner();
-  const plan = await prisma.analysisPlan.create({
-    data: {
-      userId: f.user.id, projectId: f.project.id, pipelineId: "biogenius-v1", status: "locked",
-      paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
-      cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 100,
-    },
-  });
-  const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
-  assert.equal(response.status, 409);
-  assert.equal((await response.json()).error, "reviewed_plan_requires_runtime_approval");
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
+test("a proposal naming another owner's project or thread is refused before any write", async () => {
+  const f = await owner(), other = await owner();
+  const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  await assert.rejects(
+    () => createA1RunProposal({ userId: f.user.id, projectId: other.project.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "synthetic cross-owner read" } }),
+    /a1_project_not_found/,
+  );
+  await assert.rejects(
+    () => createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: other.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "synthetic cross-owner thread" } }),
+    /a1_conversation_not_found/,
+  );
+  assert.equal(await prisma.agentRun.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
   assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
 });
 
-test("the draft endpoint refuses legacy SKU requests before creating any records", async () => {
+test("a sealed snapshot changed after review is not silently dispatched", async () => {
   const f = await owner();
-  const { POST: createDraft } = await import("../src/app/api/plans/route");
-  const submit = (body: unknown) => createDraft(new Request("http://isolated.test/api/plans", {
+  const { createParkedRun } = await import("./support/park-run");
+  const parked = await createParkedRun(new Request("http://localhost/api/agent-runs", {
     method: "POST",
     headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, idempotencyKey: `tamper-${process.pid}`,
+      params: { execution: "a1", goal: "synthetic tamper" },
+    }),
   }));
-  const count = async () => ({
-    projects: await prisma.project.count({ where: { userId: f.user.id } }),
-    conversations: await prisma.conversation.count({ where: { userId: f.user.id } }),
-    plans: await prisma.analysisPlan.count({ where: { userId: f.user.id } }),
-    jobs: await prisma.job.count({ where: { userId: f.user.id } }),
-    bills: await prisma.taskBill.count({ where: { userId: f.user.id } }),
-  });
-  const before = await count();
-  const retired = await submit({ pipelineId: "biogenius-v1", params: { goal: "synthetic fixture" } });
-  assert.equal(retired.status, 410);
-  assert.equal((await retired.json()).error, "sku_track_removed");
-  assert.deepEqual(await count(), before);
-
-  const created = await submit({
-    pipelineId: "biogenius-v1", conversationId: f.conversation.id,
-    params: { execution: "a1", goal: "synthetic fixture", inputFileIds: [] },
-  });
-  assert.equal(created.status, 200, await created.clone().text());
-  const { plan } = await created.json() as { plan: { status: string } };
-  assert.equal(plan.status, "draft");
-  const after = await count();
-  assert.equal(after.plans, before.plans + 1);
-  assert.equal(after.jobs, before.jobs);
-  assert.equal(after.bills, before.bills);
+  assert.equal(parked.status, 201, await parked.clone().text());
+  const created = await parked.json() as { run: { id: string } };
+  const revision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId: created.run.id, revision: 1 } } });
+  const snapshot = JSON.parse(revision.planJson) as Record<string, unknown>;
+  await prisma.agentPlanRevision.update({ where: { id: revision.id }, data: {
+    planJson: JSON.stringify({ ...snapshot, sampleCount: 2,
+      params: { ...(snapshot.params as Record<string, unknown>), goal: "changed after review" } }),
+  } });
+  const response = await dispatch(created.run.id, f.token);
+  assert.equal(response.status, 409, await response.clone().text());
+  assert.equal((await response.json() as { error: string }).error, "plan_inputs_changed");
+  assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
 });
 
-test("unconfigured A1 refuses before financial approval instead of falling back to the old scheduler", async () => {
-  const f = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
-  const base = process.env.BIOGENIUS_A1_WORKER_URL; delete process.env.BIOGENIUS_A1_WORKER_URL;
-  try { assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 503); }
-  finally { process.env.BIOGENIUS_A1_WORKER_URL = base; }
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-  const run = await prisma.agentRun.findFirstOrThrow({ where: { planId: plan.id } });
-  assert.equal(run.status, "waiting_for_approval");
-});
-
-test("a historical plan with a job is never silently rewritten into A1", async () => {
+test("unconfigured A1 refuses before any write instead of falling back to the old scheduler", async () => {
   const f = await owner();
-  const { createDraftPlan } = await import("../src/lib/hpc/jobs");
-  const p = await createDraftPlan({ userId:f.user.id, projectId:f.project.id, conversationId:f.conversation.id, pipelineId:"biogenius-v1", params:{goal:"historical"} });
-  await prisma.job.create({ data:{id:randomUUID(),userId:f.user.id,projectId:f.project.id,planId:p.id,pipelineId:p.pipelineId,adapter:"mock",externalId:"historical",status:"completed",cpus:1,memMb:512,timeSec:30} });
-  await assert.rejects(lock(p.id,f.user.id),/已有运行记录/);
-  const saved = await prisma.analysisPlan.findUniqueOrThrow({where:{id:p.id}});
-  assert.equal(saved.paramsJson,p.paramsJson);
-});
-
-test("historical cards without a plan conversation FK cannot fall through to the old gateway", async () => {
-  const f = await owner(); const { createDraftPlan } = await import("../src/lib/hpc/jobs");
-  const p = await createDraftPlan({ userId:f.user.id, projectId:f.project.id, pipelineId:"biogenius-v1", params:{goal:"historical card"} });
-  for (let i=0;i<20;i++) await prisma.message.create({data:{conversationId:f.conversation.id,role:"assistant",content:"reference",payload:JSON.stringify({note:p.id})}});
-  await prisma.message.create({data:{conversationId:f.conversation.id,role:"assistant",content:"plan",payload:JSON.stringify({cards:[{kind:"plan",plan:{id:p.id}}]})}});
-  await prisma.analysisPlan.update({where:{id:p.id},data:{status:"locked"}});
-  assert.equal((await confirm(request(f.token), {params:Promise.resolve({id:p.id})})).status,409);
-  assert.equal(await prisma.job.count({where:{planId:p.id}}),0);
-  const migrated = await lock(p.id,f.user.id);assert.equal(JSON.parse(migrated.paramsJson).execution,"a1");
+  const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  const base = process.env.BIOMNI_A1_WORKER_URL; delete process.env.BIOMNI_A1_WORKER_URL;
+  try {
+    await assert.rejects(
+      () => createA1RunProposal({ userId: f.user.id, projectId: f.project.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "synthetic unconfigured" } }),
+      /a1_adapter_unconfigured/,
+    );
+  } finally { process.env.BIOMNI_A1_WORKER_URL = base; }
+  assert.equal(await prisma.agentRun.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
+  assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
 });

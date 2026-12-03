@@ -6,7 +6,7 @@
  * public-API SKUs (literature, database, structure, pharmacology): Tianhe
  * nodes have no internet, so those stay on the web host. Every other analysis
  * SKU is submitted through Tianhe when NODE_ENV=production or
- * BIOGENIUS_FORCE_TIANHE=1 (see src/lib/hpc/prod-offhost.ts and
+ * BIOMNI_FORCE_TIANHE=1 (see src/lib/hpc/prod-offhost.ts and
  * docs/tianhe-sku-matrix.md). Heavy SKUs are submitted to Tianhe yhbatch; the
  * in-process copies exist so tests and local adapters can recompute the same
  * contract on small inputs.

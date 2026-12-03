@@ -44,7 +44,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "bayer-partnership",
-    title: "BioAgent’s BioAgent to expand the use of AI agents in scientific research at Bayer",
+    title: "BioAgent to expand the use of AI agents in scientific research at Bayer",
     titleZh: "BioAgent 与拜耳达成合作：把智能体 AI 平台用于科研与分析",
     summary: "BioAgent and Bayer partner to deploy the agentic AI platform across scientific research and evaluation.",
     summaryZh: "BioAgent 与拜耳合作，将智能体 AI 平台部署到科学研究与评估流程中。",
@@ -296,7 +296,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "company-fundraising-announcement",
-    title: "Announcing BioAgent & BioAgent",
+    title: "Announcing BioAgent & BioAgent Lab",
     titleZh: "BioAgent 与 BioAgent Lab 发布",
     summary: "Announcing BioAgent and the Integrated Biology Environment, with a $13.5M seed round co-led by a16z and Menlo Ventures/Anthropic.",
     summaryZh: "正式发布 BioAgent 与首个整合生物学环境 BioAgent Lab，并公布由 Andreessen Horowitz 与 Menlo Ventures/Anthropic 共同领投的 1350 万美元种子轮。",

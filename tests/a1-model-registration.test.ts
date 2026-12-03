@@ -65,16 +65,16 @@ test("rejects an out-of-contract payload shape", () => {
 test("stays blocked unless receipt, a usable secret and a revocation source are configured", () => {
   const token = sign();
   assert.equal(readRegistrationEvidence({}), null);
-  assert.equal(readRegistrationEvidence({ BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: token }), null);
-  assert.equal(readRegistrationEvidence({ BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret }), null);
-  assert.equal(readRegistrationEvidence({ BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: "   ", BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret }), null);
-  assert.equal(readRegistrationEvidence({ BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: token, BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: "too-short" }), null);
+  assert.equal(readRegistrationEvidence({ BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: token }), null);
+  assert.equal(readRegistrationEvidence({ BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret }), null);
+  assert.equal(readRegistrationEvidence({ BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: "   ", BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret }), null);
+  assert.equal(readRegistrationEvidence({ BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: token, BIOMNI_A1_MODEL_REGISTRATION_SECRET: "too-short" }), null);
   // A receipt without any revocation source cannot be shown to be live.
-  assert.equal(readRegistrationEvidence({ BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: token, BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret }), null);
+  assert.equal(readRegistrationEvidence({ BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: token, BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret }), null);
   const evidence = readRegistrationEvidence({
-    BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: token,
-    BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret,
-    BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "receipt_2",
+    BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: token,
+    BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret,
+    BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "receipt_2",
   });
   assert.ok(evidence);
   assert.equal(evidence.receipt, token);

@@ -7,8 +7,8 @@
 | 分支 | feat/biomni-a1-strict-20261105 |
 | 生产 VERSION | d1826e56a13d802e645db46d7a28dff8f04cbfb2（代码 HEAD 之后又提交了 worker owner-thread 修复 64938d59） |
 | BUILD_ID | ccDj-Y3jh1TvkBKJ-8GV7 |
-| Feature flag | BIOGENIUS_AGENT_PROTOCOL=biomni-a1 |
-| 回滚点 | /opt/biogenius/releases/pre-strict-hotfix-<ts>、pre-strict-a1-final-<ts> |
+| Feature flag | BIOMNI_AGENT_PROTOCOL=biomni-a1 |
+| 回滚点 | /opt/biomni/releases/pre-strict-hotfix-<ts>、pre-strict-a1-final-<ts> |
 
 ## 架构
 
@@ -29,7 +29,7 @@
 
 - 新 systemd 单元 `a1-chat.service`（User=ubuntu，Delegate=cpu memory pids）
 - 启动脚本 `/usr/local/sbin/a1-chat-exec.sh`：创建并委派 `sandbox` cgroup，导出 `BIOMNI_SANDBOX_CGROUP_ROOT`
-- 代码：`/opt/biogenius/app/services/biomni-worker/a1_chat_server.py`、`a1_chat_sessions.py`
+- 代码：`/opt/biomni/app/services/biomni-worker/a1_chat_server.py`、`a1_chat_sessions.py`
 - 环境：`/etc/biomni-worker/chat.env`（token、端口 18792、会话上限/空闲时间）
 - nginx 8443 新增 `location /v1/chat/a1/` -> 127.0.0.1:18792，保留 Bearer 鉴权
 
@@ -50,9 +50,9 @@
 
 ## 回滚
 
-1. `sudo rsync -a --delete --exclude '/cache/' /opt/biogenius/releases/pre-strict-hotfix-<ts>/ /opt/biogenius/app/.next/`
-2. `sudo sed -i '/^BIOGENIUS_AGENT_PROTOCOL=/d' /opt/biogenius/biogenius.env`
-3. `sudo systemctl restart biogenius`
+1. `sudo rsync -a --delete --exclude '/cache/' /opt/biomni/releases/pre-strict-hotfix-<ts>/ /opt/biomni/app/.next/`
+2. `sudo sed -i '/^BIOMNI_AGENT_PROTOCOL=/d' /opt/biomni/biomni.env`
+3. `sudo systemctl restart biomni`
 4. 需要时 `sudo systemctl stop a1-chat a1-chat.socket 2>/dev/null || true`
 
 ## 2026-11-05 追加：Bash / R / 合并
@@ -153,7 +153,7 @@ BUILD_ID `BG2G-g5-Guo7-2Y7--1YE`，VERSION `2d294ec675edb5e8f73f2fdac300d0200178
 - 技能 99b62aa3 正文补 Outputs 路径、Step 6/7/8 与参数示例。
 - 科学审查已接真实 DeepSeek：/api/science-review 返回 Approach/Materials/Hallucinations/Limitations，并写回 message payload；生产实测 200。
 - 结果列表补文件大小列；计算帮助补 Runs 说明。
-- 支付：BIOGENIUS_LOCAL_WALLET=1、LIVE_PAYMENTS=1、cutover gate 打开；真实付款验证：微信/支付宝各 1.00 元，均 SUCCESS，钱包 19199→19399，ledger 已入账。
+- 支付：BIOMNI_LOCAL_WALLET=1、LIVE_PAYMENTS=1、cutover gate 打开；真实付款验证：微信/支付宝各 1.00 元，均 SUCCESS，钱包 19199→19399，ledger 已入账。
 - 登录改为手机号验证码唯一入口；未注册手机号验证码通过后自动建号（初始 50 元余额 + 默认项目）；连接器 OAuth 按用户选择标 n/a。
 - 补齐抓包真实路径 /settings?section=…；/settings?section=profile 200，section 导航高亮后像素差异从 26.8% 降到 7.87%。
 - 研究领域标签改为抓包英文（Genomics/Transcriptomics/…），兼容旧中文值；settings 25/25 测试通过。

@@ -11,9 +11,9 @@
     "maturity": "demo"
   },
   {
-    "id": "biogenius-v1",
-    "name": "BioAgent 多智能体分析",
-    "description": "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
+    "id": "biomni-v1",
+    "name": "BioAgent 自主分析",
+    "description": "A1 依据研究目标自主规划并执行工具链；单细胞、ChIP-seq、Hi-C 等通用分析入口",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 8,

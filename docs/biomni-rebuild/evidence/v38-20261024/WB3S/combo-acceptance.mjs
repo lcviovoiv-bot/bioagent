@@ -1,12 +1,12 @@
 // ============================================================================
 // 组合验收脚本：WB3S(TS) × WB4S(Go) 契约对齐
-// 用途：用 WB4S 交付的真实 Go `biogeniusd` 二进制（黑盒 HTTP）与 WB3S 测试里的
+// 用途：用 WB4S 交付的真实 Go `biomnid` 二进制（黑盒 HTTP）与 WB3S 测试里的
 //       FakeGoWallet 镜像（tests/go-authoritative-caller-matrix.test.ts）逐条对比
 //       8 条 freeze/settle/forfeit 契约，证明两者行为一致 → WB3S 的 TS 修复在真实
 //       Go 账本上成立。
 //
 // 运行方式（由 WB4S 的 ci-owned-postgres.py 包装，提供隔离 PG）：
-//   cd /e/biogenius/BioGenius_WB4S_v38
+//   cd /e/biomni/Biomni_WB4S_v38
 //   export GOROOT=/e/ResDomain/_tools/Go/go
 //   export PATH="/e/ResDomain/_tools/Go/go/bin:$PATH"
 //   python scripts/ci-owned-postgres.py \
@@ -29,7 +29,7 @@ import net from "node:net";
 // ---- 环境常量（硬约束：不碰真实库/付费模型，全部 loopback + 隔离 PG）----
 const GOROOT = "E:/ResDomain/_tools/Go/go";
 const GO_BIN = "E:/ResDomain/_tools/Go/go/bin/go.exe";
-const WB4S_CONTROL_DIR = "E:/biogenius/BioGenius_WB4S_v38/control";
+const WB4S_CONTROL_DIR = "E:/biomni/Biomni_WB4S_v38/control";
 const SERVICE_TOKEN = "combo-acceptance-token";
 
 const FAKE_SESSION_VALUE = "wb3r-seeded-session-token"; // 与 WB3S 测试文件一致
@@ -69,7 +69,7 @@ function freezeRequestNote(body) {
 async function httpJson(baseUrl, method, path, body, { cookie = "", serviceToken = "" } = {}) {
   const headers = { "content-type": "application/json" };
   if (cookie) headers["cookie"] = cookie;
-  if (serviceToken) headers["x-biogenius-service-token"] = serviceToken;
+  if (serviceToken) headers["x-biomni-service-token"] = serviceToken;
   const resp = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
@@ -198,7 +198,7 @@ function startFakeWallet() {
       }
 
       if (url.startsWith("/v1/internal/")) {
-        if (req.headers["x-biogenius-service-token"] !== SERVICE_TOKEN) {
+        if (req.headers["x-biomni-service-token"] !== SERVICE_TOKEN) {
           return json(401, { error: "bad service token" });
         }
       }
@@ -221,12 +221,12 @@ function startFakeWallet() {
   });
 }
 
-// ---- 真实 biogeniusd：构建 / migrate / serve ----
+// ---- 真实 biomnid：构建 / migrate / serve ----
 async function startRealGo() {
   const workDir = mkdtempSync(join(tmpdir(), "combo-go-"));
-  const bin = join(workDir, "biogeniusd.exe");
-  console.log(`[go] building biogeniusd -> ${bin}`);
-  execFileSync(GO_BIN, ["build", "-o", bin, "./cmd/biogeniusd"], {
+  const bin = join(workDir, "biomnid.exe");
+  console.log(`[go] building biomnid -> ${bin}`);
+  execFileSync(GO_BIN, ["build", "-o", bin, "./cmd/biomnid"], {
     cwd: WB4S_CONTROL_DIR,
     env: { ...process.env, GOROOT, CGO_ENABLED: "0", PATH: `E:/ResDomain/_tools/Go/go/bin;${process.env.PATH || ""}` },
     stdio: "pipe",
@@ -245,7 +245,7 @@ async function startRealGo() {
       ...process.env,
       DATABASE_URL: dbUrl,
       LISTEN_ADDR: `127.0.0.1:${port}`,
-      BIOGENIUS_CONTROL_SERVICE_TOKEN: SERVICE_TOKEN,
+      BIOMNI_CONTROL_SERVICE_TOKEN: SERVICE_TOKEN,
     },
     stdio: "ignore",
   });
@@ -253,7 +253,7 @@ async function startRealGo() {
   // readiness
   const deadline = Date.now() + 15000;
   for (;;) {
-    if (Date.now() > deadline) throw new Error("biogeniusd not ready");
+    if (Date.now() > deadline) throw new Error("biomnid not ready");
     try {
       const r = await fetch(`${baseUrl}/health`);
       await r.text();
@@ -305,7 +305,7 @@ async function main() {
   const fakeAssert = assertContract(fakeRes.results);
 
   // 打印逐条对照
-  console.log("\n================ 8 条契约对齐（真实 biogeniusd vs FakeGoWallet 镜像） ================");
+  console.log("\n================ 8 条契约对齐（真实 biomnid vs FakeGoWallet 镜像） ================");
   console.log("列: n=契约号  real=真实Go二进制  fake=FakeGoWallet镜像(TS测试)  match=语义签名一致");
   const names = [
     "1  首次freeze→200 {id,frozenFen}",

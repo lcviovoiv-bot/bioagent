@@ -3,8 +3,8 @@ import { appendFile, mkdir } from "fs/promises";
 import { dirname, join } from "path";
 
 /**
- * BioGenius outbound HPC-agent channel: protocol constants and the append-only
- * structured event trail for the pull agent (deploy/hpc-agent/biogenius_hpc_agent.py).
+ * BioAgent outbound HPC-agent channel: protocol constants and the append-only
+ * structured event trail for the pull agent (deploy/hpc-agent/biomni_hpc_agent.py).
  *
  * Deliberately schema-free: agent metadata that the rest of the app must read
  * survives in Job.workflowMetaJson (round-trip safe through parse/serialize),
@@ -22,7 +22,7 @@ export const DIRECT_UPLOAD_DEFAULT_BYTES = 8 * 1024 * 1024;
  * through the control plane. Env-overridable on both sides.
  */
 export function directUploadLimitBytes(): number {
-  const raw = process.env.BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES?.trim();
+  const raw = process.env.BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES?.trim();
   const parsed = raw ? Number.parseInt(raw, 10) : Number.NaN;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DIRECT_UPLOAD_DEFAULT_BYTES;
 }
@@ -95,7 +95,7 @@ export type AgentEvent = {
 };
 
 export function agentEventLogPath(): string {
-  return process.env.BIOGENIUS_AGENT_EVENT_LOG || join(process.cwd(), "data", "hpc-agent-events.ndjson");
+  return process.env.BIOMNI_AGENT_EVENT_LOG || join(process.cwd(), "data", "hpc-agent-events.ndjson");
 }
 
 /** Append one NDJSON event to the agent structured log trail. Never throws. */

@@ -17,7 +17,7 @@ function namesOf(ctx: RunnerContext): string[] {
 }
 
 export function tinyLpEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.BIOGENIUS_FBA_LP !== "0";
+  return env.BIOMNI_FBA_LP !== "0";
 }
 
 function codonAmino(codon: string): string {
@@ -42,7 +42,7 @@ export const fbaRunner: RealRunner = {
       throw new RunnerUserError("通量平衡只解小型化学计量 SBML。信号网络、扰动、基因敲除和 COBRApy 未接通。");
     }
     if (!tinyLpEnabled()) {
-      throw new RunnerUserError("简单 LP 求解器未启用（BIOGENIUS_FBA_LP=0）。已拒绝，不会返回占位通量。");
+      throw new RunnerUserError("简单 LP 求解器未启用（BIOMNI_FBA_LP=0）。已拒绝，不会返回占位通量。");
     }
     refuseOther(ctx, /^model\.(sbml|xml)$/i, "通量平衡只接受一个小型 SBML。");
     const xml = ctx.inputs.get("model.sbml") || ctx.inputs.get("model.xml");
@@ -68,7 +68,7 @@ export const fbaRunner: RealRunner = {
       logs: [],
       summary: `小型 SBML 的有界线性规划已解出，目标值 ${solved.objective.toFixed(4)}，反应 ${stoich.ids.length} 个。`,
       method: "稳态 Sv=0，通量夹在各自上下界内，用两阶段单纯形最大化线性目标。边界物种不进入化学计量矩阵。",
-      limitations: "不是 COBRApy、OptKnock 或动力学仿真。没有 scipy 时仍只用这段进程内单纯形；模型更大、无界、含速率规则或求解失败时直接拒绝。BIOGENIUS_FBA_LP=0 也会拒绝。",
+      limitations: "不是 COBRApy、OptKnock 或动力学仿真。没有 scipy 时仍只用这段进程内单纯形；模型更大、无界、含速率规则或求解失败时直接拒绝。BIOMNI_FBA_LP=0 也会拒绝。",
       outputs: [
         { id: "fba.fluxes", filename: "fluxes.tsv", kind: "table", contents: tsv(["reaction", "flux", "lower", "upper", "objective"], rows) },
         { id: "fba.objective", filename: "objective.tsv", kind: "table", contents: tsv(["objective", "status", "reactions"], [[solved.objective.toFixed(6), solved.status, String(stoich.ids.length)]]) },

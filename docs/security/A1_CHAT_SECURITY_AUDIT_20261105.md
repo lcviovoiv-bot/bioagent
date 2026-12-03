@@ -1,7 +1,7 @@
 # A1 chat security & abuse audit — 2026-11-05
 
 Scope: strict A1 chat path at `feat/biomni-a1-strict-20261105` (c9b42780), which is the
-revision deployed to `/opt/biogenius/app/services/biomni-worker`.
+revision deployed to `/opt/biomni/app/services/biomni-worker`.
 
 Surfaces reviewed:
 
@@ -29,7 +29,7 @@ Surfaces reviewed:
 
 | Actor | Capability |
 | --- | --- |
-| Authenticated BioGenius user | can start chat turns, upload/name project files, supply research answers; cannot reach the worker directly |
+| Authenticated BioAgent user | can start chat turns, upload/name project files, supply research answers; cannot reach the worker directly |
 | Malicious project collaborator / uploader | controls file names, paths and metadata values that become "project observations" |
 | Compromised or adversarial model output | fully controls `<execute>` bodies; code runs in the sandbox |
 | Local host user (unprivileged) | can reach 127.0.0.1 ports; token lives in root-only env files |
@@ -56,7 +56,7 @@ Surfaces reviewed:
 
 | ID | Severity | Area | Finding | Status |
 | --- | --- | --- | --- | --- |
-| A1 | High | Loop budget | `runBiomniA1` had no round or token ceiling at all: a model that never emits `<solution>` loops forever (each round = paid completion + sandbox exec). `BIOGENIUS_DIALOGUE_MAX_ROUNDS` was not wired into the strict path. | **Fixed** — operator ceiling wired (default remains unlimited for Biomni parity); token budget still unbounded → residual R1 |
+| A1 | High | Loop budget | `runBiomniA1` had no round or token ceiling at all: a model that never emits `<solution>` loops forever (each round = paid completion + sandbox exec). `BIOMNI_DIALOGUE_MAX_ROUNDS` was not wired into the strict path. | **Fixed** — operator ceiling wired (default remains unlimited for Biomni parity); token budget still unbounded → residual R1 |
 | A2 | High | HTTP framing | The worker ignored `Transfer-Encoding` and accepted duplicate `Content-Length`. Unread body bytes were then parsed as the next request: a chunked POST returned the JSON 422 **and** an HTML 501 page on the same connection. Classic parser-disagreement/pipelining primitive. | **Fixed** — TE and duplicate CL are rejected with 422 + `Connection: close` |
 | A3 | Medium | Prompt injection | Project observations (user-controlled names/paths/answers) were appended to the system prompt behind only the label "data, not instructions", unescaped. | **Fixed** — fenced `<project_observations>` JSON block, `<` escaped to `\u003c`, explicit untrusted-data rule |
 | A4 | Medium | Error disclosure | `/api/chat/stream` sent raw `e.message` to the browser for every non-clarification failure (Prisma/provider/path detail reaches a user-visible surface). | **Fixed** — `redactChatError` emits `{code:"chat_turn_failed", message:"对话失败"}`; detail is logged server-side only |
@@ -73,7 +73,7 @@ Surfaces reviewed:
 
 - A1 is a cost/availability issue, not a sandbox escape: each round is still bounded by
   the worker's 900 s exec timeout and cgroup CPU/memory limits, but the number of rounds
-  and total tokens were unbounded. The fix honours `BIOGENIUS_DIALOGUE_MAX_ROUNDS`
+  and total tokens were unbounded. The fix honours `BIOMNI_DIALOGUE_MAX_ROUNDS`
   (already documented for the native loop); default stays `Infinity`, so no behaviour
   change unless the operator opts in.
 - A2 mattered because the worker is an HTTP/1.1 keep-alive server: anything that makes
@@ -103,7 +103,7 @@ cgroup, `NoNewPrivileges=yes`, empty `CapabilityBoundingSet`):
 ## 4. Residual risks / follow-ups
 
 - **R1 (token budget):** rounds are capped only when the operator sets
-  `BIOGENIUS_DIALOGUE_MAX_ROUNDS`. A per-turn token budget (e.g. abort at N provider
+  `BIOMNI_DIALOGUE_MAX_ROUNDS`. A per-turn token budget (e.g. abort at N provider
   tokens) would bound cost even when the round count is unlimited.
 - **R2 (observation channel):** model output is persisted in `a1Events` and sent to the
   provider. The chat sandbox mounts no project files today, so observations cannot carry

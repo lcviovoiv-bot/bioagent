@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Persistent agent-run worker. Claims approved reviewed/A1 runs and advances
- * them one at a time. A1 remains disabled by BIOGENIUS_A1_ENABLED; reviewed
+ * them one at a time. A1 remains disabled by BIOMNI_A1_ENABLED; reviewed
  * tools use the configured Python interpreter.
  */
 import { workOneAgentRun } from "../services/biomni-worker/worker";
 
-const pollMs = Math.max(500, Number(process.env.BIOGENIUS_AGENT_WORKER_POLL_MS || 2000));
+const pollMs = Math.max(500, Number(process.env.BIOMNI_AGENT_WORKER_POLL_MS || 2000));
 let stopping = false;
 
 function stop(signal: string) {

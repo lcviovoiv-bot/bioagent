@@ -20,7 +20,7 @@ monitoring hook. Design rationale and the full config mapping are in
 
 Placeholders (`__APP_USER__`, `__A1_KERNEL_DIR__`, `__A1_KERNEL_DATA_DIR__`) must
 be replaced with host values before install. On `biomni-a1` the prototype used
-`/opt/biogenius/a1-kernel-prototype` and `/var/lib/biomni-kernel`; confirm both
+`/opt/biomni/a1-kernel-prototype` and `/var/lib/biomni-kernel`; confirm both
 on the host rather than assuming.
 
 ## Lifecycle
@@ -28,14 +28,14 @@ on the host rather than assuming.
 ### Install (operator action, not done by this branch)
 
 ```bash
-install -d -m 755 /opt/biogenius/a1-kernel        # __A1_KERNEL_DIR__
+install -d -m 755 /opt/biomni/a1-kernel        # __A1_KERNEL_DIR__
 install -d -m 700 /var/lib/biomni-kernel          # __A1_KERNEL_DATA_DIR__
-install -d -m 755 /opt/biogenius/a1-kernel/app
+install -d -m 755 /opt/biomni/a1-kernel/app
 install -m 644 services/biomni-worker/a1_kernel_adapter.py \
               services/biomni-worker/a1_kernel_contract.py \
               services/biomni-worker/a1_kernel_server.py \
-              /opt/biogenius/a1-kernel/app/
-install -m 755 deploy/a1-kernel/healthcheck-a1-kernel.sh /opt/biogenius/a1-kernel/
+              /opt/biomni/a1-kernel/app/
+install -m 755 deploy/a1-kernel/healthcheck-a1-kernel.sh /opt/biomni/a1-kernel/
 install -m 644 deploy/a1-kernel/a1-kernel.service /etc/systemd/system/a1-kernel.service
 install -m 644 deploy/a1-kernel/a1-kernel-healthcheck.service /etc/systemd/system/
 install -m 644 deploy/a1-kernel/a1-kernel-healthcheck.timer /etc/systemd/system/
@@ -50,7 +50,7 @@ If the files were copied from a Windows checkout (core.autocrlf=true), strip CR
 before installing the shell script — `bash`/systemd reject CRLF:
 
 ```bash
-sed -i 's/\r$//' /opt/biogenius/a1-kernel/healthcheck-a1-kernel.sh
+sed -i 's/\r$//' /opt/biomni/a1-kernel/healthcheck-a1-kernel.sh
 sed -i 's/\r$//' /etc/systemd/system/a1-kernel*.service /etc/systemd/system/a1-kernel-healthcheck.timer
 ```
 
@@ -79,8 +79,8 @@ stream error and the user retries the turn (no silent partial answer).
 ```bash
 systemctl disable --now a1-kernel-healthcheck.timer
 systemctl disable --now a1-kernel.service
-# the Next.js side rolls back independently: unset BIOGENIUS_A1_KERNEL in
-# /opt/biogenius/biogenius.env and restart biogenius.service. The kernel unit may
+# the Next.js side rolls back independently: unset BIOMNI_A1_KERNEL in
+# /opt/biomni/biomni.env and restart biomni.service. The kernel unit may
 # stay installed and stopped; it is not reachable when the flag is unset.
 ```
 
@@ -112,7 +112,7 @@ only; bodies, prompts and generated code are never logged.
 The turn POST is one long-lived SSE response (`text/event-stream`). The nginx
 location must disable buffering (`proxy_buffering off;` or rely on the
 `X-Accel-Buffering: no` header the server sets) and use a read timeout longer
-than the turn deadline (client sends `BIOGENIUS_A1_KERNEL_TIMEOUT_MS`, default
+than the turn deadline (client sends `BIOMNI_A1_KERNEL_TIMEOUT_MS`, default
 900 s; server caps a turn at 3600 s). Keep the listener loopback-only; nginx is
 the only inbound path.
 

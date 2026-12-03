@@ -256,7 +256,7 @@ async function executeAction(
     writeFileSync(file, content, "utf8");
     // Curated lessons enter retrieval immediately (best-effort — the file above
     // is the durable record; the vector index can be rebuilt any time).
-    if (process.env.BIOGENIUS_RAG !== "0") {
+    if (process.env.BIOMNI_RAG !== "0") {
       void (async () => {
         try {
           const meta = parseLessonMeta(content);
@@ -269,7 +269,7 @@ async function executeAction(
             source: meta?.source || "llm",
             createdAt: meta?.createdAt || new Date().toISOString(),
             title: content.match(/^# (.+)$/m)?.[1] || jobId,
-            markdown: content.replace(/<!-- biogenius-lesson \{.*?\} -->\n?/, ""),
+            markdown: content.replace(/<!-- biomni-lesson \{.*?\} -->\n?/, ""),
           });
         } catch {
           /* index refresh is best-effort */
@@ -350,13 +350,24 @@ async function executeAction(
     let pushed = false;
     let compareUrl = "";
     try {
-      const remote = git("remote get-url origin").includes("git@github.com")
-        ? "origin"
-        : "git@github.com:lcviovoiv-bot/BioGenius.git";
-      git(`push ${remote} ${JSON.stringify(branch)}:${JSON.stringify(branch)}`);
+      // Always push to origin. The previous version fell back to a hard-coded SSH URL
+      // for the archived research repository whenever origin was not SSH, so on an
+      // HTTPS checkout an AI-proposed commit would land in that other repository and
+      // the returned compare URL would point at it too. There is no correct fallback
+      // here: if origin is absent the `remote get-url` call throws, `pushed` stays
+      // false, and the caller sees that in opsAudit.
+      const originUrl = git("remote get-url origin");
+      git(`push origin ${JSON.stringify(branch)}:${JSON.stringify(branch)}`);
       pushed = true;
-      const repoPath = remote === "origin" ? git("remote get-url origin").replace(/^git@github\.com:/, "").replace(/\.git$/, "") : "lcviovoiv-bot/BioGenius";
-      compareUrl = `https://github.com/${repoPath}/compare/main...${branch}`;
+      const repoPath = originUrl
+        .replace(/^git@github\.com:/, "")
+        .replace(/^ssh:\/\/git@github\.com\//, "")
+        .replace(/^https?:\/\/github\.com\//, "")
+        .replace(/\/+$/, "")
+        .replace(/\.git$/, "");
+      if (/^[\w.-]+\/[\w.-]+$/.test(repoPath)) {
+        compareUrl = `https://github.com/${repoPath}/compare/main...${branch}`;
+      }
     } catch {
       pushed = false;
     }

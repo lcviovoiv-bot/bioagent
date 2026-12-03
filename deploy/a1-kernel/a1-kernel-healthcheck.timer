@@ -8,7 +8,7 @@
 # `a1-kernel-healthcheck`.
 [Unit]
 Description=Run the BioAgent A1 kernel healthcheck every minute
-Documentation=https://github.com/lcviovoiv-bot/BioGenius
+Documentation=https://github.com/lcviovoiv-bot/bioagent
 
 [Timer]
 OnCalendar=*:0/1

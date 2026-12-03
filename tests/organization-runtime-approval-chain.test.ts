@@ -1,5 +1,5 @@
 // WB-03R2：unknown 资金态必须经过真实审批 API。从
-// src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts 的 POST 进入：
+// src/lib/agent/runtime/approve-and-dispatch.ts 的 POST 进入：
 // 合法本地登录态（签名 session token）→ locked plan → 正确 inputHash/快照/budget/预检
 // → control 冻结 transport stub 模拟「请求已发出、响应丢失」。
 // 断言真实 HTTP 状态、run 进入 funding_unknown、事件、job/reservation/window/账本
@@ -19,12 +19,17 @@ const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 process.env.SESSION_SECRET = "wb03r2-approval-test-secret";
+// The lost-freeze-response fence only exists for a control-ledger run. Under the
+// default `biomni` gate a run is funded as usage: no control call is made, so
+// there is no unknown outcome to surface. Pin the documented rollback switch and
+// keep the assertion on the real 503 rather than deleting the branch's coverage.
+process.env.BIOMNI_A1_GATE = "frozen";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let billing: typeof import("../src/lib/agent/runtime/billing");
-let store: typeof import("../src/lib/agent/runtime/store");
+type RunSpec = import("../src/lib/agent/runtime/run-spec").RunSpec;
 let auth: typeof import("../src/lib/auth");
-let POST: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let POST: typeof import("../src/lib/agent/runtime/approve-and-dispatch").approveAndDispatchRun;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -52,9 +57,8 @@ before(async () => {
   }
   ({ prisma } = await import("../src/lib/db"));
   billing = await import("../src/lib/agent/runtime/billing");
-  store = await import("../src/lib/agent/runtime/store");
   auth = await import("../src/lib/auth");
-  ({ POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ approveAndDispatchRun: POST } = await import("../src/lib/agent/runtime/approve-and-dispatch"));
 });
 
 after(async () => {
@@ -91,13 +95,15 @@ async function seed() {
   const { insertRuntimeFundingEpoch, insertRuntimeFundingOrigin } = await import("./fixtures/runtime-schema-setup");
   const epochId = await insertRuntimeFundingEpoch(prisma, { userId, projectId: project.id });
   const params = { organizationId };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1, estimateFen: 0 } });
-  const inputHash = await store.hashPlanInputs(plan);
-  const snapshot = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC };
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1 };
+  const { hashRunSpecRecords } = await import("../src/lib/agent/runtime/run-spec");
+  const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = hashRunSpecRecords(spec, []);
+  const snapshot = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: plan.sampleCount };
   const run = await prisma.agentRun.create({
     data: {
-      userId, projectId: project.id, planId: plan.id, status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `wb03r2-${s}`,
+      userId, projectId: project.id, status: "waiting_for_approval",
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: `wb03r2-${s}`,
       inputHash, budgetJson: JSON.stringify({ maxCostFen: BODY_BUDGET.maxCostFen }),
     },
   });
@@ -117,9 +123,9 @@ describe("organization runtime approval chain through the real POST route (WB-03
   it("a lost control-freeze response lands the run in funding_unknown with real HTTP 503 and stays isolated", async () => {
     const f = await seed();
     const originalFetch = globalThis.fetch;
-    const previousProxy = process.env.BIOGENIUS_CONTROL_PROXY;
+    const previousProxy = process.env.BIOMNI_CONTROL_PROXY;
     try {
-      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      process.env.BIOMNI_CONTROL_PROXY = "1";
       // transport stub 只证明协议分支：模拟请求已到达 Go、响应丢失。真实 Go 未验证。
       globalThis.fetch = (async () => { throw new Error("upstream response lost"); }) as typeof fetch;
 
@@ -173,7 +179,7 @@ describe("organization runtime approval chain through the real POST route (WB-03
       assert.equal(walletAfterRepeat.availableFen, 100_000);
       assert.equal(walletAfterRepeat.frozenFen, 0);
     } finally {
-      if (previousProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY; else process.env.BIOGENIUS_CONTROL_PROXY = previousProxy;
+      if (previousProxy === undefined) delete process.env.BIOMNI_CONTROL_PROXY; else process.env.BIOMNI_CONTROL_PROXY = previousProxy;
       globalThis.fetch = originalFetch;
       await prisma.$disconnect().catch(() => undefined);
     }

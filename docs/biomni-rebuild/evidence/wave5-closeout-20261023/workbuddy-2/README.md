@@ -13,8 +13,8 @@
 
 ## 工作目录
 
-- 父 worktree：`E:\workbuddy\biogenius\wt-wb2-parent`
-- 子 worktree：`E:\workbuddy\biogenius\wt-wb2`
+- 父 worktree：`E:\workbuddy\biomni\wt-wb2-parent`
+- 子 worktree：`E:\workbuddy\biomni\wt-wb2`
 
 ## 父 #228 修正内容
 

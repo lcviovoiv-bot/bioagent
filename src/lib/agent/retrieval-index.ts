@@ -20,8 +20,8 @@ export const PIPELINE_RETRIEVAL: Record<
     aliases: ["fastq 全流程", "fastq rna", "hisat2"],
     keywords: ["fastq", "fastp", "featurecounts"],
   },
-  "biogenius-v1": {
-    aliases: ["biogenius", "多智能体", "chip-seq", "hi-c", "单细胞规划"],
+  "biomni-v1": {
+    aliases: ["biomni", "多智能体", "chip-seq", "hi-c", "单细胞规划"],
     keywords: ["plan agent", "execute", "debug", "check"],
   },
   "scrna-seq-v1": {

@@ -76,7 +76,7 @@
   ✔ control off keeps the local Prisma authority branch intact (107.3862ms)
 prisma:error 
 Invalid `prisma.taskBill.create()` invocation in
-D:\Bioserver\biogenius-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
+D:\Bioserver\biomni-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
 
   138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
   139 const controlBillId = typeof body.id === "string" ? body.id : "";
@@ -86,7 +86,7 @@ Unique constraint failed on the fields: (`jobId`)
   ✔ unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze (108.0614ms)
 prisma:error 
 Invalid `prisma.taskBill.create()` invocation in
-D:\Bioserver\biogenius-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
+D:\Bioserver\biomni-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
 
   138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
   139 const controlBillId = typeof body.id === "string" ? body.id : "";

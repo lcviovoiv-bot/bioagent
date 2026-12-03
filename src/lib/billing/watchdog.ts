@@ -18,12 +18,11 @@ export function accruedFen(input: {
 
 export async function tickWatchdog(jobId?: string) {
   // List polling is the production poller for Tianhe jobs. A previous tick can
-  // mark a job failed from the adapter without closing its bill; heal those,
-  // and confirming plans whose confirm was interrupted, before looking at
-  // still-active work. Scoped ticks (syncJob) only close that job's bill so
-  // they don't revert an unrelated in-flight approve.
+  // mark a job failed from the adapter without closing its bill; heal those
+  // before looking at still-active work. Scoped ticks (syncJob) only close that
+  // job's bill.
   try {
-    const { finalizeOpenTerminalBills, recoverStuckConfirmations } = await import("@/lib/hpc/jobs");
+    const { finalizeOpenTerminalBills } = await import("@/lib/hpc/jobs");
     // The generic terminal sweep can close bills. Exclude persisted runtime
     // bindings and ambiguous runtime hints before invoking it per job.
     const terminal = await prisma.job.findMany({where:{...(jobId ? {id:jobId} : {}),status:{in:["failed","cancelled","completed","paused_forfeit"]},bill:{is:{status:"running"}}},select:{id:true,updatedAt:true},take:jobId ? 1 : 25,orderBy:{updatedAt:"asc"}});
@@ -35,7 +34,6 @@ export async function tickWatchdog(jobId?: string) {
       // Do not overwrite a concurrent update or change execution timestamps.
       await prisma.job.updateMany({where:{id:candidate.id,updatedAt:candidate.updatedAt,bill:{is:{status:"running"}}},data:{updatedAt:new Date()}});
     }
-    if (!jobId) await recoverStuckConfirmations();
   } catch (error) {
     console.error("[watchdog] terminal sweep failed", error);
   }
@@ -92,7 +90,7 @@ export async function tickWatchdog(jobId?: string) {
             const { finalizeTerminalJob } = await import("@/lib/hpc/jobs");
             const fresh = await prisma.job.findUnique({
               where: { id: job.id },
-              include: { bill: true, plan: true },
+              include: { bill: true },
             });
             if (fresh) await finalizeTerminalJob(fresh);
             results.push({ jobId: job.id, action: st.status });

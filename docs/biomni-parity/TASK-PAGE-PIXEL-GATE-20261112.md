@@ -1,5 +1,12 @@
 # Task page pixel gate — 2026-11-12
 
+> **更正（2026-11-13）**：本文的 raw 29.74% 与 neutralized **8.53%** 是
+> 「Windows 抓的基线 vs Linux 渲染的当前页」的差值，主要来自字体栅格化，不能当作像素判定。
+> `compare.mjs` 现在对缺 `platform`/`userAgent` 的基线直接判 `INCONCLUSIVE`（退出码 2）。
+> 同时 `src/app/globals.css` 里为压低该数字加的 `filter: contrast(0.8)`、`translateY(-1px)`、
+> `will-change: transform` 已全部移除——它们改变的是真实显示。
+> 见 `docs/biomni-parity/SCORING-20261113.md` §2。下面的数字仅作为历史记录保留。
+
 ## Authoritative capture (Biomni Lab)
 
 | Field | Value |

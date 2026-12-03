@@ -36,21 +36,21 @@
 
 ```bash
 # 1. 备份
-sudo -u biogenius /opt/biogenius/backup-db.sh
-sudo tar czf /opt/biogenius/backups/next-before-pro-$(date +%Y%m%d-%H%M%S).tgz -C /opt/biogenius/app .next
+sudo -u biomni /opt/biomni/backup-db.sh
+sudo tar czf /opt/biomni/backups/next-before-pro-$(date +%Y%m%d-%H%M%S).tgz -C /opt/biomni/app .next
 
 # 2. 代码与依赖
-sudo -u biogenius git -C /opt/biogenius/app fetch origin
-sudo -u biogenius git -C /opt/biogenius/app reset --hard <release-sha>
-cd /opt/biogenius/app && sudo -u biogenius npx prisma generate
+sudo -u biomni git -C /opt/biomni/app fetch origin
+sudo -u biomni git -C /opt/biomni/app reset --hard <release-sha>
+cd /opt/biomni/app && sudo -u biomni npx prisma generate
 
 # 3. 数据库增量（只加表/列）
-sudo -u biogenius env DATABASE_URL='file:./dev.db' node /opt/biogenius/app/scripts/apply-pro-migration.mjs
+sudo -u biomni env DATABASE_URL='file:./dev.db' node /opt/biomni/app/scripts/apply-pro-migration.mjs
 
 # 4. 发布构建产物
-rsync -a --delete --exclude '/cache/' ~/next-ship/ /opt/biogenius/app/.next/
-sudo chown -R biogenius:biogenius /opt/biogenius/app/.next
-sudo systemctl restart biogenius biogenius-gateway
+rsync -a --delete --exclude '/cache/' ~/next-ship/ /opt/biomni/app/.next/
+sudo chown -R biomni:biomni /opt/biomni/app/.next
+sudo systemctl restart biomni biomni-gateway
 ```
 
 `.next` 由本地 `node deploy/tencent-cloud/release-provenance.mjs build` 生成，需在工作区干净时执行。
@@ -69,8 +69,8 @@ sudo systemctl restart biogenius biogenius-gateway
 
 ## 回滚
 
-1. `sudo -u biogenius git -C /opt/biogenius/app reset --hard <previous-sha>`；
+1. `sudo -u biomni git -C /opt/biomni/app reset --hard <previous-sha>`；
 2. `npx prisma generate`；
 3. 解压上一步的 `.next` 备份；
 4. 数据库新增表可保留（旧代码不读），无需删除；`JobPriority` 与 `Job.priority` 均有默认值或不被旧代码读取；
-5. `systemctl restart biogenius biogenius-gateway`，按上表复测。
+5. `systemctl restart biomni biomni-gateway`，按上表复测。

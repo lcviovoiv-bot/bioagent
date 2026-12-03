@@ -1,5 +1,6 @@
 import { inferInputKind, type InputKind } from "@/lib/files";
 import { parseMeta, parseTsv } from "@/lib/pipelines/deseq";
+import { decodeTable, toCanonicalTsv } from "@/lib/data/table-decode";
 
 export type DataIssue = {
   level: "error" | "warn" | "info";
@@ -19,12 +20,16 @@ export type FileProfile = {
   groups?: Record<string, number>;
   issues: DataIssue[];
   suggestedPipeline?: "bulk-rnaseq-v1" | "plot-agent-v1" | "unknown";
-  cleanedText?: string;
+  /**
+   * Tab-separated projection of the file for pipeline staging only.
+   * The uploaded bytes are never replaced by this text.
+   */
+  canonicalText?: string;
   summary: string;
 };
 
 export type DataContract = {
-  version: "biogenius.data-contract/v1";
+  version: "biomni.data-contract/v1";
   ready: boolean;
   blockingIssues: DataIssue[];
   files: Array<{
@@ -66,44 +71,27 @@ export function detectTableKind(filename: string, text: string): InputKind {
   return inferInputKind(filename);
 }
 
+/**
+ * Canonical TSV for pipeline staging. Quote-aware (RFC 4180) and delimiter-aware,
+ * but it no longer renames headers: the file the user downloads must still say
+ * `id`, `sample_id`, whatever they wrote.
+ *
+ * @deprecated name kept for callers/tests; prefer `toCanonicalTsv(decodeTable(...))`.
+ */
 export function cleanTableText(text: string): string {
-  const rows = text
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim() && !l.trim().startsWith("#"));
-  if (!rows.length) return "";
-  const delim = rows[0].includes("\t") ? "\t" : ",";
-  const parsed = rows.map((l) => l.split(delim).map((c) => c.trim()));
-  if (parsed[0]) {
-    parsed[0] = parsed[0].map((h) => {
-      const x = h.toLowerCase();
-      if (x === "id" || x === "sample_id" || x === "sampleid") return "sample";
-      if (x === "condition" || x === "cond" || x === "treatment") return "group";
-      if (x === "genes" || x === "gene_id" || x === "geneid" || x === "symbol") return "gene";
-      if (x === "log2foldchange" || x === "log2_fold_change") return "log2FC";
-      if (x === "p-value" || x === "p.value" || x === "pval") return "pvalue";
-      if (x === "p.adj" || x === "fdr" || x === "qvalue" || x === "adj.p.val") return "padj";
-      if (x === "basemean" || x === "base_mean") return "baseMean";
-      return h;
-    });
-  }
-  const width = Math.max(...parsed.map((r) => r.length));
-  const keep: boolean[] = Array.from({ length: width }, (_, i) => parsed.some((r) => (r[i] || "").trim()));
-  const slim = parsed.map((r) => r.filter((_, i) => keep[i]));
-  return slim.map((r) => r.join("\t")).join("\n") + "\n";
+  return toCanonicalTsv(decodeTable(text));
 }
 
 export function profileTableFile(input: { name: string; text: string; declaredKind?: InputKind }): FileProfile {
-  const cleanedText = cleanTableText(input.text);
+  const table = decodeTable(input.text);
+  const canonicalText = toCanonicalTsv(table);
   const declaredKind = input.declaredKind || inferInputKind(input.name);
-  const detectedKind = detectTableKind(input.name, cleanedText || input.text);
+  const detectedKind = detectTableKind(input.name, canonicalText || input.text);
   const issues: DataIssue[] = [];
-  const rows = parseTsv(cleanedText);
-  const headers = rows[0] || [];
-  const body = rows.slice(1);
+  const headers = table.headers;
+  const body = table.rows;
 
-  if (!rows.length) {
+  if (!headers.length) {
     issues.push({ level: "error", code: "empty", message: "文件为空或无法解析" });
   }
   if (declaredKind !== detectedKind) {
@@ -144,7 +132,7 @@ export function profileTableFile(input: { name: string; text: string; declaredKi
   } else if (detectedKind === "metadata") {
     suggestedPipeline = "bulk-rnaseq-v1";
     try {
-      const meta = parseMeta(cleanedText);
+      const meta = parseMeta(canonicalText);
       samples = meta.map((m) => m.sample);
       groups = {};
       for (const m of meta) groups[m.group] = (groups[m.group] || 0) + 1;
@@ -208,7 +196,7 @@ export function profileTableFile(input: { name: string; text: string; declaredKi
     groups,
     issues,
     suggestedPipeline,
-    cleanedText,
+    canonicalText,
     summary,
   };
 }
@@ -277,7 +265,7 @@ export function buildDataContract(
   const counts = profiles.find((p) => p.detectedKind === "counts");
   const meta = profiles.find((p) => p.detectedKind === "metadata");
   return {
-    version: "biogenius.data-contract/v1",
+    version: "biomni.data-contract/v1",
     ready: blockingIssues.length === 0 && report.readyFor.length > 0,
     blockingIssues,
     files: profiles.map((profile) => ({

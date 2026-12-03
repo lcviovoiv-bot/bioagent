@@ -1,12 +1,18 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, and
+// a repo-relative `prisma/settings-test.db` cannot be reset reliably — the delete
+// below races the previous run's engine, fails silently, and the suite then
+// collides on the fixed u-settings-* ids.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
+import { rm } from "fs/promises";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./settings-test.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 const TEST_SECRET = "settings-test-secret-0123456789abcdef";
-process.env.BIOGENIUS_SETTINGS_SECRET = TEST_SECRET;
+process.env.BIOMNI_SETTINGS_SECRET = TEST_SECRET;
 
 const UA = "u-settings-a";
 const UB = "u-settings-b";
@@ -100,9 +106,6 @@ async function integrationTest(key: string, session = sessionA, userId = UA) {
 }
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/settings-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/settings-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -137,8 +140,7 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/settings-test.db").catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("settings auth boundary", () => {
@@ -452,14 +454,14 @@ describe("settings integrations", () => {
   });
 
   it("fails closed when the sealing secret is missing", async () => {
-    const saved = process.env.BIOGENIUS_SETTINGS_SECRET;
-    delete process.env.BIOGENIUS_SETTINGS_SECRET;
+    const saved = process.env.BIOMNI_SETTINGS_SECRET;
+    delete process.env.BIOMNI_SETTINGS_SECRET;
     try {
       const response = await integrationPut({ key: "synapse", apiKey: "synapse-key-123456" });
       assert.equal(response.status, 503);
       assert.equal(((await response.json()) as Json).error, "settings_secret_unavailable");
     } finally {
-      process.env.BIOGENIUS_SETTINGS_SECRET = saved;
+      process.env.BIOMNI_SETTINGS_SECRET = saved;
     }
   });
 

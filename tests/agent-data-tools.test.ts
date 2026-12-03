@@ -1,5 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "child_process";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { mkdtempSync } from "node:fs";
@@ -11,7 +12,7 @@ const testDirectory = mkdtempSync(join(tmpdir(), "agent-data-tools-"));
 const dbFile = join(testDirectory, "fixture.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 
@@ -107,15 +108,15 @@ describe("智生 data tools", () => {
   it("cancelled classifier cannot fall through to a proposal or another model call", async (t) => {
     const { prisma } = await import("../src/lib/db");
     const { runZhisheng } = await import("../src/lib/agent/engine");
-    const beforePlans = await prisma.analysisPlan.count({ where: { userId: UID } });
+    
     const controller = new AbortController();
     const previousKey = process.env.LLM_API_KEY;
-    const previousMode = process.env.BIOGENIUS_CHAT_LLM;
+    const previousMode = process.env.BIOMNI_CHAT_LLM;
     process.env.LLM_API_KEY = "synthetic";
-    process.env.BIOGENIUS_CHAT_LLM = "1";
+    process.env.BIOMNI_CHAT_LLM = "1";
     t.after(() => {
       if (previousKey === undefined) delete process.env.LLM_API_KEY; else process.env.LLM_API_KEY = previousKey;
-      if (previousMode === undefined) delete process.env.BIOGENIUS_CHAT_LLM; else process.env.BIOGENIUS_CHAT_LLM = previousMode;
+      if (previousMode === undefined) delete process.env.BIOMNI_CHAT_LLM; else process.env.BIOMNI_CHAT_LLM = previousMode;
     });
     let calls = 0;
     t.mock.method(globalThis, "fetch", async () => {
@@ -126,7 +127,7 @@ describe("智生 data tools", () => {
     await assert.rejects(() => runZhisheng({ userId: UID, query: "请检查上传数据并分析差异基因", signal: controller.signal }),
       { message: "agent_model_request_aborted" });
     assert.equal(calls, 1);
-    assert.equal(await prisma.analysisPlan.count({ where: { userId: UID } }), beforePlans);
+    await assertNoPlanLayer(prisma, "data tools write no plan row");
   });
 
   it("lists same-named files separately by path", async () => {
@@ -150,7 +151,9 @@ describe("智生 data tools", () => {
       { projectId: PID },
     );
     assert.match(out, /counts\.tsv/);
-    assert.match(out, /共 4 行/);
+    // Data rows only: the header is not a row. Counting it here is what let the
+    // narrative say `n = 4` for a 3-sample table.
+    assert.match(out, /共 3 行数据（不含表头）/);
     assert.match(out, /约 4 列/);
     assert.match(out, /Tp53/);
     assert.match(out, /treat1/);
@@ -158,10 +161,19 @@ describe("智生 data tools", () => {
 
   it("clamps the requested row count to the preview ceiling", async () => {
     const { runDataTool, PREVIEW_MAX_ROWS } = await import("../src/lib/agent/data-tools");
-    const out = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 9999 }), {
+    assert.ok(PREVIEW_MAX_ROWS >= 2, "the ceiling must leave room for a two-row preview");
+    // The fixture only holds 3 data rows, so an over-large request is bounded by
+    // the file itself; a request of 1 proves the clamp and the slicing both work.
+    const all = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 9999 }), {
       projectId: PID,
     });
-    assert.match(out, new RegExp(`前 ${Math.min(PREVIEW_MAX_ROWS, 4)} 行`));
+    assert.match(all, /前 3 行/);
+    const one = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 1 }), {
+      projectId: PID,
+    });
+    assert.match(one, /前 1 行/);
+    assert.match(one, /Tp53/);
+    assert.doesNotMatch(one, /Myc/, "a one-row preview must stop after the first data row");
   });
 
   it("explains what exists when the name is wrong", async () => {
@@ -201,7 +213,7 @@ describe("智生 tool loop (LLM)", () => {
   it("feeds the uploaded rows back to the model before answering", async () => {
     const previousBase = process.env.DEEPSEEK_BASE_URL;
     process.env.DEEPSEEK_BASE_URL = "https://api.deepseek.com";
-    process.env.BIOGENIUS_CHAT_LLM = "";
+    process.env.BIOMNI_CHAT_LLM = "";
     process.env.DEEPSEEK_API_KEY = "test-key";
 
     const bodies: { messages: { role: string; content?: string; tool_calls?: unknown[] }[]; tools?: unknown[]; thinking?: { type: string } }[] = [];
@@ -251,7 +263,7 @@ describe("智生 tool loop (LLM)", () => {
       assert.match(reply, /3 个样本/);
     } finally {
       globalThis.fetch = realFetch;
-      process.env.BIOGENIUS_CHAT_LLM = "0";
+      process.env.BIOMNI_CHAT_LLM = "0";
       delete process.env.DEEPSEEK_API_KEY;
       if (previousBase === undefined) delete process.env.DEEPSEEK_BASE_URL;
       else process.env.DEEPSEEK_BASE_URL = previousBase;

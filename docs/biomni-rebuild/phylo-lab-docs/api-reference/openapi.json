@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Phylo API \u2014 V1",
-    "description": "Public API for Phylo, the biomedical AI agent platform.",
+    "title": "BioAgent API \u2014 V1",
+    "description": "Public API for BioAgent, the biomedical AI agent platform.",
     "version": "0.1.0"
   },
   "paths": {
@@ -1954,7 +1954,8 @@
           "generator": {
             "type": "string",
             "title": "Generator",
-            "default": "biomni"
+            "description": "Always `bioagent`. Only AI-generated assistant messages carry this object; non-AI messages return null.",
+            "default": "bioagent"
           },
           "model_ids": {
             "anyOf": [
@@ -3713,8 +3714,8 @@
   },
   "servers": [
     {
-      "url": "https://api.phylo.bio/v1",
-      "description": "Self-serve platform. Enterprise customers should contact the Phylo team to get their API base URL. Learn more at https://phylo.bio/enterprise."
+      "url": "https://bioagent.cloud/api/v1",
+      "description": "BioAgent public API base URL. Every endpoint in this specification is served from this host."
     }
   ]
 }

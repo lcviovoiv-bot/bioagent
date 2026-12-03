@@ -21,7 +21,7 @@ const SKIP = ["protein-design-v1", "sc-foundation-v1"] as const;
  * `python`, which fails immediately, so probe before trusting a candidate.
  */
 function resolvePython(): string | null {
-  const explicit = process.env.BIOGENIUS_TEST_PYTHON?.trim();
+  const explicit = process.env.BIOMNI_TEST_PYTHON?.trim();
   const candidates = explicit
     ? [explicit]
     : process.platform === "win32"
@@ -86,13 +86,13 @@ describe("batch J fail-closed runners", () => {
     assert.match(await fba.out("REPORT.md"), /不会返回占位通量|单纯形/);
     await rm(fba.workDir, { recursive: true, force: true });
 
-    const previous = process.env.BIOGENIUS_FBA_LP;
-    process.env.BIOGENIUS_FBA_LP = "0";
+    const previous = process.env.BIOMNI_FBA_LP;
+    process.env.BIOMNI_FBA_LP = "0";
     try {
-      await assert.rejects(() => runDemo("fba-metabolic-v1"), /BIOGENIUS_FBA_LP/);
+      await assert.rejects(() => runDemo("fba-metabolic-v1"), /BIOMNI_FBA_LP/);
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_FBA_LP;
-      else process.env.BIOGENIUS_FBA_LP = previous;
+      if (previous === undefined) delete process.env.BIOMNI_FBA_LP;
+      else process.env.BIOMNI_FBA_LP = previous;
     }
 
     const model = await readFile(join(process.cwd(), "data/demo/skus/fba-metabolic-v1/model.sbml"), "utf8");

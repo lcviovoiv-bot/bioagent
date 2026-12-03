@@ -5,7 +5,7 @@
 ## 身份与版本
 
 - 包：WB6 / WB-TOOLS-08
-- worktree：`/e/workbuddy/biogenius/wt-v31-wb6`（Windows `E:\workbuddy\biogenius\wt-v31-wb6`）
+- worktree：`/e/workbuddy/biomni/wt-v31-wb6`（Windows `E:\workbuddy\biomni\wt-v31-wb6`）
 - branch：`workbuddy/bioagent-tool-readiness-20261023`
 - base SHA：`47e63ae56cfdd64430cf26350b403e9a65704ac1`（#234 精确 head，续作，未 rebase 未 reset）
 - head SHA：本回执所在提交（`git rev-parse HEAD`）
@@ -61,7 +61,7 @@ TS/API 侧（`src/lib/agent/biomni/tool-readiness.ts`、`src/app/api/ops/biomni/
 命令与结果：
 
 - `python3 -m unittest tests.test_tool_dependency_inventory` → 退出码 0，**19/19 通过**（含真实子进程：`--help`/`--list`/默认 inventory/`--tool`/`--strict` 全工具/`--strict --tool`/unsupported 工具/9 类参数错误固定消息与 sentinel 不泄漏）。
-- `NODE_ENV=test BIOGENIUS_TEST_MODE=1 ./node_modules/.bin/tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-tool-readiness.test.ts` → 退出码 0，**13/13 通过**（TS/API 合同回归）。
+- `NODE_ENV=test BIOMNI_TEST_MODE=1 ./node_modules/.bin/tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-tool-readiness.test.ts` → 退出码 0，**13/13 通过**（TS/API 合同回归）。
 
 关键负例（真实子进程退出码/输出）：
 

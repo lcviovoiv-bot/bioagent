@@ -18,6 +18,11 @@ try:
 except ImportError:
     from a1_docker_frames import A1FrameClient, MAX_SOURCE_BYTES
 
+try:
+    from .a1_languages import LANGUAGES
+except ImportError:
+    from a1_languages import LANGUAGES
+
 
 class SessionError(Exception):
     """Stable error without untrusted request or response content."""
@@ -98,7 +103,7 @@ class A1DockerSession:
 
     def execute(self, language: str, code: str, timeout_seconds: int) -> dict:
         try:
-            valid = (isinstance(language, str) and language in {"python", "r", "bash"}
+            valid = (isinstance(language, str) and language in LANGUAGES
                      and isinstance(code, str) and len(code.encode("utf-8")) <= MAX_SOURCE_BYTES)
         except UnicodeEncodeError:
             valid = False

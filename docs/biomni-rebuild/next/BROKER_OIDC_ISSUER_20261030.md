@@ -12,12 +12,12 @@ Do not introduce a second issuer URL. The live provider is:
 | --- | --- |
 | Issuer (`iss`, discovery `issuer`) | `https://broker-preprod.bioagent.cloud` |
 | JWKS | `https://broker-preprod.bioagent.cloud/.well-known/jwks.json` |
-| Pool | `biogenius-preprod` |
+| Pool | `biomni-preprod` |
 | Provider | `broker-runtime` |
 | Project number | `81413412308` |
 | Attribute mapping | `google.subject=assertion.sub` |
-| JWT `aud` | `https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` |
-| STS token-exchange `audience` | `//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` |
+| JWT `aud` | `https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime` |
+| STS token-exchange `audience` | `//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime` |
 
 The JWT `aud` and the STS audience are different strings. The issuer puts only
 the `https://iam.googleapis.com/...` value in the token. `createWifKmsSigner`
@@ -27,7 +27,7 @@ Setting `BROKER_WIF_AUDIENCE` to the schemeless form disables the issuer.
 
 Receipt CryptoKey, informational only, not read by the issuer:
 
-`projects/biogenius-preprod/locations/global/keyRings/a1/cryptoKeys/receipt`
+`projects/biomni-preprod/locations/global/keyRings/a1/cryptoKeys/receipt`
 
 That key must not sign OIDC tokens. Signing an identity with the same key the
 identity is meant to reach would make the KMS credential depend on itself.
@@ -69,11 +69,11 @@ repository.
 | `BROKER_WIF_AUDIENCE` | Optional. If set, it must equal the JWT `aud` above. |
 | `BROKER_OIDC_SUBJECT` | Required for mint. Fixed `sub`. Not taken from the request. Example: `broker-preprod-runtime`. Pattern: `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`. |
 | `BROKER_OIDC_TOKEN_TTL_SECONDS` | Optional, default 300, allowed 60–600. The offline signer rejects lifetimes over 600 seconds. |
-| `BROKER_OIDC_MINT_TOKEN_FILE` | Required for the HTTP mint path. Separate from `BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN`. Same file rules as the signing key. Contents: one token, 32–256 characters from `A-Za-z0-9._~+/=-`, optional single trailing newline. |
+| `BROKER_OIDC_MINT_TOKEN_FILE` | Required for the HTTP mint path. Separate from `BIOMNI_A1_BROKER_CONTROLLER_TOKEN`. Same file rules as the signing key. Contents: one token, 32–256 characters from `A-Za-z0-9._~+/=-`, optional single trailing newline. |
 | `BROKER_OIDC_PREVIOUS_PUBLIC_KEY_FILE` | Optional SPKI public PEM published during rotation. Must be paired with `BROKER_OIDC_PREVIOUS_KID`. A private PEM is rejected. |
 | `BROKER_OIDC_TOKEN_SINK_DIR` | Optional directory for `broker_oidc.py --write-token` when the file is not under `/run/<service-owned-dir>`. The directory must be owned by the service uid and not group- or world-writable. `/` and a world-writable `/tmp` are rejected. |
 
-`BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN` still gates run close. It does not mint
+`BIOMNI_A1_BROKER_CONTROLLER_TOKEN` still gates run close. It does not mint
 WIF tokens. A bad or missing mint-token file turns mint off and leaves
 discovery up. An invalid issuer, audience, kid, subject, TTL, signing key, or
 previous-key pair turns discovery and mint off together.
@@ -85,16 +85,16 @@ restart; do that only as part of the rotation sequence below.
 
 ## Generate a signing key
 
-Run as `biogenius-broker`. Do not pass the key on a command line that records
+Run as `biomni-broker`. Do not pass the key on a command line that records
 arguments, and do not commit the PEM.
 
 ```sh
 install -d -m 0755 -o root -g root /run/secrets
-install -d -m 0755 -o biogenius-broker -g biogenius-broker /run/biogenius-broker
-sudo -u biogenius-broker openssl genpkey -algorithm EC \
+install -d -m 0755 -o biomni-broker -g biomni-broker /run/biomni-broker
+sudo -u biomni-broker openssl genpkey -algorithm EC \
   -pkeyopt ec_paramgen_curve:P-256 \
   -out /run/secrets/broker-oidc-signing-key.pem
-sudo chown biogenius-broker:biogenius-broker /run/secrets/broker-oidc-signing-key.pem
+sudo chown biomni-broker:biomni-broker /run/secrets/broker-oidc-signing-key.pem
 sudo chmod 0400 /run/secrets/broker-oidc-signing-key.pem
 ```
 
@@ -118,12 +118,12 @@ Two local methods. Neither is reachable through the public gateway.
    does not print it. There is no `--subject` flag.
 
 ```sh
-sudo -u biogenius-broker python3 /opt/biogenius/services/biomni-worker/broker_oidc.py \
-  --write-token /run/biogenius-broker/wif-subject-token
+sudo -u biomni-broker python3 /opt/biomni/services/biomni-worker/broker_oidc.py \
+  --write-token /run/biomni-broker/wif-subject-token
 ```
 
-The parent directory must be owned by `biogenius-broker` and not group- or
-world-writable (`RuntimeDirectory=biogenius-broker` with
+The parent directory must be owned by `biomni-broker` and not group- or
+world-writable (`RuntimeDirectory=biomni-broker` with
 `RuntimeDirectoryMode=0755` qualifies). The file is one JWT plus a newline.
 The TypeScript `subjectToken` callback must strip the newline. Refresh before
 `exp`. Delete the file on service stop.
@@ -142,7 +142,7 @@ curl --silent --show-error --fail --noproxy '*' \
 ```
 
 `curl` puts the bearer token in the process list. Prefer the CLI when the
-agent runs as `biogenius-broker`. Do not log either command's output. A stolen
+agent runs as `biomni-broker`. Do not log either command's output. A stolen
 JWT works until `exp` (at most 600 seconds). There is no `jti` denylist in
 this change.
 
@@ -159,7 +159,7 @@ there is no `crit`.
    same owner-only mode so it cannot be swapped):
 
 ```sh
-sudo -u biogenius-broker openssl pkey \
+sudo -u biomni-broker openssl pkey \
   -in /run/secrets/broker-oidc-signing-key.pem -pubout \
   -out /run/secrets/broker-oidc-previous-public.pem
 sudo chmod 0400 /run/secrets/broker-oidc-previous-public.pem
@@ -217,7 +217,7 @@ if the response is unexpected.
   P-256 public key of that version
 
 4. A later, reviewed IAM change may bind
-   `principal://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/subject/SUBJECT`
+   `principal://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/subject/SUBJECT`
    to `roles/cloudkms.signerVerifier` on the receipt key only. Do that in a
    separate change. Do not grant a broader role, do not create a service-account
    key, and do not use GitHub Actions OIDC as this daemon's identity.

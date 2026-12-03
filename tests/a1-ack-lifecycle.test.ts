@@ -4,8 +4,8 @@ import {executeApprovedPlan,type ApprovedExecution} from "../services/biomni-wor
 import type {A1DispatchEnvelope} from "../src/lib/agent/runtime/a1-dispatch-authority";
 
 test("authorized acknowledgement keeps cancellation active; malformed acknowledgements never reach observer",async()=>{
- const oldFetch=globalThis.fetch,oldUrl=process.env.BIOGENIUS_A1_WORKER_URL,oldToken=process.env.BIOGENIUS_A1_WORKER_TOKEN;
- process.env.BIOGENIUS_A1_WORKER_URL="http://127.0.0.1:4981";process.env.BIOGENIUS_A1_WORKER_TOKEN="synthetic";
+ const oldFetch=globalThis.fetch,oldUrl=process.env.BIOMNI_A1_WORKER_URL,oldToken=process.env.BIOMNI_A1_WORKER_TOKEN;
+ process.env.BIOMNI_A1_WORKER_URL="http://127.0.0.1:4981";process.env.BIOMNI_A1_WORKER_TOKEN="synthetic";
  try{
   for(const mode of ["accepted","duplicate","wrong-dispatch","completed","already-aborted","missing-observer","http-failure"]){
    const controller=new AbortController();let digest="",posts=0,deletes=0,waits=0;
@@ -24,5 +24,5 @@ test("authorized acknowledgement keeps cancellation active; malformed acknowledg
    await assert.rejects(executeApprovedPlan(input),/a1_execution_(outcome_unknown|monitor_required)/);
    assert.equal(waits,mode==="accepted"?1:0);assert.equal(deletes,mode==="accepted"?1:0);assert.equal(posts,["already-aborted","missing-observer"].includes(mode)?0:1);
   }
- }finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.BIOGENIUS_A1_WORKER_URL;else process.env.BIOGENIUS_A1_WORKER_URL=oldUrl;if(oldToken===undefined)delete process.env.BIOGENIUS_A1_WORKER_TOKEN;else process.env.BIOGENIUS_A1_WORKER_TOKEN=oldToken;}
+ }finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.BIOMNI_A1_WORKER_URL;else process.env.BIOMNI_A1_WORKER_URL=oldUrl;if(oldToken===undefined)delete process.env.BIOMNI_A1_WORKER_TOKEN;else process.env.BIOMNI_A1_WORKER_TOKEN=oldToken;}
 });

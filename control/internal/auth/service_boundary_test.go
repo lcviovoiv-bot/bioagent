@@ -16,7 +16,7 @@ func TestMutatingAuthRequiresServiceBeforeDatabase(t *testing.T) {
 		}{
 			{"", "", 503}, {"test-service", "", 401}, {"test-service", "wrong", 401}, {"test-service", "test-service", 503},
 		} {
-			t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", tc.configured)
+			t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", tc.configured)
 			req := httptest.NewRequest("POST", path, strings.NewReader(`{"phone":"13900001111","password":"secret123"}`))
 			req.Header.Set(ServiceTokenHeader, tc.supplied)
 			mux := http.NewServeMux()
@@ -37,7 +37,7 @@ func TestMutatingAuthRequiresServiceBeforeDatabase(t *testing.T) {
 }
 
 func TestLoginDoesNotRequireServiceToken(t *testing.T) {
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "test-service")
+	t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", "test-service")
 	rec := httptest.NewRecorder()
 	(&Handler{}).Login(rec, httptest.NewRequest("POST", "/v1/auth/login", strings.NewReader(`{}`)))
 	if rec.Code != 503 || !strings.Contains(rec.Body.String(), "db unavailable") {

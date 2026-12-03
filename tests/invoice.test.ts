@@ -14,7 +14,7 @@ import {
 } from "../src/lib/billing/invoice-rules";
 import { validateInvoiceProfile } from "../src/lib/billing/invoice-profile";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-invoice-test-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-invoice-test-"));
 const dbFile = join(dbDir, "invoice-test.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;

@@ -1,6 +1,6 @@
 # Chain decomposition（自然语言 → 多 Skill 链）
 
-BioGenius workbench 支持用一句自然语言描述复杂课题，系统自动匹配 **canonical chain template**，起草包含多个 FI SKU 步骤的分析计划。
+BioAgent workbench 支持用一句自然语言描述复杂课题，系统自动匹配 **canonical chain template**，起草包含多个 FI SKU 步骤的分析计划。
 
 ## 触发方式
 
@@ -59,5 +59,5 @@ BioGenius workbench 支持用一句自然语言描述复杂课题，系统自动
 | Hub 参数 | `src/lib/pipelines/hub-hierarchy.ts` |
 | Draft | `src/lib/agent/engine.ts` |
 | UI | `src/components/workbench/PlanPane.tsx` |
-| Gateway | `integrations/biogenius/gateway.py` |
+| Gateway | `integrations/biomni/gateway.py` |
 | 测试 | `tests/chain-decompose.test.ts` |

@@ -128,9 +128,9 @@ test("CLI parses options and only takes the secret from the environment", async 
     command: "mint", options: { "run-id": "r", probe: true },
   });
   assert.throws(() => parseCliArgs(["mint", "stray"]), /unexpected_argument/);
-  const previous = process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET;
+  const previous = process.env.BIOMNI_A1_MODEL_REGISTRATION_SECRET;
   try {
-    delete process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET;
+    delete process.env.BIOMNI_A1_MODEL_REGISTRATION_SECRET;
     assert.throws(() => buildReceiptPayload({}), /missing_argument/);
     await assert.rejects(
       main(["mint", ...flags({
@@ -140,18 +140,18 @@ test("CLI parses options and only takes the secret from the environment", async 
       /secret_missing_or_weak/,
     );
   } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET;
-    else process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET = previous;
+    if (previous === undefined) delete process.env.BIOMNI_A1_MODEL_REGISTRATION_SECRET;
+    else process.env.BIOMNI_A1_MODEL_REGISTRATION_SECRET = previous;
   }
 });
 
 test("CLI mint/check/doctor round-trip for schema 1 and schema 2", async () => {
-  const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE"] as const;
+  const keys = ["BIOMNI_A1_MODEL_REGISTRATION_SECRET", "BIOMNI_A1_MODEL_REGISTRATION_RECEIPT", "BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOMNI_A1_REGISTRATION_AUTO_ISSUE"] as const;
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   try {
-    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET = secret;
-    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS = "no-known-revocations";
-    delete process.env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL;
+    process.env.BIOMNI_A1_MODEL_REGISTRATION_SECRET = secret;
+    process.env.BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS = "no-known-revocations";
+    delete process.env.BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL;
     const args = {
       "run-id": base.runId, "revision-id": base.revisionId, "policy-hash": policyHash,
       model: "deepseek-chat", "receipt-id": "receipt_roundtrip",
@@ -167,18 +167,18 @@ test("CLI mint/check/doctor round-trip for schema 1 and schema 2", async () => {
     assert.throws(() => buildReceiptPayload({ ...args, schema: "2" }), /missing_routing_config_for_schema_2/);
     assert.throws(() => buildReceiptPayload({ ...v2Args, "routing-json": "{}" }), /invalid_routing_config/);
 
-    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT = signRegistrationReceipt(payload, secret);
+    process.env.BIOMNI_A1_MODEL_REGISTRATION_RECEIPT = signRegistrationReceipt(payload, secret);
     assert.equal(await main(["check", ...flags(args)]), 0);
     assert.equal(await main(["doctor", ...flags(args)]), 0);
 
-    delete process.env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT;
+    delete process.env.BIOMNI_A1_MODEL_REGISTRATION_RECEIPT;
     assert.equal(await main(["doctor", ...flags(args)]), 1);
 
     // Auto-issue mode: the per-run row written at approval is the authority, so
     // an absent env receipt is the expected state and must not read as a defect.
-    process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE = "1";
+    process.env.BIOMNI_A1_REGISTRATION_AUTO_ISSUE = "1";
     assert.equal(await main(["doctor", ...flags(args)]), 0);
-    delete process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE;
+    delete process.env.BIOMNI_A1_REGISTRATION_AUTO_ISSUE;
   } finally {
     for (const key of keys) {
       if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
