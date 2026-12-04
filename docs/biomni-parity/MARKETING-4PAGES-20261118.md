@@ -78,7 +78,7 @@
 
 ### 依赖环境
 
-`E:/BioGenius/BioGenius_WB8S_v39/node_modules` 为空；改用 `E:/BioGenius/BioGenius_WB6A_v35/node_modules` 建立目录联接（只读使用，未改动目标目录）。该副本缺少 `@prisma/client` 生成产物与 `@babel/core`，影响下列工具结果。
+当时借用的一份本地 `node_modules` 为空，改用另一份只读副本建立目录联接（未改动目标目录）。该副本缺少 `@prisma/client` 生成产物与 `@babel/core`，影响下列工具结果。改名前的副本目录已从本文删除。
 
 ### 类型检查 `npx tsc --noEmit`
 
@@ -108,12 +108,12 @@ ESLint: 9.39.5
 
 Error: Cannot find module '@babel/core'
 Require stack:
-- E:\BioGenius\BioGenius_WB6A_v35\node_modules\eslint-plugin-react-hooks\cjs\eslint-plugin-react-hooks.development.js
-- E:\BioGenius\BioGenius_WB6A_v35\node_modules\eslint-config-next\dist\index.js
+- 借用副本的 `node_modules/eslint-plugin-react-hooks/cjs/eslint-plugin-react-hooks.development.js`
+- 借用副本的 `node_modules/eslint-config-next/dist/index.js`
 ...
 ```
 
-仓库配置无法启动（借用副本缺 `@babel/core`，且四个 BioGenius 副本都没有）。未安装新依赖（约束 3），改用同一 ESLint 9 加载 `typescript-eslint` recommended 做替代检查：
+仓库配置无法启动（借用副本缺 `@babel/core`，当时几份本地副本都没有）。未安装新依赖（约束 3），改用同一 ESLint 9 加载 `typescript-eslint` recommended 做替代检查：
 
 ```
 $ node node_modules/eslint/bin/eslint.js --config E:/tmp/r4eslint.config.mjs \
@@ -149,7 +149,7 @@ Module not found: Can't resolve '../../../../data/biomni-data-lake/manifest.json
 
 ### 能力引用核对
 
-用例/企业页引用的 28 个 SKU 均与 `E:/BioGenius/BioGenius_WB8S_v39/docs/sku-capability-matrix.md` 核对，全部为 `stage=1`、`runner=real` 且位置列含"已上线"：16 个用例卡片 id + 企业页的 `multiomics-grn-v1`、`database-query-v1`、`structure-query-v1`、`pharmacology-admet-v1`、`molbio-clone-v1`、`enzyme-kinetics-v1`、`flow-cyto-v1`、`fba-metabolic-v1`、`wgs-v1`、`wes-v1`、`tumor-mut-pack-v1`、`tcr-bcr-v1`。卡片说明沿用 `public-skus.ts` 的 `BLURBS` 口径，不新增能力承诺。
+用例/企业页引用的 28 个 SKU 均与仓库内 `docs/sku-capability-matrix.md` 核对，全部为 `stage=1`、`runner=real` 且位置列含"已上线"：16 个用例卡片 id + 企业页的 `multiomics-grn-v1`、`database-query-v1`、`structure-query-v1`、`pharmacology-admet-v1`、`molbio-clone-v1`、`enzyme-kinetics-v1`、`flow-cyto-v1`、`fba-metabolic-v1`、`wgs-v1`、`wes-v1`、`tumor-mut-pack-v1`、`tcr-bcr-v1`。卡片说明沿用 `public-skus.ts` 的 `BLURBS` 口径，不新增能力承诺。
 
 ### 品牌门禁
 

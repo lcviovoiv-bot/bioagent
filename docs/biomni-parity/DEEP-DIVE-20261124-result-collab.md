@@ -4,7 +4,7 @@
 
 本轮回答一个问题：**「执行笔记本导出 / 从文件定位计算步骤 / 逐文件分享 / 跨项目移动 / 项目级邀请」这五件事，上游 Biomni 站点到底有没有，我方代码里是不是真为零。**
 
-方法上刻意分开两半：先用未登录可达的公开前端产物（RSC 首屏、路由 page chunk、webpack 懒加载 chunk 全量 192 个文件 / 25.2 MB）把参考站的接口形状与 UI 语义钉死，再回到仓库 `lcviovoiv-bot/BioGenius`（HEAD `baab9036`）逐项比对。**不把站点的业务文本当成我方实现，也不把"能 grep 到同名函数"当成功能可用。**
+方法上刻意分开两半：先用未登录可达的公开前端产物（RSC 首屏、路由 page chunk、webpack 懒加载 chunk 全量 192 个文件 / 25.2 MB）把参考站的接口形状与 UI 语义钉死，再回到仓库 `lcviovoiv-bot/bioagent`（HEAD `baab9036`）逐项比对。**不把站点的业务文本当成我方实现，也不把"能 grep 到同名函数"当成功能可用。**
 
 机器可读证据：`docs/biomni-parity/evidence-20261124/deep-dive-manifest.json`（192 个抓取文件的路径/字节/sha256 + 五类能力的端点索引与前端符号）。
 

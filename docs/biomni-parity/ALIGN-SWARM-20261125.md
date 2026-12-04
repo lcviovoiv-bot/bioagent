@@ -507,7 +507,7 @@ node scripts/check-reviewed-ci-coverage.mjs --strict                          # 
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts
 grep -c "subagent" src/lib/agent/engine.ts                                   # 0
 
-# 生产执行器已开（深挖 §五）
-ssh -i ~/.ssh/biogenius-tencent.pem ubuntu@1.117.65.211 \
-  "sudo grep SUBAGENT /opt/biomni/biomni.env"                                # BIOMNI_SUBAGENT_RUNNER=default
+# 生产执行器已开（深挖 §五）：产机 `/opt/biomni/biomni.env` 中
+# BIOMNI_SUBAGENT_RUNNER=default
+# 改名前的登录密钥文件名已从本文删除。
 ```

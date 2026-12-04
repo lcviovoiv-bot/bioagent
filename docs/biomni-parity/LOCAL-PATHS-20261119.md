@@ -30,7 +30,7 @@ main 提交没有动到本轮涉及的文件；新增的 `a1-native-tool-call` �
 | `/e/…`（MSYS 写法） | 44 | 15 | docs 40、tests 3、scripts 1 |
 | `_evidence` | 1100 | 200 | 绝大多数是 `patient_evidence` / `approval_evidence` / SQL 列名，**不是路径** |
 | `work/patches`、`patch-w0`、`patch-atlas` | 0 | 0 | 上一轮已清干净 |
-| `BioGenius` | 21 | 10 | 见 §四 |
+| `BioGenius` | 21 | 10 | 2026-11-19 的扫描计数。旧目录、旧单元和旧仓库 slug 已从正文示例删除；公开品牌门禁仍拦截该退役名 |
 
 `upstream/` 是第三方源码树，里面 16 处 `C:/Users/…` 来自上游自己的测试夹具，不属本仓库口径。
 
@@ -43,10 +43,9 @@ main 提交没有动到本轮涉及的文件；新增的 `a1-native-tool-call` �
    `E:/ResDomain/_evidence/review/pr546-MANIFEST-20261110.json`：
    这一行证明「1747 行那份清单是外部本地副本、不产于本仓库」。路径不能删——删了就没有
    排除依据；也不该改——改了就不是那份文件的原位。
-2. `docs/biomni-parity/SURFACE-MODEL-20261118.md` 中引用的
-   `E:\BioGenius-a1-e2e-20261105\_ui_capture\pages\ui__pricing.html`：
-   同一条结论（账本里 27 条 pricing 控件没有记域）的取证来源。仓库内同一页面在
-   `_ui_capture/pages/ui__pricing.html`，提交前做过脱敏，因此比采集时少 60 B（69,727 vs 69,787）。
+2. `docs/biomni-parity/SURFACE-MODEL-20261118.md` 的取证来源是仓库内
+   `_ui_capture/pages/ui__pricing.html`（账本里 27 条 pricing 控件没有记域）。
+   采集时的本机绝对路径已从正文删除；入库前做过脱敏，因此比采集时少 60 B（69,727 vs 69,787）。
 3. `docs/biomni-rebuild/**`、`outputs/**` 下的全部 `.log`：原始测试输出，逐字保留。
    其中的 `C:\Users\…\AppData\Local\Temp\…` 是当次 SQLite 夹具的临时库路径，
    复核者据此能确认「每次测试用的是独立库」。
@@ -57,24 +56,11 @@ main 提交没有动到本轮涉及的文件；新增的 `a1-native-tool-call` �
   盘符根的测试夹具，断言的是 `resolveDataRef` 对 Windows 盘符的归一化，不含用户名或机器目录。
 - `tests/test_airway_scientific_acceptance.py` 的 `E:/nonexistent/c.csv`：
   显式不存在的路径，用来测 fail-closed 分支。
-- `deploy/tencent-cloud/biomni.service` 与 `biomni-scheduled-tasks.service` 的
-  `Documentation=https://github.com/lcviovoiv-bot/BioGenius/…`：仓库在 GitHub 上的名字目前
-  仍是 `BioGenius`，这是真实 URL 而不是品牌指代。仓库改名是仓库级决定，不在本文件范围内——
-  记在这里是为了避免下一个人把它当残留「修」掉、改出一个 404。
-- `scripts/check-public-brand.mjs` 里的 `BioGenius`：那是门禁正则自身，删了门禁就失效。
+- `scripts/check-public-brand.mjs` 里的退役产品名：那是门禁正则自身，删了门禁就失效。
+  仓库现在的 GitHub 名是 `lcviovoiv-bot/bioagent`。单元文件里不再写旧仓库 URL。
 
-## 五、其余 `BioGenius` 命中（10 个文件）的定性
+## 五、退役名
 
-| 文件 | 定性 |
-|---|---|
-| `deploy/tencent-cloud/biomni.service`、`biomni-scheduled-tasks.service` | 保留：真实仓库 URL（见 §四） |
-| `docs/biomni-parity/MARKETING-4PAGES-20261118.md`（7 处） | 保留：其中两处正是「本页不出现 BioGenius」的品牌自检记录；其余五处是构建机路径与本地副本名 |
-| `docs/biomni-parity/PATCH-F12-20261118.md`（3 处） | 保留：那一轮的补丁与验证记录 |
-| `docs/biomni-parity/ROUND4-20261118.md`（1 处） | 保留：「品牌门禁 grep 零命中 Phylo / BioGenius」的实测记录 |
-| `docs/biomni-parity/SURFACE-MODEL-20261118.md`（2 处） | 保留：取证来源（见 §三.2） |
-| `docs/biomni-parity/evidence/surface/mk_surface_ev.py`、`surface-model-20261118.json` | **本轮已改**：生成器与产物里的写死路径 |
-| `docs/biomni-rebuild/i18n-20261109/evidence/task13-ssr-test.log`（3 处） | 保留：Node 栈里出现的旧检出目录名，属原始输出 |
-| `scripts/check-public-brand.mjs`（1 处） | 保留：门禁正则自身 |
+2026-11-19 扫描时，退役产品名还出现在旧检出目录、发版记录和一份已经过时的仓库 URL 说明里。这些旧路径和旧 slug 后来已从正文去掉。仍保留的只有两件事：公开品牌门禁用它做拦截词，以及营销页记录「页面不得出现该退役名」的自检。现行产品名是 BioAgent / 智生云算。
 
-判据只有一条：它会不会让今天的读者以为产品还叫 `BioGenius`。上面标「保留」的没有一处是
-以 `BioGenius` 自称——它们要么是 URL，要么在说「不许出现 BioGenius」，要么是日志里的旧目录名。
+`docs/biomni-parity/evidence/surface/mk_surface_ev.py` 与 `surface-model-20261118.json` 在 2026-11-19 那轮已经去掉写死的本机路径。
