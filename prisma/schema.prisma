@@ -70,7 +70,11 @@ model OrganizationMember {
 model OrganizationInvitation {
   id               String    @id @default(cuid())
   organizationId   String
-  inviteePhone     String
+  /// 20261117: 邮箱邀请通道与手机号通道共存。phone 邀请走管理面
+  /// organizations/[id]/invitations（本仓既有路径），email 邀请走自助面
+  /// users/invitations；两条通道各自按自己的列判重。
+  inviteePhone     String    @default("")
+  email            String    @default("")
   role             String    @default("member")
   status           String    @default("pending")
   tokenHash        String    @unique
@@ -82,6 +86,7 @@ model OrganizationInvitation {
 
   @@index([organizationId, status, createdAt])
   @@index([inviteePhone, status])
+  @@index([email, status])
 }
 
 // Append-only tenant audit snapshots. Actor IDs are historical identities, not
@@ -163,6 +168,8 @@ model User {
   department   String   @default("")
   contactName  String   @default("")
   phone        String
+  /// 20261117: 账号邮箱（可选绑定，注册仍是手机号+短信）。上游 users/me/email/*
+  /// 三个端点靠它判断「是否已绑定」，所以默认空串而不是 null。
   email        String   @default("")
   passwordHash String   @default("")
   /// `user.gpu_access` —— 门控 GPU 类工具与「GPU available」徽标。
@@ -211,6 +218,7 @@ model User {
   npsResponses        NpsResponse[]
 
   @@index([phone])
+  @@index([email])
   @@index([gpuAccess])
 }
 
@@ -1452,6 +1460,17 @@ model UserPreference {
   subAgents         Boolean  @default(true)
   /// 是否试过 swarm 模式（行为标记，只增不减，用于新手引导只提示一次）。
   swarmModeTried    Boolean  @default(false)
+  /// 20261117: 自助面（/api/users/me/preferences）的偏好全集。
+  locale            String   @default("zh-CN")
+  timezone          String   @default("Asia/Shanghai")
+  /// light | dark | system —— 亮暗主题。**不是**上面的 `theme`（classic|modern
+  /// 是工作区风格），两套值域不同，所以各占一列。
+  surfaceTheme      String   @default("system")
+  autoMode          Boolean  @default(false)
+  defaultOrgId      String   @default("")
+  /// {inApp:boolean,email:boolean,product:boolean}
+  notificationsJson String   @default("{}")
+  version           Int      @default(0)
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -2358,4 +2377,111 @@ model NpsResponse {
   createdAtMs    Int
 
   @@unique([userId, periodKey])
+}
+
+model ChangelogEntry {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  title            String
+  summary          String    @default("")
+  bodyMarkdown     String    @default("")
+  /// draft | published | archived
+  status           String    @default("draft")
+  version          String    @default("")
+  /// [{name,objectKey,bytes,contentType}] —— 附件元数据，不是文件本体
+  assetsJson       String    @default("[]")
+  publishedAt      DateTime?
+  createdByAdminId String    @default("")
+  updatedByAdminId String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model ChangelogImport {
+  id            String    @id @default(cuid())
+  /// url | file | api
+  sourceKind    String
+  sourceRef     String    @default("")
+  /// pending | imported | failed
+  status        String    @default("pending")
+  importedCount Int       @default(0)
+  skippedCount  Int       @default(0)
+  error         String    @default("")
+  adminUserId   String    @default("")
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([status, createdAt])
+}
+
+model InvitationCode {
+  code            String    @id
+  createdByUserId String    @default("")
+  maxUses         Int       @default(1)
+  usedCount       Int       @default(0)
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+}
+
+model InvitationCodeRedemption {
+  id         String   @id @default(cuid())
+  code       String
+  userId     String
+  redeemedAt DateTime @default(now())
+
+  @@unique([code, userId])
+  @@index([userId, redeemedAt])
+}
+
+model SkillPublicationRequest {
+  id                String    @id @default(cuid())
+  skillId           String
+  requestedByUserId String
+  /// pending | approved | rejected
+  status            String    @default("pending")
+  note              String    @default("")
+  decisionNote      String    @default("")
+  decidedByAdminId  String    @default("")
+  decidedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@unique([skillId, requestedByUserId, status])
+  @@index([status, createdAt])
+}
+
+model UserEmailChange {
+  id          String    @id @default(cuid())
+  userId      String
+  newEmail    String
+  tokenHash   String    @unique
+  /// pending | confirmed | cancelled | expired
+  status      String    @default("pending")
+  expiresAt   DateTime
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, status])
+}
+
+model UserOnboarding {
+  userId             String    @id
+  step               String    @default("welcome")
+  completedStepsJson String    @default("[]")
+  dismissedAt        DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model UserPersonalization {
+  userId             String   @id
+  displayName        String   @default("")
+  jobTitle           String   @default("")
+  researchArea       String   @default("")
+  customInstructions String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }

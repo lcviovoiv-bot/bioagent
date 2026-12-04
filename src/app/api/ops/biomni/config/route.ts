@@ -4,7 +4,22 @@ import { prisma } from "@/lib/db";
 import { isRunAdmissionKey, isRunAdmissionValue } from "@/lib/ops/biomni/run-admission-policy";
 
 export const dynamic = "force-dynamic";
-const ALLOWED_NAMESPACES = new Set(["flags", "model-routing", "skills", "capabilities", "a1-execution"]);
+// 治理面（/api/admin/*）的只读端点把本路由当写入路径：它们读哪个 namespace，
+// 这里就必须能写哪个，否则文档给出的写路径会 400 unsupported_namespace。
+const ALLOWED_NAMESPACES = new Set([
+  "flags",
+  "model-routing",
+  "skills",
+  "capabilities",
+  "a1-execution",
+  "apps",
+  "auto-onboarding",
+  "customer-buckets",
+  "gpu-machine-limits",
+  "iteration-limits",
+  "model-overrides",
+  "team-profiles",
+]);
 const PUT_FIELDS = new Set(["namespace", "key", "value", "reason", "requestId", "expectedVersion"]);
 
 class ReauthorizationFailed extends Error {
