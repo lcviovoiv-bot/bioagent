@@ -355,7 +355,7 @@ describe("renderer readiness signal", () => {
 });
 
 describe("real RDKit WASM", () => {
-  it("renders real SMILES to svg, records timing, and degrades '*'", async (t) => {
+  it("renders real SMILES to svg, records timing, and draws '*'", async (t) => {
     resetStructureRenderer();
 
     let factory: (() => Promise<unknown>) | null = null;
@@ -389,11 +389,12 @@ describe("real RDKit WASM", () => {
 
     console.log(`[chem-rdkit-render] caffeine=${caffeine.svg.length}B aspirin=${aspirin.svg.length}B`);
 
-    assert.deepEqual(resolveStructureCell("C*", SIZE), {
-      kind: "text",
-      text: "C*",
-      reason: "unsupported",
-    });
+    // `*` 不再是前置拦截的理由：RDKit 把 dummy atom 照画（render.ts:127-141 注释与
+    // INV-01 §8「R 基照画」）。`unsupported` 只在渲染器真的吐空/抛错、且源里含 `*`
+    // 时才出现，真 WASM 下走不到那条分支 —— 所以这里断言它出 SVG。
+    const markush = resolveStructureCell("C*", SIZE);
+    if (markush.kind !== "svg") assert.fail("'C*' must render to svg with real RDKit");
+    assert.match(markush.svg, /<svg/);
 
     assert.deepEqual(resolveStructureCell("not_a_smiles!!!", SIZE), {
       kind: "text",
