@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Paperclip, Send, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
 import type { ListedFile } from "@/lib/uploads/client";
 import { authHeaders } from "@/lib/client-auth";
 import { T, useI18n } from "@/lib/i18n";
@@ -28,6 +29,13 @@ export function AppChatColumn({
 }) {
   const router = useRouter();
   const { locale } = useI18n();
+  /**
+   * 侧栏里用户当前选中的项目。不带上它，服务端会把这个新会话落到「最早的
+   * 项目」上（`ensureProject(userId)`），用户若正停在别的项目里，会话就会被
+   * 侧栏的 projectId 过滤掉、看起来像丢了。上下文由 `BiomniShell` 提供，
+   * 为空（例如「全部项目」视图）时保持旧行为。
+   */
+  const projectId = useWorkbenchProjectId();
   const submitting = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState("");
@@ -57,6 +65,8 @@ export function AppChatColumn({
           query,
           attachmentIds: files.map((file) => file.id),
           ...(skill ? { skills: [skill.id] } : {}),
+          // 新会话显式落在当前项目；服务端会校验归属（不属于用户 → 404）。
+          ...(projectId ? { projectId } : {}),
         }),
       });
       if (!response.ok) throw new Error("chat_request_failed");

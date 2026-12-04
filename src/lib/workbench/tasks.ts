@@ -1,7 +1,9 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { listAccessibleProjects } from "@/lib/projects/access";
 import { sharedConversationRole } from "@/lib/workbench/conversation-access";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import { prismaSessionStateStore } from "@/app/api/agent/sessions/_lib/session-state";
 
 /**
  * Sidebar task list.
@@ -155,6 +157,30 @@ async function loadRuns(convIds: string[], runUserId: string) {
   return { runByConv, pipelineByRun };
 }
 
+/**
+ * 归档会话 id 集合：侧栏的归档过滤口径。
+ *
+ * 失败语义（跨代理约定）：`AgentSessionState` 的读写在表未迁移 / raw SQL 失败时
+ * 会抛 `SessionStatePersistenceError`。**读路径只降级归档这一个维度** —— 返回空
+ * 集、等价「全部未归档」，列表照常返回。原因：`GET /api/conversations` 不该因为
+ * 归档状态读不到就整体 500，那会让用户看到空侧栏（正是本次缺陷的现象）；写入
+ * 路径（新建会话）已由 `POST /api/conversations` 的 503 + 迁移提示拦住，读路径
+ * 不重复拦。
+ */
+async function loadArchivedConversationIds(conversationIds: string[]): Promise<Set<string>> {
+  const archived = new Set<string>();
+  if (conversationIds.length === 0) return archived;
+  try {
+    const states = await prismaSessionStateStore().list(conversationIds);
+    for (const [id, state] of states) {
+      if (state.archivedAt) archived.add(id);
+    }
+  } catch (error) {
+    console.error("[workbench-tasks] agent session state unavailable; treating all as not archived", error);
+  }
+  return archived;
+}
+
 function toWorkbenchTask(
   conversation: ConversationRow,
   activity: Awaited<ReturnType<typeof loadActivity>>,
@@ -205,32 +231,66 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
  *
  * 只读语义：非 owner 的行**不带 run / pipeline / 计费明细**，并统一标成
  * `done: true`（共享来的是归属人的历史，不是「等待你输入」的待办）。
+ *
+ * 归档：默认排除已归档会话（归档的语义就是「从最近列表里拿掉」），与
+ * `/api/agent/user/sessions/recent` 同一口径。需要连归档一起看的老调用方可以
+ * 传 `includeArchived = true`。
  */
-export async function listWorkbenchTasksForViewer(userId: string, take = 50, projectId?: string): Promise<ViewerWorkbenchTask[]> {
+export async function listWorkbenchTasksForViewer(
+  userId: string,
+  take = 50,
+  projectId?: string,
+  includeArchived = false,
+): Promise<ViewerWorkbenchTask[]> {
   const projectRoles = new Map<string, "editor" | "viewer">();
   for (const project of await listAccessibleProjects(userId)) {
     const role = sharedConversationRole(project.role);
     if (role) projectRoles.set(project.id, role);
   }
 
-  // 共享会放大候选集：窗口留 4 倍再按「最后活动」精确排序取前 take 条。
-  const conversations = await prisma.conversation.findMany({
-    where: {
-      projectId,
-      // Same reason as the owner list: members are sessions, the rail is threads.
-      parentSessionId: null,
-      OR: [{ userId }, {
+  // 可见性两条分支原样保留：本人的全部会话，或共享进已加入项目的会话。
+  const visibility: Prisma.ConversationWhereInput = {
+    OR: [
+      { userId },
+      {
         projectId: { in: [...projectRoles.keys()] },
         sharedWithProjectId: { equals: prisma.conversation.fields.projectId },
-      }],
-    },
+      },
+    ],
+  };
+
+  // 带项目过滤时，除了该项目内的会话，还要留下「本人且未归属项目」的会话：
+  // `POST /api/agent/sessions/create` 与 `POST /api/conversations` 都允许建不带
+  // 项目的快速任务（`projectId = null`）。硬过滤会让这些会话从侧栏永久消失，
+  // 用户看到的现象就是「最近会话没保存下来」。
+  const where: Prisma.ConversationWhereInput = projectId
+    ? {
+        AND: [
+          // 子会话不进侧栏：成员是会话，rail 是线程（与下面无项目分支同一条规则）。
+          { parentSessionId: null },
+          { OR: [{ projectId }, { userId, projectId: null }] },
+          visibility,
+        ],
+      }
+    : { parentSessionId: null, ...visibility };
+
+  // 共享会放大候选集：窗口留 4 倍再按「最后活动」精确排序取前 take 条。
+  const conversations = await prisma.conversation.findMany({
+    where,
     orderBy: { createdAt: "desc" },
     take: Math.max(take * 4, take),
     select: { id: true, userId: true, title: true, projectId: true, groupId: true, createdAt: true },
   });
 
+  // 归档状态在附加表里（`AgentSessionState`），参与不了上面的 SQL 条件，
+  // 因此在候选集上后置过滤。默认口径：归档行不进侧栏。
+  // state store 不可用时只损失归档维度（`loadArchivedConversationIds` 返回空集），
+  // 列表本身仍然可读 —— 读路径不该因为一张附加表就整体 500。
+  const archivedIds = includeArchived ? new Set<string>() : await loadArchivedConversationIds(conversations.map((row) => row.id));
+
   const visible: Array<{ conversation: ConversationRow; role: WorkbenchTaskVisibility["role"] }> = [];
   for (const conversation of conversations) {
+    if (archivedIds.has(conversation.id)) continue;
     if (conversation.userId === userId) {
       visible.push({ conversation, role: "owner" });
       continue;

@@ -371,6 +371,15 @@ export function BioAgentShell({
         setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "CL", email: mail });
         setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || "CL");
       }
+      // 后端 500 / 会话过期时不要把侧栏静默清空：空侧栏看起来就是「会话没保存」。
+      // 保留上一次的数据，并把失败原因显示出来（taskActionError 8 秒后自动消失）。
+      if (!tasksRes.ok) {
+        setTaskActionError(
+          locale === "en"
+            ? `Could not load tasks (HTTP ${tasksRes.status}).`
+            : `任务列表加载失败（HTTP ${tasksRes.status}），请稍后重试`,
+        );
+      }
       const rawTaskRows: SidebarTask[] = tasksRes.ok ? (await tasksRes.json()).tasks ?? [] : [];
       const taskRows = rawTaskRows.filter((row) => !deletingTaskIdsRef.current.has(row.conversationId || row.id));
       const taskProjectId = activeConversationId && taskRows.find(row => row.conversationId === activeConversationId)?.projectId;
@@ -397,21 +406,39 @@ export function BioAgentShell({
           setProject({ id: data.project.id, name: data.project.name, role: data.role ?? "owner" });
         }
         const liveTaskRows = taskRows.filter((row) => !deletingTaskIdsRef.current.has(row.conversationId || row.id));
-        setTasks(projectId ? liveTaskRows.filter(row => row.projectId === projectId) : liveTaskRows);
+        // 未归属项目的会话（`sessions/create` 建出来的快速任务）在任何项目视图下都要
+        // 留下：它们本来就不属于某个项目，用 `row.projectId === projectId` 二次过滤
+        // 会把它们永久隐藏，看起来就是「最近会话没保存」。
+        // 拉取失败时不动 tasks：留着上一次的列表比清空更接近真实。
+        if (tasksRes.ok) {
+          setTasks(projectId ? liveTaskRows.filter((row) => !row.projectId || row.projectId === projectId) : liveTaskRows);
+        }
       } else if (projectId) {
         setProject(null);
         setFiles([]);
         setTasks([]);
+        setTaskActionError(
+          locale === "en"
+            ? `Could not load the project (HTTP ${projectsRes.status}).`
+            : `项目信息加载失败（HTTP ${projectsRes.status}），任务列表可能不完整`,
+        );
       }
-    } catch {
-      /* 侧栏数据缺失不影响主内容 */
+    } catch (error) {
+      // 侧栏数据缺失不影响主内容，但必须留痕：静默 catch 会把「后端挂了」变成
+      // 用户眼里的「最近的会话没保存」。
+      console.error("[biomni-shell]", error);
+      setTaskActionError(locale === "en" ? "Could not load the sidebar." : "侧栏加载失败，请检查网络后重试");
     } finally {
       setSidebarReady(true);
     }
-  }, [activeConversationId, capturedFiles, capturedProjectName, capturedTasks, router, selectedProjectId]);
+  }, [activeConversationId, capturedFiles, capturedProjectName, capturedTasks, locale, router, selectedProjectId]);
 
   useEffect(() => {
     void load();
+    // 新建 / 删除会话后由其它模块派发该事件；没有它侧栏要整页刷新才看得到新会话。
+    const refresh = () => void load();
+    window.addEventListener("bioagent:sessions-changed", refresh);
+    return () => window.removeEventListener("bioagent:sessions-changed", refresh);
   }, [pathname, load]);
 
   /** 任务分组列表：与任务 feed 分开拉，分组变动不需要重跑整个侧栏。 */

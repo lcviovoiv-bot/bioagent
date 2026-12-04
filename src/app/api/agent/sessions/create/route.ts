@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { resolveProjectAccess, canWriteProject } from "@/lib/projects/access";
+import { SessionSchemaError, assertSessionSchemaReady } from "@/lib/agent/session-schema";
 import { createEmptySession } from "../_lib/session-store";
 import { isSessionVisibility } from "../_lib/session-state";
 
@@ -29,6 +30,29 @@ const PASSTHROUGH_KEYS = [
   "creation_context",
   "app_id",
 ] as const;
+
+/** 缺表/缺列的特征串：Prisma/SQLite 的原始报错里一定带其中之一。 */
+const SCHEMA_ERROR_HINT = /no such table|no such column|missing/i;
+
+/**
+ * 建会话失败的结构化响应（与 `POST /api/conversations` 同一套口径）。
+ *
+ * 缺表/缺列 → `503 session_schema_not_migrated` + `missing`（可修：跑迁移）；
+ * 其余 → `500 session_create_failed` + `detail`（要查日志）。
+ * 只回 `message`，不回堆栈。改动前两者都是 500，线上分不清"没迁移"和"库坏了"。
+ */
+function sessionCreateFailure(error: unknown): NextResponse {
+  const detail = error instanceof Error ? error.message : String(error);
+  console.error("[api/agent/sessions/create] session create failed:", error);
+  if (error instanceof SessionSchemaError || SCHEMA_ERROR_HINT.test(detail)) {
+    const missing = error instanceof SessionSchemaError && Array.isArray(error.missing) ? error.missing : [];
+    return NextResponse.json(
+      { error: "session_schema_not_migrated", code: "session_schema_not_migrated", missing },
+      { status: 503 },
+    );
+  }
+  return NextResponse.json({ error: "session_create_failed", detail }, { status: 500 });
+}
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -61,6 +85,9 @@ export async function POST(req: Request) {
   if (options.session_mode === undefined) options.session_mode = "agent";
 
   try {
+    // 写之前先确认 additive 迁移到位（AgentSessionState 表 + 身份列）：缺表时宁可
+    // 503 说清原因，也不要建出一条状态只存在内存里、重启即丢的会话。
+    await assertSessionSchemaReady();
     const session = await createEmptySession({
       userId,
       projectId,
@@ -70,7 +97,7 @@ export async function POST(req: Request) {
       options,
     });
     return NextResponse.json({ session }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "session_create_failed" }, { status: 500 });
+  } catch (error) {
+    return sessionCreateFailure(error);
   }
 }
