@@ -34,6 +34,10 @@ docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check
 docs/biomni-rebuild/evidence/launch-integration-20261026/llm-optimization/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 docs/biomni-rebuild/evidence/launch-integration-20261026/*/*.log -whitespace
 docs/biomni-rebuild/evidence/launch-integration-20261026/*/*.diff -whitespace
+# Verbatim upstream biomni_env copy. tests/biomni-env-parity.test.ts compares
+# sha256 against deploy/biomni-env/SHA256SUMS, so autocrlf must not rewrite
+# these to CRLF on a Windows checkout.
+deploy/biomni-env/** text eol=lf
 # Frozen submitted diagnostic scripts retain their exact SHA-256 bytes.
 docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/release-readiness-r1/stage-capture-arm.sbatch -whitespace
 docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/release-readiness-r1/stage-capture-wrapper.R -whitespace

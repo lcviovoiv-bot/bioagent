@@ -4,7 +4,7 @@
     "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
     "fullList": "biomni/env_desc.py (data_lake_dict)",
     "commercialList": "biomni/env_desc_cm.py (data_lake_dict)",
-    "note": "BIOMNI_COMMERCIAL_MODE=true 时上游切换到 env_desc_cm.py，以下条目即两份清单的差集（35 条）。ids 与 data-lake-catalog.json 一一对应。"
+    "note": "BIOMNI_COMMERCIAL_MODE=true 时上游切换到 env_desc_cm.py，以下条目即两份清单的差集（35 条）。上游差集 35 条的 ids 与 data-lake-catalog.json 一一对应。另附 1 条平台补充项 ddinter_2.0_all_interactions.csv（见 data-lake-platform-supplement.json，同属 DDInter 非商用许可），合计 36 条。"
   },
   "excluded": [
     "BindingDB_All_202409.tsv",
@@ -16,6 +16,7 @@
     "ddinter_hormonal.csv",
     "ddinter_respiratory.csv",
     "ddinter_various.csv",
+    "ddinter_2.0_all_interactions.csv",
     "DisGeNET.parquet",
     "enamine_cloud_library_smiles.pkl",
     "evebio_assay_table.csv",

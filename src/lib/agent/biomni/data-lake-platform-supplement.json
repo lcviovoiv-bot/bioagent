@@ -1,0 +1,30 @@
+{
+  "source": {
+    "note": "平台补充登记：上游 env_desc.py 的 data_lake_dict（由 scripts/sync-biomni-data-lake-catalog.py 生成到 data-lake-catalog.json，76 项）里没有、但 chain_* 工具链资产（toolchain-integrations.ts 的 ARCHS4 / DDInter / CellTypist / IMA / Synapse）运行时需要的数据与服务。entries 的字段与 data-lake-catalog.json 完全一致（仅 id + description），不新增字段。不写 sizeBytes/sha256/license：本机未挂载、拿不到真实值，不伪造；因此这 5 条也不进 data/biomni-data-lake/manifest.json 的锁定清单（manifest 要求 sourceUrl 必须落在 biomni-release S3 的 data_lake 前缀下，而这 5 项并不在该 S3 上分发）。",
+    "catalog": "data-lake-catalog.json（上游镜像，勿手改）",
+    "toolchain": "toolchain-integrations.ts（消费方，只读参考）",
+    "locked": false
+  },
+  "entries": [
+    {
+      "id": "archs4/human_gene_v2.latest.h5",
+      "description": "ARCHS4 人类 bulk RNA-seq 表达矩阵（官方 human_gene_v2.latest.h5，约 30GB 量级；小鼠对应 archs4/mouse_gene_v2.latest.h5），供 chain_archs4（上游 get_rna_seq_archs4）按基因取表达。平台补充登记：上游 env_desc.py 的 data_lake_dict 未收录此文件，真实来源为 archs4.org 官方发布；许可待确认，大小/哈希待补（未挂载不得凭空锁定）。"
+    },
+    {
+      "id": "ddinter_2.0_all_interactions.csv",
+      "description": "DDInter 2.0 药物-药物相互作用总表（平台归并视图，供 chain_ddinter / 上游 query_drug_interactions 单表查询相互作用与严重级别）。上游数据湖只随附 8 份按 ATC 分类的 ddinter_*.csv（已在上游目录中登记），本归并表尚未生成；来源 ddinter.scbdd.com，属 DDInter 非商用许可（商用模式下随 ddinter_*.csv 一并排除）；大小/哈希待补。"
+    },
+    {
+      "id": "celltypist/Immune_All_Low.pkl",
+      "description": "CellTypist 预训练模型权重 Immune_All_Low.pkl，供 chain_celltypist（上游 unsupervised_celltype_transfer_between_scRNA_datasets）做细胞类型自动注释与跨数据集标签迁移。平台补充登记：权重不随数据湖分发，来自 celltypist 官方模型库（celltypist.org / PyPI），由 celltypist 包缓存位管理；pickle 反序列化不可信，不在对话内展开；许可待确认，大小/哈希待补。"
+    },
+    {
+      "id": "ima/ima_atlas_celltype_map.json",
+      "description": "IMA（Integrated Mega-Atlas）参考图谱本体与细胞类型映射表，供 chain_ima（上游 map_to_ima_interpret_scRNA）把单细胞聚类映射到图谱并解读细胞类型/状态。平台补充登记：上游只以图谱/服务形式依赖，图谱文件与端点未随 data_lake 分发（该函数在沙箱内 fail-closed）；来源与许可待确认，大小/哈希待补。"
+    },
+    {
+      "id": "synapse/datasets",
+      "description": "Synapse 数据集下载落地目录（无固定文件名）：chain_synapse 用 SYNAPSE_AUTH_TOKEN 在线检索与下载（query_synapse / download_synapse_data），结果按 synID 落盘。平台补充登记：不随数据湖分发、无 S3 源，目录形态故大小/哈希不适用（待补）；每个数据集的许可随其 synID 而定，需逐条确认。"
+    }
+  ]
+}

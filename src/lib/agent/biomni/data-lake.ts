@@ -12,7 +12,9 @@
  *   3. Inject that path into routed Biomni tool plans so Tianhe runners call
  *      the real lake.
  *
- * Catalog source: `data-lake-catalog.json`, generated from `env_desc.py`.
+ * Catalog source: `data-lake-catalog.json`, generated from `env_desc.py` (upstream
+ * mirror, 76 entries), plus `data-lake-platform-supplement.json` (platform-only
+ * assets required by `toolchain-integrations.ts`; same entry schema, no hashes).
  */
 
 import { existsSync, lstatSync, openSync, closeSync, readSync, readdirSync, realpathSync, statSync } from "node:fs";
@@ -20,8 +22,10 @@ import { join, resolve, sep, relative, isAbsolute } from "node:path";
 import { refFor, resolveDataPath } from "@/lib/data-service/io";
 import catalogJson from "./data-lake-catalog.json";
 import exclusionJson from "./data-lake-commercial-exclusions.json";
+import supplementJson from "./data-lake-platform-supplement.json";
 import { upstreamBiomniConfig } from "./upstream-config";
 
+/** 目录条目：与上游目录/平台补充项共用的唯一 schema（只有 id + description）。 */
 export type BiomniDataLakeEntry = {
   id: string;
   description: string;
@@ -33,19 +37,42 @@ export type BiomniDataLakeEntry = {
  * 上游实现 `commercial_mode` 的方式是「换一份数据环境描述文件」：
  * `env_desc.py`(76 项) → `env_desc_cm.py`(41 项)。这份 JSON 就是两份清单的差集
  * （35 项，含 COSMIC 之外的 DDInter/DisGeNET/msigdb/OMIM/miRTarBase 等非商用许可），
- * 文件名、来源与 SHA 都写在文件内，可回溯到上游原文。
+ * 文件名、来源与 SHA 都写在文件内，可回溯到上游原文。另有 1 条平台补充项
+ * `ddinter_2.0_all_interactions.csv`（同属 DDInter 非商用许可），合计 36 条。
  */
 const COMMERCIAL_EXCLUDED = new Set(exclusionJson.excluded as string[]);
 
+/** 上游 `env_desc.py` 的 data_lake_dict（76 项），由 sync 脚本生成，勿手改。 */
+const UPSTREAM_CATALOG = catalogJson as BiomniDataLakeEntry[];
+
 /**
- * 按上游 `BIOMNI_COMMERCIAL_MODE` 过滤后的生效目录。
+ * 平台补充登记项（5 条）：上游 data_lake_dict 里没有、但 `toolchain-integrations.ts`
+ * 的 chain_* 资产（ARCHS4 / DDInter / CellTypist / IMA / Synapse）运行时需要的数据与服务。
+ *
+ * 与上游目录同一 schema（仅 id + description），不新增字段；sizeBytes/sha256/license
+ * 一律不写（本机未挂载、无真实值，不伪造），因此也不进 manifest 的锁定清单。
+ * 单独成文件是为了让上游目录保持「可由 sync 脚本逐字重建」的镜像语义。
+ */
+export const BIOMNI_DATA_LAKE_SUPPLEMENT: BiomniDataLakeEntry[] =
+  supplementJson.entries as BiomniDataLakeEntry[];
+
+/** 纯上游目录（不含平台补充项）。上游 1:1 parity 断言看这一份。 */
+export function biomniUpstreamDataLakeCatalog(env: NodeJS.ProcessEnv = process.env): BiomniDataLakeEntry[] {
+  const catalog = UPSTREAM_CATALOG;
+  if (!upstreamBiomniConfig(env).commercialMode) return catalog;
+  return catalog.filter((entry) => !COMMERCIAL_EXCLUDED.has(entry.id));
+}
+
+/**
+ * 按上游 `BIOMNI_COMMERCIAL_MODE` 过滤后的生效目录（上游 76 项 + 平台补充项）。
  *
  * 与上游一致，这是**部署级**开关（对应 `default_config.commercial_mode`），
  * 进程启动时定一次；工具、检索、状态三处必须看到同一份结果，否则会出现
- * 「检索推荐了被排除的数据集、工具却读不到」的分裂。
+ * 「检索推荐了被排除的数据集、工具却读不到」的分裂。补充项同样受商用过滤
+ * （DDInter 归并表属非商用许可，随 ddinter_*.csv 一并排除）。
  */
 export function biomniDataLakeCatalog(env: NodeJS.ProcessEnv = process.env): BiomniDataLakeEntry[] {
-  const catalog = catalogJson as BiomniDataLakeEntry[];
+  const catalog = [...UPSTREAM_CATALOG, ...BIOMNI_DATA_LAKE_SUPPLEMENT];
   if (!upstreamBiomniConfig(env).commercialMode) return catalog;
   return catalog.filter((entry) => !COMMERCIAL_EXCLUDED.has(entry.id));
 }

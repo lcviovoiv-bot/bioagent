@@ -20,12 +20,53 @@ import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/id
 import { isPlotPipeline, resolvePlotKind } from "@/lib/plot/registry";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
+import { cliToolsForEnv, type BiomniCliTool } from "@/lib/agent/biomni/env-cli-tools";
 
 export type TianheRequirement = "tianhe" | "local" | "hybrid";
 export type PriceMode = "per_sample" | "per_run" | "per_hour";
 /** Compose service names under sibling-owned `deploy/sc-spatial-tme/` — do not merge envs. */
 export type RuntimeEnvName = "sc-base" | "sc-r" | "spatial-r" | "env-biomni" | "ngs-cli" | "local";
 export type InstallPhase = 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * Runtime env → 可寻址的上游 CLI 工具集（对照表 P1 缺口）。
+ *
+ * 上游 `biomni_env/cli_tools_config.json` 的 7 个 CLI（PLINK 2.0 / IQ-TREE / GCTA /
+ * BWA / FastTree / MUSCLE / HOMER）此前在 SKU 目录里没有归属。这里只是把
+ * `env-cli-tools.ts` 的声明归属接到 catalog 层，**不新增 SKU**、不改现有 env 分配。
+ *
+ * 只有 `ngs-cli` 与 `env-biomni` 有归属；`sc-base` / `sc-r` / `spatial-r` / `local`
+ * 返回空数组 —— 它们的镜像是平台自己写的轻量环境，没有这 7 个工具。
+ */
+export function runtimeEnvCliTools(env: RuntimeEnvName): readonly BiomniCliTool[] {
+  if (env === "ngs-cli" || env === "env-biomni") return cliToolsForEnv(env);
+  return [];
+}
+
+/**
+ * 某条 SKU 的运行时环境能寻址的 CLI 工具集（按 env 展开并去重）。
+ *
+ * 没有 `runtimeEnv` 的 SKU 返回空数组。这是**声明归属**，不是"运行时会真的有这些
+ * 二进制"的断言；可执行性要看 `BiomniCliTool.runtimeNotes` 与实际的版本探测。
+ */
+export function pipelineRuntimeCliTools(id: string): readonly BiomniCliTool[] {
+  const p = getPipeline(id);
+  const envs: RuntimeEnvName[] = p.runtimeEnv
+    ? Array.isArray(p.runtimeEnv)
+      ? p.runtimeEnv
+      : [p.runtimeEnv]
+    : [];
+  const seen = new Set<string>();
+  const tools: BiomniCliTool[] = [];
+  for (const env of envs) {
+    for (const tool of runtimeEnvCliTools(env)) {
+      if (seen.has(tool.id)) continue;
+      seen.add(tool.id);
+      tools.push(tool);
+    }
+  }
+  return tools;
+}
 
 export type PipelineDef = {
   id: string;

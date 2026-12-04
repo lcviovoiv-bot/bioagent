@@ -1,0 +1,10 @@
+{
+  "source": {
+    "upstream": "https://github.com/snap-stanford/Biomni",
+    "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "fullList": "biomni/env_desc.py (library_content_dict)",
+    "commercialList": "biomni/env_desc_cm.py (library_content_dict)",
+    "note": "BIOMNI_COMMERCIAL_MODE=true 时上游切换到 env_desc_cm.py，以下条目即两份软件库清单的差集（2 条）。ids 与 data/biomni-retrieval/software.json 一一对应，大小写敏感。"
+  },
+  "excluded": ["PyLabRobot", "nnunet"]
+}

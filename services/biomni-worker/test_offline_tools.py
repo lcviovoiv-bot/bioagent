@@ -27,11 +27,24 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# 2026-12-04 —— 本文件是 offline_tools 的"fail-closed 契约"逐字节测试：它断言的
+# 就是"依赖不在时，抛出的异常类型与文案必须和 2026-11 记录的一模一样"。
+# 上游复活（offline_tools 末尾的 install_upstream_first）在装了科学栈的解释器上会
+# 把同一个名字接到 biomni 原码上，那时这些文案本来就不该再出现，有的工具还会真的
+# 联网或读数据湖。所以这里显式锁定 local 模式：
+#   * 两种解释器下这批断言的语义完全一致（裸环境本来就是"全部不可用"）；
+#   * 不会因为跑测试而发出真实网络请求；
+#   * 上游复活本身由 test_upstream_bridge.py 单独验证，覆盖面不减。
+os.environ["BIOMNI_UPSTREAM_BRIDGE"] = "local"
+
 SPEC = importlib.util.spec_from_file_location("offline_tools", HERE / "offline_tools.py")
 assert SPEC and SPEC.loader
 offline = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = offline
 SPEC.loader.exec_module(offline)
+# 兜底：若 offline_tools 已在别处被 auto 模式导入过，这里还原成 local。
+offline.install_upstream_first("local")
 
 ORF_EXPLANATION = (
     "Output fields:\n"
