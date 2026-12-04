@@ -1,0 +1,2494 @@
+{
+  "schema": "bioagent.upstream-bridge/v1",
+  "generatedAt": "2026-12-04",
+  "generatedBy": "scripts/biomni-upstream-probe.py",
+  "python": "3.13.14 (cpython)",
+  "toolRoot": "D:\\bioagent-ops\\repo\\upstream\\biomni\\biomni\\tool",
+  "packageRoot": "D:\\bioagent-ops\\repo\\upstream\\biomni\\biomni",
+  "modules": {
+    "biochemistry": {
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 6
+    },
+    "bioengineering": {
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 7
+    },
+    "bioimaging": {
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib",
+      "tools": 10
+    },
+    "biophysics": {
+      "module": "biomni.tool.biophysics",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 3
+    },
+    "cancer_biology": {
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 6
+    },
+    "cell_biology": {
+      "module": "biomni.tool.cell_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 5
+    },
+    "database": {
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests",
+      "tools": 41
+    },
+    "genetics": {
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy",
+      "tools": 9
+    },
+    "genomics": {
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget",
+      "tools": 19
+    },
+    "glycoengineering": {
+      "module": "biomni.tool.glycoengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 3
+    },
+    "immunology": {
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 10
+    },
+    "lab_automation": {
+      "module": "biomni.tool.lab_automation",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 3
+    },
+    "literature": {
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2",
+      "tools": 8
+    },
+    "microbiology": {
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 12
+    },
+    "molecular_biology": {
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas",
+      "tools": 18
+    },
+    "pathology": {
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 7
+    },
+    "pharmacology": {
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy",
+      "tools": 25
+    },
+    "physiology": {
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 11
+    },
+    "protocols": {
+      "module": "biomni.tool.protocols",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests",
+      "tools": 4
+    },
+    "support_tools": {
+      "module": "biomni.tool.support_tools",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 5
+    },
+    "synthetic_biology": {
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 8
+    },
+    "systems_biology": {
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null,
+      "tools": 7
+    }
+  },
+  "tools": {
+    "quantify_cell_cycle_phases_from_microscopy": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.cell_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "quantify_and_cluster_cell_motility": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.cell_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "perform_facs_cell_sorting": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.cell_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_flow_cytometry_immunophenotyping": {
+      "domain": "cell-molecular",
+      "coverage": "partial",
+      "module": "biomni.tool.cell_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_mitochondrial_morphology_and_potential": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.cell_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "annotate_open_reading_frames": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "annotate_plasmid": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "get_gene_coding_sequence": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "get_plasmid_sequence": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "align_sequences": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "pcr_simple": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "digest_sequence": {
+      "domain": "cell-molecular",
+      "coverage": "partial",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "find_restriction_sites": {
+      "domain": "cell-molecular",
+      "coverage": "partial",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "find_restriction_enzymes": {
+      "domain": "cell-molecular",
+      "coverage": "partial",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "find_sequence_mutations": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "design_knockout_sgrna": {
+      "domain": "cell-molecular",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "get_oligo_annealing_protocol": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "get_golden_gate_assembly_protocol": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "get_bacterial_transformation_protocol": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "design_primer": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "design_verification_primers": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "design_golden_gate_oligos": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "golden_gate_assembly": {
+      "domain": "cell-molecular",
+      "coverage": "full",
+      "module": "biomni.tool.molecular_biology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'pandas'",
+      "missing": "pandas"
+    },
+    "run_diffdock_with_smiles": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "docking_autodock_vina": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "run_autosite": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "retrieve_topk_repurposing_drugs_from_disease_txgnn": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "predict_admet_properties": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "predict_binding_affinity_protein_1d_sequence": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_accelerated_stability_of_pharmaceutical_formulations": {
+      "domain": "chem-pharma",
+      "coverage": "full",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "run_3d_chondrogenic_aggregate_assay": {
+      "domain": "chem-pharma",
+      "coverage": "full",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "grade_adverse_events_using_vcog_ctcae": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_radiolabeled_antibody_biodistribution": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "estimate_alpha_particle_radiotherapy_dosimetry": {
+      "domain": "chem-pharma",
+      "coverage": "full",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "perform_mwas_cyp2c19_metabolizer_status": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "calculate_physicochemical_properties": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_xenograft_tumor_growth_inhibition": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_pixel_distribution": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "find_roi_from_image": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_western_blot": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "query_drug_interactions": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "check_drug_combination_safety": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_interaction_mechanisms": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "find_alternative_drugs_ddinter": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "query_fda_adverse_events": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "get_fda_drug_label_info": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "check_fda_drug_recalls": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_fda_safety_signals": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pharmacology",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_circular_dichroism_spectra": {
+      "domain": "chem-pharma",
+      "coverage": "full",
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_rna_secondary_structure_features": {
+      "domain": "chem-pharma",
+      "coverage": "full",
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_protease_kinetics": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_enzyme_kinetics_assay": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_itc_binding_thermodynamics": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_protein_conservation": {
+      "domain": "chem-pharma",
+      "coverage": "partial",
+      "module": "biomni.tool.biochemistry",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "predict_protein_disorder_regions": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.biophysics",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_cell_morphology_and_cytoskeleton": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.biophysics",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_tissue_deformation_flow": {
+      "domain": "chem-pharma",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.biophysics",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "query_uniprot": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_alphafold": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_interpro": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_pdb": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_pdb_identifiers": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_kegg": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_stringdb": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_iucn": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_paleobiology": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_jaspar": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_worms": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_cbioportal": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_clinvar": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_geo": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_dbsnp": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_ucsc": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_ensembl": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_opentarget": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_monarch": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_openfda": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_gwas_catalog": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_gnomad": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "blast_sequence": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_reactome": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_regulomedb": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_pride": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_gtopdb": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_remap": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_mpd": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_emdb": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_synapse": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_pubchem": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_chembl": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_unichem": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_clinicaltrials": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_dailymed": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_quickgo": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "query_encode": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "region_to_ccre_screen": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "get_genes_near_ccre": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.database",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "fetch_supplementary_info_from_doi": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "query_arxiv": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "query_scholar": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "query_pubmed": {
+      "domain": "db-lit-protocol",
+      "coverage": "full",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "search_google": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "extract_url_content": {
+      "domain": "db-lit-protocol",
+      "coverage": "full",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "extract_pdf_content": {
+      "domain": "db-lit-protocol",
+      "coverage": "full",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "advanced_web_search_claude": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.literature",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+      "missing": "PyPDF2"
+    },
+    "search_protocols": {
+      "domain": "db-lit-protocol",
+      "coverage": "partial",
+      "module": "biomni.tool.protocols",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "get_protocol_details": {
+      "domain": "db-lit-protocol",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.protocols",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "list_local_protocols": {
+      "domain": "db-lit-protocol",
+      "coverage": "full",
+      "module": "biomni.tool.protocols",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "read_local_protocol": {
+      "domain": "db-lit-protocol",
+      "coverage": "full",
+      "module": "biomni.tool.protocols",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'requests'",
+      "missing": "requests"
+    },
+    "liftover_coordinates": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "bayesian_finemapping_with_deep_vi": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_cas9_mutation_outcomes": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_crispr_genome_editing": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "simulate_demographic_history": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "identify_transcription_factor_binding_sites": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "fit_genomic_prediction_model": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "perform_pcr_and_gel_electrophoresis": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_protein_phylogeny": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genetics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'numpy'",
+      "missing": "numpy"
+    },
+    "analyze_ddr_network_in_cancer": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_cell_senescence_and_apoptosis": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "detect_and_annotate_somatic_mutations": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "detect_and_characterize_structural_variations": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "perform_gene_expression_nmf_analysis": {
+      "domain": "genetics-cancer",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_copy_number_purity_ploidy_and_focal_events": {
+      "domain": "genetics-cancer",
+      "coverage": "partial",
+      "module": "biomni.tool.cancer_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "annotate_celltype_scRNA": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "annotate_celltype_with_panhumanpy": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "create_scvi_embeddings_scRNA": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "create_harmony_embeddings_scRNA": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "get_uce_embeddings_scRNA": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "map_to_ima_interpret_scRNA": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "get_rna_seq_archs4": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "get_gene_set_enrichment_analysis_supported_database_list": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "gene_set_enrichment_analysis": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "analyze_chromatin_interactions": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "analyze_comparative_genomics_and_haplotypes": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "perform_chipseq_peak_calling_with_macs2": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "find_enriched_motifs_with_homer": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "analyze_genomic_region_overlap": {
+      "domain": "genomics",
+      "coverage": "partial",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "unsupervised_celltype_transfer_between_scRNA_datasets": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "generate_embeddings_with_state": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "interspecies_gene_conversion": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "generate_gene_embeddings_with_ESM_models": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "generate_transcriptformer_embeddings": {
+      "domain": "genomics",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.genomics",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'gget'",
+      "missing": "gget"
+    },
+    "split_modalities": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "prepare_input_for_nnunet": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "segment_with_nn_unet": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "create_segmentation_visualization": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "quick_rigid_registration": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "quick_affine_registration": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "quick_deformable_registration": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "batch_register_images": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "calculate_similarity_metrics": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioimaging",
+      "importable": false,
+      "strategy": null,
+      "error": "ModuleNotFoundError: No module named 'matplotlib'",
+      "missing": "matplotlib"
+    },
+    "create_registration_visualization": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": null,
+      "importable": false,
+      "strategy": null,
+      "error": "unmapped: no upstream function with this name",
+      "missing": null
+    },
+    "analyze_aortic_diameter_and_geometry": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_atp_luminescence_assay": {
+      "domain": "imaging-path",
+      "coverage": "full",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_thrombus_histology": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_intracellular_calcium_with_rhod2": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "quantify_corneal_nerve_fibers": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "segment_and_quantify_cells_in_multiplexed_images": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_bone_microct_morphometry": {
+      "domain": "imaging-path",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.pathology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "test_pylabrobot_script": {
+      "domain": "lab-synth-glyco",
+      "coverage": "partial",
+      "module": "biomni.tool.lab_automation",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "get_pylabrobot_documentation_liquid": {
+      "domain": "lab-synth-glyco",
+      "coverage": "partial",
+      "module": "biomni.tool.lab_automation",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "get_pylabrobot_documentation_material": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.lab_automation",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "engineer_bacterial_genome_for_therapeutic_delivery": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_bacterial_growth_rate": {
+      "domain": "lab-synth-glyco",
+      "coverage": "partial",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_barcode_sequencing_data": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_bifurcation_diagram": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "create_biochemical_network_sbml_model": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "optimize_codons_for_heterologous_expression": {
+      "domain": "lab-synth-glyco",
+      "coverage": "partial",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_gene_circuit_with_growth_feedback": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "identify_fas_functional_domains": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.synthetic_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_cell_migration_metrics": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "perform_crispr_cas9_genome_editing": {
+      "domain": "lab-synth-glyco",
+      "coverage": "full",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_calcium_imaging_data": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_in_vitro_drug_release_kinetics": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_myofiber_morphology": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "decode_behavior_from_neural_trajectories": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_whole_cell_ode_model": {
+      "domain": "lab-synth-glyco",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.bioengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "find_n_glycosylation_motifs": {
+      "domain": "lab-synth-glyco",
+      "coverage": "full",
+      "module": "biomni.tool.glycoengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "predict_o_glycosylation_hotspots": {
+      "domain": "lab-synth-glyco",
+      "coverage": "full",
+      "module": "biomni.tool.glycoengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "list_glycoengineering_resources": {
+      "domain": "lab-synth-glyco",
+      "coverage": "full",
+      "module": "biomni.tool.glycoengineering",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "optimize_anaerobic_digestion_process": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_arsenic_speciation_hplc_icpms": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "count_bacterial_colonies": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "annotate_bacterial_genome": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "enumerate_bacterial_cfu_by_serial_dilution": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "model_bacterial_growth_dynamics": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "quantify_biofilm_biomass_crystal_violet": {
+      "domain": "micro-imm-phys",
+      "coverage": "full",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "segment_and_analyze_microbial_cells": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "segment_cells_with_deep_learning": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_generalized_lotka_volterra_dynamics": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "predict_rna_secondary_structure": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_microbial_population_dynamics": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.microbiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_atac_seq_differential_accessibility": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_bacterial_growth_curve": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "isolate_purify_immune_cells": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "estimate_cell_cycle_phase_durations": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "track_immune_cells_under_flow": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_cfse_cell_proliferation": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_cytokine_production_in_cd4_tcells": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_ebv_antibody_titers": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_cns_lesion_histology": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_immunohistochemistry_image": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.immunology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "reconstruct_3d_face_from_mri": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_abr_waveform_p1_metrics": {
+      "domain": "micro-imm-phys",
+      "coverage": "full",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_ciliary_beat_frequency": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_protein_colocalization": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "perform_cosinor_analysis": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "calculate_brain_adc_map": {
+      "domain": "micro-imm-phys",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_endolysosomal_calcium_dynamics": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_fatty_acid_composition_by_gc": {
+      "domain": "micro-imm-phys",
+      "coverage": "full",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "analyze_hemodynamic_data": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_thyroid_hormone_pharmacokinetics": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "quantify_amyloid_beta_plaques": {
+      "domain": "micro-imm-phys",
+      "coverage": "partial",
+      "module": "biomni.tool.physiology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "perform_flux_balance_analysis": {
+      "domain": "omics-support",
+      "coverage": "partial",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "model_protein_dimerization_network": {
+      "domain": "omics-support",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_metabolic_network_perturbation": {
+      "domain": "omics-support",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_protein_signaling_network": {
+      "domain": "omics-support",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "compare_protein_structures": {
+      "domain": "omics-support",
+      "coverage": "partial",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "simulate_renin_angiotensin_system_dynamics": {
+      "domain": "omics-support",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "query_chatnt": {
+      "domain": "omics-support",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.systems_biology",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "run_python_repl": {
+      "domain": "omics-support",
+      "coverage": "partial",
+      "module": "biomni.tool.support_tools",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "read_function_source_code": {
+      "domain": "omics-support",
+      "coverage": "full",
+      "module": "biomni.tool.support_tools",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    },
+    "download_synapse_data": {
+      "domain": "omics-support",
+      "coverage": "fail-closed",
+      "module": "biomni.tool.support_tools",
+      "importable": true,
+      "strategy": "shim",
+      "error": null,
+      "missing": null
+    }
+  },
+  "summary": {
+    "tools": 224,
+    "bindable": 91,
+    "blocked": 133,
+    "coverage": {
+      "fail-closed": {
+        "tools": 125,
+        "bindable": 45,
+        "blocked": 80
+      },
+      "full": {
+        "tools": 30,
+        "bindable": 11,
+        "blocked": 19
+      },
+      "partial": {
+        "tools": 69,
+        "bindable": 35,
+        "blocked": 34
+      }
+    },
+    "modules": {
+      "total": 22,
+      "importable": 14,
+      "blocked": 8
+    },
+    "blockers": {
+      "bioimaging": {
+        "module": "biomni.tool.bioimaging",
+        "error": "ModuleNotFoundError: No module named 'matplotlib'",
+        "missing": "matplotlib",
+        "tools": 9,
+        "names": [
+          "batch_register_images",
+          "calculate_similarity_metrics",
+          "create_segmentation_visualization",
+          "prepare_input_for_nnunet",
+          "quick_affine_registration",
+          "quick_deformable_registration",
+          "quick_rigid_registration",
+          "segment_with_nn_unet",
+          "split_modalities"
+        ]
+      },
+      "database": {
+        "module": "biomni.tool.database",
+        "error": "ModuleNotFoundError: No module named 'requests'",
+        "missing": "requests",
+        "tools": 40,
+        "names": [
+          "blast_sequence",
+          "get_genes_near_ccre",
+          "query_alphafold",
+          "query_cbioportal",
+          "query_chembl",
+          "query_clinicaltrials",
+          "query_clinvar",
+          "query_dailymed",
+          "query_dbsnp",
+          "query_emdb",
+          "query_encode",
+          "query_ensembl",
+          "query_geo",
+          "query_gnomad",
+          "query_gtopdb",
+          "query_gwas_catalog",
+          "query_interpro",
+          "query_iucn",
+          "query_jaspar",
+          "query_kegg",
+          "query_monarch",
+          "query_mpd",
+          "query_openfda",
+          "query_opentarget",
+          "query_paleobiology",
+          "query_pdb",
+          "query_pdb_identifiers",
+          "query_pride",
+          "query_pubchem",
+          "query_quickgo",
+          "query_reactome",
+          "query_regulomedb",
+          "query_remap",
+          "query_stringdb",
+          "query_synapse",
+          "query_ucsc",
+          "query_unichem",
+          "query_uniprot",
+          "query_worms",
+          "region_to_ccre_screen"
+        ]
+      },
+      "genetics": {
+        "module": "biomni.tool.genetics",
+        "error": "ModuleNotFoundError: No module named 'numpy'",
+        "missing": "numpy",
+        "tools": 9,
+        "names": [
+          "analyze_cas9_mutation_outcomes",
+          "analyze_crispr_genome_editing",
+          "analyze_protein_phylogeny",
+          "bayesian_finemapping_with_deep_vi",
+          "fit_genomic_prediction_model",
+          "identify_transcription_factor_binding_sites",
+          "liftover_coordinates",
+          "perform_pcr_and_gel_electrophoresis",
+          "simulate_demographic_history"
+        ]
+      },
+      "genomics": {
+        "module": "biomni.tool.genomics",
+        "error": "ModuleNotFoundError: No module named 'gget'",
+        "missing": "gget",
+        "tools": 19,
+        "names": [
+          "analyze_chromatin_interactions",
+          "analyze_comparative_genomics_and_haplotypes",
+          "analyze_genomic_region_overlap",
+          "annotate_celltype_scRNA",
+          "annotate_celltype_with_panhumanpy",
+          "create_harmony_embeddings_scRNA",
+          "create_scvi_embeddings_scRNA",
+          "find_enriched_motifs_with_homer",
+          "gene_set_enrichment_analysis",
+          "generate_embeddings_with_state",
+          "generate_gene_embeddings_with_ESM_models",
+          "generate_transcriptformer_embeddings",
+          "get_gene_set_enrichment_analysis_supported_database_list",
+          "get_rna_seq_archs4",
+          "get_uce_embeddings_scRNA",
+          "interspecies_gene_conversion",
+          "map_to_ima_interpret_scRNA",
+          "perform_chipseq_peak_calling_with_macs2",
+          "unsupervised_celltype_transfer_between_scRNA_datasets"
+        ]
+      },
+      "literature": {
+        "module": "biomni.tool.literature",
+        "error": "ModuleNotFoundError: No module named 'PyPDF2'",
+        "missing": "PyPDF2",
+        "tools": 8,
+        "names": [
+          "advanced_web_search_claude",
+          "extract_pdf_content",
+          "extract_url_content",
+          "fetch_supplementary_info_from_doi",
+          "query_arxiv",
+          "query_pubmed",
+          "query_scholar",
+          "search_google"
+        ]
+      },
+      "molecular_biology": {
+        "module": "biomni.tool.molecular_biology",
+        "error": "ModuleNotFoundError: No module named 'pandas'",
+        "missing": "pandas",
+        "tools": 18,
+        "names": [
+          "align_sequences",
+          "annotate_open_reading_frames",
+          "annotate_plasmid",
+          "design_golden_gate_oligos",
+          "design_knockout_sgrna",
+          "design_primer",
+          "design_verification_primers",
+          "digest_sequence",
+          "find_restriction_enzymes",
+          "find_restriction_sites",
+          "find_sequence_mutations",
+          "get_bacterial_transformation_protocol",
+          "get_gene_coding_sequence",
+          "get_golden_gate_assembly_protocol",
+          "get_oligo_annealing_protocol",
+          "get_plasmid_sequence",
+          "golden_gate_assembly",
+          "pcr_simple"
+        ]
+      },
+      "pharmacology": {
+        "module": "biomni.tool.pharmacology",
+        "error": "ModuleNotFoundError: No module named 'numpy'",
+        "missing": "numpy",
+        "tools": 25,
+        "names": [
+          "analyze_accelerated_stability_of_pharmaceutical_formulations",
+          "analyze_fda_safety_signals",
+          "analyze_interaction_mechanisms",
+          "analyze_pixel_distribution",
+          "analyze_radiolabeled_antibody_biodistribution",
+          "analyze_western_blot",
+          "analyze_xenograft_tumor_growth_inhibition",
+          "calculate_physicochemical_properties",
+          "check_drug_combination_safety",
+          "check_fda_drug_recalls",
+          "docking_autodock_vina",
+          "estimate_alpha_particle_radiotherapy_dosimetry",
+          "find_alternative_drugs_ddinter",
+          "find_roi_from_image",
+          "get_fda_drug_label_info",
+          "grade_adverse_events_using_vcog_ctcae",
+          "perform_mwas_cyp2c19_metabolizer_status",
+          "predict_admet_properties",
+          "predict_binding_affinity_protein_1d_sequence",
+          "query_drug_interactions",
+          "query_fda_adverse_events",
+          "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+          "run_3d_chondrogenic_aggregate_assay",
+          "run_autosite",
+          "run_diffdock_with_smiles"
+        ]
+      },
+      "protocols": {
+        "module": "biomni.tool.protocols",
+        "error": "ModuleNotFoundError: No module named 'requests'",
+        "missing": "requests",
+        "tools": 4,
+        "names": [
+          "get_protocol_details",
+          "list_local_protocols",
+          "read_local_protocol",
+          "search_protocols"
+        ]
+      }
+    },
+    "unblockPlan": {
+      "PyPDF2": {
+        "importName": "PyPDF2",
+        "pipPackage": "PyPDF2",
+        "modules": [
+          "literature"
+        ],
+        "tools": 8
+      },
+      "gget": {
+        "importName": "gget",
+        "pipPackage": "gget",
+        "modules": [
+          "genomics"
+        ],
+        "tools": 19
+      },
+      "matplotlib": {
+        "importName": "matplotlib",
+        "pipPackage": "matplotlib",
+        "modules": [
+          "bioimaging"
+        ],
+        "tools": 9
+      },
+      "numpy": {
+        "importName": "numpy",
+        "pipPackage": "numpy",
+        "modules": [
+          "genetics",
+          "pharmacology"
+        ],
+        "tools": 34
+      },
+      "pandas": {
+        "importName": "pandas",
+        "pipPackage": "pandas",
+        "modules": [
+          "molecular_biology"
+        ],
+        "tools": 18
+      },
+      "requests": {
+        "importName": "requests",
+        "pipPackage": "requests",
+        "modules": [
+          "database",
+          "protocols"
+        ],
+        "tools": 44
+      }
+    },
+    "unblockable": 132,
+    "unmapped": [
+      "create_registration_visualization"
+    ],
+    "discoveredFunctions": 227,
+    "python": "3.13.14 (cpython)",
+    "toolRoot": "D:\\bioagent-ops\\repo\\upstream\\biomni\\biomni\\tool",
+    "shim": {
+      "shim": "present",
+      "reason": "shim already installed",
+      "toolRoot": "D:\\bioagent-ops\\repo\\upstream\\biomni\\biomni\\tool",
+      "packageRoot": "D:\\bioagent-ops\\repo\\upstream\\biomni\\biomni"
+    }
+  }
+}

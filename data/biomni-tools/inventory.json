@@ -5775,11 +5775,36 @@
               "name": "save_dir",
               "type": "str",
               "hasDefault": true
+            },
+            {
+              "name": "use_gpu",
+              "type": "bool",
+              "hasDefault": true
+            },
+            {
+              "name": "channel_axis",
+              "type": "int",
+              "hasDefault": true
+            },
+            {
+              "name": "flow_threshold",
+              "type": "float",
+              "hasDefault": true
+            },
+            {
+              "name": "cellprob_threshold",
+              "type": "float",
+              "hasDefault": true
+            },
+            {
+              "name": "min_size",
+              "type": "int",
+              "hasDefault": true
             }
           ],
           "descriptionPresent": true,
           "functionDefinedInMatchingModule": true,
-          "implementationAstHash": "0e7bb2b79178209bc4fb9ad33237e9b5c6c172ef8b704b7d821ab51111d93881",
+          "implementationAstHash": "b0f9c4bb62f73e63f94225220aeaac8e5bb9dd38aaaa0fde7db649c9bf3a4c0c",
           "executionStatus": "static_function_present_not_executed"
         },
         {
