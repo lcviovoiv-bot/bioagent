@@ -18,7 +18,12 @@ import { BIOAGENT_TOOLS } from "@/lib/agent/biomni/registry";
 
 /** Upstream `schema_db` ships a pkl for every protocol except native-only ones. */
 const PKL_NAMES = DB_PROTOCOLS.filter((d) => d.pklBacked !== false).map((d) => `${d.id}.pkl`);
-const DATABASE_TOOLS = BIOAGENT_TOOLS.filter((t) => t.module === "database");
+// Only the native REST-backed database tools are paired with a pkl protocol:
+// DB_TOOL_SPECS describes how BioAgent itself talks to a database (URL, auth,
+// pkl schema). Upstream `tool/database.py` functions also live in module
+// "database" but are `routed` — they run inside the A1 sandbox with upstream
+// code and never load a pkl here, so they are out of this invariant's scope.
+const DATABASE_TOOLS = BIOAGENT_TOOLS.filter((t) => t.module === "database" && t.kind === "native");
 
 describe("DB_PROTOCOLS (33 pkl-backed databases, traceable source)", () => {
   it("covers 33 pkl-backed databases plus the native alphafold protocol", () => {
