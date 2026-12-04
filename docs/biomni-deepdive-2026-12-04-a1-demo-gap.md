@@ -7,6 +7,7 @@
 > 证据：本仓库 `docs/biomni-deepdive-2026-12-04/evidence/`（本文所有 `evidence/…` 引用均相对此目录）。
 > 归档：原取证工作目录为 `E:/biomni-patrol/deepdives/`，本文与证据已原样入库；行号锚定上述基线 commit。
 > **版本 rev.2（2026-12-04 13:20）**：已合并 `DEEPDIVE-2026-12-04-GAP-vs-prior.md` 的 11 条勘误，改动集中在 §0（+4 条事实、1 条降级复核）/ §4（工具矩阵与数据湖）/ §6（补第 5 层、修 c·d 两层成本）/ §7（拆天河侧与生产镜像侧）/ §9（新增坐标）/ §10（补复算口径）。rev.1 的结论凡被推翻处均已就地改写，不保留旧措辞。
+> **rev.3（2026-12-04 13:35）**：只订 §8-6。原写「2 个 SKU 文案矛盾、未查实现」，系统扫描 27 个 SKU 后更正为 **6 个矛盾 + 1 个刻意例外**，并由 `approve-adapter.ts:94-99` 确认 `local` 的语义是「never needs the cluster」且强制 pin 本地——矛盾成立而非文案笔误。勘误表内 `enrichment.R` / `airway_golden.R` 行数同步改为 60 / 211（原 66 / 206），并补 `materialize_skill.py` 271 行。
 
 ---
 
@@ -243,7 +244,7 @@ r-runtime 目录（R 4.4.3 + DESeq2 + apeglm + clusterProfiler）只在 /opt/bio
 3. **11-30 的 GCP 改动此刻是否还在机器上**：R 两行 env 与 r-runtime 目录已确认不在仓库（§7.2），所以「重装就丢」是必然；但 `chat.env` 两行、`/opt/biomni/r-runtime` 目录**此刻**是否健在，需 SSH 复核，本轮只读代码，未定。（`preserve_r_prefix` 属代码而非机器改动，已在 `a1_control_main.py:112`，不在未知之列。）
 4. **`alpha=0.10` 与 `padj<0.05` 的关系未实跑验证。** 合同用 alpha 做 `results()` 的独立过滤参数，交付用 `padj<0.05`；两者不矛盾，但合同 1053「不要用 |shrunk LFC|≥1 门控」与交付表 `de_calls.csv`（823 = padj<0.05 且 |shrunk LFC|≥1）在文字上冲突，需要作者裁定哪一个是权威口径。**这条我只提出，不结论。**
 5. **`kernel_skills.py:48` 只放 1 个是刻意还是遗留**，没有 commit 说明可查（git 持锁，未查历史）。
-6. **`bulk-rnaseq-v1` / `enrichment-v1` 文案写「天河上」但 `requiresTianhe: "local"`**（`catalog.ts:204/234`），是文案陈旧还是路由有隐式改写，未查实现。
+6. **6 个 SKU 的文案与执行位置声明相反**：`description` 明写「天河上做…」但 `requiresTianhe: "local"`（`plot-agent-v1` / `bulk-rnaseq-v1` / `enrichment-v1` / `tcr-bcr-v1` / `metagenome-v1` / `tumor-mut-pack-v1`），而 `local` 的语义已由 `src/lib/hpc/approve-adapter.ts:94-99` 确认为「never needs the cluster」并强制 pin 本地 adapter——**所以用户看到「天河上跑」，实际路由留本地**。`structure-query-v1` 是刻意例外（写明天河无外网故选本地），不计入。**仍未定**的是该改文案还是改声明：取决于这些 SKU 有没有天河 runner，未逐个查 `pipelines/tianhe` 与 `real/*-ids.ts`。
 7. GitHub 匿名配额已在取证中耗尽，漂移结论未做二次联网复核；快照时间见 `_cache/`。
 
 ---

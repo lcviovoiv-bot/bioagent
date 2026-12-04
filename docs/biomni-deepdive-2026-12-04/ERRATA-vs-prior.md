@@ -5,7 +5,7 @@
 > 全部"现状"一栏都在基线 `78b7b428` 上重新 grep 过，不是转述。
 > 只读。未改代码、未跑 LLM、未动 `upstream/**`。
 >
-> **本文状态**：§3 的 7 条修改建议已全部落进主报告 rev.2（commit `afd1c044`），正文保留修订前的原始判断以便追溯。§2.9(b) 在入库前被本仓库模板证伪，已就地改正并标注。
+> **本文状态**：§3 的 7 条修改建议已全部落进主报告 rev.2（commit `afd1c044`），正文保留修订前的原始判断以便追溯。两处就地改正并标注：§2.9(b) 在入库前被本仓库模板证伪；§2.8 与 §2.10 在 2026-12-04 13:35 按系统扫描与 `wc -l` 实测更正（SKU 由 2 个改为 **6 个矛盾 + 1 个例外**；`enrichment.R` 66→**60**、`airway_golden.R` 206→**211**，并补 `materialize_skill.py` 271 行）。
 
 ---
 
@@ -174,7 +174,9 @@ src/lib/agent/biomni/model-route.ts:279  export function resolveModelRoute( ← 
 
 **本次漏了**：本次讲技能包与工具注册，没讲这条产品级切割。而 airway 对比里，Biomni 输出 GO 119 上/369 下 + KEGG 28 条，BioAgent 默认路径**完全没有富集**。
 
-**顺带一个新发现（本轮）**：`bulk-rnaseq-v1` 与 `enrichment-v1` 的描述都写「**天河上**做…」，但两者 `requiresTianhe` 都是 `"local"`——**文案与执行位置声明互相矛盾**。这一条本次和前一轮都没提，属新发现，建议核。
+**顺带一个新发现（本轮，已系统扫描 27 个 SKU）**：`catalog.ts` 里 **description 明写「天河」但 `requiresTianhe: "local"` 的 SKU 共 6 个**——`plot-agent-v1`、`bulk-rnaseq-v1`、`enrichment-v1`、`tcr-bcr-v1`、`metagenome-v1`、`tumor-mut-pack-v1`。另有 1 个是**刻意例外不算矛盾**：`structure-query-v1` 写明「天河计算节点没有外网，这项查询留在生产机进程内完成」，文案与声明自洽。
+
+`local` 的语义不是推测，`src/lib/hpc/approve-adapter.ts:94-99` 注释写得很直白——*"A pipeline catalogued as `requiresTianhe:"local"` declares it never needs the cluster"*——并把这类 SKU 在 `HPC_ADAPTER=tianhe-yh` 下强制 pin 回本地 adapter；注释里还点名 *"`bulk-rnaseq-v1` counts runs shipped to the FASTQ STAR script and failed"*。**所以这不是文案笔误，是声明与实现反了：用户看到「天河上做 size-factor 与 Welch 差异分析」，实际路由固定留在本地。** 这一条本次和前一轮都没提，属新发现。
 
 ---
 
@@ -228,8 +230,11 @@ grep -rn "BIOMNI_SANDBOX_RSCRIPT|BIOMNI_SANDBOX_R_RUNTIME_ROOT" deploy/ services
 |---|---|---|
 | `basic_workflow.R` | 450 | 配对设计自动识别、按名取系数、apeglm、注释、四图双份、口径打印 |
 | `science_gates.R` | 70 | marker（padj<0.05 且 LFC>0）+ Y 基因 top200 硬门控 |
-| `enrichment.R` | 66 | GO/KEGG ORA，CSV + 点图 PNG/SVG |
-| `airway_golden.R` | 206 | 独立第二实现，用于交叉核对 823 |
+| `enrichment.R` | **60** | GO/KEGG ORA，CSV + 点图 PNG/SVG |
+| `airway_golden.R` | **211** | 独立第二实现，用于交叉核对 823 |
+| `materialize_skill.py` | 271 | 把技能包落成运行目录的脚本 —— **已存在**，反向印证缺的是调用点而非脚本 |
+
+行数为 `wc -l` 与 `splitlines()` 双口径实测（2026-12-04 复核，五个文件均以换行结尾，两法一致）。
 
 **残留缺口 #1（前一轮自述）**：*技能包 materialize 的调用点未接*，需要在 goal 组装处注入技能脚本目录，属 TS 侧改动。
 
@@ -276,5 +281,5 @@ grep -rn "BIOMNI_SANDBOX_RSCRIPT|BIOMNI_SANDBOX_R_RUNTIME_ROOT" deploy/ services
 1. **11-30 那份 34197 B / `bf8a04b3` 的技能包现在还在不在**——需要连 GCP 或查腾讯产机，本轮无凭据，只能提。这条决定 b 层是"2 处、不脱钩"还是"4 处、要重跑"。
 2. **生产当前跑的是哪条执行路径**：已确认 `/v1/chat/a1/exec` → `rpc_server.py:627` → `a1_executor.py`（单轮、12 次上限）；kernel 路径是另一条（`a1_kernel_server.py`，flag 控制）。但两条路径在生产各占多少流量，读不到产机 env，未定。
 3. **11-30 的 GCP 改动此刻是否还在**：R 那部分模板已确认没有（见 §2.9 b'），所以"重装就丢"是必然；但**此刻**机器上是否还在（`chat.env` 两行、`/opt/biomni/r-runtime` 目录），需要 SSH 复核，本轮只读代码，未定。
-4. `bulk-rnaseq-v1` / `enrichment-v1` 文案写「天河上」但 `requiresTianhe: "local"`——是文案陈旧还是路由有隐式改写，未查实现。
+4. **6 个 SKU 声明与文案相反**（§2.8）：`requiresTianhe:"local"` 的语义已由 `approve-adapter.ts:94-99` 确认是「never needs the cluster」并强制 pin 本地，所以矛盾成立；但**是改文案还是改声明**，取决于这些 SKU 到底有没有天河 runner，本轮未逐个查 `pipelines/tianhe` 与 `real/*-ids.ts`，未定。
 5. 本次与前一前轮对"技能包该改还是该换"的分歧，只能由"34197 B 那份是否健在"来决定，属未知。
