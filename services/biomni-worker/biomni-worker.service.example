@@ -20,7 +20,17 @@ Environment=HTTP_PROXY=http://127.0.0.1:3128
 Environment=BIOMNI_SERVICE_UID=991
 Environment=BIOMNI_MAX_CPU_SECONDS=1800
 Environment=BIOMNI_MAX_MEMORY_MB=8192
-Environment=BIOMNI_MAX_TOOL_CALLS=12
+# Upstream A1 bounds a run with LangGraph's recursion_limit of 500 and has no
+# product tool cap (upstream/biomni/biomni/agent/a1.py:1782). The app freezes the
+# same number for a Biomni-gate run (src/lib/agent/loop-budget.ts
+# BIOMNI_EXECUTOR_MAX_TOOL_CALLS), so a smaller value here rejects its budget.
+Environment=BIOMNI_MAX_TOOL_CALLS=500
+# Upstream calls plain `Rscript` (biomni/utils.py run_r_code), so the RPC
+# executor resolves R from PATH. Prefix the pinned runtime built by
+# deploy/tencent-cloud/install-biomni-r-runtime.sh; without it the host's
+# /usr/bin/Rscript is used, which has no DESeq2/apeglm. A missing directory is
+# harmless here -- PATH simply falls through to the next entry.
+Environment=PATH=/opt/biomni/r-runtime/bin:/usr/local/bin:/usr/bin:/bin
 Environment=BIOMNI_EXECUTION_TIMEOUT_SECONDS=1800
 Environment=BIOMNI_DUPLICATE_WAIT_SECONDS=1860
 Environment=BIOMNI_TOMBSTONE_RETENTION_SECONDS=2592000

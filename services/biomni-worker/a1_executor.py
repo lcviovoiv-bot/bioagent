@@ -224,6 +224,55 @@ def reference_context(resolved: dict) -> str:
     return "\n".join(lines)
 
 
+DATA_LAKE_DOWNLOAD_ENV = "BIOMNI_A1_DATA_LAKE_DOWNLOAD"
+
+
+SELF_CRITIC_ENV = "BIOMNI_A1_SELF_CRITIC"
+TEST_TIME_SCALE_ENV = "BIOMNI_A1_TEST_TIME_SCALE_ROUND"
+
+
+def self_critic_options(environ=None) -> tuple[bool, int]:
+    """Read the two ``A1.configure()`` arguments the RPC path used to drop.
+
+    ``self_critic`` and ``test_time_scale_round`` are ``configure()`` arguments,
+    not constructor arguments: upstream ``A1.__init__`` calls ``configure()``
+    with ``self_critic=False, test_time_scale_round=0`` (``a1.py:231,1297``).
+    Re-calling it is the documented upstream path and is what the kernel adapter
+    already does (``a1_kernel_adapter._build_agent``). The defaults here stay at
+    the upstream values; the switches only make the RPC path configurable the
+    same way the kernel path is.
+    """
+    env = os.environ if environ is None else environ
+    raw_critic = (env.get(SELF_CRITIC_ENV) or "").strip().lower()
+    if raw_critic not in {"", "0", "1", "false", "true", "no", "yes"}:
+        raise ValueError("a1_self_critic_invalid")
+    self_critic = raw_critic in {"1", "true", "yes"}
+    raw_rounds = (env.get(TEST_TIME_SCALE_ENV) or "").strip()
+    if not raw_rounds:
+        return self_critic, 0
+    if not raw_rounds.isdigit() or int(raw_rounds) > 10:
+        raise ValueError("a1_test_time_scale_round_invalid")
+    return self_critic, int(raw_rounds)
+
+
+def data_lake_selection(environ=None) -> list | None:
+    """The ``expected_data_lake_files`` value handed to upstream ``A1``.
+
+    Upstream ``A1.__init__`` (``upstream/biomni/biomni/agent/a1.py:171-197``)
+    treats ``None`` -- its own default -- as "check and download the whole data
+    lake and the benchmark set from the release bucket"; **any** list,
+    including ``[]``, skips both branches. This executor has always pinned
+    ``[]`` because the worker sandbox has no egress to that bucket, so the
+    upstream branch is opt-in and named after the kernel's equivalent switch
+    (``a1_kernel_adapter.KernelAgentOptions.download_data_lake`` /
+    ``BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD``). Set ``BIOMNI_A1_DATA_LAKE_DOWNLOAD=1``
+    on a host that can reach the bucket to get byte-for-byte upstream init
+    semantics.
+    """
+    env = os.environ if environ is None else environ
+    return None if (env.get(DATA_LAKE_DOWNLOAD_ENV) or "").strip() == "1" else []
+
+
 def execute_in_process(request: dict) -> dict:
     """Existing sandbox path: run the locked A1 agent in this process.
 
@@ -266,9 +315,12 @@ def execute_in_process(request: dict) -> dict:
     max_tool_calls = budget["maxToolCalls"]
     counter = install_tool_call_counter(a1_module, max_tool_calls)
 
-    # In the pinned A1 API, any non-None list skips both data-lake and
-    # benchmark download branches. An empty list therefore disables fetches.
-    agent = A1(path=str(data_path), expected_data_lake_files=[])
+    # ``None`` asks upstream A1 for its own default (download the data lake);
+    # ``[]`` keeps the run offline. See ``data_lake_selection``.
+    agent = A1(path=str(data_path), expected_data_lake_files=data_lake_selection())
+    self_critic, test_time_scale_round = self_critic_options()
+    if self_critic or test_time_scale_round:
+        agent.configure(self_critic=self_critic, test_time_scale_round=test_time_scale_round)
     token_counter = install_token_counter(agent, budget.get("maxTokens"))
     _logs, answer = agent.go(goal)
     if not isinstance(answer, str):

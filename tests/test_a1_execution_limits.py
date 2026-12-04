@@ -28,6 +28,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKER = ROOT / "services" / "biomni-worker"
@@ -410,6 +411,49 @@ def _unshare_denial(stderr: str) -> bool:
     return any(message in value for message in (
         "operation not permitted", "permission denied", "user namespaces are disabled",
     ))
+
+class A1RuntimeParityTests(unittest.TestCase):
+    """Defaults that used to be pinned by the worker instead of upstream.
+
+    Both are read on the RPC path: ``Config.from_env`` caps the budget a caller
+    may declare, and ``a1_executor.execute_in_process`` decides whether upstream
+    ``A1.__init__`` runs its data-lake download branch. Upstream A1 has no
+    product tool cap (LangGraph ``recursion_limit: 500``) and downloads the data
+    lake by default, so the worker must expose both instead of hard-coding
+    stricter values.
+    """
+
+    def test_default_tool_call_ceiling_is_the_upstream_recursion_limit(self) -> None:
+        with mock.patch.dict(os.environ, {}, clear=True):
+            config = rpc.Config.from_env()
+        self.assertEqual(config.max_tool_calls, 500)
+
+    def test_data_lake_stays_offline_unless_upstream_init_is_opted_into(self) -> None:
+        self.assertEqual(a1_executor.data_lake_selection({}), [])
+        self.assertEqual(a1_executor.data_lake_selection({"BIOMNI_A1_DATA_LAKE_DOWNLOAD": "0"}), [])
+        self.assertIsNone(a1_executor.data_lake_selection({"BIOMNI_A1_DATA_LAKE_DOWNLOAD": "1"}))
+
+    def test_self_critic_defaults_stay_at_the_upstream_configure_values(self) -> None:
+        self.assertEqual(a1_executor.self_critic_options({}), (False, 0))
+        self.assertEqual(a1_executor.self_critic_options({"BIOMNI_A1_SELF_CRITIC": "0"}), (False, 0))
+        self.assertEqual(a1_executor.self_critic_options({"BIOMNI_A1_SELF_CRITIC": "1"}), (True, 0))
+        self.assertEqual(
+            a1_executor.self_critic_options({"BIOMNI_A1_TEST_TIME_SCALE_ROUND": "3"}), (False, 3)
+        )
+
+    def test_self_critic_rejects_values_upstream_would_not_accept(self) -> None:
+        for bad in ({"BIOMNI_A1_SELF_CRITIC": "maybe"}, {"BIOMNI_A1_TEST_TIME_SCALE_ROUND": "11"},
+                    {"BIOMNI_A1_TEST_TIME_SCALE_ROUND": "-1"}):
+            with self.assertRaises(ValueError):
+                a1_executor.self_critic_options(bad)
+
+    def test_execution_switches_are_forwarded_to_the_child(self) -> None:
+        # The executor runs in a filtered child env; a switch that is not in the
+        # allowlist never reaches it and silently does nothing.
+        for name in ("BIOMNI_A1_DATA_LAKE_DOWNLOAD", "BIOMNI_A1_SELF_CRITIC",
+                     "BIOMNI_A1_TEST_TIME_SCALE_ROUND"):
+            self.assertIn(name, rpc.A1_CHILD_ENV_ALLOWLIST)
+
 
 if __name__ == "__main__":
     unittest.main()

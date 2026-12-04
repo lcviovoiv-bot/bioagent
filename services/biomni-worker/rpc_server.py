@@ -55,6 +55,9 @@ A1_CHILD_ENV_ALLOWLIST = frozenset({
     "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL",
     "BIOMNI_CUSTOM_API_KEY", "BIOMNI_CUSTOM_BASE_URL",
     "BIOMNI_LLM", "BIOMNI_LLM_MODEL", "BIOMNI_SOURCE", "BIOMNI_TEMPERATURE",
+    # Execution-shape switches read by a1_executor. Without them in this list the
+    # child never sees the operator's value and the switches are dead.
+    "BIOMNI_A1_DATA_LAKE_DOWNLOAD", "BIOMNI_A1_SELF_CRITIC", "BIOMNI_A1_TEST_TIME_SCALE_ROUND",
 })
 
 # unshare(1) flags that give a non-root worker a private pid/mount boundary.
@@ -171,7 +174,14 @@ class Config:
             sandbox_policy=os.environ.get("BIOMNI_SANDBOX_POLICY", ""),
             max_cpu_seconds=int(os.environ.get("BIOMNI_MAX_CPU_SECONDS", "1800")),
             max_memory_mb=int(os.environ.get("BIOMNI_MAX_MEMORY_MB", "8192")),
-            max_tool_calls=int(os.environ.get("BIOMNI_MAX_TOOL_CALLS", "12")),
+            # Upstream A1 bounds one run with LangGraph's ``recursion_limit: 500``
+            # (upstream/biomni/biomni/agent/a1.py:1782) and has no product-level
+            # tool cap. This used to default to 12, which rejected the budget the
+            # app freezes for the same run (src/lib/agent/loop-budget.ts
+            # BIOMNI_EXECUTOR_MAX_TOOL_CALLS = 500) and diverged from the sibling
+            # chat bridge (BIOMNI_CHAT_A1_MAX_CALLS defaults to 500). Keep the
+            # default equal to the upstream limit; operators may lower it.
+            max_tool_calls=int(os.environ.get("BIOMNI_MAX_TOOL_CALLS", "500")),
             execution_timeout=int(os.environ.get("BIOMNI_EXECUTION_TIMEOUT_SECONDS", "1800")),
             duplicate_wait=int(os.environ.get("BIOMNI_DUPLICATE_WAIT_SECONDS", "1860")),
             source_root=Path(os.environ.get("BIOMNI_SOURCE_ROOT", "upstream/biomni")).resolve(),

@@ -9,6 +9,16 @@
 #   BIOMNI_SANDBOX_BWRAP=/usr/bin/bwrap
 #   BIOMNI_SOURCE_ROOT=/opt/biomni/worker/upstream/biomni
 #
+# R runtime (required for any R / DESeq2 work; both lines or neither):
+#   BIOMNI_SANDBOX_RSCRIPT=/opt/biomni/r-runtime/bin/Rscript
+#   BIOMNI_SANDBOX_R_RUNTIME_ROOT=/opt/biomni/r-runtime
+# The root is bind-mounted read-only at /r-runtime and drives
+# preserve_r_prefix (a1_control_main.py:112). Build it with
+# deploy/tencent-cloud/install-biomni-r-runtime.sh. When both are unset the
+# sandbox falls back to the host's Rscript (4.1.2, no DESeq2/apeglm); when they
+# are set but the path is missing the session fails closed instead of silently
+# downgrading.
+#
 # Optional Tianhe R dispatch (language="r" only; default off). The service
 # user needs outbound ssh to the Tianhe login node and yhbatch access there:
 #   A1_TIANHE_R=1
