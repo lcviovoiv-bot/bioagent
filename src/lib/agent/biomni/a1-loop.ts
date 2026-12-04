@@ -7,6 +7,14 @@ import {
 } from "./a1-protocol";
 import { formatA1CapabilityBoundary } from "./a1-capabilities";
 import { formatA1ToolCatalog } from "./a1-tool-catalog";
+import {
+  MAX_IDENTICAL_FAILURES,
+  blockedExecutionMessage,
+  recordExecutionResult,
+  repeatedFailureGuidance,
+  shouldBlockExecution,
+  type ExecutionFailureState,
+} from "./a1-execution-guard";
 import { dialogueMaxRounds } from "@/lib/agent/loop-budget";
 
 /**
@@ -154,6 +162,57 @@ ${toolCatalog}
 - When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}${input.userMemoryBlock ?? ""}${input.projectContext ? "\n\n" + input.projectContext : ""}`;
 }
 
+/**
+ * Rebuild the upstream runner-result shape so the guard hashes what upstream
+ * would have hashed.
+ *
+ * Upstream's `run_python_repl` / `run_bash_script` collapse every failure into
+ * one string that starts with `"Error"`, and `is_execution_failure` only looks
+ * at the leading token. This platform's executor returns structured fields, so
+ * a bare `"ModuleNotFoundError: ..."` in `stderr` would otherwise read as a
+ * success and the guard would never trip. Prefixing failures restores the
+ * upstream invariant; success keeps the raw stdout, false positives included.
+ */
+function guardResultText(outcome: A1ExecOutcome): string {
+  if (outcome.timedOut) return "ERROR: Code execution timed out";
+  if (!outcome.ok) {
+    const detail = outcome.stderr || outcome.stdout || `exit ${outcome.exitCode ?? "unknown"}`;
+    return `Error: ${detail}`;
+  }
+  return outcome.stdout;
+}
+
+/**
+ * Port of upstream `_summarize_interrupted_execution`: when the step budget runs
+ * out, tell the researcher what was actually done instead of surfacing a bare
+ * technical stop. Upstream reads its `self.log`; here the event stream is the
+ * log. The leading warning glyph is dropped to match this product's plain-text
+ * voice — the wording is otherwise upstream's.
+ */
+function summarizeInterruptedExecution(query: string, events: A1Event[], steps: number): string {
+  const lastEvent = events[events.length - 1];
+  const lastStep = lastEvent ? eventText(lastEvent) : "(no steps completed)";
+  const trimmed = lastStep.length > 500 ? `${lastStep.slice(0, 500)}...` : lastStep;
+  return [
+    "The task was not completed because the execution reached the maximum number of steps.",
+    "",
+    `Task: ${query}`,
+    `Steps executed: ${steps}`,
+    `Last step: ${trimmed}`,
+    "",
+    "You can try simplifying the request, or provide a more specific instruction so the agent can finish within the step budget.",
+  ].join("\n");
+}
+
+function eventText(event: A1Event): string {
+  switch (event.type) {
+    case "execute":
+      return event.code;
+    default:
+      return event.text;
+  }
+}
+
 function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event) {
   events.push(event);
   onEvent?.(event);
@@ -175,6 +234,11 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   let thinkOnlyRounds = 0;
   /** Correction prompts already sent for multi-action responses this turn. */
   let conflictCorrections = 0;
+  /**
+   * Upstream `AgentState.execution_failure`. Lives for one turn only: a new
+   * turn starts with a clean slate, exactly like a fresh LangGraph invocation.
+   */
+  let executionFailure: ExecutionFailureState | null = null;
   let totalTokens = 0;
 
   for (let round = 0; ; round++) {
@@ -182,7 +246,7 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
       // A model that keeps executing without answering must not loop forever:
       // every round is a paid model call plus worker time.
       return {
-        answer: "Execution stopped at the configured round limit. Narrow the request and try again.",
+        answer: summarizeInterruptedExecution(input.query, events, round),
         events, totalTokens, rounds: round,
         error: "a1_round_limit:" + maxRounds,
       };
@@ -265,6 +329,18 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
 
     // execute
     messages.push({ role: "assistant", content: raw });
+
+    // Upstream asks the guard before running anything: once this exact code has
+    // produced this exact failure twice, the third attempt is answered from
+    // state instead of paying for another sandbox run. Nothing is emitted as an
+    // `execute` event because nothing executed.
+    if (shouldBlockExecution(executionFailure, action.code)) {
+      const observation = `<observation>${blockedExecutionMessage()}</observation>`;
+      emit(events, input.onEvent, { type: "observation", round, text: observation });
+      messages.push({ role: "user", content: observation });
+      continue;
+    }
+
     emit(events, input.onEvent, { type: "execute", round, code: action.code });
     let outcome: A1ExecOutcome;
     try {
@@ -281,7 +357,13 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
       };
     }
     input.signal?.throwIfAborted();
-    const observation = formatObservation(outcome);
+    // Record before rendering: upstream appends the guidance after computing
+    // the signature, so the guidance text never enters the hash.
+    executionFailure = recordExecutionResult(executionFailure, action.code, guardResultText(outcome));
+    let observation = formatObservation(outcome);
+    if (executionFailure && executionFailure.count >= MAX_IDENTICAL_FAILURES) {
+      observation += "\n\n" + repeatedFailureGuidance(executionFailure.count);
+    }
     emit(events, input.onEvent, { type: "observation", round, text: observation });
     messages.push({ role: "user", content: observation });
   }
