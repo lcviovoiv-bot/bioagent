@@ -4,6 +4,7 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
 import { parseSubagentTrace, validateSubagentRequest } from "@/lib/agent/subagent";
+import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -76,6 +77,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   try {
     assertSameOrigin(req);
+    // Upstream ships enableGeneralSubagents off; the delegation route answers the
+    // same stable 503 the other gated capabilities use.
+    if (!capabilityAllowed("generalSubagents")) {
+      return NextResponse.json(capabilityDeniedBody("generalSubagents"), { status: 503, headers });
+    }
     const run = await prisma.agentRun.findFirst({ where: { id, userId }, select: { id: true, conversationId: true } });
     if (!run) return NextResponse.json({ error: "not_found" }, { status: 404, headers });
     const existingChildren = await prisma.subagentTask.count({ where: { parentRunId: id, userId } });

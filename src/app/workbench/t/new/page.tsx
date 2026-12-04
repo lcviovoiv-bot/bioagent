@@ -34,6 +34,7 @@ export default async function TaskDraftPage({ searchParams }: { searchParams: Pr
         sessionDetailSource={capabilities.sessionDetailSource}
         drawMolecule={capabilities.drawMolecule}
         showSubagentTrace={capabilities.subagentTrace}
+        aiDisclaimer={capabilities.aiDisclaimer}
       />
     </BioAgentShell>
   );

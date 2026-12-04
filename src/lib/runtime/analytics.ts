@@ -8,12 +8,16 @@
  * `recordAnalyticsEvent`, not every call site.
  *
  * Rules that the tests pin down:
- * - off by default; only an explicit truthy flag emits;
+ * - the default follows Biomni's deployed value (`enableProductAnalytics: true`
+ *   in `config/biomni-live-config.json`); an explicit falsy flag still wins, and
+ *   the sink is the server log, never a third-party SDK;
  * - sensitive keys (tokens, secrets, keys, passwords, cookies, authorization)
  *   are dropped before anything is written;
  * - only scalar props are recorded, values are length-capped, and the event is
  *   dropped entirely when the name is not a simple identifier.
  */
+
+import { biomniFeature } from "@/lib/runtime/biomni-config";
 
 export type AnalyticsValue = string | number | boolean;
 
@@ -30,6 +34,7 @@ export type AnalyticsConfig = {
 };
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
+const FALSY = new Set(["0", "false", "no", "off"]);
 
 /** Keys whose value must never reach the log. */
 const SENSITIVE_KEY = /token|secret|passw|authoriz|cookie|(?:api|private)[-_]?key|credential/i;
@@ -48,11 +53,17 @@ function firstValue(env: NodeJS.ProcessEnv, names: readonly string[]): string {
 }
 
 export function readAnalyticsConfig(env: NodeJS.ProcessEnv = process.env): AnalyticsConfig {
+  const analyticsRaw = firstValue(env, ["PRODUCT_ANALYTICS", "NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS"]).toLowerCase();
+  const rawTokensRaw = firstValue(env, ["DEV_RAW_TOKEN_USAGE", "NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE"]).toLowerCase();
   return {
-    enabled: TRUTHY.has(firstValue(env, ["PRODUCT_ANALYTICS", "NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS"]).toLowerCase()),
-    rawTokenUsage: TRUTHY.has(
-      firstValue(env, ["DEV_RAW_TOKEN_USAGE", "NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE"]).toLowerCase(),
-    ),
+    // Unset means "whatever the captured Biomni config says"; a recognised
+    // spelling overrides it and an unrecognised one keeps that default.
+    enabled: TRUTHY.has(analyticsRaw)
+      ? true
+      : FALSY.has(analyticsRaw)
+        ? false
+        : biomniFeature("enableProductAnalytics") === true,
+    rawTokenUsage: TRUTHY.has(rawTokensRaw),
   };
 }
 
