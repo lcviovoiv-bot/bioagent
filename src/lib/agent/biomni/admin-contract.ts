@@ -20,6 +20,10 @@
  * upgrade a `get_rejected` observation into an "endpoint verified" claim.
  */
 
+import { FLAG_TRUTH } from "./flag-truth";
+
+export { FLAG_SNAPSHOT_DRIFT_KEYS } from "./flag-truth";
+
 /** The six admin entry groups from the round-51 report. */
 export const ADMIN_ENTRY_GROUPS = [
   { group: "run-analysis", label: "运行与分析" },
@@ -110,16 +114,17 @@ export const CAPABILITY_DISCIPLINES: readonly string[] = [
   "Genomics & Genetics", "Literature", "Molecular Design", "Multi-omics", "Proteomics & Metabolomics", "Transcriptomics",
 ];
 
-/** Frozen global feature-flag keys (27), extracted verbatim from the raw
- * `flags` dict. User-level feature_flags are a separate, non-global concern. */
-export const FLAG_KEYS: readonly string[] = [
-  "composer-suggestion", "compute-utilization-billing", "compute-utilization-collection", "credit-queue-removal",
-  "enable-ach-checkout", "enable-general-subagents", "enable-gpt-apply-patch", "enable-html-decks",
-  "enable-review-cache-fork", "enable-safeguard-review", "example-experiment", "example-feature",
-  "literature-title-matching-v2", "max-profile-model", "model_region_enforcement", "nextflow-pipelines",
-  "prepaid-credits", "product-nps", "show_glm", "show_glm_flash", "standard-profile-model", "unified-share",
-  "is_file_upload_ui_disabled", "is_public_api_org_enabled", "is_internal_org", "is_molecular_code_screen_enabled", "session-search",
-];
+/**
+ * Frozen global feature-flag keys (27) — the exact key set of upstream
+ * `GET /v2/flags`, taken from the logged-in capture of 2026-11-17
+ * (`tests/fixtures/biomni-v2-flags-20261117.json`); the table itself lives in
+ * `./flag-truth.ts`. User-level feature_flags are a separate, non-global concern.
+ *
+ * History: this list used to hold five keys upstream never served
+ * (`FLAG_SNAPSHOT_DRIFT_KEYS`) and lacked five keys upstream does serve. Both
+ * sides counted 27, so the drift hid behind the count.
+ */
+export const FLAG_KEYS: readonly string[] = FLAG_TRUTH.map((entry) => entry.key);
 
 /** The frozen counts — the numbers the contract asserts and tests lock in. */
 export const ROUND51_CONTRACT = {
