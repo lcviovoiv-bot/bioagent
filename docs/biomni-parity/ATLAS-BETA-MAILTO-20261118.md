@@ -112,10 +112,10 @@ PR #680 squash 合并为 main `84a558ac`，随后两台产机各发一轮：
 
 本轮新踩两个坑：
 1. `release-provenance.mjs` 的 lineage 检查以 `git cat-file` 验证 deployed SHA，候选目录
-   chown 给 `biogenius` 后 root/biogenius 双端都触发 dubious ownership → 报
-   `release_deployed_sha_unknown`。解法 `git config --system --add safe.directory "*"`（两台各一次）。
-2. `stage` 目标目录在 `/opt/biomni/releases/` 下，该目录 root:755，`biogenius` 无权创建 →
-   必须 root 建目录后 `chown biogenius`。腾讯 ship 第一次也因缺 safe.directory 在
+   chown 给服务账号后，root 与该账号双端都触发 dubious ownership → 报
+   `release_deployed_sha_unknown`。解法 `git config --system --add safe.directory "*"`（两台各一次）。改名前的账户名已从本文删除。
+2. `stage` 目标目录在 `/opt/biomni/releases/` 下，该目录 root:755，服务账号无权创建 →
+   必须 root 建目录后再把属主改回该账号。腾讯 ship 第一次也因缺 safe.directory 在
    「隔离候选源码 SHA 不匹配」处早期退出（无副作用）。
 
 ## 生产复验（真实登录态，Chrome CDP）

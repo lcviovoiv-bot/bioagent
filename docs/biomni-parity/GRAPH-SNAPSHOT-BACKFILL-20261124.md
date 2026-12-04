@@ -380,7 +380,7 @@ BIOMNI_ATLAS_DATA_SHA256_MJFF=43f858b3450b003c14b69b68b3fb2543bb1d79e808f89b2c72
   `app-query-index.json` 长度 **3**，四个文件 sha256 与仓库逐字节一致。
 - 授权文件（grant）`scopes` 只有 `display, derive_scores, show_evidence`，`purpose=public_display`，
   `expiresAt=2027-11-05`；**不含** `export_raw` 之类。所以"授权"目前是**展示授权**，不是数据导出授权。
-- 旁证：`/opt/biomni/biogenius.env-atlas-display-TS=20261105-165839` 这类**备份/模板** env 里
+- 旁证：一份改名前留下的 env 备份/模板（文件名已从本文删除）里
   记录的 `…DATA_SHA256_TARGET_ATLAS=fe4b78b5…` 与实际文件（`d6292bb2…`）不一致；但**生效的**
   `/opt/biomni/biomni.env` 与实况一致，服务不会因此 fail-closed。属历史模板残留，不是新缺口。
 

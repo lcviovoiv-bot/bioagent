@@ -17,7 +17,7 @@
 | 4 | 上一轮"上游 /pricing 404，实时对照不可做"的结论方向对、归因错：404 是因为在**应用域**找营销页；营销页在 `phylo.bio`，实测 `/pricing` 200 / 35 控件 | `upstream-anon-phylo.bio_pricing-20261118.json` |
 | 5 | 我方 `bioagent.cloud` 是**单域整合**：营销、法律、登录、产品同域。根路径 `/` 未登录 = 登录页（10 控件），与上游应用域行为同构；营销落地页则**没有**（`/` 被登录页占用） | `ours-anon-root-20261118.json` |
 | 6 | 我方与上游公司站（`phylo.bio`）真实差 4 个页：`/use-cases`、`/enterprise`、`/research`、`/careers` 全部 404；`/about` 重定向到 `/docs/introduction`（语义错位） | `ours-anon-{use-cases,enterprise,research,careers,about}-20261118.json` |
-| 7 | 账本里 27 条 pricing 控件的归档实体 `ui__pricing.html` 其实是 **`phylo.bio/pricing`**（`og:url=https://phylo.bio`，标题带 `\| Phylo`）；账本从建立起就**没有记录域** | `E:/BioGenius-a1-e2e-20261105/_ui_capture/pages/ui__pricing.html` |
+| 7 | 账本里 27 条 pricing 控件的归档实体 `ui__pricing.html` 其实是 **`phylo.bio/pricing`**（`og:url=https://phylo.bio`，标题带 `\| Phylo`）；账本从建立起就**没有记录域** | `_ui_capture/pages/ui__pricing.html` |
 | 8 | 这 27 条里 22 条是全站导航/页脚/Cookie 横幅，只有 5 条是 pricing 页专属 → 单页分母被站点框架污染 | 见 §5.2 |
 | 9 | 上游**没有独立文档站**（`docs.phylo.bio` 连接被终止），产品介绍在 `phylo.bio/biomni`（46 控件）；我方 `/docs` 是**超出上游**的能力，应记 n/a 或 accepted_diff，不是缺口 | `upstream-anon-docs.phylo.bio-20261118.json`、`upstream-anon-phylo.bio_biomni-20261118.json` |
 
@@ -96,7 +96,7 @@
 
 ### 5.1 归档里那份 `ui__pricing.html` 也是公司站
 
-账本 27 条 pricing 控件的 `reference` 写的是 `_ui_capture/pages/ui__pricing.html`，**没有域**。查归档实体（`E:\BioGenius-a1-e2e-20261105\_ui_capture\pages\ui__pricing.html`，69,787 B，2026-11-05 19:51）：
+账本 27 条 pricing 控件的 `reference` 写的是 `_ui_capture/pages/ui__pricing.html`，**没有域**。查仓库内同一归档（入库前做过脱敏）：
 
 | 检查项 | 值 |
 |---|---|

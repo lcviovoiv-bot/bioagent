@@ -144,7 +144,7 @@ tar czf "$OUT/next-$SHORT.tgz" -C "$STAGE" .
 tar cf - \
   --exclude='./.git' --exclude='./node_modules' --exclude='./.next' \
   --exclude='./blobs' --exclude='./uploads' --exclude='./cache' --exclude='./tmp' \
-  --exclude='./data' --exclude='./vendor/biogenius/.venv' \
+  --exclude='./data' \
   --exclude='./prisma/*.db' --exclude='./prisma/*.db-journal' \
   --exclude='./*.log' --exclude='./.env' --exclude='./.env.local' --exclude='./.env.production' \
   . | tar xf - -C "$SRCS"
