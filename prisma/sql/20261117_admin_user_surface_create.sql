@@ -18,8 +18,6 @@
 -- 执行顺序：先建父表（无外键依赖），唯一索引与表同时创建。
 -- 回滚：全部是新增对象，DROP TABLE 即可；不涉及既有数据。
 
-BEGIN;
-
 -- 更新日志条目 ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS "ChangelogEntry" (
   "id" TEXT NOT NULL PRIMARY KEY,
@@ -130,4 +128,3 @@ CREATE INDEX IF NOT EXISTS "InvitationCodeRedemption_userId_redeemedAt_idx" ON "
 CREATE INDEX IF NOT EXISTS "User_email_idx" ON "User"("email");
 CREATE INDEX IF NOT EXISTS "OrganizationInvitation_email_status_idx" ON "OrganizationInvitation"("email", "status");
 
-COMMIT;
