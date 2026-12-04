@@ -6,6 +6,7 @@
 - **基线**：本仓库 `align/a05-flags-models-v1` @ `78b7b428`；vendored Biomni = `400c1f36`；上游 main = `77488682`。
   **报告里的全部 `path:line` 锚定这个 commit**，代码再往前走行号会漂，届时以函数名 + grep 重定位。
 - **性质**：只读取证。没有改代码，没有跑 LLM，没有改 `upstream/**`，没有动巡检 `patrol.py` 的 16 面结构。
+- **版本**：主报告 **rev.2**（2026-12-04 13:20）已合并前一轮（`E:/bioagent-gap-20261130/` 5 份 + `docs/biomni-parity/` 2 份）的勘误，共 4 处结构性改动：①§0 补 4 条事实（生产 R 已通、默认执行体单轮 + 12 次上限、数据湖 76 条空承诺、工具 `validated=0`）、并把「823 对应哪个包」降级为待复核；②§6 补第 5 层「契约」，重排修复顺序；③§7 拆成「天河侧 / 生产镜像侧」，推翻 rev.1 的「R 影响半径几乎没有」；④§10 补双 oracle 复算口径（823 与 790 不能混用）。
 
 ## 目录
 
@@ -52,3 +53,7 @@ python docs/biomni-deepdive-2026-12-04/scripts/dd_20261204_probe.py skills refus
    `upstream-drift.json` 的 `ledger_check_note` 记了这一点，别把它当成漂移。
 3. `open-pr-hits.tsv` 的命中率只说明「这行文本在副本里已存在」，
    不等于「这个 PR 的能力已经具备」。判据要落到函数级，见报告 §3。
+4. **rev.2 新增坐标（报告 §9 第二张表）都在当前 HEAD 上现查过**，其中三处与原勘误初稿不同，以报告为准：
+   `a1-proposal.ts` 的 goal 上限在 `:47`（`A1_GOAL_MAX_CHARS`），抛错在 `:80` 与 `:89`；
+   `BIOMNI_SOURCE_ROOT` **在模板里是有的**（`biomni-worker.service.example:11`），真正缺失的是两行 R env；
+   `preserve_r_prefix` 是代码（`a1_control_main.py:104,112`），不是机器上的手工补丁。
