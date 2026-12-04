@@ -21,9 +21,9 @@
   "total": 1752,
   "byStatus": {
    "full": 149,
-   "partial": 627,
+   "partial": 629,
    "unverified": 781,
-   "missing": 44,
+   "missing": 42,
    "fail-closed": 131,
    "n/a": 20
   },
@@ -96,9 +96,9 @@
    "total": 1752,
    "byStatus": {
     "full": 149,
-    "partial": 627,
+    "partial": 629,
     "unverified": 781,
-    "missing": 44,
+    "missing": 42,
     "fail-closed": 131,
     "n/a": 20
    },
@@ -7924,14 +7924,14 @@
    "reference": "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
    "flag": "NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
    "group": "capability",
-   "bioagentImpl": "none",
+   "bioagentImpl": "src/components/workbench/biomni/trace-timeline.tsx",
    "evidence": "none",
    "decision": "replicate",
-   "bioagentFile": "",
-   "status": "missing",
-   "test": "",
-   "confidence": "source-insufficient",
-   "notes": "No nested subagent trace (RunTimeline has no subagent level); subagent rows exist in the trace domain only as a missing B6-1 item."
+   "bioagentFile": "src/components/workbench/biomni/trace-timeline.tsx",
+   "status": "partial",
+   "test": "tests/subagent-trace.test.tsx",
+   "confidence": "inferred",
+   "notes": "subagentTrace comes from readCapabilities() and TraceTimeline folds a subagent row open into the child's stored steps (SubagentTraceCard); tested through renderToStaticMarkup, with no upstream capture of the nested trace yet."
   },
   {
    "id": "flags.capability.use-hpc-pipelines",
@@ -11542,11 +11542,11 @@
    "id": "trace.subagent-nested",
    "domain": "trace",
    "reference": "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
-   "bioagentFile": "",
-   "status": "missing",
-   "test": "",
-   "confidence": "source-insufficient",
-   "notes": "WP7-d nested subagent trace: only the build-flag name was captured (bundle), no subagent runtime and no UI capture (U1 paid account not decided)."
+   "bioagentFile": "src/components/workbench/biomni/trace-timeline.tsx",
+   "status": "partial",
+   "test": "tests/subagent-trace.test.tsx",
+   "confidence": "inferred",
+   "notes": "B6-1: with SHOW_SUBAGENT_TRACE on, SubagentTraceCard (trace-timeline.tsx:235) folds the subagent row open into the child's stored steps — one row per stored step (data-subagent-step, trace-timeline.tsx:356) plus prompt/result — and lazily reads /api/subagents/[id] when the event only carries the child id (trace-timeline.tsx:280-302); with the flag off the row stays one compact record (trace-timeline.tsx:257-278). The prop is threaded from readCapabilities().subagentTrace through TaskShell.tsx:174 into TraceDisplayProvider. tests/subagent-trace.test.tsx renders TraceTimeline via renderToStaticMarkup and asserts 5 nested step rows plus the hidden-when-off case (lines 56-79). Upstream evidence is still the build-flag name only: no upstream nested-trace capture, hence partial + inferred, not captured."
   },
   {
    "id": "ui.control.a.10x-quality-score-and-control-definitions-2d14fa",
