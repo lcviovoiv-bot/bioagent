@@ -239,7 +239,10 @@ export function dbToolSpecByToolName(toolName: string): DbToolSpec | undefined {
 
 /**
  * Bidirectional audit of the native database tools against the mapping table.
- * Pass exactly the `module === "database"` tools:
+ * Pass the native `module === "database"` tools. Upstream `tool/database.py`
+ * functions share that module but are `routed`: they execute inside the A1
+ * sandbox with upstream code and never load a pkl here, so they carry no
+ * protocol mapping and must not be counted as drift.
  *
  *   - `unmappedTool`   — a database tool with no protocol mapping (drift: the
  *                        tool exists but cannot be traced to a public API);
