@@ -305,6 +305,15 @@ class IsolatedTurnProcessTest(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.readline(), b": kernel turn active\n")
                 self.assertEqual(response.readline(), b"\n")
+                # The comment above is the supervisor's one-second keep-alive, not a
+                # child frame: `_run_isolated_turn` fires `_kernel_heartbeat` on the
+                # same callback while the child is still importing, and the SSE route
+                # turns it into this comment. So poll for the pid file instead of
+                # assuming the child already got there — on a loaded runner the spawn
+                # outlives the first keep-alive.
+                marker_deadline = time.monotonic() + 5
+                while not marker.exists() and time.monotonic() < marker_deadline:
+                    time.sleep(0.01)
                 self.assertTrue(marker.exists())
                 response.fp.raw._sock.shutdown(socket.SHUT_RDWR)
                 response.close()
