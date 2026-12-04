@@ -32,7 +32,8 @@ function boundedText(raw: string | null, max: number): string | null {
  * Read-only, platform-super-admin projection of BioAgent tool readiness.
  *
  * Query params (all bounded, malformed values return 400 not 500):
- *   limit   1..200 (default 50)
+ *   limit   1..500 (default 50) — the registry is 225+ tools deep, so a 200
+ *           ceiling could never page the whole inventory in one pass
  *   offset  0..100000 (default 0)
  *   q       literal substring search over name/module, <=120 chars
  *   status  one of `TOOL_READINESS_STATES`
@@ -54,7 +55,7 @@ export async function handleToolReadiness(
   if (gate instanceof NextResponse) return gate;
 
   const url = new URL(req.url);
-  const limit = boundedInteger(url.searchParams.get("limit"), 50, 1, 200);
+  const limit = boundedInteger(url.searchParams.get("limit"), 50, 1, 500);
   const offset = boundedInteger(url.searchParams.get("offset"), 0, 0, 100_000);
   if (limit === null || offset === null) {
     return NextResponse.json({ error: "invalid_tool_readiness_paging" }, { status: 400 });

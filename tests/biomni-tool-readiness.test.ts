@@ -264,7 +264,7 @@ describe("biomni / tool readiness read API", () => {
     const { superToken } = await setup();
     const cases: [string, number][] = [
       ["?limit=0", 400],
-      ["?limit=201", 400],
+      ["?limit=501", 400],
       ["?limit=-1", 400],
       ["?limit=1.5", 400],
       ["?limit=abc", 400],
@@ -319,13 +319,13 @@ describe("biomni / tool readiness read API", () => {
       },
     });
 
-    const response = await getToolReadiness(request("/api/ops/biomni/tool-readiness?limit=200", superToken));
+    const response = await getToolReadiness(request("/api/ops/biomni/tool-readiness?limit=500", superToken));
     assert.equal(response.status, 200);
     const body = await response.json();
 
     assert.equal(body.total, BIOAGENT_TOOLS.length);
     assert.equal(body.offset, 0);
-    assert.equal(body.limit, 200);
+    assert.equal(body.limit, 500);
     assert.equal(body.items.length, BIOAGENT_TOOLS.length);
     assert.equal(body.summary.total, BIOAGENT_TOOLS.length);
     assert.equal(body.summary.unregisteredExecutions, 1);

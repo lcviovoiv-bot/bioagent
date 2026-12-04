@@ -18,8 +18,21 @@ export function renderOfficialOligoAnnealingProtocol() {
   return `寡核苷酸退火：官方 Biomni 源码协议（无磷酸化）\n${JSON.stringify(value, null, 2)}`;
 }
 
-export function searchOfficialBiomniTools(query: string, limit: number) {
+export function searchOfficialBiomniTools(query: string, limit: number, offset = 0) {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const found = OFFICIAL_BIOMNI_TOOLS.filter(t => words.every(w => `${t.name} ${t.module} ${t.description}`.toLowerCase().includes(w)));
-  return { source: "locked-upstream-biomni-tool-descriptions", license: projection.license, total: found.length, tools: found.slice(0, limit), executionStatus: "catalog_only_not_runtime_readiness" };
+  return {
+    source: "locked-upstream-biomni-tool-descriptions",
+    license: projection.license,
+    total: found.length,
+    offset,
+    returned: Math.max(0, Math.min(limit, found.length - offset)),
+    tools: found.slice(offset, offset + limit),
+    executionStatus: "catalog_only_not_runtime_readiness",
+  };
+}
+
+/** One tool description by exact upstream name, for schema-on-demand lookups. */
+export function officialBiomniTool(name: string) {
+  return OFFICIAL_BIOMNI_TOOLS.find(t => t.name === name);
 }
