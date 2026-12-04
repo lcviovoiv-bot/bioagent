@@ -2,7 +2,7 @@
  * 结构列渲染器（RDKit 同步引擎）的单元测试。
  *
  * 本文件分三层：
- *   1. 注入假引擎，锁住 `*` 短路、非法输入、抛错、慢渲染诊断、坐标补齐、
+ *   1. 注入假引擎，锁住 `*` 透传（#780 起不再短路）、非法输入、抛错、慢渲染诊断、坐标补齐、
  *      资源释放，以及 `ensureStructureRenderer` 的并发去重；
  *   2. 就绪通知：注入前表格出原文，注入后同一份数据出 SVG；订阅者收到信号；
  *   3. 真跑一次 RDKit WASM（Node 下可加载就断言 `<svg`，加载不了就 skip 并
@@ -100,15 +100,18 @@ describe("createStructureRenderer", () => {
     assert.equal(state.disposed, 1, "mol.delete() must run");
   });
 
-  it("short-circuits Markush '*' before touching the engine", () => {
+  it("passes Markush '*' through to the engine instead of short-circuiting", () => {
     const { engine, calls } = engineOf(() => handle("<svg/>").h);
     const stats = emptyStats();
     const render = createStructureRenderer(engine, { stats });
 
-    assert.equal(render("  *c1ccccc1 ", SIZE), null);
-    assert.equal(render("C*", SIZE), null);
-    assert.deepEqual(calls, [], "engine must not be called for '*'");
-    assert.equal(stats.renders, 0);
+    // #780 起不再在这里短路 `*`：RDKit 把 `*` 当合法 dummy atom 照画，上游也不拦
+    // （rdkit-renderer.ts:145-147）；真的画不出来时才由 render.ts 记 `unsupported`
+    // （render.ts:138-139，契约见 tests/chem-render-contract.test.ts:175-199）。
+    assert.equal(render("  *c1ccccc1 ", SIZE), "<svg/>");
+    assert.equal(render("C*", SIZE), "<svg/>");
+    assert.deepEqual(calls, ["*c1ccccc1", "C*"], "engine receives the trimmed source");
+    assert.equal(stats.renders, 2);
   });
 
   it("returns null for an unparsable smiles and counts it", () => {
@@ -201,7 +204,10 @@ describe("createStructureRenderer", () => {
   });
 });
 
-function fakeRdkitModule(svg: string): {
+function fakeRdkitModule(
+  svg: string,
+  unrenderable: (input: string) => boolean = (input) => input.includes("bad"),
+): {
   get_mol(input: string): {
     is_valid(): boolean;
     get_num_atoms(): number;
@@ -213,7 +219,7 @@ function fakeRdkitModule(svg: string): {
 } {
   return {
     get_mol(input) {
-      if (input.includes("bad")) return null;
+      if (unrenderable(input)) return null;
       return {
         is_valid() {
           return true;
@@ -287,9 +293,11 @@ describe("ensureStructureRenderer", () => {
   });
 
   it("separates unsupported '*' from genuinely invalid SMILES", async () => {
-    await ensureStructureRenderer(async () => fakeRdkitModule("<svg/>"));
-
-    // R 基是合法但不支持的 SMILES 特征，不能报成 invalid 让用户以为数据坏了。
+    // 引擎画不出 `*` 时记 unsupported：R 基是合法结构，不能报成 invalid 让用户以为数据坏了。
+    // 画得出来就正常出 SVG —— 渲染器里不再短路，见上一条。
+    await ensureStructureRenderer(async () =>
+      fakeRdkitModule("<svg/>", (input) => input.includes("bad") || input.includes("*")),
+    );
     assert.deepEqual(resolveStructureCell("C*", SIZE), {
       kind: "text",
       text: "C*",
