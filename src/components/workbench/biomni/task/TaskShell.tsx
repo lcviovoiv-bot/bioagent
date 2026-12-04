@@ -97,6 +97,22 @@ type SendOverride = {
 const WHAT_CAN_CAPTURED_COMPOSER_TIP =
   "Type @ in the chat to mention databases, files, tools, or skill";
 
+/**
+ * 侧栏会话列表的重载信号（`BiomniShell` 监听同名事件）。
+ *
+ * 侧栏平时只在 pathname 变化、窗口 focus、`bioagent:files-changed` 时重载任务
+ * 列表：首轮建会话既不换侧栏路由也不触发 focus，新会话就一直不出现；`done`
+ * 帧之前刷新还会因为草稿已被消费而让会话「消失」。所以服务端一旦确认落库，
+ * 就用这个事件让侧栏立刻重拉一次。
+ */
+const SESSIONS_CHANGED_EVENT = "bioagent:sessions-changed";
+
+/** 通知侧栏重载会话列表；SSR 阶段没有 window，直接跳过。 */
+function notifySessionsChanged(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(SESSIONS_CHANGED_EVENT));
+}
+
 type SwarmChildTreePayload = {
   root?: SwarmSessionView | null;
   nodes?: SwarmSessionView[];
@@ -948,11 +964,30 @@ function ChatSession({
     ]);
 
     let settled = false;
+    /** 同一轮只通知一次：`done` 分支和收尾分支都可能走到。 */
+    let sessionsNotified = false;
+    const notifySessionsChangedOnce = () => {
+      if (sessionsNotified) return;
+      sessionsNotified = true;
+      notifySessionsChanged();
+    };
     const finish = (error?: string) => {
       if (settled) return;
       settled = true;
       streamRef.current = null;
       if (conversationRef.current !== target) return;
+      // 本轮可能已经在服务端落了会话（草稿首轮）或改动了会话的 updatedAt：
+      // 侧栏只靠 pathname/focus 刷新，所以成功、失败、取消都补一次通知。
+      // 草稿页在 `done` 帧之前结束是拿不到 conversationId 的 —— 不伪造 id，
+      // 只留一条日志，由侧栏下一次 focus/换页兜底。
+      if (isDraft) {
+        console.warn(
+          "[sessions] draft turn settled without a conversationId; sidebar refresh skipped",
+          error ?? "aborted_or_incomplete",
+        );
+      } else {
+        notifySessionsChangedOnce();
+      }
       const resetSending = () => {
         sendInFlight.current = false;
         setSending(false);
@@ -1009,6 +1044,9 @@ function ChatSession({
         onDone: (payload?: { conversationId?: string; mode?: string }) => {
           // 草稿页拿到真实 id 就换 URL；新挂载的 ChatView 会重新拉一次落库后的 transcript。
           const next = payload?.conversationId;
+          // 服务端已经确认落库：先让侧栏重载一次，新会话不必等窗口 focus 或
+          // 换页才出现在列表里（首轮建会话最容易命中这个问题）。
+          if (typeof next === "string" && next) notifySessionsChangedOnce();
           if (isDraft && typeof next === "string" && next) {
             // 技能 slug 随 URL 一起搬过去：任务页只认 `?skill=`，不带就会在换 URL
             // 的瞬间把顶栏标签丢掉（刷新/直接打开链接同理）。

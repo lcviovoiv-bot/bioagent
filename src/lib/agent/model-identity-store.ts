@@ -6,9 +6,13 @@
  * `session-state.ts` 的既有模式：DDL 归 `prisma/sql/*_additive.sql`，读写走
  * raw SQL，接口稳定。
  *
- * 降级语义：列还没迁移时**不能 500**。写失败静默跳过（结果与改动前一致：只在
+ * 降级语义：列还没迁移时**不能 500**。写失败返回 `false`（结果与改动前一致：只在
  * `AgentSessionState.optionsJson` 里有透传参数）；读失败返回 null，由调用方回退
  * 到 optionsJson。
+ *
+ * 但"返回 false"必须是**可诊断**的：调用方有权据此决定是否让整个写路径失败
+ * （`createEmptySession` 就是这么做的——建会话时身份没落库，等于用户选的档位
+ * 被静默丢弃）。所以这里失败一律 `console.error`，静默 `return false` 是明令禁止的。
  */
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -28,8 +32,9 @@ const IDENTITY_COLUMNS =
 /**
  * 把解析后的身份落到 `Conversation` 行上。
  *
- * 返回 `false` 表示列不存在（迁移未应用），调用方无需处理——透传参数仍在
- * `optionsJson` 里，旧读路径不破。
+ * 返回 `false` 表示这次写没成功（列不存在 / 行不存在 / SQL 失败），**调用方必须
+ * 检查**：`createEmptySession` 在 false 时抛 `session_model_identity_columns_missing`。
+ * 透传参数仍在 `optionsJson` 里，旧读路径不破，但这不代表"写失败可以忽略"。
  */
 export async function writeModelIdentity(
   conversationId: string,
@@ -52,7 +57,11 @@ export async function writeModelIdentity(
       WHERE "id" = ${conversationId}
     `);
     return true;
-  } catch {
+  } catch (error) {
+    // 不再静默：缺列（迁移未应用）、并发删除（行不存在）、锁冲突都要留痕，
+    // 否则线上只能观察到"模型档位没生效"而找不到原因。
+    const detail = error instanceof Error ? (error.stack ?? error.message) : String(error);
+    console.error(`[model-identity] writeModelIdentity(${conversationId}) failed:`, detail);
     return false;
   }
 }

@@ -154,8 +154,34 @@ export async function getSessionSummary(
  * `registryModelId` …）：透传只能保住"发过什么"，查不出"按什么参数跑的"。
  * 判别与归一在 `src/lib/agent/model-identity.ts` 一处；档位 → 模型的解析用
  * `resolveProfileRoute`（部署期 env 决定，与引擎实际调用同一套变量）。
- * 列还没迁移时 `writeModelIdentity` 静默返回 false，行为与改动前一致。
+ *
+ * 列还没迁移时 `writeModelIdentity` 返回 `false`——这里**不再忽略**：抛
+ * `session_model_identity_columns_missing`，由 route 归到 503
+ * `session_schema_not_migrated`。否则用户选了 Max、库里没有痕迹，属于最难查的一类 bug。
  */
+
+/**
+ * 用户默认项目（最早的 `Project`，没有就建一个「默认项目」）。
+ *
+ * 与 `src/lib/hpc/jobs.ts#ensureProject(userId)` 同一口径——聊天面建会话
+ * （`engine.ts`）就是这么绑的。**为什么建会话必须绑**：侧栏任务列表按
+ * `Conversation.projectId` 过滤，`projectId: NULL` 的会话既不在任何项目下、
+ * 也不进"最近任务"，用户建完就"消失"了。
+ */
+async function resolveDefaultProjectId(userId: string): Promise<string> {
+  const existing = await prisma.project.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  const created = await prisma.project.create({
+    data: { userId, name: "默认项目" },
+    select: { id: true },
+  });
+  return created.id;
+}
+
 export async function createEmptySession(input: {
   userId: string;
   projectId: string | null;
@@ -165,25 +191,37 @@ export async function createEmptySession(input: {
   options?: Record<string, unknown>;
   stateStore?: SessionStateStore;
 }): Promise<SessionSummary> {
+  // 显式给的项目照用；没给就落到默认项目，绝不留 `projectId: NULL`。
+  const projectId = input.projectId ?? (await resolveDefaultProjectId(input.userId));
   const row = await prisma.conversation.create({
     data: {
       userId: input.userId,
-      projectId: input.projectId,
+      projectId,
       title: input.title,
       skill: input.skill ?? null,
     },
     select: CONVERSATION_SELECT,
   });
   const store = input.stateStore ?? prismaSessionStateStore();
-  const state = await store.patch(row.id, {
-    visibility: (input.visibility ?? "") as SessionState["visibility"],
-    options: input.options ?? {},
-  });
-  const identity = resolveModelIdentity(input.options ?? {}, {
-    profileModelId: (profile) => resolveProfileRoute(profile).model,
-  });
-  await writeModelIdentity(row.id, identity);
-  return summary(row, state, []);
+  try {
+    const state = await store.patch(row.id, {
+      visibility: (input.visibility ?? "") as SessionState["visibility"],
+      options: input.options ?? {},
+    });
+    const identity = resolveModelIdentity(input.options ?? {}, {
+      profileModelId: (profile) => resolveProfileRoute(profile).model,
+    });
+    const identityWritten = await writeModelIdentity(row.id, identity);
+    if (!identityWritten) throw new Error("session_model_identity_columns_missing");
+    return summary(row, state, []);
+  } catch (error) {
+    // 会话行已经存在但附加状态/身份没写进去：回滚这半条记录，否则每次重试都会在
+    // 侧栏留下一个"状态或模型档位是空的"僵尸会话（`AgentSessionState` 随会话级联删除）。
+    await prisma.conversation.delete({ where: { id: row.id } }).catch((cleanupError: unknown) => {
+      console.error("[session-store] rollback of half-created session failed:", cleanupError);
+    });
+    throw error;
+  }
 }
 
 /** 最近会话（侧栏「最近任务」）。 */
