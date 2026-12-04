@@ -1,0 +1,575 @@
+{
+  "url": "https://api.github.com/repos/snap-stanford/Biomni/compare/400c1f366b96a35ca253e13c9b06c5076af41d65...77488682d7f687486742a19f5177a1ea37cfb698",
+  "html_url": "https://github.com/snap-stanford/Biomni/compare/400c1f366b96a35ca253e13c9b06c5076af41d65...77488682d7f687486742a19f5177a1ea37cfb698",
+  "permalink_url": "https://github.com/snap-stanford/Biomni/compare/snap-stanford:400c1f3...snap-stanford:7748868",
+  "diff_url": "https://github.com/snap-stanford/Biomni/compare/400c1f366b96a35ca253e13c9b06c5076af41d65...77488682d7f687486742a19f5177a1ea37cfb698.diff",
+  "patch_url": "https://github.com/snap-stanford/Biomni/compare/400c1f366b96a35ca253e13c9b06c5076af41d65...77488682d7f687486742a19f5177a1ea37cfb698.patch",
+  "base_commit": {
+    "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "node_id": "C_kwDOOLdl69oAKDQwMGMxZjM2NmI5NmEzNWNhMjUzZTEzYzliMDZjNTA3NmFmNDFkNjU",
+    "commit": {
+      "author": {
+        "name": "Kexin Huang",
+        "email": "kexinh@stanford.edu",
+        "date": "2026-01-15T04:23:42Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-01-15T04:23:42Z"
+      },
+      "message": "Merge pull request #259 from snap-stanford/protocols_database\n\nadded addgene/thermo protocols",
+      "tree": {
+        "sha": "6d8f12a3222c4d78e1ac205245c73cbc58f9920e",
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/6d8f12a3222c4d78e1ac205245c73cbc58f9920e"
+      },
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJpaGvOCRC1aQ7uu5UhlAAAOW8QAGNDxydNlI0t0t34LsDNhnZt\njgEOCCBrlAGCRtHieJMKCPGMv6R7VgLOcOgRKpZjrezwk1qKrpKQUsyQZGhYfEG8\nwtNH8Jq+xMLIRsU4xAP3J7zRL8+7LYJs7RhYauxZYdiT4wgV/LOLthV1IJWEvAeq\n1FnRKXP/FwfBhpe3y3CjyU7FGmCvnDAbHVzOp9arG0rfCEvR20POhqS/pHOjEZFh\n+E+YHvQGFvGEUP79sOyziyGx168uyA2VMRW3gbh76UmHGMuVvRnMThc14qa+yRbI\n+xU4K4SiPBgxpdrEtXlhGHzcZTbaQ6Nnq++1DK/qzWClZuaG38jmYstlAFoe5peP\nbf49CJkjTca4zw6U/HcRzi16wW2jZT8Szd0DMzKYvtkQ7pddt4+qToJAddPSfo+a\nsWnVFfRPeCtTr0Ro2V8gKYE/qLX6m4+vBxR5+rx3RoWIbcXVsq8iagmtRpQKHmmR\npFXxGBcT6VtiReCsbJ64Y+6lwSvAzTA1VGXfU0fQiJZPU4XClbMOSjVHvZXQtKkj\nXLYC4wNw1LkPiMe0x47b+lz0VrzCJddYK3ELsbf+bFv+yH42xqCp71g95xDtDuxA\na8TX6pXMVvuCQdxq+oz0KV4M6OuCp2Q1T6si57tjPNxmojeXZEYGa0z7ZBuSzr36\n1NPRiyubbfztmYulevOP\n=0Y7x\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 6d8f12a3222c4d78e1ac205245c73cbc58f9920e\nparent 5394e9980f18e1f33c5291bc6c95044a2e8ad541\nparent 6603b4aa43694d2a2eb8565c484c16264dc68daf\nauthor Kexin Huang <kexinh@stanford.edu> 1768451022 -0800\ncommitter GitHub <noreply@github.com> 1768451022 -0800\n\nMerge pull request #259 from snap-stanford/protocols_database\n\nadded addgene/thermo protocols",
+        "verified_at": "2026-01-15T04:23:43Z"
+      }
+    },
+    "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "html_url": "https://github.com/snap-stanford/Biomni/commit/400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "comments_url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65/comments",
+    "author": {
+      "login": "kexinhuang12345",
+      "id": 27795075,
+      "node_id": "MDQ6VXNlcjI3Nzk1MDc1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/27795075?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/kexinhuang12345",
+      "html_url": "https://github.com/kexinhuang12345",
+      "followers_url": "https://api.github.com/users/kexinhuang12345/followers",
+      "following_url": "https://api.github.com/users/kexinhuang12345/following{/other_user}",
+      "gists_url": "https://api.github.com/users/kexinhuang12345/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/kexinhuang12345/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/kexinhuang12345/subscriptions",
+      "organizations_url": "https://api.github.com/users/kexinhuang12345/orgs",
+      "repos_url": "https://api.github.com/users/kexinhuang12345/repos",
+      "events_url": "https://api.github.com/users/kexinhuang12345/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/kexinhuang12345/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "5394e9980f18e1f33c5291bc6c95044a2e8ad541",
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/5394e9980f18e1f33c5291bc6c95044a2e8ad541",
+        "html_url": "https://github.com/snap-stanford/Biomni/commit/5394e9980f18e1f33c5291bc6c95044a2e8ad541"
+      },
+      {
+        "sha": "6603b4aa43694d2a2eb8565c484c16264dc68daf",
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/6603b4aa43694d2a2eb8565c484c16264dc68daf",
+        "html_url": "https://github.com/snap-stanford/Biomni/commit/6603b4aa43694d2a2eb8565c484c16264dc68daf"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "node_id": "C_kwDOOLdl69oAKDQwMGMxZjM2NmI5NmEzNWNhMjUzZTEzYzliMDZjNTA3NmFmNDFkNjU",
+    "commit": {
+      "author": {
+        "name": "Kexin Huang",
+        "email": "kexinh@stanford.edu",
+        "date": "2026-01-15T04:23:42Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-01-15T04:23:42Z"
+      },
+      "message": "Merge pull request #259 from snap-stanford/protocols_database\n\nadded addgene/thermo protocols",
+      "tree": {
+        "sha": "6d8f12a3222c4d78e1ac205245c73cbc58f9920e",
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/6d8f12a3222c4d78e1ac205245c73cbc58f9920e"
+      },
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJpaGvOCRC1aQ7uu5UhlAAAOW8QAGNDxydNlI0t0t34LsDNhnZt\njgEOCCBrlAGCRtHieJMKCPGMv6R7VgLOcOgRKpZjrezwk1qKrpKQUsyQZGhYfEG8\nwtNH8Jq+xMLIRsU4xAP3J7zRL8+7LYJs7RhYauxZYdiT4wgV/LOLthV1IJWEvAeq\n1FnRKXP/FwfBhpe3y3CjyU7FGmCvnDAbHVzOp9arG0rfCEvR20POhqS/pHOjEZFh\n+E+YHvQGFvGEUP79sOyziyGx168uyA2VMRW3gbh76UmHGMuVvRnMThc14qa+yRbI\n+xU4K4SiPBgxpdrEtXlhGHzcZTbaQ6Nnq++1DK/qzWClZuaG38jmYstlAFoe5peP\nbf49CJkjTca4zw6U/HcRzi16wW2jZT8Szd0DMzKYvtkQ7pddt4+qToJAddPSfo+a\nsWnVFfRPeCtTr0Ro2V8gKYE/qLX6m4+vBxR5+rx3RoWIbcXVsq8iagmtRpQKHmmR\npFXxGBcT6VtiReCsbJ64Y+6lwSvAzTA1VGXfU0fQiJZPU4XClbMOSjVHvZXQtKkj\nXLYC4wNw1LkPiMe0x47b+lz0VrzCJddYK3ELsbf+bFv+yH42xqCp71g95xDtDuxA\na8TX6pXMVvuCQdxq+oz0KV4M6OuCp2Q1T6si57tjPNxmojeXZEYGa0z7ZBuSzr36\n1NPRiyubbfztmYulevOP\n=0Y7x\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 6d8f12a3222c4d78e1ac205245c73cbc58f9920e\nparent 5394e9980f18e1f33c5291bc6c95044a2e8ad541\nparent 6603b4aa43694d2a2eb8565c484c16264dc68daf\nauthor Kexin Huang <kexinh@stanford.edu> 1768451022 -0800\ncommitter GitHub <noreply@github.com> 1768451022 -0800\n\nMerge pull request #259 from snap-stanford/protocols_database\n\nadded addgene/thermo protocols",
+        "verified_at": "2026-01-15T04:23:43Z"
+      }
+    },
+    "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "html_url": "https://github.com/snap-stanford/Biomni/commit/400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "comments_url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65/comments",
+    "author": {
+      "login": "kexinhuang12345",
+      "id": 27795075,
+      "node_id": "MDQ6VXNlcjI3Nzk1MDc1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/27795075?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/kexinhuang12345",
+      "html_url": "https://github.com/kexinhuang12345",
+      "followers_url": "https://api.github.com/users/kexinhuang12345/followers",
+      "following_url": "https://api.github.com/users/kexinhuang12345/following{/other_user}",
+      "gists_url": "https://api.github.com/users/kexinhuang12345/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/kexinhuang12345/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/kexinhuang12345/subscriptions",
+      "organizations_url": "https://api.github.com/users/kexinhuang12345/orgs",
+      "repos_url": "https://api.github.com/users/kexinhuang12345/repos",
+      "events_url": "https://api.github.com/users/kexinhuang12345/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/kexinhuang12345/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "5394e9980f18e1f33c5291bc6c95044a2e8ad541",
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/5394e9980f18e1f33c5291bc6c95044a2e8ad541",
+        "html_url": "https://github.com/snap-stanford/Biomni/commit/5394e9980f18e1f33c5291bc6c95044a2e8ad541"
+      },
+      {
+        "sha": "6603b4aa43694d2a2eb8565c484c16264dc68daf",
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/6603b4aa43694d2a2eb8565c484c16264dc68daf",
+        "html_url": "https://github.com/snap-stanford/Biomni/commit/6603b4aa43694d2a2eb8565c484c16264dc68daf"
+      }
+    ]
+  },
+  "status": "ahead",
+  "ahead_by": 4,
+  "behind_by": 0,
+  "total_commits": 4,
+  "commits": [
+    {
+      "sha": "54db275162693504307a7d2d5098ef1ec6a39d72",
+      "node_id": "C_kwDOOLdl69oAKDU0ZGIyNzUxNjI2OTM1MDQzMDdhN2QyZDUwOThlZjFlYzZhMzlkNzI",
+      "commit": {
+        "author": {
+          "name": "Ricardo Pinho",
+          "email": "rpinho@users.noreply.github.com",
+          "date": "2026-11-14T03:17:39Z"
+        },
+        "committer": {
+          "name": "Ricardo Pinho",
+          "email": "rpinho@users.noreply.github.com",
+          "date": "2026-11-14T03:17:39Z"
+        },
+        "message": "FIX: count FDA serious outcomes from report-level seriousness flags\n\n_generate_fda_statistics read patient.patientdeath/lifethreatening/\nhospitalization, which openFDA reports almost never carry, so serious\noutcomes were undercounted. Read seriousnessdeath/lifethreatening/\nhospitalization instead.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LKxc9GKLwnyeV2jaZBxH9N",
+        "tree": {
+          "sha": "ecb6e3e69198d018519853db63903414a3a2ebd3",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/ecb6e3e69198d018519853db63903414a3a2ebd3"
+        },
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/git/commits/54db275162693504307a7d2d5098ef1ec6a39d72",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/54db275162693504307a7d2d5098ef1ec6a39d72",
+      "html_url": "https://github.com/snap-stanford/Biomni/commit/54db275162693504307a7d2d5098ef1ec6a39d72",
+      "comments_url": "https://api.github.com/repos/snap-stanford/Biomni/commits/54db275162693504307a7d2d5098ef1ec6a39d72/comments",
+      "author": {
+        "login": "rpinho",
+        "id": 5203934,
+        "node_id": "MDQ6VXNlcjUyMDM5MzQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5203934?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/rpinho",
+        "html_url": "https://github.com/rpinho",
+        "followers_url": "https://api.github.com/users/rpinho/followers",
+        "following_url": "https://api.github.com/users/rpinho/following{/other_user}",
+        "gists_url": "https://api.github.com/users/rpinho/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/rpinho/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/rpinho/subscriptions",
+        "organizations_url": "https://api.github.com/users/rpinho/orgs",
+        "repos_url": "https://api.github.com/users/rpinho/repos",
+        "events_url": "https://api.github.com/users/rpinho/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/rpinho/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "rpinho",
+        "id": 5203934,
+        "node_id": "MDQ6VXNlcjUyMDM5MzQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5203934?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/rpinho",
+        "html_url": "https://github.com/rpinho",
+        "followers_url": "https://api.github.com/users/rpinho/followers",
+        "following_url": "https://api.github.com/users/rpinho/following{/other_user}",
+        "gists_url": "https://api.github.com/users/rpinho/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/rpinho/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/rpinho/subscriptions",
+        "organizations_url": "https://api.github.com/users/rpinho/orgs",
+        "repos_url": "https://api.github.com/users/rpinho/repos",
+        "events_url": "https://api.github.com/users/rpinho/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/rpinho/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+          "html_url": "https://github.com/snap-stanford/Biomni/commit/400c1f366b96a35ca253e13c9b06c5076af41d65"
+        }
+      ]
+    },
+    {
+      "sha": "768a136bbd194c6f25d4a6d3e84517d16e20c651",
+      "node_id": "C_kwDOOLdl69oAKDc2OGExMzZiYmQxOTRjNmYyNWQ0YTZkM2U4NDUxN2QxNmUyMGM2NTE",
+      "commit": {
+        "author": {
+          "name": "Ricardo Pinho",
+          "email": "rpinho@users.noreply.github.com",
+          "date": "2026-11-14T03:17:40Z"
+        },
+        "committer": {
+          "name": "Ricardo Pinho",
+          "email": "rpinho@users.noreply.github.com",
+          "date": "2026-11-14T03:17:40Z"
+        },
+        "message": "FIX: query_openfda sends search, sort, count and skip parameters\n\nThe documented direct parameters were accepted but never sent, so a\nsearch for one drug returned reports about all drugs.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LKxc9GKLwnyeV2jaZBxH9N",
+        "tree": {
+          "sha": "230dc7d99cae118e1fbb3c0d9f7ed63558ba67ef",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/230dc7d99cae118e1fbb3c0d9f7ed63558ba67ef"
+        },
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/git/commits/768a136bbd194c6f25d4a6d3e84517d16e20c651",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/768a136bbd194c6f25d4a6d3e84517d16e20c651",
+      "html_url": "https://github.com/snap-stanford/Biomni/commit/768a136bbd194c6f25d4a6d3e84517d16e20c651",
+      "comments_url": "https://api.github.com/repos/snap-stanford/Biomni/commits/768a136bbd194c6f25d4a6d3e84517d16e20c651/comments",
+      "author": {
+        "login": "rpinho",
+        "id": 5203934,
+        "node_id": "MDQ6VXNlcjUyMDM5MzQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5203934?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/rpinho",
+        "html_url": "https://github.com/rpinho",
+        "followers_url": "https://api.github.com/users/rpinho/followers",
+        "following_url": "https://api.github.com/users/rpinho/following{/other_user}",
+        "gists_url": "https://api.github.com/users/rpinho/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/rpinho/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/rpinho/subscriptions",
+        "organizations_url": "https://api.github.com/users/rpinho/orgs",
+        "repos_url": "https://api.github.com/users/rpinho/repos",
+        "events_url": "https://api.github.com/users/rpinho/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/rpinho/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "rpinho",
+        "id": 5203934,
+        "node_id": "MDQ6VXNlcjUyMDM5MzQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5203934?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/rpinho",
+        "html_url": "https://github.com/rpinho",
+        "followers_url": "https://api.github.com/users/rpinho/followers",
+        "following_url": "https://api.github.com/users/rpinho/following{/other_user}",
+        "gists_url": "https://api.github.com/users/rpinho/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/rpinho/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/rpinho/subscriptions",
+        "organizations_url": "https://api.github.com/users/rpinho/orgs",
+        "repos_url": "https://api.github.com/users/rpinho/repos",
+        "events_url": "https://api.github.com/users/rpinho/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/rpinho/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+          "html_url": "https://github.com/snap-stanford/Biomni/commit/400c1f366b96a35ca253e13c9b06c5076af41d65"
+        }
+      ]
+    },
+    {
+      "sha": "a8b5f348ba2acf9cc68db9ebec48803b357bf26a",
+      "node_id": "C_kwDOOLdl69oAKGE4YjVmMzQ4YmEyYWNmOWNjNjhkYjllYmVjNDg4MDNiMzU3YmYyNmE",
+      "commit": {
+        "author": {
+          "name": "Kexin Huang",
+          "email": "kexinhuang.work@gmail.com",
+          "date": "2026-11-16T15:20:16Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-11-16T15:20:16Z"
+        },
+        "message": "Merge pull request #372 from rpinho/fix-fda-outcome-flags",
+        "tree": {
+          "sha": "ecb6e3e69198d018519853db63903414a3a2ebd3",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/ecb6e3e69198d018519853db63903414a3a2ebd3"
+        },
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/git/commits/a8b5f348ba2acf9cc68db9ebec48803b357bf26a",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq+x8wCRC1aQ7uu5UhlAAAEIoQAGLigVNYqsL7Igrgjp40Sjyy\n4+s3f2vL/NHJdgvdojLWmf8x8OcSaAGXVkyRHLK0F2P2k13YEKye8D3B1hDsfdPW\nj/cMEli+JgfFI7VqhDL/oajotK8zEwNc6aAofimYtGudAodm+ovcXnA22gXWkXmn\nFrdeTTZS6iA5hRt6yMznRl+ms013UrJT+YToEe3ujW2AL1ZW2I4rND1E80jHByq0\n3unEE8c1PC3HM7rp4rflgPIkYkMKIX6qvI1G6BI/cxQtecr4srCNtmOvZNN0lDQX\nUdSZ95FNRjXVbHLKE9tco+N5KSepTujOQIPrgxn50Ba5NlVhub16yIwMsfXkiwcO\nJsFEbGPRj9H6YwbICAtQkILtrBj41x06lltyHNsWRitMyE/8bPakiwbLtkZ1K4V7\nSl0aMF6fABmgImWtI6Epi56XAl+j3ItQ13WCcA2QezbRmwAqd7qJ/1kpTy8APPr2\nkLfSoe6P/DrBWfjqJYnO6tYzHQe8DzZk1CoQh+P+wvFubQS4QpvGLjDo7LWh9ovz\nSokoHVAaj4AJXMs3PHBn4R4KC1i1Y5284dpGSENJOUXyMIoPKtMItxA5XCxgfNZg\nuf4h9swciuWbTZhZkcnjUlhdYqLFbFo/lkKLN6Z3129l1XplegfE+M9S52wS9U3g\nf0TbNpBipniJyDOjImlA\n=t5aA\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree ecb6e3e69198d018519853db63903414a3a2ebd3\nparent 400c1f366b96a35ca253e13c9b06c5076af41d65\nparent 54db275162693504307a7d2d5098ef1ec6a39d72\nauthor Kexin Huang <kexinhuang.work@gmail.com> 1794842416 -0800\ncommitter GitHub <noreply@github.com> 1794842416 -0800\n\nMerge pull request #372 from rpinho/fix-fda-outcome-flags",
+          "verified_at": "2026-11-16T15:20:17Z"
+        }
+      },
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/a8b5f348ba2acf9cc68db9ebec48803b357bf26a",
+      "html_url": "https://github.com/snap-stanford/Biomni/commit/a8b5f348ba2acf9cc68db9ebec48803b357bf26a",
+      "comments_url": "https://api.github.com/repos/snap-stanford/Biomni/commits/a8b5f348ba2acf9cc68db9ebec48803b357bf26a/comments",
+      "author": {
+        "login": "kexinhuang12345",
+        "id": 27795075,
+        "node_id": "MDQ6VXNlcjI3Nzk1MDc1",
+        "avatar_url": "https://avatars.githubusercontent.com/u/27795075?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/kexinhuang12345",
+        "html_url": "https://github.com/kexinhuang12345",
+        "followers_url": "https://api.github.com/users/kexinhuang12345/followers",
+        "following_url": "https://api.github.com/users/kexinhuang12345/following{/other_user}",
+        "gists_url": "https://api.github.com/users/kexinhuang12345/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/kexinhuang12345/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/kexinhuang12345/subscriptions",
+        "organizations_url": "https://api.github.com/users/kexinhuang12345/orgs",
+        "repos_url": "https://api.github.com/users/kexinhuang12345/repos",
+        "events_url": "https://api.github.com/users/kexinhuang12345/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/kexinhuang12345/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/400c1f366b96a35ca253e13c9b06c5076af41d65",
+          "html_url": "https://github.com/snap-stanford/Biomni/commit/400c1f366b96a35ca253e13c9b06c5076af41d65"
+        },
+        {
+          "sha": "54db275162693504307a7d2d5098ef1ec6a39d72",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/54db275162693504307a7d2d5098ef1ec6a39d72",
+          "html_url": "https://github.com/snap-stanford/Biomni/commit/54db275162693504307a7d2d5098ef1ec6a39d72"
+        }
+      ]
+    },
+    {
+      "sha": "77488682d7f687486742a19f5177a1ea37cfb698",
+      "node_id": "C_kwDOOLdl69oAKDc3NDg4NjgyZDdmNjg3NDg2NzQyYTE5ZjUxNzdhMWVhMzdjZmI2OTg",
+      "commit": {
+        "author": {
+          "name": "Kexin Huang",
+          "email": "kexinhuang.work@gmail.com",
+          "date": "2026-11-16T15:20:25Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-11-16T15:20:25Z"
+        },
+        "message": "Merge pull request #373 from rpinho/fix-openfda-direct-params",
+        "tree": {
+          "sha": "c7be54d7040fd707ca22ad7a938b1ace9a463cc6",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/c7be54d7040fd707ca22ad7a938b1ace9a463cc6"
+        },
+        "url": "https://api.github.com/repos/snap-stanford/Biomni/git/commits/77488682d7f687486742a19f5177a1ea37cfb698",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq+x85CRC1aQ7uu5UhlAAAF/EQAJvoVwks9PLpKc3eFU6NWWVI\n6WMEPoRp2v402ZbeeDAkE/IYl/DSAEX8NPT3BxmHGPYAXrAgNpfMmhxry0SwOFq6\n549Bb8V+QIjaIswKPSc5JSbMl9dc+Tyr4AYQHFPiVC7I9yXiZm8XmoX116mSKolo\njI1ECqZadWqnKoCW3eT+cY8GmQk0hu2VquxaeRYN3Zt6FkvqSdLETwWXMM2ctJbU\nAB6n3Hc0EBvGtS7l2uQX4kBaxnbX6rLRnG9ieLv88oWBvhqOzGxBJh55KKXayfUW\nnFKdTT1AS1E/ynI1kug9PTfpUr7hPAvyBtb8pn1j6jMK9rAOzB1UPajN46VQISSO\nu5WyfJ9jRbaIJGnNIay2gGz86hlskhaQbNH5vBPXGAgRrxuUmcMS5jC3vUB84s8X\nfKocdr3clEGK5Y/yECNWep8Nr7dUI06U9kQU3yRPLgJ04ZG2bOCbddEMVeSwAXMa\nzRJfyAjmszYadHJf83TA5qvvqakeSYqeD4K/0S8lW3AegukQn5q1EcwPCTfpH257\nj1OIjUy3MXyY712agSD53+fvrl0dGj2ckJ1dx9JcKkwn48hzUwWqXIN0FbDjAK5c\nRY34eAgZ5GZPqiVr0GLTAF+hdnolnU8/hzNDgbV5W1kPRjX25rI8p17332FkYrDp\nOwk5XVyFHIUJDX7Rha48\n=2HcN\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree c7be54d7040fd707ca22ad7a938b1ace9a463cc6\nparent a8b5f348ba2acf9cc68db9ebec48803b357bf26a\nparent 768a136bbd194c6f25d4a6d3e84517d16e20c651\nauthor Kexin Huang <kexinhuang.work@gmail.com> 1794842425 -0800\ncommitter GitHub <noreply@github.com> 1794842425 -0800\n\nMerge pull request #373 from rpinho/fix-openfda-direct-params",
+          "verified_at": "2026-11-16T15:20:25Z"
+        }
+      },
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/77488682d7f687486742a19f5177a1ea37cfb698",
+      "html_url": "https://github.com/snap-stanford/Biomni/commit/77488682d7f687486742a19f5177a1ea37cfb698",
+      "comments_url": "https://api.github.com/repos/snap-stanford/Biomni/commits/77488682d7f687486742a19f5177a1ea37cfb698/comments",
+      "author": {
+        "login": "kexinhuang12345",
+        "id": 27795075,
+        "node_id": "MDQ6VXNlcjI3Nzk1MDc1",
+        "avatar_url": "https://avatars.githubusercontent.com/u/27795075?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/kexinhuang12345",
+        "html_url": "https://github.com/kexinhuang12345",
+        "followers_url": "https://api.github.com/users/kexinhuang12345/followers",
+        "following_url": "https://api.github.com/users/kexinhuang12345/following{/other_user}",
+        "gists_url": "https://api.github.com/users/kexinhuang12345/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/kexinhuang12345/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/kexinhuang12345/subscriptions",
+        "organizations_url": "https://api.github.com/users/kexinhuang12345/orgs",
+        "repos_url": "https://api.github.com/users/kexinhuang12345/repos",
+        "events_url": "https://api.github.com/users/kexinhuang12345/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/kexinhuang12345/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "a8b5f348ba2acf9cc68db9ebec48803b357bf26a",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/a8b5f348ba2acf9cc68db9ebec48803b357bf26a",
+          "html_url": "https://github.com/snap-stanford/Biomni/commit/a8b5f348ba2acf9cc68db9ebec48803b357bf26a"
+        },
+        {
+          "sha": "768a136bbd194c6f25d4a6d3e84517d16e20c651",
+          "url": "https://api.github.com/repos/snap-stanford/Biomni/commits/768a136bbd194c6f25d4a6d3e84517d16e20c651",
+          "html_url": "https://github.com/snap-stanford/Biomni/commit/768a136bbd194c6f25d4a6d3e84517d16e20c651"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "sha": "b5d3d329404389a132788c5256f7fee3489912e6",
+      "filename": "biomni/tool/database.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 1,
+      "changes": 20,
+      "blob_url": "https://github.com/snap-stanford/Biomni/blob/77488682d7f687486742a19f5177a1ea37cfb698/biomni%2Ftool%2Fdatabase.py",
+      "raw_url": "https://github.com/snap-stanford/Biomni/raw/77488682d7f687486742a19f5177a1ea37cfb698/biomni%2Ftool%2Fdatabase.py",
+      "contents_url": "https://api.github.com/repos/snap-stanford/Biomni/contents/biomni%2Ftool%2Fdatabase.py?ref=77488682d7f687486742a19f5177a1ea37cfb698",
+      "patch": "@@ -2640,7 +2640,25 @@ def query_openfda(\n     if prompt:\n         description = f\"OpenFDA API query for: {prompt}\"\n \n-    api_result = _query_rest_api(endpoint=endpoint, method=\"GET\", description=description)\n+    # Pass direct query options to requests so values are URL encoded consistently.\n+    params = {}\n+    if search_params:\n+        search_terms = []\n+        for field, terms in search_params.items():\n+            if isinstance(terms, list):\n+                alternatives = \" OR \".join(json.dumps(term) for term in terms)\n+                search_terms.append(f\"{field}:({alternatives})\")\n+            else:\n+                search_terms.append(f\"{field}:{json.dumps(terms)}\")\n+        params[\"search\"] = \" AND \".join(search_terms)\n+    if sort_params:\n+        params[\"sort\"] = \",\".join(f\"{field}:{direction}\" for field, direction in sort_params.items())\n+    if count_params:\n+        params[\"count\"] = count_params\n+    if skip_results:\n+        params[\"skip\"] = skip_results\n+\n+    api_result = _query_rest_api(endpoint=endpoint, method=\"GET\", params=params, description=description)\n \n     # Format results based on verbose setting\n     if not verbose and \"success\" in api_result and api_result[\"success\"] and \"result\" in api_result:"
+    },
+    {
+      "sha": "a05a61acfa043369a33c12c1a1868fbe69d5f838",
+      "filename": "biomni/tool/pharmacology.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "blob_url": "https://github.com/snap-stanford/Biomni/blob/77488682d7f687486742a19f5177a1ea37cfb698/biomni%2Ftool%2Fpharmacology.py",
+      "raw_url": "https://github.com/snap-stanford/Biomni/raw/77488682d7f687486742a19f5177a1ea37cfb698/biomni%2Ftool%2Fpharmacology.py",
+      "contents_url": "https://api.github.com/repos/snap-stanford/Biomni/contents/biomni%2Ftool%2Fpharmacology.py?ref=77488682d7f687486742a19f5177a1ea37cfb698",
+      "patch": "@@ -3840,13 +3840,13 @@ def _generate_fda_statistics(response_data: dict) -> dict:\n             reaction_counts[outcome_name] = reaction_counts.get(outcome_name, 0) + 1\n \n         # Count deaths and other serious outcomes\n-        if result.get(\"patient\", {}).get(\"patientdeath\"):\n+        if result.get(\"seriousnessdeath\") == \"1\":\n             stats[\"death_reports\"] += 1\n \n-        if result.get(\"patient\", {}).get(\"patientlifethreatening\"):\n+        if result.get(\"seriousnesslifethreatening\") == \"1\":\n             stats[\"life_threatening_reports\"] += 1\n \n-        if result.get(\"patient\", {}).get(\"patienthospitalization\"):\n+        if result.get(\"seriousnesshospitalization\") == \"1\":\n             stats[\"hospitalization_reports\"] += 1\n \n     # Top reactions"
+    },
+    {
+      "sha": "aa213121e782de49778d5209b7740df2ecd793a0",
+      "filename": "tests/test_fda_outcome_statistics.py",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0,
+      "changes": 60,
+      "blob_url": "https://github.com/snap-stanford/Biomni/blob/77488682d7f687486742a19f5177a1ea37cfb698/tests%2Ftest_fda_outcome_statistics.py",
+      "raw_url": "https://github.com/snap-stanford/Biomni/raw/77488682d7f687486742a19f5177a1ea37cfb698/tests%2Ftest_fda_outcome_statistics.py",
+      "contents_url": "https://api.github.com/repos/snap-stanford/Biomni/contents/tests%2Ftest_fda_outcome_statistics.py?ref=77488682d7f687486742a19f5177a1ea37cfb698",
+      "patch": "@@ -0,0 +1,60 @@\n+\"\"\"Offline regression tests for documented OpenFDA report-level outcome flags.\"\"\"\n+\n+import json\n+import unittest\n+from unittest.mock import patch\n+\n+import requests\n+from biomni.tool.pharmacology import _generate_fda_statistics, query_fda_adverse_events\n+\n+\n+class FDAOutcomeStatisticsTest(unittest.TestCase):\n+    def test_public_summary_includes_all_three_outcomes(self):\n+        records = [\n+            {\n+                \"safetyreportid\": str(index),\n+                \"serious\": \"1\",\n+                field: \"1\",\n+                \"patient\": {\"reaction\": [{\"reactionmeddrapt\": \"NAUSEA\"}]},\n+            }\n+            for index, field in enumerate(\n+                [\"seriousnessdeath\", \"seriousnesslifethreatening\", \"seriousnesshospitalization\"], 1\n+            )\n+        ]\n+        response = requests.Response()\n+        response.status_code = 200\n+        response._content = json.dumps({\"meta\": {\"results\": {\"total\": 3}}, \"results\": records}).encode()\n+        with patch(\"requests.sessions.Session.request\", return_value=response) as request:\n+            summary = query_fda_adverse_events(\"aspirin\")\n+        self.assertEqual(request.call_count, 1)\n+        self.assertIn(\"Total Reports: 3\", summary)\n+        for label in [\"Deaths\", \"Life-threatening\", \"Hospitalizations\"]:\n+            with self.subTest(label=label):\n+                self.assertIn(f\"- {label}: 1 (33.3%)\", summary)\n+\n+    def test_missing_flags_do_not_count(self):\n+        stats = _generate_fda_statistics({\"results\": [{}, {\"serious\": \"2\", \"patient\": {\"reaction\": []}}]})\n+        for key in [\"death_reports\", \"life_threatening_reports\", \"hospitalization_reports\"]:\n+            with self.subTest(key=key):\n+                self.assertEqual(stats[key], 0)\n+\n+    def test_counts_reports_rather_than_reactions(self):\n+        stats = _generate_fda_statistics(\n+            {\n+                \"results\": [\n+                    {\n+                        \"seriousnessdeath\": \"1\",\n+                        \"seriousnesslifethreatening\": \"1\",\n+                        \"seriousnesshospitalization\": \"1\",\n+                        \"patient\": {\"reaction\": [{\"reactionmeddrapt\": \"NAUSEA\"}, {\"reactionmeddrapt\": \"HEADACHE\"}]},\n+                    }\n+                ]\n+            }\n+        )\n+        for key in [\"death_reports\", \"life_threatening_reports\", \"hospitalization_reports\"]:\n+            with self.subTest(key=key):\n+                self.assertEqual(stats[key], 1)\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()"
+    },
+    {
+      "sha": "405c18920958ae4c6f8862853cdb2bd4e651ccd2",
+      "filename": "tests/test_openfda_direct_parameters.py",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0,
+      "changes": 60,
+      "blob_url": "https://github.com/snap-stanford/Biomni/blob/77488682d7f687486742a19f5177a1ea37cfb698/tests%2Ftest_openfda_direct_parameters.py",
+      "raw_url": "https://github.com/snap-stanford/Biomni/raw/77488682d7f687486742a19f5177a1ea37cfb698/tests%2Ftest_openfda_direct_parameters.py",
+      "contents_url": "https://api.github.com/repos/snap-stanford/Biomni/contents/tests%2Ftest_openfda_direct_parameters.py?ref=77488682d7f687486742a19f5177a1ea37cfb698",
+      "patch": "@@ -0,0 +1,60 @@\n+\"\"\"Offline checks that documented direct OpenFDA arguments reach the real HTTP client.\"\"\"\n+\n+import json\n+import unittest\n+from unittest.mock import patch\n+\n+import requests\n+from biomni.tool.database import query_openfda\n+\n+\n+class OpenFDADirectParametersTest(unittest.TestCase):\n+    def setUp(self):\n+        self.payload = {\"meta\": {\"results\": {\"total\": 1}}, \"results\": [{\"safetyreportid\": \"1\"}]}\n+        response = requests.Response()\n+        response.status_code = 200\n+        response._content = json.dumps(self.payload).encode()\n+        request_patch = patch(\"requests.sessions.Session.request\", return_value=response)\n+        self.request = request_patch.start()\n+        self.addCleanup(request_patch.stop)\n+\n+    def query(self, **kwargs):\n+        result = query_openfda(endpoint=\"/drug/event.json\", **kwargs)\n+        self.assertTrue(result[\"success\"])\n+        self.assertEqual(result[\"result\"], self.payload)\n+        self.assertEqual(self.request.call_count, 1)\n+        self.assertEqual(self.request.call_args.kwargs[\"method\"].upper(), \"GET\")\n+        self.assertEqual(self.request.call_args.kwargs[\"url\"], \"https://api.fda.gov/drug/event.json?limit=100\")\n+        return self.request.call_args.kwargs.get(\"params\") or {}\n+\n+    def test_documented_drug_search(self):\n+        params = self.query(search_params={\"patient.drug.medicinalproduct\": \"lipitor\"})\n+        self.assertEqual(params.get(\"search\"), 'patient.drug.medicinalproduct:\"lipitor\"')\n+\n+    def test_list_terms_and_multiple_fields(self):\n+        params = self.query(search_params={\"patient.drug.medicinalproduct\": [\"lipitor\", \"aspirin\"], \"serious\": \"1\"})\n+        self.assertEqual(params.get(\"search\"), 'patient.drug.medicinalproduct:(\"lipitor\" OR \"aspirin\") AND serious:\"1\"')\n+\n+    def test_documented_count_query(self):\n+        params = self.query(count_params=\"patient.reaction.reactionmeddrapt.exact\")\n+        self.assertEqual(params.get(\"count\"), \"patient.reaction.reactionmeddrapt.exact\")\n+\n+    def test_sort_and_pagination(self):\n+        params = self.query(sort_params={\"receivedate\": \"desc\"}, skip_results=1)\n+        self.assertEqual(params.get(\"sort\"), \"receivedate:desc\")\n+        self.assertEqual(params.get(\"skip\"), 1)\n+\n+    def test_no_options_preserves_default_query(self):\n+        self.assertEqual(self.query(), {})\n+\n+    def test_full_url_with_existing_search_is_preserved(self):\n+        endpoint = \"https://api.fda.gov/drug/event.json?search=serious:1&limit=5\"\n+        result = query_openfda(endpoint=endpoint)\n+        self.assertTrue(result[\"success\"])\n+        self.assertEqual(self.request.call_args.kwargs[\"method\"].upper(), \"GET\")\n+        self.assertEqual(self.request.call_args.kwargs[\"url\"], endpoint)\n+        self.assertFalse(self.request.call_args.kwargs.get(\"params\"))\n+\n+\n+if __name__ == \"__main__\":\n+    unittest.main()"
+    }
+  ]
+}

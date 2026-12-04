@@ -1,0 +1,2039 @@
+{
+  "sha": "77488682d7f687486742a19f5177a1ea37cfb698",
+  "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/77488682d7f687486742a19f5177a1ea37cfb698",
+  "tree": [
+    {
+      "path": ".env.example",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d65e0b71e261e05a1af80ba2e7e34d7fc31a9d59",
+      "size": 715,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d65e0b71e261e05a1af80ba2e7e34d7fc31a9d59"
+    },
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "df1576d7e5dfb435358e00296243ea656b7df871",
+      "size": 4196,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/df1576d7e5dfb435358e00296243ea656b7df871"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7b5c4676bd68caef60b6be7793c049d367563e10",
+      "size": 1286,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7b5c4676bd68caef60b6be7793c049d367563e10"
+    },
+    {
+      "path": "CONTRIBUTION.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8b1acf9bee966b06a9268f7ac5b591b07b6c7a40",
+      "size": 4241,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8b1acf9bee966b06a9268f7ac5b591b07b6c7a40"
+    },
+    {
+      "path": "DETAILS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5a92a1612500e15cb73d84f4e1a7a3f503a93780",
+      "size": 16545,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5a92a1612500e15cb73d84f4e1a7a3f503a93780"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "size": 11357,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    {
+      "path": "MANIFEST.in",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "03c1697af15ce570ba5286ec8f403d76988e909d",
+      "size": 694,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/03c1697af15ce570ba5286ec8f403d76988e909d"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1968f2196d59f63a3b7110c554bd1626c10e123e",
+      "size": 15876,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1968f2196d59f63a3b7110c554bd1626c10e123e"
+    },
+    {
+      "path": "biomni",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "916d3937125144107dca0c7a8f48ab7ddfa5db54",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/916d3937125144107dca0c7a8f48ab7ddfa5db54"
+    },
+    {
+      "path": "biomni/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2d735710fe68cac6c2b95770d7d325ca94753f3c",
+      "size": 60,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/2d735710fe68cac6c2b95770d7d325ca94753f3c"
+    },
+    {
+      "path": "biomni/agent",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a7e9f6c6f342a5ceec503ae21ec106463ab72671",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/a7e9f6c6f342a5ceec503ae21ec106463ab72671"
+    },
+    {
+      "path": "biomni/agent/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cad71beeb4b02f1dc28eda33c80eb4ee9fea3dea",
+      "size": 45,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/cad71beeb4b02f1dc28eda33c80eb4ee9fea3dea"
+    },
+    {
+      "path": "biomni/agent/a1.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7a62e59f17dc2b571339070492e803905234145e",
+      "size": 131378,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7a62e59f17dc2b571339070492e803905234145e"
+    },
+    {
+      "path": "biomni/agent/env_collection.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5e9a8ab44ac60729d7c5846870db3ea0ea6bd438",
+      "size": 13813,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5e9a8ab44ac60729d7c5846870db3ea0ea6bd438"
+    },
+    {
+      "path": "biomni/agent/function_generator.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "83e82671f14f3329d6d9ba010d139516ebb6507c",
+      "size": 4298,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/83e82671f14f3329d6d9ba010d139516ebb6507c"
+    },
+    {
+      "path": "biomni/agent/qa_llm.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "332b590e8ea0b4816fd42081a22c615492b9d7ee",
+      "size": 1754,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/332b590e8ea0b4816fd42081a22c615492b9d7ee"
+    },
+    {
+      "path": "biomni/agent/react.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5523374f935070caf2332705fb1d04005454aacf",
+      "size": 20927,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5523374f935070caf2332705fb1d04005454aacf"
+    },
+    {
+      "path": "biomni/biorxiv_scripts",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "8283e00e96d7e3c6b10d73194d5084c790c8ba8d",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/8283e00e96d7e3c6b10d73194d5084c790c8ba8d"
+    },
+    {
+      "path": "biomni/biorxiv_scripts/extract_biorxiv_tasks.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "961c32a4034065184a312eee4b28ef148b66d897",
+      "size": 12663,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/961c32a4034065184a312eee4b28ef148b66d897"
+    },
+    {
+      "path": "biomni/biorxiv_scripts/generate_function.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6d4f359ee1802bdcf0c7507206800031363aa5ec",
+      "size": 2201,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/6d4f359ee1802bdcf0c7507206800031363aa5ec"
+    },
+    {
+      "path": "biomni/biorxiv_scripts/process_all_subjects.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "97c7dd90a012ab47bab6c5ff0c85bc39fd0d3890",
+      "size": 10081,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/97c7dd90a012ab47bab6c5ff0c85bc39fd0d3890"
+    },
+    {
+      "path": "biomni/config.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "874a1adf959a8419755ba1b66564b1591b30bbab",
+      "size": 3632,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/874a1adf959a8419755ba1b66564b1591b30bbab"
+    },
+    {
+      "path": "biomni/env_desc.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec834d4cab9ce9b9e402799c4ab9e4be8c2dbd48",
+      "size": 24049,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ec834d4cab9ce9b9e402799c4ab9e4be8c2dbd48"
+    },
+    {
+      "path": "biomni/env_desc_cm.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "177920da8cda3c79ce60de0aa1f21ec595b3779a",
+      "size": 25144,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/177920da8cda3c79ce60de0aa1f21ec595b3779a"
+    },
+    {
+      "path": "biomni/eval",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "28a2b8ac815807fcc20318a01d7da49858649254",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/28a2b8ac815807fcc20318a01d7da49858649254"
+    },
+    {
+      "path": "biomni/eval/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "14821fdb3cbeeaaa48e0efeeb7f29dc13a90622d",
+      "size": 65,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/14821fdb3cbeeaaa48e0efeeb7f29dc13a90622d"
+    },
+    {
+      "path": "biomni/eval/biomni_eval1.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d77a03b1d44ea0890a4a95f26eb916fdbdecde68",
+      "size": 11432,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d77a03b1d44ea0890a4a95f26eb916fdbdecde68"
+    },
+    {
+      "path": "biomni/know_how",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "e71b1bc1754776337036172d6006feb5344c954b",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/e71b1bc1754776337036172d6006feb5344c954b"
+    },
+    {
+      "path": "biomni/know_how/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8da6d01cfe04542de6325bb60f414a57fc8f39d5",
+      "size": 248,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8da6d01cfe04542de6325bb60f414a57fc8f39d5"
+    },
+    {
+      "path": "biomni/know_how/loader.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b4906d28f915dd729f3821a6a7ed221184ff86c3",
+      "size": 11950,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/b4906d28f915dd729f3821a6a7ed221184ff86c3"
+    },
+    {
+      "path": "biomni/know_how/resource",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f94f82146c1c75dca8c0e84e9ae7027e97f58dd5",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/f94f82146c1c75dca8c0e84e9ae7027e97f58dd5"
+    },
+    {
+      "path": "biomni/know_how/resource/CRISPick_download_links.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3f7e86d4b202458215ef658bc91f4d0e78fcf6c6",
+      "size": 38053,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3f7e86d4b202458215ef658bc91f4d0e78fcf6c6"
+    },
+    {
+      "path": "biomni/know_how/resource/addgene_grna_sequences.csv",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43ffcd9aef5563c42c3d09f042a40a9b5b21164e",
+      "size": 54648,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/43ffcd9aef5563c42c3d09f042a40a9b5b21164e"
+    },
+    {
+      "path": "biomni/know_how/sgRNA_design_guide.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5bdd56b98db61b99f4226c46759b346de489e59c",
+      "size": 14698,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5bdd56b98db61b99f4226c46759b346de489e59c"
+    },
+    {
+      "path": "biomni/know_how/single_cell_annotation.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3ac3c31796441f1444455258c3ec29376984d193",
+      "size": 7419,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3ac3c31796441f1444455258c3ec29376984d193"
+    },
+    {
+      "path": "biomni/llm.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1ca4e6a4a3f2450cd5e87871354864a3b13335e0",
+      "size": 11137,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1ca4e6a4a3f2450cd5e87871354864a3b13335e0"
+    },
+    {
+      "path": "biomni/model",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "89d53cd0e77c632d0b15b6793135d11c81229586",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/89d53cd0e77c632d0b15b6793135d11c81229586"
+    },
+    {
+      "path": "biomni/model/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "biomni/model/retriever.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1d5fbc0b90c9a48871a3f94b1cda5404b14c6056",
+      "size": 8840,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1d5fbc0b90c9a48871a3f94b1cda5404b14c6056"
+    },
+    {
+      "path": "biomni/task",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "45c0f2eeebfbbcf3719ba1ed99073a4faabf1ae3",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/45c0f2eeebfbbcf3719ba1ed99073a4faabf1ae3"
+    },
+    {
+      "path": "biomni/task/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "biomni/task/base_task.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aa1de9e0432fee5d8174317185b3bc80e7e5aea9",
+      "size": 311,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/aa1de9e0432fee5d8174317185b3bc80e7e5aea9"
+    },
+    {
+      "path": "biomni/task/hle.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a96ebddc7d4dd89bb9504615c9cfa5d76dc4acd6",
+      "size": 4797,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a96ebddc7d4dd89bb9504615c9cfa5d76dc4acd6"
+    },
+    {
+      "path": "biomni/task/lab_bench.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "776f3a2245f8b310da3b5f1a760327c86cb101a5",
+      "size": 3970,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/776f3a2245f8b310da3b5f1a760327c86cb101a5"
+    },
+    {
+      "path": "biomni/tool",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "8214f696cc10dfe11924ed0381275a7463f5d613",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/8214f696cc10dfe11924ed0381275a7463f5d613"
+    },
+    {
+      "path": "biomni/tool/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "65d2e68219a4cad1449320c6f794acc8073cdd09",
+      "size": 68,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/65d2e68219a4cad1449320c6f794acc8073cdd09"
+    },
+    {
+      "path": "biomni/tool/biochemistry.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aa97260a4d97803d31e595fe41002ffdc6370b46",
+      "size": 41579,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/aa97260a4d97803d31e595fe41002ffdc6370b46"
+    },
+    {
+      "path": "biomni/tool/bioengineering.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e2263ca12ae822cd18953ed53c14447a3e6c75ea",
+      "size": 52033,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e2263ca12ae822cd18953ed53c14447a3e6c75ea"
+    },
+    {
+      "path": "biomni/tool/bioimaging.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "78dd81e311b4d70feb7ff0f0beeda4ca434ad0b6",
+      "size": 53212,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/78dd81e311b4d70feb7ff0f0beeda4ca434ad0b6"
+    },
+    {
+      "path": "biomni/tool/biophysics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d75887a87c5e51c9f964ec1593537ca14c8f08ab",
+      "size": 19606,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d75887a87c5e51c9f964ec1593537ca14c8f08ab"
+    },
+    {
+      "path": "biomni/tool/cancer_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c512bbea1572dae2f245c0a4c2e4e91d72a91100",
+      "size": 52133,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c512bbea1572dae2f245c0a4c2e4e91d72a91100"
+    },
+    {
+      "path": "biomni/tool/cell_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "88aca18ef6b267887e71e07606a8d78bdf7f928d",
+      "size": 29196,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/88aca18ef6b267887e71e07606a8d78bdf7f928d"
+    },
+    {
+      "path": "biomni/tool/database.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b5d3d329404389a132788c5256f7fee3489912e6",
+      "size": 199446,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/b5d3d329404389a132788c5256f7fee3489912e6"
+    },
+    {
+      "path": "biomni/tool/example_mcp_tools",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a68d52fbe734c6f00689f18095ffef5fbd4eb3c6",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/a68d52fbe734c6f00689f18095ffef5fbd4eb3c6"
+    },
+    {
+      "path": "biomni/tool/example_mcp_tools/pubmed_mcp.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9cc2bb99d6a8316150286038ea41c9bf837244a",
+      "size": 1065,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a9cc2bb99d6a8316150286038ea41c9bf837244a"
+    },
+    {
+      "path": "biomni/tool/genetics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "790a6b88694cf65329038f809e0fc8b9f9cfb805",
+      "size": 66173,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/790a6b88694cf65329038f809e0fc8b9f9cfb805"
+    },
+    {
+      "path": "biomni/tool/genomics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d84d26bc69ef9c27e06f6c74d74cb09e620bef42",
+      "size": 112839,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d84d26bc69ef9c27e06f6c74d74cb09e620bef42"
+    },
+    {
+      "path": "biomni/tool/glycoengineering.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc01774a32be8f6dd515819f7519eb6f5326392f",
+      "size": 6110,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/cc01774a32be8f6dd515819f7519eb6f5326392f"
+    },
+    {
+      "path": "biomni/tool/immunology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9e48399c3201164a40c20c334edf8877cb39bfd9",
+      "size": 80988,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9e48399c3201164a40c20c334edf8877cb39bfd9"
+    },
+    {
+      "path": "biomni/tool/lab_automation.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "13ad38f910a04779edae9562eedfdfd6aaab3548",
+      "size": 24332,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/13ad38f910a04779edae9562eedfdfd6aaab3548"
+    },
+    {
+      "path": "biomni/tool/literature.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4b31b14337be2e72d232b5274f342b36badcb28",
+      "size": 14305,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e4b31b14337be2e72d232b5274f342b36badcb28"
+    },
+    {
+      "path": "biomni/tool/microbiology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "19043631446f26db4d34c8672bb0f938a31a8e68",
+      "size": 58185,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/19043631446f26db4d34c8672bb0f938a31a8e68"
+    },
+    {
+      "path": "biomni/tool/molecular_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbb3e219bdd6e9a23d038f941e1392344e163e51",
+      "size": 91223,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/fbb3e219bdd6e9a23d038f941e1392344e163e51"
+    },
+    {
+      "path": "biomni/tool/pathology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c99a45de6d78510346082d5b111787ed408cca77",
+      "size": 40947,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c99a45de6d78510346082d5b111787ed408cca77"
+    },
+    {
+      "path": "biomni/tool/pharmacology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a05a61acfa043369a33c12c1a1868fbe69d5f838",
+      "size": 167498,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a05a61acfa043369a33c12c1a1868fbe69d5f838"
+    },
+    {
+      "path": "biomni/tool/physiology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6ce2544388a3bbbe16a0141ec2ed6255ff07058e",
+      "size": 51355,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/6ce2544388a3bbbe16a0141ec2ed6255ff07058e"
+    },
+    {
+      "path": "biomni/tool/protocols.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "707b3198417b0de58e9173a72e9473ff0867fc07",
+      "size": 10959,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/707b3198417b0de58e9173a72e9473ff0867fc07"
+    },
+    {
+      "path": "biomni/tool/protocols",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "e64ef346a5df2a58eb3f368ee6c319093a91be04",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/e64ef346a5df2a58eb3f368ee6c319093a91be04"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "28f2b90268f8c9dd7b0420af4e1afcfb61d2c860",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/28f2b90268f8c9dd7b0420af4e1afcfb61d2c860"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ AAV Production.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ee75d596f9fd64f7a0b797e3a08284fc5ccd485e",
+      "size": 13077,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ee75d596f9fd64f7a0b797e3a08284fc5ccd485e"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ AAV Purification.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fd3a9a690b43d5bef82724dc59fa9e812cbdc875",
+      "size": 8716,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/fd3a9a690b43d5bef82724dc59fa9e812cbdc875"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ AAV Titration by qPCR.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3a149d75eab97e8e8018942e5de324818d570e0b",
+      "size": 11400,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3a149d75eab97e8e8018942e5de324818d570e0b"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ AAV ddPCR Titration.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12dbeb0c3b8dd715fd7493f9ae5b89b2e49e546b",
+      "size": 12989,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/12dbeb0c3b8dd715fd7493f9ae5b89b2e49e546b"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Affinity Purification of Recombinant Antibodies with Protein A or Protein G.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a87b9856389ce65baa64f3b19b4e9028b41bc35",
+      "size": 10657,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9a87b9856389ce65baa64f3b19b4e9028b41bc35"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Antibody Validation Using the Indirect ELISA Method.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2fe7e49cd410f370e6a57ff5d8e2c684e6d20b2d",
+      "size": 10850,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/2fe7e49cd410f370e6a57ff5d8e2c684e6d20b2d"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ CRISPR Library Amplification.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4027b74d6164dcd91eb99758d43dc3331bb26c5b",
+      "size": 14546,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4027b74d6164dcd91eb99758d43dc3331bb26c5b"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Centrifugation.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efa1d2b49694cb2b2e247549cd75c9977f07a2ec",
+      "size": 5907,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/efa1d2b49694cb2b2e247549cd75c9977f07a2ec"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Colony Formation Titering Assay.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c40e7e3f7e4e92b20b3b9318ad70096efc29140e",
+      "size": 9369,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c40e7e3f7e4e92b20b3b9318ad70096efc29140e"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Coomassie Purity Stain of Recombinant Antibodies.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22d11796db09c03e3478351952fb1bdc66fa898a",
+      "size": 10064,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/22d11796db09c03e3478351952fb1bdc66fa898a"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ DNA Quantification.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2a5545b4ed9fb90dbe3cac3ed2af12aabad8d9bc",
+      "size": 2875,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/2a5545b4ed9fb90dbe3cac3ed2af12aabad8d9bc"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Fluorescence Titering Assay.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c2dab8b76c5d96266add8e5f8cdadb5572ec690d",
+      "size": 7359,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c2dab8b76c5d96266add8e5f8cdadb5572ec690d"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ General Transfection.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "60acb80f202df38626b607f866aee3b51b82417b",
+      "size": 7755,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/60acb80f202df38626b607f866aee3b51b82417b"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Gibson Assembly Protocol.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a65259fc427a88694a00e8f248b31702cb1f6c02",
+      "size": 6245,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a65259fc427a88694a00e8f248b31702cb1f6c02"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Handling Plasmids from Addgene - Purifying Plasmid DNA.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c44f7b94bef423f182c273912f97bd9c87975566",
+      "size": 9887,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c44f7b94bef423f182c273912f97bd9c87975566"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Immunocytochemistry.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "88650441c1a94a61c47e667fe89d0fadddcef46d",
+      "size": 6881,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/88650441c1a94a61c47e667fe89d0fadddcef46d"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Isolating a Monoclonal Cell Population by Limiting Dilution.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c04f2c9da202d676e61c42ae1a1788dedfe4271",
+      "size": 11762,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/0c04f2c9da202d676e61c42ae1a1788dedfe4271"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Kit Free RNA Extraction.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6f8ad908fb71cbeb706704b4e172b99f4e5c6924",
+      "size": 11892,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/6f8ad908fb71cbeb706704b4e172b99f4e5c6924"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Lab Safety for Biosafety Levels One and Two.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d30c410cfb17208e7fc47d81a374d4834721328",
+      "size": 6044,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5d30c410cfb17208e7fc47d81a374d4834721328"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Lentivirus Production Protocol.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9100b87232188932a4e4f43190faa1d11f288028",
+      "size": 8864,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9100b87232188932a4e4f43190faa1d11f288028"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Lentivirus ddPCR Titration.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "616110bfa1be5000cb5a5c6913e3f82577784e17",
+      "size": 17093,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/616110bfa1be5000cb5a5c6913e3f82577784e17"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Ligation Independent Cloning.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cad8be235b81935d6a5e9418f88a921c53cfa528",
+      "size": 6032,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/cad8be235b81935d6a5e9418f88a921c53cfa528"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Molecular Biology Protocol - Restriction Digest of Plasmid DNA.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d1dac17553931bc6c407b02fcd143252593cb350",
+      "size": 6585,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d1dac17553931bc6c407b02fcd143252593cb350"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Personal Protective Equipment (PPE) for BSL-1 and BSL-2 Labs.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4e12be18b229d1daa57ba32e0bc47237d2a446a1",
+      "size": 3555,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4e12be18b229d1daa57ba32e0bc47237d2a446a1"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Pipetting Protocol.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ac74a638b4e90bbc1b9cee32533e775f0c2bba61",
+      "size": 8701,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ac74a638b4e90bbc1b9cee32533e775f0c2bba61"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Plasmid Cloning by PCR (with Protocols).txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a4fdc0472fc4b977b6ef2b1920befcc44db0daba",
+      "size": 10807,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a4fdc0472fc4b977b6ef2b1920befcc44db0daba"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Plasmid Cloning by Restriction Enzyme Digest (with Protocols).txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "712c035ffe1fa025e134b6022ce64d1932297e2f",
+      "size": 8892,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/712c035ffe1fa025e134b6022ce64d1932297e2f"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Plasmid modification by Annealed Oligo Cloning by.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "925d2dfb1c595d6eeb65c3a5dc092afd31b71d2b",
+      "size": 4679,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/925d2dfb1c595d6eeb65c3a5dc092afd31b71d2b"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Pouring LB Agar Plates.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5b45c27e63f8c50d2d3e197508b79ee58ab75f4a",
+      "size": 11780,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5b45c27e63f8c50d2d3e197508b79ee58ab75f4a"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - Bacterial Transformation.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58f56c20c66c96f9b55e5c80b5a524083d8a26c6",
+      "size": 7027,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/58f56c20c66c96f9b55e5c80b5a524083d8a26c6"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Create a Bacterial Glycerol Stock.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cf462e050435a4b3c802365e82109c43c8445c02",
+      "size": 3309,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/cf462e050435a4b3c802365e82109c43c8445c02"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Design Primers.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f31085e91091614af43f8e064a2bc33898b00484",
+      "size": 2903,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f31085e91091614af43f8e064a2bc33898b00484"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Inoculate a Bacterial Culture.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f25002d5884ab0c5287df68f3a896624ea938d75",
+      "size": 6273,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f25002d5884ab0c5287df68f3a896624ea938d75"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Ligate Plasmid DNA.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab61f01d13fe775218fee476c5176081b2d1e184",
+      "size": 6665,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ab61f01d13fe775218fee476c5176081b2d1e184"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Perform Sequence Analysis.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "418ea2d1100bf333aa50f9526cfaba1d43f5dada",
+      "size": 4800,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/418ea2d1100bf333aa50f9526cfaba1d43f5dada"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Perform a Diagnostic Digest.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a523ea1d87d1bdea27a58be6578f674624bffb3f",
+      "size": 5980,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a523ea1d87d1bdea27a58be6578f674624bffb3f"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Purify DNA from an Agarose Gel.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7bd87c51989b5fcbd51b169f28f5fba8a0e8eeca",
+      "size": 4363,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7bd87c51989b5fcbd51b169f28f5fba8a0e8eeca"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Run an Agarose Gel.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "54ab07e5c1062376e7e380305c81164fd070d9e1",
+      "size": 8270,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/54ab07e5c1062376e7e380305c81164fd070d9e1"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - How to Streak a Plate.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e8b54c2cf6234be65f067de41c48e08de17b9bea",
+      "size": 4155,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e8b54c2cf6234be65f067de41c48e08de17b9bea"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - Over-Agar Antibiotic Plating.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d66cf0d2f75414ce872e7652846cfba8e10362e1",
+      "size": 4755,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d66cf0d2f75414ce872e7652846cfba8e10362e1"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Protocol - pLKO.1 – TRC Cloning Vector.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eeefc92dd2d9cead3476eebf639e7c4da8efc608",
+      "size": 25194,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/eeefc92dd2d9cead3476eebf639e7c4da8efc608"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Transfection for Recombinant Antibodies.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bbfc959c00b7b451abf57111d2039de65d43312f",
+      "size": 8400,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/bbfc959c00b7b451abf57111d2039de65d43312f"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Using a Light Microscope Protocol.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c682eefb1e3156a800a9a2b0d906477df42f537a",
+      "size": 7709,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c682eefb1e3156a800a9a2b0d906477df42f537a"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Virus Protocol - Generating Stable Cell Lines.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9bc463a2141166813273b544bdaf786c150f0db0",
+      "size": 9744,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9bc463a2141166813273b544bdaf786c150f0db0"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Water Bath Protocol.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbe505ce5f2252a1979809ac9d8b1c3802dbcea0",
+      "size": 4737,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/fbe505ce5f2252a1979809ac9d8b1c3802dbcea0"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Weighing Reagents Protocol.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "896d67ac98b11b0b648d73933cce24e808d216e7",
+      "size": 4937,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/896d67ac98b11b0b648d73933cce24e808d216e7"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ Western Blot.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d77cb1b797180badc37743004dcdac4ee8f0a130",
+      "size": 10681,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d77cb1b797180badc37743004dcdac4ee8f0a130"
+    },
+    {
+      "path": "biomni/tool/protocols/addgene/Addgene_ What is Polymerase Chain Reaction (PCR).txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c7c7863aad0394b7db61a2aac5b9dce9ddfcd1d",
+      "size": 9706,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3c7c7863aad0394b7db61a2aac5b9dce9ddfcd1d"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ea43f11ba1d02e52f0053731471143f7dd68d5e3",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/ea43f11ba1d02e52f0053731471143f7dd68d5e3"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Actin Staining Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58e3364a06944769ec235df056f277f29dc661d2",
+      "size": 11784,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/58e3364a06944769ec235df056f277f29dc661d2"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/ActinGreen 488 ReadyProbes Reagent Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "19a990ca04c9a2ff456012ee962bb950ab5314e1",
+      "size": 2816,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/19a990ca04c9a2ff456012ee962bb950ab5314e1"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/ActinRed 555 ReadyProbes Reagent Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e7ff1e89733e2135f3b6f7a4d45240a58b258608",
+      "size": 2726,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e7ff1e89733e2135f3b6f7a4d45240a58b258608"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Adherent Cell Culture Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2ea3f10f4fc6540a7182c6e71f5922d43fbd5a34",
+      "size": 7339,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/2ea3f10f4fc6540a7182c6e71f5922d43fbd5a34"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Basic Sandwich ELISA Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f5ae3352aee0f3b4090d759fc5b39b3ccf6d6786",
+      "size": 4769,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f5ae3352aee0f3b4090d759fc5b39b3ccf6d6786"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/BestProtocols_ Annexin V Staining Protocol for Flow Cytometry _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9316471b540e457cdf6359c6ccdec595adab4e8a",
+      "size": 7678,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9316471b540e457cdf6359c6ccdec595adab4e8a"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/BestProtocols_ Cell Preparation for Flow Cytometry Protocols _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "df504ef5d79119295f9c2f6b4ce161c473de4a32",
+      "size": 7360,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/df504ef5d79119295f9c2f6b4ce161c473de4a32"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/BrdU Labeling & Detection Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8b6aded27a344411049517ca78ad115b8cc6c539",
+      "size": 4359,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8b6aded27a344411049517ca78ad115b8cc6c539"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/BrdU Staining Protocol for Flow Cytometry _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5cef5b5529084d4edae5ed3b5edd5120cc2ccdfa",
+      "size": 7520,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5cef5b5529084d4edae5ed3b5edd5120cc2ccdfa"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/BrdU and EdU Double Staining Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4f21a41666bf4b2009fc6a131087f133d702c0e5",
+      "size": 5284,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4f21a41666bf4b2009fc6a131087f133d702c0e5"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Caspase Activity Assay Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a47e1591e3434446ac8d25b340e90c74f839f25d",
+      "size": 3810,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a47e1591e3434446ac8d25b340e90c74f839f25d"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Cell Freezing Protocols _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b56b3b01a9c34767a890f71ed6dc3e5bde1fb845",
+      "size": 8936,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/b56b3b01a9c34767a890f71ed6dc3e5bde1fb845"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/CellTrace CFSE Cell Proliferation Kit Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f7905e03ed32e0d988116f937ac3a5e600c1f9c7",
+      "size": 4841,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f7905e03ed32e0d988116f937ac3a5e600c1f9c7"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/CellTrace Far Red Cell Proliferation Kit Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a4facf302f9da8507334462833c5e14fea289036",
+      "size": 4895,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a4facf302f9da8507334462833c5e14fea289036"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/CellTrace Violet Cell Proliferation Kit Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "83af8abd48f713acf15dfabb66527a005b42228d",
+      "size": 4722,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/83af8abd48f713acf15dfabb66527a005b42228d"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Click-iT EdU Protocol for Flow Cytometry _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "05058980d42826f4a1cbcb136a368fbfeb45aa6d",
+      "size": 12272,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/05058980d42826f4a1cbcb136a368fbfeb45aa6d"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/DAPI Protocol for Fluorescence Imaging _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6556cbd2d09b572b32f83e625a53d8cdcefcb96c",
+      "size": 3663,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/6556cbd2d09b572b32f83e625a53d8cdcefcb96c"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/ELISA Sample Preparation - Adherent and Suspension Cells _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "79b13e195488e334a9748785cc02d19b775da146",
+      "size": 4449,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/79b13e195488e334a9748785cc02d19b775da146"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Enzymatic and Non-Enzymatic Cell Dissociation Protocols _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "beaef81b65f3bae405477d8471782c7412bbef8b",
+      "size": 13227,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/beaef81b65f3bae405477d8471782c7412bbef8b"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/F-Actin Staining _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c79a3641c298d1a4935ed30362f40c10d660991",
+      "size": 2606,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1c79a3641c298d1a4935ed30362f40c10d660991"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Fluorescence In Situ Hybridization using TSA™ _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7d80d93c7befb85866bd30e7ad551aa90dcb9061",
+      "size": 12058,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7d80d93c7befb85866bd30e7ad551aa90dcb9061"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Functional Mitochondrial Staining _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4b44748c5016fb109c5c55910f744a35d29ae5b4",
+      "size": 2638,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4b44748c5016fb109c5c55910f744a35d29ae5b4"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Hoechst 33342 Protocol for Imaging _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1e1c0c1a60ae7b952c47120aaf8f40d5c7e1c339",
+      "size": 4208,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1e1c0c1a60ae7b952c47120aaf8f40d5c7e1c339"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Immunolabeling Using Secondary Antibodies _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ea6e8429f29b9a760704cb810f9b3a0d8db7baa7",
+      "size": 4623,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ea6e8429f29b9a760704cb810f9b3a0d8db7baa7"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Mitochondrial Membrane Potential Assay Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "97248a4404935a5a565cd645eb60564ae645ead0",
+      "size": 3634,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/97248a4404935a5a565cd645eb60564ae645ead0"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Mounting Coverslips _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "37a91d350bc1aa48cb3f537ee05defc6d722531c",
+      "size": 2256,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/37a91d350bc1aa48cb3f537ee05defc6d722531c"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Staining 3D Cell Cultures for Imaging _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "add8edae45f18b7efee789ae5e8c7add2d9b3d68",
+      "size": 9620,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/add8edae45f18b7efee789ae5e8c7add2d9b3d68"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Suspension Cell Culture Protocol _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7128eb2de3d758fc13437c50aeeae71f4c9967e1",
+      "size": 8671,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7128eb2de3d758fc13437c50aeeae71f4c9967e1"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/TrypLE Protocol & Counting with an Automated Cell Counter _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f46a291f3e0921fa21e0824007203d127dbfb1db",
+      "size": 6302,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f46a291f3e0921fa21e0824007203d127dbfb1db"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Trypan Blue Exclusion _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c0642310763ebace1b60b3589b29b4de73d13016",
+      "size": 2375,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c0642310763ebace1b60b3589b29b4de73d13016"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Vybrant DyeCycle Green and Orange Stains _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e9a6309d17fa772a2761277fa8759434026761ff",
+      "size": 8579,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e9a6309d17fa772a2761277fa8759434026761ff"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Vybrant DyeCycle Ruby stain _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8a672e68a627f68014f44be3c54495d7b5119408",
+      "size": 7957,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8a672e68a627f68014f44be3c54495d7b5119408"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/Vybrant DyeCycle Violet Stain _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40fec9441ea9764051579ecd44fa2035ff946ddf",
+      "size": 8271,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/40fec9441ea9764051579ecd44fa2035ff946ddf"
+    },
+    {
+      "path": "biomni/tool/protocols/thermofisher/alamarBlue Assays for Cell Viability Protocol, for Microplates _ Thermo Fisher Scientific - US.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1dfff8ae997e86d71ba15dc5f6f5ab69c79debfe",
+      "size": 3789,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1dfff8ae997e86d71ba15dc5f6f5ab69c79debfe"
+    },
+    {
+      "path": "biomni/tool/schema_db",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "efd7938c9b28982200b24a4294da4961b500fe6e",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/efd7938c9b28982200b24a4294da4961b500fe6e"
+    },
+    {
+      "path": "biomni/tool/schema_db/cbioportal.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2fb3659d3cd7c5d758f774d6e145d5da75c26c60",
+      "size": 4471,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/2fb3659d3cd7c5d758f774d6e145d5da75c26c60"
+    },
+    {
+      "path": "biomni/tool/schema_db/chembl.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "062371cb8bd2ea912b7ae92c83b66a25135cff6c",
+      "size": 8673,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/062371cb8bd2ea912b7ae92c83b66a25135cff6c"
+    },
+    {
+      "path": "biomni/tool/schema_db/clinicaltrials.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43d2330621f4bc581f5f0943164e943f935258e8",
+      "size": 3154,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/43d2330621f4bc581f5f0943164e943f935258e8"
+    },
+    {
+      "path": "biomni/tool/schema_db/clinvar.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1e77965c0876072fe23434223b3abb25bb79f41f",
+      "size": 3623,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/1e77965c0876072fe23434223b3abb25bb79f41f"
+    },
+    {
+      "path": "biomni/tool/schema_db/dailymed.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c285724dfa5ee4c9abd1324af379ae247df12a2",
+      "size": 5705,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3c285724dfa5ee4c9abd1324af379ae247df12a2"
+    },
+    {
+      "path": "biomni/tool/schema_db/dbsnp.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "339f9d3061f8062130ab46ea543a0e3dcd8a86e6",
+      "size": 1844,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/339f9d3061f8062130ab46ea543a0e3dcd8a86e6"
+    },
+    {
+      "path": "biomni/tool/schema_db/emdb.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6ee69bfe0cf6b05ac1cf62c4bbd7ff4718665216",
+      "size": 2269,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/6ee69bfe0cf6b05ac1cf62c4bbd7ff4718665216"
+    },
+    {
+      "path": "biomni/tool/schema_db/encode.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bebcf027fcdc8f27233bc1f63ed30f46066ea621",
+      "size": 6696,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/bebcf027fcdc8f27233bc1f63ed30f46066ea621"
+    },
+    {
+      "path": "biomni/tool/schema_db/ensembl.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e0137fdf0fa31e49c750ecf36ac46bd37f162284",
+      "size": 15635,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e0137fdf0fa31e49c750ecf36ac46bd37f162284"
+    },
+    {
+      "path": "biomni/tool/schema_db/geo.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8a700630afb1d3914d969aa21cb36d20ec7bd40d",
+      "size": 931,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8a700630afb1d3914d969aa21cb36d20ec7bd40d"
+    },
+    {
+      "path": "biomni/tool/schema_db/gnomad.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4beb4e86dadfc0d3c9d829a589ebbdd534be3b60",
+      "size": 1051,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4beb4e86dadfc0d3c9d829a589ebbdd534be3b60"
+    },
+    {
+      "path": "biomni/tool/schema_db/gtopdb.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f03333e8c79d160ef28631a61c541b5109a51c9a",
+      "size": 8559,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f03333e8c79d160ef28631a61c541b5109a51c9a"
+    },
+    {
+      "path": "biomni/tool/schema_db/gwas_catalog.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "89a1fd1bc0532b6970c019161c769c0ae50f3ffb",
+      "size": 3321,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/89a1fd1bc0532b6970c019161c769c0ae50f3ffb"
+    },
+    {
+      "path": "biomni/tool/schema_db/interpro.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "61b2cbbcd776d5ff8e76bd9b62d35d8213519ae8",
+      "size": 3255,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/61b2cbbcd776d5ff8e76bd9b62d35d8213519ae8"
+    },
+    {
+      "path": "biomni/tool/schema_db/iucn.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "96625b9d3867ed46b1f198fcf52bce9ff2eda783",
+      "size": 7157,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/96625b9d3867ed46b1f198fcf52bce9ff2eda783"
+    },
+    {
+      "path": "biomni/tool/schema_db/jaspar.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9b47fb2ed98303a1ec0d408eeb353c61f46db56f",
+      "size": 3378,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9b47fb2ed98303a1ec0d408eeb353c61f46db56f"
+    },
+    {
+      "path": "biomni/tool/schema_db/kegg.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7db70e6e0bf0cce1b07387d9729790ebf4265a1f",
+      "size": 5155,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7db70e6e0bf0cce1b07387d9729790ebf4265a1f"
+    },
+    {
+      "path": "biomni/tool/schema_db/monarch.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fd57b8333ecb6a8331139830939b7746e7aed140",
+      "size": 5083,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/fd57b8333ecb6a8331139830939b7746e7aed140"
+    },
+    {
+      "path": "biomni/tool/schema_db/mpd.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "044f24d08c07ce977d0055063d931a57f67fc231",
+      "size": 4792,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/044f24d08c07ce977d0055063d931a57f67fc231"
+    },
+    {
+      "path": "biomni/tool/schema_db/openfda.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b200ac2a1cd9b44d2e3079f7c78e49d08a39ab44",
+      "size": 3043,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/b200ac2a1cd9b44d2e3079f7c78e49d08a39ab44"
+    },
+    {
+      "path": "biomni/tool/schema_db/opentarget.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fc4825349042f34c761b0bfc9ceb5cf1a2837288",
+      "size": 39595,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/fc4825349042f34c761b0bfc9ceb5cf1a2837288"
+    },
+    {
+      "path": "biomni/tool/schema_db/paleobiology.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d6cd1f526b456ccf13eb87fb00a66758bda694c",
+      "size": 7106,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5d6cd1f526b456ccf13eb87fb00a66758bda694c"
+    },
+    {
+      "path": "biomni/tool/schema_db/pdb.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b453cc87a650e275e69d92191c8fd19305fb013c",
+      "size": 2703,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/b453cc87a650e275e69d92191c8fd19305fb013c"
+    },
+    {
+      "path": "biomni/tool/schema_db/pride.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7e3b9a65ade7ad9215b23bbd9a072be2a60c1ca1",
+      "size": 3924,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7e3b9a65ade7ad9215b23bbd9a072be2a60c1ca1"
+    },
+    {
+      "path": "biomni/tool/schema_db/pubchem.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "abcd437958b38aff5345c39fdfe45cae70aea1dd",
+      "size": 306,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/abcd437958b38aff5345c39fdfe45cae70aea1dd"
+    },
+    {
+      "path": "biomni/tool/schema_db/quickgo.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "03bab63c44369f1039708929cee3361bf5c93bfd",
+      "size": 5204,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/03bab63c44369f1039708929cee3361bf5c93bfd"
+    },
+    {
+      "path": "biomni/tool/schema_db/reactome.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8e8d8b23549b69a181529b1030bfbedae266c44d",
+      "size": 15182,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8e8d8b23549b69a181529b1030bfbedae266c44d"
+    },
+    {
+      "path": "biomni/tool/schema_db/remap.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fdfd25c5d060eecf42dc408b21bccc07682dff9",
+      "size": 2196,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/0fdfd25c5d060eecf42dc408b21bccc07682dff9"
+    },
+    {
+      "path": "biomni/tool/schema_db/stringdb.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47e4d22d0c25ff4307992dfc2ea17af024126ad4",
+      "size": 3446,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/47e4d22d0c25ff4307992dfc2ea17af024126ad4"
+    },
+    {
+      "path": "biomni/tool/schema_db/ucsc.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fb0c2b323842828d1dd230bc95a7ca330a326e8f",
+      "size": 1556,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/fb0c2b323842828d1dd230bc95a7ca330a326e8f"
+    },
+    {
+      "path": "biomni/tool/schema_db/unichem.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e149061f138b0d7bd93e4175fddfae58848ea40a",
+      "size": 2585,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/e149061f138b0d7bd93e4175fddfae58848ea40a"
+    },
+    {
+      "path": "biomni/tool/schema_db/uniprot.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5a5b0f5b3a1203612a546f1f58caa994b96661cb",
+      "size": 6023,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5a5b0f5b3a1203612a546f1f58caa994b96661cb"
+    },
+    {
+      "path": "biomni/tool/schema_db/worms.pkl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9da7a162e38d86694858f05e409b8181c9af0e14",
+      "size": 4756,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9da7a162e38d86694858f05e409b8181c9af0e14"
+    },
+    {
+      "path": "biomni/tool/support_tools.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6bde4b39a1a9f4fcc41f54a0997b02bb1ce141a6",
+      "size": 14167,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/6bde4b39a1a9f4fcc41f54a0997b02bb1ce141a6"
+    },
+    {
+      "path": "biomni/tool/synthetic_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "768c1359a5c29d15808fd1f938ce41e6326e40f3",
+      "size": 52447,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/768c1359a5c29d15808fd1f938ce41e6326e40f3"
+    },
+    {
+      "path": "biomni/tool/systems_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8f2c5951d7b41867a7d49c33d5ab08552955056c",
+      "size": 35032,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8f2c5951d7b41867a7d49c33d5ab08552955056c"
+    },
+    {
+      "path": "biomni/tool/tool_description",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a0d30983bc9451ced61a593f5b6a4105c4dec912",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/a0d30983bc9451ced61a593f5b6a4105c4dec912"
+    },
+    {
+      "path": "biomni/tool/tool_description/biochemistry.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64b544e48b758c3103aa4d75b3dd8a9f10afe6a9",
+      "size": 9001,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/64b544e48b758c3103aa4d75b3dd8a9f10afe6a9"
+    },
+    {
+      "path": "biomni/tool/tool_description/bioengineering.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6dc862e0626d9ef5227f1e43dd88e2b941feec5",
+      "size": 9693,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a6dc862e0626d9ef5227f1e43dd88e2b941feec5"
+    },
+    {
+      "path": "biomni/tool/tool_description/bioimaging.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9f4fb02de6f36046ecd5fbeefa9178a2f7e196a",
+      "size": 19102,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c9f4fb02de6f36046ecd5fbeefa9178a2f7e196a"
+    },
+    {
+      "path": "biomni/tool/tool_description/biophysics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58292926ae553ce0e9162e6a3b1b5dd0fa3e7c4e",
+      "size": 2957,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/58292926ae553ce0e9162e6a3b1b5dd0fa3e7c4e"
+    },
+    {
+      "path": "biomni/tool/tool_description/cancer_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f425b29f87da1bf85fd5289e901b0dca8fb1bccb",
+      "size": 8842,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f425b29f87da1bf85fd5289e901b0dca8fb1bccb"
+    },
+    {
+      "path": "biomni/tool/tool_description/cell_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d51a22c5c31adb1cd84facdc7dcb9addc73a141",
+      "size": 5871,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5d51a22c5c31adb1cd84facdc7dcb9addc73a141"
+    },
+    {
+      "path": "biomni/tool/tool_description/database.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "820eece7cc72ab8e595080d592946e9cf67909e3",
+      "size": 31827,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/820eece7cc72ab8e595080d592946e9cf67909e3"
+    },
+    {
+      "path": "biomni/tool/tool_description/genetics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3115043d6d7d10eb194c33d2abf81a1c5ee19325",
+      "size": 14675,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3115043d6d7d10eb194c33d2abf81a1c5ee19325"
+    },
+    {
+      "path": "biomni/tool/tool_description/genomics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "787ff80a16d92f8428fab16a0736702df228b811",
+      "size": 36215,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/787ff80a16d92f8428fab16a0736702df228b811"
+    },
+    {
+      "path": "biomni/tool/tool_description/glycoengineering.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a64877c99f94d755e20c135604353c6f5ce33cf3",
+      "size": 2024,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a64877c99f94d755e20c135604353c6f5ce33cf3"
+    },
+    {
+      "path": "biomni/tool/tool_description/immunology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d6ac69d694b4c7deec193f6bd9ba8cdb5e864627",
+      "size": 11669,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d6ac69d694b4c7deec193f6bd9ba8cdb5e864627"
+    },
+    {
+      "path": "biomni/tool/tool_description/lab_automation.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "890f31267c37597e30c1583342ae5329b354d219",
+      "size": 1863,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/890f31267c37597e30c1583342ae5329b354d219"
+    },
+    {
+      "path": "biomni/tool/tool_description/literature.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39daa7c5849ee4742d70fed28b126b3dc6503842",
+      "size": 5132,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/39daa7c5849ee4742d70fed28b126b3dc6503842"
+    },
+    {
+      "path": "biomni/tool/tool_description/microbiology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f82ef18d3ad987abd7a4a637c7f72d86d9051138",
+      "size": 16202,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/f82ef18d3ad987abd7a4a637c7f72d86d9051138"
+    },
+    {
+      "path": "biomni/tool/tool_description/molecular_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39a13d72f163dd45f2a0442efd34c1655c9b3b1a",
+      "size": 18904,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/39a13d72f163dd45f2a0442efd34c1655c9b3b1a"
+    },
+    {
+      "path": "biomni/tool/tool_description/pathology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5661bb269b4eb09e5d4303004f39247718184d1f",
+      "size": 7766,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5661bb269b4eb09e5d4303004f39247718184d1f"
+    },
+    {
+      "path": "biomni/tool/tool_description/pharmacology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c4b128fb1a75d7937d15edf07d4c5f3c977b7ea9",
+      "size": 29169,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c4b128fb1a75d7937d15edf07d4c5f3c977b7ea9"
+    },
+    {
+      "path": "biomni/tool/tool_description/physiology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7583ec7d9799eec48c7181ce132db34340a1c14f",
+      "size": 13055,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/7583ec7d9799eec48c7181ce132db34340a1c14f"
+    },
+    {
+      "path": "biomni/tool/tool_description/protocols.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4cef1633267980a7b2c703ddffd8714f0e26841a",
+      "size": 2445,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4cef1633267980a7b2c703ddffd8714f0e26841a"
+    },
+    {
+      "path": "biomni/tool/tool_description/support_tools.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "981325f8bbc769c5cb6b9658e6ad6ff012f998de",
+      "size": 3176,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/981325f8bbc769c5cb6b9658e6ad6ff012f998de"
+    },
+    {
+      "path": "biomni/tool/tool_description/synthetic_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec12fd4b02d0e2f07f17b3db4828ee8774a3eb9d",
+      "size": 10071,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ec12fd4b02d0e2f07f17b3db4828ee8774a3eb9d"
+    },
+    {
+      "path": "biomni/tool/tool_description/systems_biology.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5c235abfd1e42744f5c65e6bad9662947b6057cb",
+      "size": 9195,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5c235abfd1e42744f5c65e6bad9662947b6057cb"
+    },
+    {
+      "path": "biomni/tool/tool_registry.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "246fc023e30808d92b0246135e3ffd247ed8d1b5",
+      "size": 2749,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/246fc023e30808d92b0246135e3ffd247ed8d1b5"
+    },
+    {
+      "path": "biomni/utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "09e1ef91ac0b695c8ed2c9e1bf7c3d248a75596d",
+      "size": 82794,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/09e1ef91ac0b695c8ed2c9e1bf7c3d248a75596d"
+    },
+    {
+      "path": "biomni/version.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0e12f9073d99ef70cc114da06cac0f674c48f596",
+      "size": 42,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/0e12f9073d99ef70cc114da06cac0f674c48f596"
+    },
+    {
+      "path": "biomni_env",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "10271205ee72225e2b642cf6e702183d8cf59b55",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/10271205ee72225e2b642cf6e702183d8cf59b55"
+    },
+    {
+      "path": "biomni_env/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a561401c99fc0aca1df7d924e58c49ddcd73f396",
+      "size": 2483,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a561401c99fc0aca1df7d924e58c49ddcd73f396"
+    },
+    {
+      "path": "biomni_env/bio_env.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5615e7f3492027c968a9e5ceefd6d7f67f80c8de",
+      "size": 1031,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5615e7f3492027c968a9e5ceefd6d7f67f80c8de"
+    },
+    {
+      "path": "biomni_env/bio_env_py310.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "db0b40f4e1d0a93c5a0461c15a3c524f0799624b",
+      "size": 528,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/db0b40f4e1d0a93c5a0461c15a3c524f0799624b"
+    },
+    {
+      "path": "biomni_env/cli_tools_config.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "19853c4e78c344401565e6ce193fb270e323aba5",
+      "size": 3637,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/19853c4e78c344401565e6ce193fb270e323aba5"
+    },
+    {
+      "path": "biomni_env/environment.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5ddea13dbce382862ec193539ab77489c87b25db",
+      "size": 681,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5ddea13dbce382862ec193539ab77489c87b25db"
+    },
+    {
+      "path": "biomni_env/fixed_env.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40a1173656a2d35f47beab6db80cf9459ce9d1a4",
+      "size": 18573,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/40a1173656a2d35f47beab6db80cf9459ce9d1a4"
+    },
+    {
+      "path": "biomni_env/install_cli_tools.sh",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "51b4433c7f0570e87316b0a1e24736141857e026",
+      "size": 35682,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/51b4433c7f0570e87316b0a1e24736141857e026"
+    },
+    {
+      "path": "biomni_env/install_r_packages.R",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c5c13e159bdb75993f585c5ab855153cfa064768",
+      "size": 4226,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c5c13e159bdb75993f585c5ab855153cfa064768"
+    },
+    {
+      "path": "biomni_env/new_software_v008.sh",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "306d68857fa6f21db868adb72fba0952ffd0a3f9",
+      "size": 750,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/306d68857fa6f21db868adb72fba0952ffd0a3f9"
+    },
+    {
+      "path": "biomni_env/r_packages.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "783bd949e7fe6cc598c7172a6b7507e9a877f117",
+      "size": 102,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/783bd949e7fe6cc598c7172a6b7507e9a877f117"
+    },
+    {
+      "path": "biomni_env/setup.sh",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "9b1796ac4298e045c7b483eafbb8b5b7323f71b5",
+      "size": 8960,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/9b1796ac4298e045c7b483eafbb8b5b7323f71b5"
+    },
+    {
+      "path": "docs",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "00c3181b4c4d0ca54b969c43e341e7d52c5a8f06",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/00c3181b4c4d0ca54b969c43e341e7d52c5a8f06"
+    },
+    {
+      "path": "docs/Makefile",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "341039b2830abfb0f91855a7e623a7e24572d733",
+      "size": 859,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/341039b2830abfb0f91855a7e623a7e24572d733"
+    },
+    {
+      "path": "docs/building_documentation.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a22e8e2214c0747dabec10a790ff3498f79a72ae",
+      "size": 764,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a22e8e2214c0747dabec10a790ff3498f79a72ae"
+    },
+    {
+      "path": "docs/configuration.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c14e87c6ae04c8918e951bf29e32ae258a410133",
+      "size": 3937,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/c14e87c6ae04c8918e951bf29e32ae258a410133"
+    },
+    {
+      "path": "docs/generate_api_docs.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2b54d13833178067840ae33347bb761804da9742",
+      "size": 4504,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/2b54d13833178067840ae33347bb761804da9742"
+    },
+    {
+      "path": "docs/known_conflicts.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42dd13cbb0981742ae1a96dfbc331ebe4993581f",
+      "size": 2322,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/42dd13cbb0981742ae1a96dfbc331ebe4993581f"
+    },
+    {
+      "path": "docs/make.bat",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dc1312ab09ca6fb0267dee6b28a38e69c253631a",
+      "size": 769,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/dc1312ab09ca6fb0267dee6b28a38e69c253631a"
+    },
+    {
+      "path": "docs/mcp_integration.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5332f542cead68afdd2644d649b793d0346c2598",
+      "size": 11421,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/5332f542cead68afdd2644d649b793d0346c2598"
+    },
+    {
+      "path": "docs/source",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a881c11daa687cf1d3f6dd0c92768c450533623a",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/a881c11daa687cf1d3f6dd0c92768c450533623a"
+    },
+    {
+      "path": "docs/source/conf.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84aac4d434bb4b0166efc02d2791d1f29da24eae",
+      "size": 1285,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/84aac4d434bb4b0166efc02d2791d1f29da24eae"
+    },
+    {
+      "path": "docs/source/index.rst",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4713d6ee45529821f05d6bc051f3f96e1b744d4a",
+      "size": 978,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/4713d6ee45529821f05d6bc051f3f96e1b744d4a"
+    },
+    {
+      "path": "figs",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "202ea6bd1ee8361a8e20f0ee27b5d4c33b225d53",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/202ea6bd1ee8361a8e20f0ee27b5d4c33b225d53"
+    },
+    {
+      "path": "figs/biomni_logo.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "83273a40d9d84666bba5c437dec94fce2170ccb4",
+      "size": 97620,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/83273a40d9d84666bba5c437dec94fce2170ccb4"
+    },
+    {
+      "path": "license_info.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a1854628db667ac59485478a023c1b10f3add80f",
+      "size": 4559,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a1854628db667ac59485478a023c1b10f3add80f"
+    },
+    {
+      "path": "pyproject.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fad3a913d4c52aef30c7d4812f373021b5da618",
+      "size": 3035,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/0fad3a913d4c52aef30c7d4812f373021b5da618"
+    },
+    {
+      "path": "tests",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f17a86c34b32323387d6ce66d92b4ea2bbb22087",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/f17a86c34b32323387d6ce66d92b4ea2bbb22087"
+    },
+    {
+      "path": "tests/test_fda_outcome_statistics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aa213121e782de49778d5209b7740df2ecd793a0",
+      "size": 2447,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/aa213121e782de49778d5209b7740df2ecd793a0"
+    },
+    {
+      "path": "tests/test_openfda_direct_parameters.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "405c18920958ae4c6f8862853cdb2bd4e651ccd2",
+      "size": 2792,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/405c18920958ae4c6f8862853cdb2bd4e651ccd2"
+    },
+    {
+      "path": "tutorials",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "72b489e6d8a01a2843dc4b6a380bea911f364704",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/72b489e6d8a01a2843dc4b6a380bea911f364704"
+    },
+    {
+      "path": "tutorials/biomni_101.ipynb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d7366c4e1d46353fd2e78e63066ca43c4ab64dfe",
+      "size": 84167,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/d7366c4e1d46353fd2e78e63066ca43c4ab64dfe"
+    },
+    {
+      "path": "tutorials/examples",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c9aa913856b5cbfbd1e8032e5c09d0b05648a5c6",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/c9aa913856b5cbfbd1e8032e5c09d0b05648a5c6"
+    },
+    {
+      "path": "tutorials/examples/add_mcp_server",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "60af9991bc9eef604c7521b744e7691963133f43",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/60af9991bc9eef604c7521b744e7691963133f43"
+    },
+    {
+      "path": "tutorials/examples/add_mcp_server/mcp_config.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8b0b6046148e98980f36108434860cf886041807",
+      "size": 1027,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/8b0b6046148e98980f36108434860cf886041807"
+    },
+    {
+      "path": "tutorials/examples/add_mcp_server/mcp_example.ipynb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0df6fd8657095a489f86eab4a940543c504aa3bd",
+      "size": 72708,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/0df6fd8657095a489f86eab4a940543c504aa3bd"
+    },
+    {
+      "path": "tutorials/examples/cloning.ipynb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "72a67170452d4cbfeb0008944f96554954f16d70",
+      "size": 112413,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/72a67170452d4cbfeb0008944f96554954f16d70"
+    },
+    {
+      "path": "tutorials/examples/expose_biomni_server",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "fbff9c32d665140d261527f02dcc8cdd3a16a8c7",
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/trees/fbff9c32d665140d261527f02dcc8cdd3a16a8c7"
+    },
+    {
+      "path": "tutorials/examples/expose_biomni_server/run_mcp_server.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3860fec5e474b6df866873187e206f2a97ca10ed",
+      "size": 281,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/3860fec5e474b6df866873187e206f2a97ca10ed"
+    },
+    {
+      "path": "tutorials/examples/expose_biomni_server/test_mcp_server.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a0644b6b4e6a3dd6e7521a96c9dc0f41f3a80322",
+      "size": 6857,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/a0644b6b4e6a3dd6e7521a96c9dc0f41f3a80322"
+    },
+    {
+      "path": "tutorials/examples/plentiCRISPR.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ac2723705ebf0fdee84773bb33ebab516a4581a9",
+      "size": 15086,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/ac2723705ebf0fdee84773bb33ebab516a4581a9"
+    },
+    {
+      "path": "tutorials/examples/pylabrobot.ipynb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "574324eb79e82635f2c212bd7df42f1c8dc173f7",
+      "size": 99376,
+      "url": "https://api.github.com/repos/snap-stanford/Biomni/git/blobs/574324eb79e82635f2c212bd7df42f1c8dc173f7"
+    }
+  ],
+  "truncated": false
+}

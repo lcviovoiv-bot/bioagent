@@ -1,0 +1,84 @@
+{
+  "baseline": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+  "main": "77488682d7f687486742a19f5177a1ea37cfb698",
+  "status": "ahead",
+  "ahead_by": 4,
+  "behind_by": 0,
+  "commits": [
+    {
+      "sha": "54db2751",
+      "date": "2026-11-14T03:17:39Z",
+      "title": "FIX: count FDA serious outcomes from report-level seriousness flags"
+    },
+    {
+      "sha": "768a136b",
+      "date": "2026-11-14T03:17:40Z",
+      "title": "FIX: query_openfda sends search, sort, count and skip parameters"
+    },
+    {
+      "sha": "a8b5f348",
+      "date": "2026-11-16T15:20:16Z",
+      "title": "Merge pull request #372 from rpinho/fix-fda-outcome-flags"
+    },
+    {
+      "sha": "77488682",
+      "date": "2026-11-16T15:20:25Z",
+      "title": "Merge pull request #373 from rpinho/fix-openfda-direct-params"
+    }
+  ],
+  "compare_files": [
+    {
+      "filename": "biomni/tool/database.py",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 1
+    },
+    {
+      "filename": "biomni/tool/pharmacology.py",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3
+    },
+    {
+      "filename": "tests/test_fda_outcome_statistics.py",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_openfda_direct_parameters.py",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0
+    }
+  ],
+  "local_files": 229,
+  "upstream_baseline_blobs": 231,
+  "missing_locally": [
+    ".env.example",
+    ".gitignore",
+    ".pre-commit-config.yaml"
+  ],
+  "extra_locally": [
+    "UPSTREAM-SOURCE.txt"
+  ],
+  "deviated": [
+    {
+      "path": "biomni/agent/a1.py",
+      "local": "5b531875ad7e3fa86bcd76d3a964271201ba7f7e",
+      "upstream_baseline": "7a62e59f17dc2b571339070492e803905234145e",
+      "upstream_main": "7a62e59f17dc2b571339070492e803905234145e",
+      "equals_main": false,
+      "sha256_local": "b8c13ffb1f73060cf2a8726e0ae8c112c4fce8f2759cead4a202abd420dac5c0"
+    }
+  ],
+  "ledger_locked_files": 24,
+  "ledger_covers_drift_files": [],
+  "drift_files_not_in_ledger": [
+    "biomni/tool/database.py",
+    "biomni/tool/pharmacology.py",
+    "tests/test_fda_outcome_statistics.py",
+    "tests/test_openfda_direct_parameters.py"
+  ],
+  "ledger_check_note": "official-source.json --check compares raw bytes; a CRLF checkout makes it fail while every per-file sha256 still matches"
+}

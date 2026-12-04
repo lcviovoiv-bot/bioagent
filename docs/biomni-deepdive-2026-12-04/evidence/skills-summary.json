@@ -1,0 +1,31 @@
+{
+  "packages": 101,
+  "run_skill_py": 22,
+  "contract_json": 18,
+  "both": 18,
+  "skill_md": 3,
+  "any_py": 92,
+  "any_r": 34,
+  "both_and_r": [
+    "bulk-rnaseq-counts-to-de-deseq2",
+    "deconvolution-bulk-rnaseq",
+    "flow-cytometry-analysis",
+    "functional-enrichment-from-degs",
+    "scatac-multiome-analysis",
+    "scrnaseq-seurat-core-analysis",
+    "survival-analysis-clinical"
+  ],
+  "r_only": [
+    "cell-cell-communication",
+    "coexpression-network",
+    "experimental-design-statistics",
+    "mendelian-randomization-twosamplemr",
+    "microplate-layout-design",
+    "multi-omics-integration",
+    "polygenic-risk-score-prs-catalog",
+    "proteomics-diff-exp"
+  ],
+  "staged_by_default": [
+    "bulk-rnaseq-counts-to-de-deseq2"
+  ]
+}

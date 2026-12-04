@@ -1,0 +1,79 @@
+pr	title	additions	deletions	files	added_lines	already_in_vendored	touches_a1
+275	chore: add codespell support (config, workflow to detect/not fix) and 	57	18	12	16	0	1
+277	BioThings / SmartAPI KPClient tool	1670	1	3	158	0	0
+281	feat: Add adaptive tool execution analytics and intelligent retry syst	501	2	3	35	0	1
+286	Fix UnicodeDecodeError when loading know-how docs on Windows	1	1	1	1	0	0
+292	Add Dockerfile and entrypoint for containerized deployment	136	5	6	10	0	1
+299	Feature/frap analysis	896	0	2	465	0	0
+301	setup.sh: pre-install numpy and cython before pystan	4	0	1	4	0	0
+308	Fix missing biomni.agent.base_agent module (#285)	18	17	2	1	0	0
+315	feat: make marsilea visible to the agent	3	0	3	3	0	0
+318	Fix custom provider environment variable mismatch	143	12	5	24	0	0
+319	Fix observation tag mismatch in agent prompt	1	1	1	1	0	1
+322	Fix schema prompt rendering with literal JSON examples	89	1	2	5	0	0
+325	Expose optional parameters in agent tool schemas	129	2	2	17	0	0
+330	Spatial Transcriptomics (10x Visium) Analysis Tools	2655	0	5	9	0	0
+332	docs: align custom LLM env var names with config.py	10	9	2	6	0	0
+338	Unpaywall	233	0	4	39	0	0
+341	Add PubTator literature tool	325	0	4	65	0	0
+353	Add TransOmicsData chen-organoid metadata tool	256	0	5	72	0	0
+360	docs: fix know-how example link in README	1	1	1	1	0	0
+361	fix: include bundled know-how and protocol data in distributions	98	0	2	5	0	0
+367	Mask API key in A1's default configuration output	45	0	2	1	0	1
+370	Fix Golden Gate ds-fragment overhang boundaries and SapI 3-nt overhang	3	3	1	3	0	0
+376	Honor classification in query_drug_recalls	59	1	2	2	0	0
+377	Report request errors in query_fda_adverse_events	45	0	2	2	0	0
+378	Add timeouts and bounded GET retries to the database REST helper	135	2	2	27	0	0
+381	FIX: query_paleobiology loaded a schema file that does not exist	47	2	2	2	0	0
+382	Clarify OpenFDA search and sort parameter descriptions	12	2	1	2	0	0
+384	OpenFDA tools: quote the drug name so multi-word names match as a phra	53	4	2	5	0	0
+386	query_fda_adverse_events: keep reports that match any listed outcome o	73	16	2	9	0	0
+306	feat(database): add 1000 Genomes Project individual-level query tools	1555	0	6	643	3	0
+321	Add CIViC mutation-aware evidence retrieval tool	548	0	3	161	1	0
+349	Memory system	9477	4	51	131	1	1
+323	Add GlyGen glycosylation evidence query tool	602	0	3	176	2	0
+371	feat: add FSEOF/enzyme-constrained metabolic target design and M-CSA c	559	0	4	263	3	0
+354	Add Cortical Organoids Atlas metadata tool	281	0	4	81	1	0
+231	New Tool: Geneformer embeddings	343	0	3	158	2	0
+316	Add gene symbol to Ensembl ID conversion tool	320	0	3	69	1	0
+348	Add AlphaFold bulk metadata database tool	258	0	4	59	1	0
+356	Add Firecrawl search and scrape tools to literature (keyless, optional	229	0	3	111	2	0
+352	Add HCA organoid project metadata tool	376	0	4	82	2	0
+342	Add CELLxGENE collection database tool	340	0	4	76	2	0
+293	display and save plots, keep files in session memory, add stop button	815	303	13	262	7	1
+344	Add HuBMAP dataset database tool	303	0	4	74	2	0
+235	feat: add data sandbox mode for isolated file operations	235	2	4	73	2	1
+357	Keep MCP sessions open and return tool results as text (fixes #135)	493	83	5	32	1	1
+343	Add Human Cell Atlas project database tool	337	0	4	83	3	0
+320	Fix Cellpose 4 segmentation and output handling	340	105	3	108	4	0
+273	[pre-commit.ci] pre-commit autoupdate	310	232	15	105	4	0
+288	Add DISGENET API integration as a new database tool	674	44	12	410	17	1
+375	Make query_pubmed report when it broadens the query	129	15	3	23	1	0
+182	Fix: a1 agent pass empty message to AWSbedrock error	49	0	1	34	2	1
+177	Feature: Add comprehensive reasoning trace tracking and reporting syst	1949	14	5	228	14	1
+312	Add DeepSpot-M tool: predict spatial gene expression from an H&E histo	269	0	3	155	10	0
+317	Implement missing registration visualization tool	472	0	2	125	9	0
+340	Add bioRxiv/medRxiv literature tool	361	0	4	69	5	0
+228	Adapt MCP schemas for OpenAI	136	64	16	74	6	1
+383	Fix A1 silent termination on conflicting <execute> and <solution> tags	471	21	2	37	3	1
+280	Add multi-provider LLM support and two-tier model configuration	3125	178	29	782	66	1
+329	fix: handle GRAPH_RECURSION_LIMIT gracefully and prevent state buildup	448	22	3	96	11	1
+328	Fix ClinicalTrials.gov API v2 parameter handling	360	13	5	33	4	0
+336	OpenAlex	371	0	4	57	7	0
+335	Europe pmc feature	412	0	6	46	6	0
+346	fix(retriever): ignore invalid model-selected indices	76	22	2	15	2	0
+337	Crossref	277	0	4	50	7	0
+339	Add Semantic Scholar literature tool	249	0	4	45	7	0
+347	fix(know-how): preserve non-metadata markdown separators	24	4	2	6	1	0
+236	feat: Add human-in-the-loop interactive mode for Biomni agents	408	14	2	77	14	1
+245	Add HuggingFace support	20	3	2	8	2	0
+333	fix: prevent repeated failed executions	248	4	3	19	5	1
+379	FIX: query_gnomad raised UnboundLocalError on both paths	57	5	2	5	3	0
+385	query_monarch: send the query parameters the model returns	70	6	2	6	4	0
+276	Refactor genomics.py: lazy-load optional dependencies	6	4	1	1	1	0
+278	feat: Add AlphaFold3 structure prediction tool	1365	0	3	0	0	0
+291	feat: add TruthSeq gene regulatory validation tools	755	0	3	0	0	0
+303	feat: add Research Knowledge Graph module (Phase 1)	1589	0	6	0	0	0
+351	Add GitHub Actions workflow for Python application	39	0	1	0	0	0
+363	Fix model fallback in get_llm	31	1	2	0	0	0
+365	Fix retries in function_to_api_schema	35	0	2	0	0	0

@@ -1,0 +1,19 @@
+pr	title	added_lines	already_in_vendored	additions	deletions
+275	chore: add codespell support (config, workflow to detect/not fix) and 	16	0	57	18
+281	feat: Add adaptive tool execution analytics and intelligent retry syst	35	0	501	2
+292	Add Dockerfile and entrypoint for containerized deployment	10	0	136	5
+319	Fix observation tag mismatch in agent prompt	1	0	1	1
+367	Mask API key in A1's default configuration output	1	0	45	0
+349	Memory system	131	1	9477	4
+293	display and save plots, keep files in session memory, add stop button	262	7	815	303
+235	feat: add data sandbox mode for isolated file operations	73	2	235	2
+357	Keep MCP sessions open and return tool results as text (fixes #135)	32	1	493	83
+288	Add DISGENET API integration as a new database tool	410	17	674	44
+182	Fix: a1 agent pass empty message to AWSbedrock error	34	2	49	0
+177	Feature: Add comprehensive reasoning trace tracking and reporting syst	228	14	1949	14
+228	Adapt MCP schemas for OpenAI	74	6	136	64
+383	Fix A1 silent termination on conflicting <execute> and <solution> tags	37	3	471	21
+280	Add multi-provider LLM support and two-tier model configuration	782	66	3125	178
+329	fix: handle GRAPH_RECURSION_LIMIT gracefully and prevent state buildup	96	11	448	22
+236	feat: Add human-in-the-loop interactive mode for Biomni agents	77	14	408	14
+333	fix: prevent repeated failed executions	19	5	248	4
