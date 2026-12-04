@@ -28,7 +28,7 @@
 | 13 | `NEXT_PUBLIC_ENABLE_MCP_CONNECTORS` | capability | `src/lib/settings/connectors.ts` | `tests/mcp-security.test.ts` | `_ui_capture/pages/settings__connectors.html` | replicate | settings/connectors.ts + /api/settings/connectors manage servers and mcp-security.ts guards them; kernel-side add_mcp loading stays a divergent-security gap (WP7-c). |
 | 14 | `NEXT_PUBLIC_SESSION_DETAIL_SOURCE` | capability | `src/lib/runtime/capabilities.ts` | `tests/runtime-capabilities.test.ts` | none | replicate | readCapabilities() reads SESSION_DETAIL_SOURCE / NEXT_PUBLIC_SESSION_DETAIL_SOURCE (a1|trace enum, invalid values fall back). |
 | 15 | `NEXT_PUBLIC_SHOW_MODEL_SELECTOR` | capability | `src/components/workbench/biomni/overlays.tsx` | `tests/model-profile.test.ts` | `_ui_capture/pages/ui__model_picker.html` | replicate | overlays.tsx renders the three-tier model menu and model-profile.ts resolves the selected profile (tested); the captured picker is not pixel-compared yet. |
-| 16 | `NEXT_PUBLIC_SHOW_SUBAGENT_TRACE` | capability | none | none | none | replicate | No nested subagent trace (RunTimeline has no subagent level); subagent rows exist in the trace domain only as a missing B6-1 item. |
+| 16 | `NEXT_PUBLIC_SHOW_SUBAGENT_TRACE` | capability | `src/components/workbench/biomni/trace-timeline.tsx` | `tests/subagent-trace.test.tsx` | none | replicate | subagentTrace comes from readCapabilities() and TraceTimeline folds a subagent row open into the child's stored steps (SubagentTraceCard); tested through renderToStaticMarkup, with no upstream capture of the nested trace yet. |
 | 17 | `NEXT_PUBLIC_USE_HPC_PIPELINES` | capability | `src/lib/runtime/capabilities.ts` | `tests/runtime-capabilities.test.ts` | `_ui_capture/pages/pipelines__tab_pipelines.html` | replicate | readCapabilities() gates HPC pipelines and the nextflow hpc-gate keeps its own check; making it a build flag is not done. |
 | 18 | `NEXT_PUBLIC_ENABLE_AI_DISCLAIMER` | compliance | `src/lib/agent/ai-disclosure.ts` | `tests/ai-disclosure.test.ts` | none | replicate | ai-disclosure.ts resolves the disclosure copy used by Message.aiDisclosure; the upstream disclaimer UI has no capture. |
 | 19 | `NEXT_PUBLIC_EU_AI_ACT_CONTROLS` | compliance | none | none | none | replicate | No EU AI Act regional controls or AI disclosure on export (B6-7). |
@@ -51,9 +51,9 @@
 
 ## 汇总
 
-- 数据行: **35**（status: partial=20, missing=9, n/a=6）
+- 数据行: **35**（status: partial=21, missing=8, n/a=6）
 - decision: n/a=1, n/a-infra=5, replicate=29
 - group: billing=1, capability=16, compliance=2, enterprise=6, observability=5, ops=5
-- 有 BioAgent 实现路径: 20；有测试: 20；有 UI 抓取: 7
-- replicate 且有实现+测试（status=partial）: 20
-- replicate 但仍无实现（status=missing）: 9
+- 有 BioAgent 实现路径: 21；有测试: 21；有 UI 抓取: 7
+- replicate 且有实现+测试（status=partial）: 21
+- replicate 但仍无实现（status=missing）: 8
