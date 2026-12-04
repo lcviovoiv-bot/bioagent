@@ -10,7 +10,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -20,7 +20,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "the panel the capture calls `profile` is the default branch of /settings, so the URL matches the reference verbatim"
+      "note": "the panel the capture calls `profile` is the default branch of /settings, so the URL matches the reference verbatim | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "settings__personalization",
@@ -29,7 +29,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -39,7 +39,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "theme style options (modern soft / classic bold) only exist while this panel is mounted"
+      "note": "theme style options (modern soft / classic bold) only exist while this panel is mounted | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "settings__integrations",
@@ -48,7 +48,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -58,7 +58,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "IntegrationsPanel; the reference capture is this tab, not /settings default"
+      "note": "IntegrationsPanel; the reference capture is this tab, not /settings default | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "settings__connectors",
@@ -67,7 +67,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -77,7 +77,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "ConnectorsPanel, gated on the enterpriseExternalIntegrations capability"
+      "note": "ConnectorsPanel, gated on the enterpriseExternalIntegrations capability | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "settings__team",
@@ -86,7 +86,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -96,7 +96,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "OrganizationTeamPanel"
+      "note": "OrganizationTeamPanel | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "settings__billing",
@@ -105,7 +105,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -115,7 +115,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "billing is the default section, which is why the capture's realPath is bare /settings"
+      "note": "billing is the default section, which is why the capture's realPath is bare /settings | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "pipelines__tab_pipelines",
@@ -124,7 +124,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -134,7 +134,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "the pipelines tab is the initial state, so no interaction is needed"
+      "note": "the pipelines tab is the initial state, so no interaction is needed | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "pipelines__tab_modules",
@@ -143,7 +143,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -160,7 +160,7 @@
           "note": "second tab is modules; selected by position because the label is translated"
         }
       ],
-      "note": "the modules tab is local state, not a query param: ?tab=modules renders the pipelines tab"
+      "note": "the modules tab is local state, not a query param: ?tab=modules renders the pipelines tab | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "pipelines__modules_page2",
@@ -169,7 +169,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -190,7 +190,7 @@
           "note": "pager: the last button inside the nav that shows the page counter"
         }
       ],
-      "note": "30 modules per page, so page 2 is a different set of rows than page 1"
+      "note": "30 modules per page, so page 2 is a different set of rows than page 1 | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "ui__skills_rail",
@@ -199,7 +199,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -209,7 +209,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "the source filter row (All / Mine / BioAgent Lab / Team / Community) renders on load"
+      "note": "the source filter row (All / Mine / BioAgent Lab / Team / Community) renders on load | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "ui__skills_new_menu",
@@ -218,7 +218,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -235,7 +235,7 @@
           "note": "the new-skill menu is a <details>; its items are only in the DOM once opened"
         }
       ],
-      "note": "menu items do not exist in the DOM until the details element is open"
+      "note": "menu items do not exist in the DOM until the details element is open | locale follows the reference capture, which is lang=zh for this page"
     },
     {
       "slug": "projects__new",
@@ -244,7 +244,7 @@
       "cookies": [
         {
           "name": "bioagent.locale",
-          "value": "en"
+          "value": "zh"
         }
       ],
       "storage": {
@@ -254,7 +254,7 @@
         "width": 1680,
         "height": 1050
       },
-      "note": "new-project form"
+      "note": "new-project form | locale follows the reference capture, which is lang=zh for this page"
     }
   ],
   "excluded": [
@@ -343,5 +343,6 @@
       "id": "provider-hosted",
       "label": "rendered by the payment provider, not by this codebase: no parity gap to close"
     }
-  ]
+  ],
+  "localeRationale": "The reference captures of the authed surfaces are lang=zh (the archived product shipped Chinese by default); /pricing is the only English one. Capturing ours in en compared Chinese accessible names against English ones and scored ~110 controls missing for no reason."
 }

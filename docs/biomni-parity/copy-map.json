@@ -1,0 +1,270 @@
+{
+  "schema": "bioagent.parity-copy-map/v1",
+  "note": "参考站的抓取是半本地化的：设置页、技能页、流水线页的多数控件是中文，但有一批仍留英文；我们全量本地化，且部分措辞不同。于是「同一个控件」在两边有不同的可访问名，按名字比对就会把它算成缺失。这里逐条登记已核对的对应关系。manifest 只有在我们的运行时证据里真的查到 ours 时才采用条目，查不到仍然记 missing —— 映射不能凭推测放宽。",
+  "entries": [
+    {
+      "ref": "All 91",
+      "ours": "全部 101",
+      "kind": "localized",
+      "pages": [
+        "ui__skills_rail",
+        "ui__skills_new_menu"
+      ],
+      "why": "来源筛选的「全部」；数字是账号可见技能数，参考账号抓到 91/92，我们有 101 个"
+    },
+    {
+      "ref": "Biomni Lab 91",
+      "ours": "智生云算 101",
+      "kind": "brand",
+      "pages": [
+        "ui__skills_rail",
+        "ui__skills_new_menu"
+      ],
+      "why": "来源筛选里的自家来源；参考叫 Biomni Lab，我们叫智生云算"
+    },
+    {
+      "ref": "All categories",
+      "ours": "全部分类",
+      "kind": "localized",
+      "pages": [
+        "ui__skills_rail"
+      ],
+      "why": "技能页的分类筛选下拉，参考写 All categories，我们写「全部分类」"
+    },
+    {
+      "ref": "Mine 0",
+      "ours": "我的 0",
+      "kind": "localized",
+      "pages": [
+        "ui__skills_rail"
+      ],
+      "why": "来源筛选的「我的」，参考写 Mine 0，我们写「我的 0」，数字是账号数据"
+    },
+    {
+      "ref": "Team 0",
+      "ours": "团队 0",
+      "kind": "localized",
+      "pages": [
+        "ui__skills_rail"
+      ],
+      "why": "来源筛选的「团队」，参考写 Team 0，我们写「团队 0」，数字是账号数据"
+    },
+    {
+      "ref": "Community 0",
+      "ours": "社区 0",
+      "kind": "localized",
+      "pages": [
+        "ui__skills_rail"
+      ],
+      "why": "来源筛选的「社区」，参考写 Community 0，我们写「社区 0」，数字是账号数据"
+    },
+    {
+      "ref": "Enabled Disable",
+      "ours": "停用技能",
+      "kind": "wording",
+      "pages": [
+        "ui__skills_rail"
+      ],
+      "why": "参考把开关两态拼成一个可访问名，我们只报动作「停用技能」"
+    },
+    {
+      "ref": "New skill",
+      "ours": "新建技能",
+      "kind": "localized",
+      "pages": [
+        "ui__skills_rail",
+        "ui__skills_new_menu"
+      ],
+      "why": "详情菜单的触发按钮；参考用 button，我们用 details/summary"
+    },
+    {
+      "ref": "Search all your skills…",
+      "ours": "搜索技能",
+      "kind": "wording",
+      "pages": [
+        "ui__skills_rail"
+      ],
+      "why": "搜索框 placeholder 措辞不同"
+    },
+    {
+      "ref": "Collapse",
+      "ours": "收起",
+      "kind": "localized",
+      "pages": [
+        "settings__profile"
+      ],
+      "why": "侧栏折叠按钮，参考写 Collapse，我们写「收起」"
+    },
+    {
+      "ref": "Projects",
+      "ours": "项目",
+      "kind": "localized",
+      "pages": [
+        "settings__profile"
+      ],
+      "why": "设置页导航项；参考 button、我们 a"
+    },
+    {
+      "ref": "折叠面板",
+      "ours": "收起面板",
+      "kind": "wording",
+      "pages": [
+        "settings__profile"
+      ],
+      "why": "参考写「折叠面板」，我们在 d69accfb 之后写「收起面板」"
+    },
+    {
+      "ref": "添加文件",
+      "ours": "上传",
+      "kind": "wording",
+      "pages": [
+        "settings__profile"
+      ],
+      "why": "头像上传按钮措辞不同"
+    },
+    {
+      "ref": "Enable GitHub",
+      "ours": "启用 GitHub",
+      "kind": "localized",
+      "pages": [
+        "settings__connectors"
+      ],
+      "why": "连接器的 GitHub 启用按钮，参考写 Enable GitHub，我们写「启用 GitHub」"
+    },
+    {
+      "ref": "Enable Linear",
+      "ours": "启用 Linear",
+      "kind": "localized",
+      "pages": [
+        "settings__connectors"
+      ],
+      "why": "连接器的 Linear 启用按钮，参考写 Enable Linear，我们写「启用 Linear」"
+    },
+    {
+      "ref": "Show Adaptyv API key",
+      "ours": "显示 Adaptyv API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "Show Boltz API key",
+      "ours": "显示 Boltz API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "Show DISGENET API key",
+      "ours": "显示 DISGENET API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "Show Genomic Intelligence API key",
+      "ours": "显示 Genomic Intelligence API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "Show NVIDIA NIM API key",
+      "ours": "显示 NVIDIA NIM API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "Show OncoKB API key",
+      "ours": "显示 OncoKB API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "Show Synapse API key",
+      "ours": "显示 Synapse API 密钥",
+      "kind": "localized",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "密钥可见性切换按钮，参考写 Show X API key，我们写「显示 X API 密钥」"
+    },
+    {
+      "ref": "输入API密钥",
+      "ours": "Adaptyv API 密钥",
+      "kind": "wording",
+      "pages": [
+        "settings__integrations"
+      ],
+      "why": "参考的 placeholder 是通用提示，我们直接写服务名"
+    },
+    {
+      "ref": "Expand for multiline",
+      "ours": "展开为多行",
+      "kind": "localized",
+      "pages": [
+        "settings__personalization"
+      ],
+      "why": "输入框的展开按钮，参考写 Expand for multiline，我们写「展开为多行」"
+    },
+    {
+      "ref": "Add new entry...",
+      "ours": "添加新条目…",
+      "kind": "localized",
+      "pages": [
+        "settings__personalization"
+      ],
+      "why": "自定义字段输入框 placeholder"
+    },
+    {
+      "ref": "现代 柔和灰色边框，更轻盈的外观",
+      "ours": "现代 柔和的暖灰描边，观感更轻",
+      "kind": "wording",
+      "pages": [
+        "settings__personalization"
+      ],
+      "why": "主题卡片的描述文案不同"
+    },
+    {
+      "ref": "经典 粗黑边框搭配主色调强调",
+      "ours": "经典 醒目的黑色描边配主色强调",
+      "kind": "wording",
+      "pages": [
+        "settings__personalization"
+      ],
+      "why": "主题卡片的描述文案不同"
+    },
+    {
+      "ref": "Update billing details",
+      "ours": "更新账单信息",
+      "kind": "localized",
+      "pages": [
+        "settings__billing"
+      ],
+      "why": "账单信息更新入口，参考写 Update billing details，我们写「更新账单信息」"
+    },
+    {
+      "ref": "升级到 Pro · $100/月",
+      "ours": "升级到 Pro · ¥100/月",
+      "kind": "currency",
+      "pages": [
+        "settings__billing"
+      ],
+      "why": "同一个升级入口，参考以美元计价、我们以人民币计价"
+    }
+  ]
+}
