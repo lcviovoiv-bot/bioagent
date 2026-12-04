@@ -13,7 +13,7 @@ export default async function TaskAliasPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   return (
     <BioAgentShell activeRail="projects" compactSidebarOnMobile>
-      <ChatView conversationId={decodeURIComponent(id)} taskTitle="" biomniGate={a1GateMode() === "biomni"} sessionDetailSource={readCapabilities().sessionDetailSource} drawMolecule={readCapabilities().drawMolecule} showSubagentTrace={readCapabilities().subagentTrace} />
+      <ChatView conversationId={decodeURIComponent(id)} taskTitle="" biomniGate={a1GateMode() === "biomni"} sessionDetailSource={readCapabilities().sessionDetailSource} drawMolecule={readCapabilities().drawMolecule} showSubagentTrace={readCapabilities().subagentTrace} aiDisclaimer={readCapabilities().aiDisclaimer} />
     </BioAgentShell>
   );
 }

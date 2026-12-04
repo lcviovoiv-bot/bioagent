@@ -7,7 +7,7 @@
 
 import { readCapabilities } from "./capabilities";
 
-export type GatedCapability = "apps" | "cloudStorage" | "hpcPipelines";
+export type GatedCapability = "apps" | "cloudStorage" | "hpcPipelines" | "generalSubagents";
 
 export type CapabilityDeniedBody = {
   error: "capability_disabled";

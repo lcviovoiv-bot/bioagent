@@ -6,8 +6,10 @@ import {
   sanitizeAnalyticsProps,
 } from "../src/lib/runtime/analytics";
 
-test("analytics is off by default", () => {
-  assert.deepEqual(readAnalyticsConfig({}), { enabled: false, rawTokenUsage: false });
+test("analytics follows the captured Biomni config (on) by default", () => {
+  assert.deepEqual(readAnalyticsConfig({}), { enabled: true, rawTokenUsage: false });
+  assert.equal(readAnalyticsConfig({ PRODUCT_ANALYTICS: "off" }).enabled, false);
+  assert.equal(readAnalyticsConfig({ PRODUCT_ANALYTICS: "maybe" }).enabled, true);
 });
 
 test("the Biomni flag names switch the bus on, plain names win", () => {
@@ -20,8 +22,10 @@ test("the Biomni flag names switch the bus on, plain names win", () => {
   assert.equal(readAnalyticsConfig({ DEV_RAW_TOKEN_USAGE: "yes" }).rawTokenUsage, true);
 });
 
-test("nothing is recorded while the bus is off", () => {
-  assert.equal(recordAnalyticsEvent({ name: "x" }, {}), false);
+test("nothing is recorded when the bus is explicitly off", () => {
+  // The default now follows upstream (on); an explicit falsy flag still silences it.
+  assert.equal(recordAnalyticsEvent({ name: "x" }, { PRODUCT_ANALYTICS: "0" }), false);
+  assert.equal(recordAnalyticsEvent({ name: "x" }, { NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS: "false" }), false);
 });
 
 test("a recorded event is one JSON line with sanitized props", () => {

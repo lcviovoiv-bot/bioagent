@@ -2,18 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readCapabilities } from "../src/lib/runtime/capabilities";
 
-test("defaults match today's behaviour", () => {
+test("defaults mirror the deployed Biomni config", () => {
+  // Values come from config/biomni-live-config.json (the 2026-12-03 /api/config
+  // capture). sessionDetailSource and docsUrl are the documented divergences.
   assert.deepEqual(readCapabilities({}), {
     apps: true,
     cloudStorage: true,
     hpcPipelines: true,
-    sessionDetailSource: "a1",
+    sessionDetailSource: "trace",
     docsUrl: "/docs",
     drawMolecule: false,
     autoMode: true,
-    cronJobs: true,
+    cronJobs: false,
     subagentTrace: false,
     enterpriseExternalIntegrations: false,
+    generalSubagents: false,
+    aiDisclaimer: false,
   });
 });
 
@@ -37,11 +41,11 @@ test("auto mode follows the flag, defaulting on like today's toggle", () => {
   assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_AUTO_MODE: "0" }).autoMode, false);
 });
 
-test("cron jobs default on and accept both spellings", () => {
-  assert.equal(readCapabilities({}).cronJobs, true);
-  assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "false" }).cronJobs, false);
-  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_CRON_JOBS: "0" }).cronJobs, false);
-  assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "maybe" }).cronJobs, true);
+test("cron jobs follow Biomni's default (off) and accept both spellings", () => {
+  assert.equal(readCapabilities({}).cronJobs, false);
+  assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "true" }).cronJobs, true);
+  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_CRON_JOBS: "1" }).cronJobs, true);
+  assert.equal(readCapabilities({ ENABLE_CRON_JOBS: "maybe" }).cronJobs, false);
 });
 
 test("subagent trace expansion is off unless explicitly enabled", () => {
@@ -68,10 +72,18 @@ test("enterprise external integrations stay off unless explicitly enabled (B6-6)
   );
 });
 
-test("session detail source only accepts the known enum", () => {
+test("session detail source accepts the known enum plus upstream's clickhouse", () => {
   assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "TRACE" }).sessionDetailSource, "trace");
-  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "legacy" }).sessionDetailSource, "a1");
-  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "  " }).sessionDetailSource, "a1");
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "a1" }).sessionDetailSource, "a1");
+  // Upstream's literal value resolves to the event-stream source instead of falling back.
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "clickhouse" }).sessionDetailSource, "trace");
+  assert.equal(
+    readCapabilities({ NEXT_PUBLIC_SESSION_DETAIL_SOURCE: "clickhouse" }).sessionDetailSource,
+    "trace",
+  );
+  // Unknown values keep the default, which is now upstream's event-stream source.
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "legacy" }).sessionDetailSource, "trace");
+  assert.equal(readCapabilities({ SESSION_DETAIL_SOURCE: "  " }).sessionDetailSource, "trace");
 });
 
 test("docs url accepts a site path or an http(s) url only", () => {

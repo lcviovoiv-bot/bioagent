@@ -1,0 +1,65 @@
+{
+  "schema": "bioagent.biomni-live-config/v1",
+  "capturedAt": "2026-12-03",
+  "note": "Biomni 线上 /api/config 的实测载荷（21 个功能开关 + 站点级标量）。这是 FLAGS-35-MAP 缺的那一半：开关的取值。flags-35.csv 只证明开关存在于 bundle，本文件记录它在这一天的部署里取什么值。",
+  "upstream": {
+    "repo": "snap-stanford/Biomni",
+    "sha": "77488682d7f687486742a19f5177a1ea37cfb698",
+    "tag": "b5d1f34a"
+  },
+  "provenance": {
+    "face": "config",
+    "endpoint": "/api/config",
+    "snapshot": "patrol/snapshots/2026-12-03/config.json",
+    "signature": "cf3fcbad19606a18",
+    "capturedBy": "E:/biomni-patrol/scripts/patrol.py",
+    "publishedCommit": "d441ff28"
+  },
+  "scalars": {
+    "apiUrl": "https://api.phylo.bio",
+    "environment": "",
+    "docsUrl": "https://docs.biomni.phylo.bio",
+    "sessionDetailSource": "clickhouse",
+    "enterpriseDeployment": false,
+    "enterpriseMemberManagementMode": "idp_managed",
+    "enterpriseUploadNoticeMode": "on-upload",
+    "enterpriseUploadNotice": "",
+    "enterpriseUploadNoticeProminent": false,
+    "enterpriseLoginPolicyAcknowledgmentEnabled": false,
+    "enterpriseLoginPolicyAcknowledgmentTitle": "Data usage policy",
+    "enterpriseOnboardingNotice": null,
+    "enterpriseOnboardingSkipProfileQuestions": false,
+    "enterpriseSignalSource": null,
+    "meticulousRecordingToken": "",
+    "pylonAppId": "0db52876-30ef-413e-8854-5a36923a71cc",
+    "sentry": { "environment": "production" },
+    "maintenance": {
+      "mode": false,
+      "message": "We're performing scheduled maintenance to improve your experience!",
+      "endTime": ""
+    }
+  },
+  "features": {
+    "enableProductAnalytics": true,
+    "enableApps": true,
+    "enableEnterpriseExternalIntegrations": false,
+    "enableCloudStorage": true,
+    "enableMcpConnectors": true,
+    "enableCustomModelProfiles": true,
+    "enableCronJobs": false,
+    "enableCustomerBucketsUi": false,
+    "enableDrawMoleculeWithoutUploads": false,
+    "enableKetcherPreviews": false,
+    "enableCustomerBucketUploads": false,
+    "enableDevRawTokenUsage": false,
+    "enableOrgSwitcher": true,
+    "enableAutoMode": true,
+    "enableGeneralSubagents": false,
+    "enableAiDisclaimer": false,
+    "enableEuAiActControls": false,
+    "enableAnnualBilling": true,
+    "showModelSelector": null,
+    "showSubagentTrace": false,
+    "useHpcPipelines": true
+  }
+}

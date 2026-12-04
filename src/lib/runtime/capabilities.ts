@@ -12,8 +12,16 @@
  * - `DOCS_URL` must be a site-relative path or an http(s) URL.
  *
  * The plain name wins; the `NEXT_PUBLIC_*` spelling Biomni uses is a fallback.
+ *
+ * Defaults are not taste: each one is the value Biomni's own deployment ships,
+ * read from the vendored `/api/config` payload (`config/biomni-live-config.json`
+ * via `@/lib/runtime/biomni-config`). The two values that are *not* copied —
+ * `sessionDetailSource` and `docsUrl` — are named in
+ * `BIOMNI_CONFIG_DIVERGENCES` with the reason, and
+ * `scripts/check-config-parity.ts` fails on any other drift.
  */
 
+import { biomniFeature, type BiomniFeatureKey } from "@/lib/runtime/biomni-config";
 import { envAutoStartDefault } from "@/lib/runtime/auto-mode";
 
 export type SessionDetailSource = "a1" | "trace";
@@ -44,24 +52,52 @@ export type RuntimeCapabilities = {
    * `source-insufficient`.
    */
   enterpriseExternalIntegrations: boolean;
+  /**
+   * B6-1: whether the subagent runtime may create children at all. Upstream
+   * ships this off (`enableGeneralSubagents: false`), so the delegation route
+   * answers 503 and the composer never offers a subagent.
+   */
+  generalSubagents: boolean;
+  /** WP7-h: render `Message.ai_disclosure`. Upstream ships this off. */
+  aiDisclaimer: boolean;
 };
 
+/** A switch's captured value; `null` is only legal for the tri-state keys. */
+function liveFlag(key: BiomniFeatureKey): boolean {
+  const value = biomniFeature(key);
+  if (typeof value !== "boolean") {
+    throw new Error(`config/biomni-live-config.json: features.${key} must be boolean, got ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
 const DEFAULTS: RuntimeCapabilities = {
-  apps: true,
-  cloudStorage: true,
-  hpcPipelines: true,
-  sessionDetailSource: "a1",
-  docsUrl: "/docs",
-  drawMolecule: false,
-  autoMode: true,
-  cronJobs: true,
-  subagentTrace: false,
-  enterpriseExternalIntegrations: false,
+  apps: liveFlag("enableApps"),
+  cloudStorage: liveFlag("enableCloudStorage"),
+  hpcPipelines: liveFlag("useHpcPipelines"),
+  // Upstream reports "clickhouse": its session detail lives in an event store,
+  // which is the role traceEvents plays here. `a1` remains a supported value and
+  // both sources fall back to each other when empty (see trace-source.ts).
+  sessionDetailSource: "trace",
+  docsUrl: "/docs", // Divergence: upstream points at docs.biomni.phylo.bio.
+  drawMolecule: liveFlag("enableDrawMoleculeWithoutUploads"),
+  autoMode: liveFlag("enableAutoMode"),
+  cronJobs: liveFlag("enableCronJobs"),
+  subagentTrace: liveFlag("showSubagentTrace"),
+  enterpriseExternalIntegrations: liveFlag("enableEnterpriseExternalIntegrations"),
+  generalSubagents: liveFlag("enableGeneralSubagents"),
+  aiDisclaimer: liveFlag("enableAiDisclaimer"),
 };
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
 const FALSY = new Set(["0", "false", "no", "off"]);
 const SESSION_SOURCES: readonly SessionDetailSource[] = ["a1", "trace"];
+
+/**
+ * Upstream's spelling for the event-store source. Accepted so a deployment can
+ * copy Biomni's value verbatim instead of silently falling back to `a1`.
+ */
+const SESSION_SOURCE_ALIASES: Readonly<Record<string, SessionDetailSource>> = { clickhouse: "trace" };
 
 function firstValue(env: NodeJS.ProcessEnv, names: readonly string[]): string {
   for (const name of names) {
@@ -89,9 +125,9 @@ function docsUrl(env: NodeJS.ProcessEnv): string {
 
 export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeCapabilities {
   const sessionRaw = firstValue(env, ["SESSION_DETAIL_SOURCE", "NEXT_PUBLIC_SESSION_DETAIL_SOURCE"]).toLowerCase();
-  const sessionDetailSource = (SESSION_SOURCES as readonly string[]).includes(sessionRaw)
+  const sessionDetailSource: SessionDetailSource = (SESSION_SOURCES as readonly string[]).includes(sessionRaw)
     ? (sessionRaw as SessionDetailSource)
-    : DEFAULTS.sessionDetailSource;
+    : (SESSION_SOURCE_ALIASES[sessionRaw] ?? DEFAULTS.sessionDetailSource);
   return {
     apps: booleanFlag(env, ["ENABLE_APPS", "NEXT_PUBLIC_ENABLE_APPS"], DEFAULTS.apps),
     cloudStorage: booleanFlag(env, ["ENABLE_CLOUD_STORAGE", "NEXT_PUBLIC_ENABLE_CLOUD_STORAGE"], DEFAULTS.cloudStorage),
@@ -114,6 +150,16 @@ export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeC
       env,
       ["ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS", "NEXT_PUBLIC_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS"],
       DEFAULTS.enterpriseExternalIntegrations,
+    ),
+    generalSubagents: booleanFlag(
+      env,
+      ["ENABLE_GENERAL_SUBAGENTS", "NEXT_PUBLIC_ENABLE_GENERAL_SUBAGENTS"],
+      DEFAULTS.generalSubagents,
+    ),
+    aiDisclaimer: booleanFlag(
+      env,
+      ["ENABLE_AI_DISCLAIMER", "NEXT_PUBLIC_ENABLE_AI_DISCLAIMER"],
+      DEFAULTS.aiDisclaimer,
     ),
   };
 }

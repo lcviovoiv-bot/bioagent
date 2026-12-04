@@ -28,6 +28,7 @@ import {
   type ModelTier,
 } from "@/components/workbench/biomni/overlays";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
+import { AiDisclosureProvider } from "@/components/runtime/ai-disclosure-provider";
 import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
 import { usePanelVisibility } from "@/lib/hooks/use-layout-prefs";
 import { useI18n } from "@/lib/i18n";
@@ -85,6 +86,7 @@ export function ChatView({
   sessionDetailSource = "trace",
   drawMolecule = false,
   showSubagentTrace = false,
+  aiDisclaimer = false,
   readOnly = false,
 }: {
   conversationId: string;
@@ -103,6 +105,11 @@ export function ChatView({
   /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
   showSubagentTrace?: boolean;
   /**
+   * WP7-h: render `Message.ai_disclosure`. Defaults to false because upstream's
+   * deployed build ships `enableAiDisclaimer: false`.
+   */
+  aiDisclaimer?: boolean;
+  /**
    * 服务端判定「这个会话对我只读」（项目成员 / 工作区可见）。这里只负责把入口
    * 收起来：隐藏 composer，卡片不再可提交，并显示一条只读横幅。真正的拒绝
    * 在 `/api/chat`、`/api/conversations/[id]` 的服务端 403 —— 前端隐藏不算权限。
@@ -112,6 +119,7 @@ export function ChatView({
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
     <TraceDisplayProvider showSubagentTrace={showSubagentTrace}>
+      <AiDisclosureProvider enabled={aiDisclaimer}>
       <ChatSession
         key={conversationId}
         conversationId={conversationId}
@@ -123,6 +131,7 @@ export function ChatView({
         drawMolecule={drawMolecule}
         readOnly={readOnly}
       />
+      </AiDisclosureProvider>
     </TraceDisplayProvider>
   );
 }

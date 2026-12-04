@@ -30,6 +30,7 @@ import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
 import { sessionDockTodoItems } from "@/lib/agent/biomni/todo-write-items";
 import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import { aiDisclosureLabel, shouldShowAiDisclosure } from "@/lib/agent/ai-disclosure";
+import { useAiDisclosureEnabled } from "@/components/runtime/ai-disclosure-provider";
 import {
   parseClarificationCard,
   validateClarificationSubmission,
@@ -1189,6 +1190,7 @@ export function MessageRow({
     [fileLinks, onStartSwarm],
   );
   const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
+  const disclosureEnabled = useAiDisclosureEnabled();
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
   const hasTrace = traceEvents.length > 0 || Boolean(tracesCard);
@@ -1351,7 +1353,7 @@ export function MessageRow({
             </PlanApprovalCard>
           ) : null}
 
-          {shouldShowAiDisclosure(message.role, message.aiDisclosure) ? (
+          {disclosureEnabled && shouldShowAiDisclosure(message.role, message.aiDisclosure) ? (
             <p className="mt-2 inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground" data-ai-disclosure="true">
               <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
               <T>{aiDisclosureLabel(message.aiDisclosure, "zh")}</T>
