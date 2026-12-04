@@ -1060,7 +1060,9 @@ export function BioAgentShell({
             </div>
             <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
           </button>
-          <div className="flex items-center gap-1">
+          {/* 图标组对齐参考图：公告铃铛（未读带红点）→ 分享 → 项目设置 → 折叠侧栏，
+              四个按钮统一 32×32、间距 gap-2。 */}
+          <div className="flex items-center gap-2">
             {!isCapturedShell ? <OrgChangelogBell /> : null}
             {variant === "project" && project && project.id !== "captured" &&
               <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask} />}
