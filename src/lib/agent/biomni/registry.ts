@@ -31,6 +31,7 @@ import {
   BIOMNI_DATA_LAKE_CATALOG,
   BIOMNI_DATA_LAKE_S3,
   biomniDataLakeStatus,
+  biomniUpstreamDataLakeCatalog,
   describeBiomniDataLakeFile,
   formatCatalogLines,
   listMountedLakeFiles,
@@ -45,6 +46,7 @@ import { isIP } from "node:net";
 import { dbToolSpecByToolName } from "./db-protocol";
 import { assertCandidateSchema, toToolMeta } from "./mcp-pipeline";
 import type { ToolCandidate } from "./mcp-pipeline";
+import { TOOLCHAIN_TOOLS, toolchainDigest } from "./toolchain-integrations";
 
 export type BioAgentToolKind = "native" | "routed";
 
@@ -77,7 +79,13 @@ export type BioAgentToolMeta = {
  * Registry
  * ------------------------------------------------------------------ */
 
-export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
+/**
+ * Hand-written entries: the 20 native ports plus the 11 routed tools whose
+ * routing contract is narrower than upstream on purpose (see
+ * `PARAM_PARITY_SIMPLIFICATIONS`). Everything else upstream is materialised by
+ * `buildUpstreamRoutedTools()` below and appended to `BIOAGENT_TOOLS`.
+ */
+const EXPLICIT_BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   // ---- native: public REST APIs (biomni/tool/database.py) ----
   {
     name: "query_uniprot",
@@ -234,7 +242,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     module: "data_lake",
     kind: "native",
     summary:
-      "列出 BioAgent 数据湖目录条目（来自上游 env_desc 目录）。可按关键词筛选；若服务器已挂载 BIOMNI_DATA_LAKE_PATH 会注明本地是否可见。",
+      "列出 BioAgent 数据湖目录条目（上游 env_desc 目录 + 平台补充项）。可按关键词筛选；若服务器已挂载 BIOMNI_DATA_LAKE_PATH 会注明本地是否可见。",
     params: [
       { name: "query", type: "string", description: "可选关键词，匹配文件名或描述（如 DepMap、sgRNA、GTEx）" },
       { name: "limit", type: "integer", description: "返回条数，默认 20，最大 50" },
@@ -396,7 +404,34 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   {
     name: "list_official_biomni_tools", module: "source_catalog", kind: "native",
     summary: "查询锁定官方源码中的工具描述与参数；目录条目不代表运行环境就绪。",
-    params: [{name:"query",type:"string",description:"按官方名称、模块或英文描述检索"},{name:"limit",type:"integer",description:"最多20条"}],
+    params: [
+      {name:"query",type:"string",description:"按官方名称、模块或英文描述检索；留空则按模块顺序分页列出全部"},
+      {name:"limit",type:"integer",description:"每页条数，默认 20，最大 50"},
+      {name:"offset",type:"integer",description:"分页起点，默认 0；配合 total 可翻完全部 224 条"},
+    ],
+  },
+  {
+    // The universal entry point. Every one of the 224 upstream functions is
+    // registered, but a provider will not accept 224 function schemas in one
+    // request, so the model addresses the long tail by name through this tool
+    // instead of through 193 extra schema slots. `runBiomniTool` still validates
+    // arguments and still routes anything non-native to the A1 sandbox, so this
+    // is a name indirection, not a bypass.
+    name: "run_biomni_tool",
+    module: "source_catalog",
+    kind: "native",
+    summary:
+      "按上游函数名调用任意一个已登记生信工具（224 个全量）。先 list_official_biomni_tools 取参数，再调用；重计算类工具交 A1 沙箱执行。",
+    needs: ["python"],
+    params: [
+      { name: "tool", type: "string", required: true, description: "上游函数名，如 analyze_circular_dichroism_spectra" },
+      {
+        name: "args",
+        type: "string",
+        required: true,
+        description: "该工具参数的 JSON 对象字符串，如 {\"file_path\":\"cd.csv\"}；无参数时传 {}",
+      },
+    ],
   },
 ];
 
@@ -465,30 +500,58 @@ function toRoutedParam(p: { name: string; type: string; description: string }, r
 }
 
 /**
- * Data-driven projection: every upstream tool not already declared explicitly
- * in BIOAGENT_TOOLS becomes a `routed` tool. This is what turns the 198
- * catalog-only tools into tools the official A1 can schedule — a routed tool is
- * delegated to the A1 sandbox (see routeToA1Proposal), it never executes inside
- * the chat turn and it never drafts a plan for the user to approve.
+ * A routed tool always runs inside the A1 python sandbox, so `python` is a
+ * floor on its declared needs. A routed tool whose only need is `network` would
+ * read as "call it and get an answer" — exactly the overclaim the router exists
+ * to prevent — so a network-only module default is widened instead of trusted.
  */
-function routedProjection(): BioAgentToolMeta[] {
-  const explicit = new Set(BIOAGENT_TOOLS.map((t) => t.name));
-  return OFFICIAL_BIOMNI_TOOLS.filter((t) => !explicit.has(t.name)).map((t) => {
-    const params: BioAgentParam[] = [
+function routableNeeds(module: string, name: string): NonNullable<BioAgentToolMeta["needs"]> {
+  const refined = refineNeeds(module, name, needsForModule(module)) ?? [];
+  return refined.some((n) => n !== "network") ? refined : [...refined, "python"];
+}
+
+/**
+ * Materialise every upstream function BioAgent does not re-implement in
+ * TypeScript as a first-class `routed` registry entry.
+ *
+ * Why eager, not lazy: a lookup-only projection is indistinguishable from a
+ * tool that does not exist. It is absent from `BIOAGENT_TOOLS`, invisible to
+ * `biomniCatalogDigest()`, and impossible to assert in a test, so "224 upstream
+ * functions" stays a claim about a JSON file rather than about the agent. Here
+ * the registry itself is the list of what the agent can reach.
+ *
+ * Parameter schemas are the locked upstream description verbatim — same names,
+ * same order, same required flag, Python types normalised by
+ * `normaliseParamType` — and the SKU comes from `pipelineFor`. Execution is
+ * always delegated to the A1 sandbox (`routeToA1Proposal`): a routed tool never
+ * runs inside the chat turn.
+ */
+function buildUpstreamRoutedTools(): BioAgentToolMeta[] {
+  const explicit = new Set(EXPLICIT_BIOAGENT_TOOLS.map((t) => t.name));
+  return OFFICIAL_BIOMNI_TOOLS.filter((t) => !explicit.has(t.name)).map((t) => ({
+    name: t.name,
+    module: t.module,
+    kind: "routed" as const,
+    summary: t.description,
+    needs: routableNeeds(t.module, t.name),
+    pipelineId: pipelineFor(t.module, t.name),
+    params: [
       ...(t.required_parameters ?? []).map((p) => toRoutedParam(p, true)),
       ...(t.optional_parameters ?? []).map((p) => toRoutedParam(p, false)),
-    ];
-    return {
-      name: t.name,
-      module: t.module,
-      kind: "routed" as const,
-      summary: t.description,
-      needs: refineNeeds(t.module, t.name, needsForModule(t.module)),
-      pipelineId: pipelineFor(t.module, t.name),
-      params,
-    };
-  });
+    ],
+  }));
 }
+
+/** Upstream functions delegated to the sandbox, built once at module load. */
+export const UPSTREAM_ROUTED_TOOLS: readonly BioAgentToolMeta[] = buildUpstreamRoutedTools();
+
+/**
+ * The registry everything else reads: native ports and the hand-written routed
+ * tools first (those are the ones with a contract worth reviewing by eye), then
+ * every remaining upstream function. 224 upstream functions + product-only
+ * helpers, all resolvable through `biomniTool()` / `run_biomni_tool`.
+ */
+export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [...EXPLICIT_BIOAGENT_TOOLS, ...UPSTREAM_ROUTED_TOOLS];
 
 /** Candidate tools that cleared `registerMcpCandidate` (T13). In-memory only. */
 const REGISTERED_MCP_TOOLS: BioAgentToolMeta[] = [];
@@ -496,16 +559,23 @@ const REGISTERED_MCP_TOOLS: BioAgentToolMeta[] = [];
 let allBioAgentToolsCache: BioAgentToolMeta[] | undefined;
 
 /**
- * The full bridge: explicit native/routed tools, every remaining locked
- * upstream tool (data-driven routed projection), and registered MCP candidates.
- * This is the "all tools are runnable (routable)" table.
+ * The full bridge: the whole registry (native ports + every upstream function,
+ * materialised at load), the toolchain integration layer (GPU weights, external
+ * services, named external programs), plus registered MCP candidates. This is
+ * the "all tools are registered" table.
+ *
+ * `TOOLCHAIN_TOOLS` is a separate layer on purpose: `BIOAGENT_TOOLS` is locked
+ * at the upstream 224-function parity (the parity test asserts the count), while
+ * the toolchain entries are runtime-asset declarations that must be reachable
+ * by name even though most of them cannot run here. Merging them here keeps
+ * "upstream parity" and "toolchain fully integrated" independently testable.
  *
  * Exposed as a function (not a module-level const) so a candidate registered at
  * runtime becomes visible to `biomniTool` / `biomniCatalogDigest` without a
  * module reload. The result is cached until the next registration.
  */
 export function ALL_BIOAGENT_TOOLS(): BioAgentToolMeta[] {
-  allBioAgentToolsCache ??= [...BIOAGENT_TOOLS, ...REGISTERED_MCP_TOOLS, ...routedProjection()];
+  allBioAgentToolsCache ??= [...BIOAGENT_TOOLS, ...TOOLCHAIN_TOOLS, ...REGISTERED_MCP_TOOLS];
   return allBioAgentToolsCache;
 }
 
@@ -534,6 +604,7 @@ export function registerMcpCandidate(
   if (!schema.ok) return { ok: false, reason: schema.reason };
   if (
     BIOAGENT_TOOLS.some((t) => t.name === candidate.name) ||
+    TOOLCHAIN_TOOLS.some((t) => t.name === candidate.name) ||
     REGISTERED_MCP_TOOLS.some((t) => t.name === candidate.name)
   ) {
     return { ok: false, reason: `tool_name_conflict：工具名「${candidate.name}」已被注册` };
@@ -560,24 +631,44 @@ export function biomniToolNames(kind?: BioAgentToolKind): string[] {
 
 /** Short digest injected into the system prompt so 智生 knows the toolbox. */
 export function biomniCatalogDigest(): string {
-  const native = ALL_BIOAGENT_TOOLS().filter((t) => t.kind === "native")
+  const all = ALL_BIOAGENT_TOOLS();
+  const native = all
+    .filter((t) => t.kind === "native")
     .map((t) => `${t.name}(${t.params.filter((p) => p.required).map((p) => p.name).join(", ")})`)
     .join("、");
-  // Only the explicitly-declared routed tools are named here; the projected
-  // catalog-only tools are countable but not enumerated (they are reachable
-  // via list_official_biomni_tools / propose_official_biomni_research).
-  const routed = BIOAGENT_TOOLS.filter((t) => t.kind === "routed")
-    .map((t) => t.name)
-    .join("、");
+  // Every routed tool is named, grouped by upstream module. A digest that only
+  // counted them would leave the model unable to name a tool whose schema is
+  // not in its function list — the exact gap that made 224 tools look like 31.
+  const routedByModule = new Map<string, string[]>();
+  for (const t of all) {
+    if (t.kind !== "routed") continue;
+    // Toolchain assets get their own section below (they are runtime assets, not
+    // upstream functions); mixing them into the upstream module listing would
+    // make the 224-function parity claim unverifiable by eye.
+    if (t.module.startsWith("toolchain_")) continue;
+    const names = routedByModule.get(t.module) ?? [];
+    names.push(t.name);
+    routedByModule.set(t.module, names);
+  }
+  const routed = [...routedByModule.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([module, names]) => `${module}[${names.length}]：${names.join("、")}`)
+    .join("\n");
   const lake = biomniDataLakeStatus();
+  // 目录已不止上游 env_desc：平台为工具链条目补充了 ARCHS4 / DDInter / CellTypist /
+  // IMA / Synapse 五项，所以这里不再把总数说成“来自上游 env_desc”。
+  const upstreamLake = biomniUpstreamDataLakeCatalog().length;
+  const supplementLake = Math.max(0, lake.catalogCount - upstreamLake);
   const lakeLine = lake.mounted
-    ? `BioAgent 数据湖目录包含 ${lake.catalogCount} 项；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询。目录可见不代表隔离 A1 已取得只读挂载。`
-    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；实际使用须验证隔离 A1 的实体文件与只读挂载，目录不会自动提交天河。S3：${BIOMNI_DATA_LAKE_S3}/。`;
+    ? `BioAgent 数据湖目录包含 ${lake.catalogCount} 项（上游 env_desc ${upstreamLake} 项 + 平台补充 ${supplementLake} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询。目录可见不代表隔离 A1 已取得只读挂载。`
+    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项 = 上游 env_desc ${upstreamLake} 项 + 平台补充 ${supplementLake} 项）；实际使用须验证隔离 A1 的实体文件与只读挂载，目录不会自动提交天河。S3：${BIOMNI_DATA_LAKE_S3}/。`;
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
-    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询。` +
-    `需要 python/gpu/数据湖的工具交给官方 A1 在沙箱内执行——与其它调用一样在本轮就跑，不需要用户批准、锁定或预冻结积分：${routed}。`
+    `上游 ${OFFICIAL_BIOMNI_TOOLS.length} 个函数全部在册（下表按模块列出全部名称）：按名直接调用 run_biomni_tool(tool, args)，参数细节先用 list_official_biomni_tools 查。` +
+    `需要 python/gpu/数据湖的工具交给官方 A1 在沙箱内执行——与其它调用一样在本轮就跑，不需要用户批准、锁定或预冻结积分：\n` +
+    routed +
+    `\n${toolchainDigest()}`
   );
 }
 
@@ -586,16 +677,34 @@ export type BioAgentToolSchema = {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
+/**
+ * How many function schemas one request may carry. The registry is 225 tools
+ * deep (224 upstream + the dispatchers), which is past every provider's tool
+ * ceiling and far past a sane prompt budget, so exposure is expressed as a
+ * budget rather than a filter: native ports always fit, then the hand-written
+ * routed tools, and `run_biomni_tool` addresses every other upstream function by
+ * name without spending a schema slot.
+ */
+export const BIOMNI_FUNCTION_SCHEMA_LIMIT = 100;
+
+export type BiomniSchemaOptions = {
+  includeRouted?: boolean;
+  /** Ceiling on returned schemas; defaults to `BIOMNI_FUNCTION_SCHEMA_LIMIT`. */
+  limit?: number;
+};
+
 /** Read-only tools by default; A1-facing turns also expose the explicit routed tools. */
-export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
-  // Only the EXPLICITLY declared routed tools are exposed, never the data-driven
-  // projection of the full locked source catalog. Dumping all ~200 projected
-  // tools into the model function schemas would blow past the contract's <128
-  // budget; A1 resolves catalog names on demand through its own tool retriever.
+export function biomniToolSchemas(options: BiomniSchemaOptions = {}): BioAgentToolSchema[] {
+  // The long tail stays off the function list on purpose: 204 extra schemas
+  // would be rejected by the provider (or silently truncated), and truncation is
+  // worse than an explicit dispatcher because the model cannot tell which names
+  // it is missing. `run_biomni_tool` covers all 224 by name instead.
+  const explicit = new Set(EXPLICIT_BIOAGENT_TOOLS.map((t) => t.name));
   const visible = options.includeRouted
-    ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || t.kind === "routed")
+    ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || explicit.has(t.name))
     : ALL_BIOAGENT_TOOLS().filter((t) => t.kind === "native");
-  return visible.map((t) => {
+  const capped = visible.slice(0, options.limit ?? BIOMNI_FUNCTION_SCHEMA_LIMIT);
+  return capped.map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const p of paramsForTool(t)) {
@@ -758,7 +867,28 @@ type Impl = (args: Record<string, unknown>, ctx: BioAgentContext) => Promise<str
 const NATIVE_IMPL: Record<string, Impl> = {
   get_oligo_annealing_protocol: () => renderOfficialOligoAnnealingProtocol(),
 
-  list_official_biomni_tools: args => JSON.stringify(searchOfficialBiomniTools(String(args.query ?? ""), clampInt(args.limit, 10, 20))),
+  list_official_biomni_tools: args => JSON.stringify(
+    searchOfficialBiomniTools(
+      String(args.query ?? ""),
+      clampInt(args.limit, 20, 50),
+      Math.max(0, Number(args.offset ?? 0) | 0),
+    ),
+  ),
+
+  // Name indirection for the long tail of upstream functions: the target tool's
+  // own metadata decides everything (`routed` still delegates to A1, native
+  // still validates arguments), so this cannot be used to reach anything the
+  // registry would not already route.
+  run_biomni_tool: async (args, ctx) => {
+    const target = String(args.tool ?? "").trim();
+    if (!target) return "错误：缺少 tool（上游函数名）。先用 list_official_biomni_tools 检索。";
+    if (target === "run_biomni_tool") return "错误：run_biomni_tool 不能调用自身。";
+    if (!biomniTool(target)) {
+      return `错误：未知 BioAgent 工具「${target}」。先用 list_official_biomni_tools 按关键词检索，再按返回的函数名调用。`;
+    }
+    const inner = typeof args.args === "string" ? args.args : JSON.stringify(args.args ?? {});
+    return runBiomniTool(target, inner, ctx);
+  },
 
   list_biomni_data_lake: (args) => {
     const limit = clampInt(args.limit, 20, 50);
@@ -767,9 +897,11 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const entries = query
       ? searchBiomniDataLake(query, limit)
       : BIOMNI_DATA_LAKE_CATALOG.slice(0, limit);
+    const upstreamLakeCount = biomniUpstreamDataLakeCatalog().length;
+    const supplementLakeCount = Math.max(0, status.catalogCount - upstreamLakeCount);
     const mountedNote = status.mounted
       ? `本地挂载：${status.path}（可见文件 ${listMountedLakeFiles(500).length} 个）。`
-      : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
+      : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录 = 上游 env_desc ${upstreamLakeCount} 项 + 平台补充 ${supplementLakeCount} 项，共 ${status.catalogCount} 项。`;
     if (!entries.length) {
       return `BioAgent 数据湖中没有匹配「${query}」的条目。${mountedNote}`;
     }

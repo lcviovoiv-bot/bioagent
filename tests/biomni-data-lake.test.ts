@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   BIOMNI_DATA_LAKE_CATALOG,
+  BIOMNI_DATA_LAKE_SUPPLEMENT,
   describeBiomniDataLakeFile,
   previewBiomniDataLakeFile,
   resolveBiomniDataLakePath,
@@ -18,6 +19,28 @@ describe("biomni data lake catalog", () => {
     assert.ok(BIOMNI_DATA_LAKE_CATALOG.length >= 70);
     assert.ok(describeBiomniDataLakeFile("sgRNA_KO_SP_human.txt"));
     assert.ok(describeBiomniDataLakeFile("DepMap_Model.csv"));
+  });
+
+  it("registers the toolchain data/service assets as honest platform supplement entries", () => {
+    // chain_* 资产需要的数据/服务：上游 env_desc.py 没有，按同一 schema（id + description）
+    // 单独登记，且必须如实写明「大小/哈希待补」，不得伪造来源或 hash。
+    const expected = [
+      "archs4/human_gene_v2.latest.h5",
+      "ddinter_2.0_all_interactions.csv",
+      "celltypist/Immune_All_Low.pkl",
+      "ima/ima_atlas_celltype_map.json",
+      "synapse/datasets",
+    ];
+    assert.deepEqual(BIOMNI_DATA_LAKE_SUPPLEMENT.map((e) => e.id), expected);
+    for (const id of expected) {
+      assert.ok(BIOMNI_DATA_LAKE_CATALOG.some((e) => e.id === id), id + " must be in the effective catalog");
+      const entry = describeBiomniDataLakeFile(id);
+      assert.ok(entry, id);
+      assert.match(entry!.description, /待补/, id + " must state that size/hash are pending");
+      assert.deepEqual(Object.keys(entry!).sort(), ["description", "id"]);
+    }
+    assert.ok(searchBiomniDataLake("celltypist", 10).some((h) => h.id.startsWith("celltypist/")));
+    assert.ok(searchBiomniDataLake("ARCHS4", 10).some((h) => h.id.startsWith("archs4/")));
   });
 
   it("searches by filename and description tokens", () => {

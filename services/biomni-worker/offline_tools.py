@@ -34,6 +34,12 @@ Parity scope (honest boundary)
   the protocols.io token) or when the whole module cannot be imported
   (bioimaging/nibabel, genetics/torch, genomics/esm, literature/PyPDF2).
   No entry returns a fabricated annotation, count, guide or network result.
+* 2026-12-04: those entries are wrapped, not rewritten. `install_upstream_first`
+  (last section of this file) rebinds each fail-closed name to a wrapper that
+  first asks `upstream_bridge` for biomni's real function and only falls back to
+  the recorded stub when the module cannot be imported on this interpreter. In
+  `local` mode nothing is rebound, so the pre-revival behaviour is byte-identical;
+  `auto` (default) is what makes the 138 measured-bindable tools run upstream code.
 * Nothing is imported at module scope except __future__ and typing. Function
   bodies use the standard library, plus one deliberate third-party import:
   `rdkit` in `calculate_physicochemical_properties`. Upstream imports it inside
@@ -6889,4 +6895,246 @@ REGISTERED_UPSTREAM_FUNCTION_ONLY: tuple[dict[str, Any], ...] = (
 )
 
 
+# --------------------------------------------------------------------------- #
+# Upstream revival (2026-12-04)
+# --------------------------------------------------------------------------- #
+# 背景（实测，不是推断）
+# ----------------------
+# 上面 125 条 fail-closed 条目的错误文案来自 2026-11 的静态推断：那时候沙箱里没有
+# 科学计算栈，于是把「依赖缺失」写成了函数体里的 `raise ModuleNotFoundError(...)`。
+# 2026-12-04 在装好钉版科学栈的解释器上实测，真正的阻塞点不是工具函数本身，而是
+# `biomni/tool/__init__.py` -> `biomni/utils.py` 这条给 biomni 自己的 LangChain
+# agent 做工具注册的 bootstrap：它在模块级 import pandas / requests / tqdm /
+# langchain_core / pydantic，于是 22 个域模块在 `import biomni.tool.<domain>` 时
+# 一起死在 `No module named 'tqdm'`。跳过这两个 `__init__.py` 之后，22 个模块里
+# 17 个可以直接 import，138/224 条工具能立刻绑定上游原码。
+#
+# 本节的职责
+# ----------
+# 不去逐个改上面那些桩函数（它们仍然是无依赖环境下的精确失败语义，测试逐字节
+# 依赖这一点），而是在文件末尾统一包一层：调用时先问 `upstream_bridge` 能不能拿到
+# 上游真实函数，能就用上游，不能就原样调用原来的桩。三种模式：
+#
+#   auto  （默认）上游可用则走上游，不可用则退回桩；装 shim
+#   local 永不绑定，行为与 2026-12-04 之前逐字节相同（回归测试用）
+#   off   同 local，并且通过 BIOMNI_BRIDGE_NO_SHIM=1 禁止安装合成包 shim
+#
+# 注意：本节所有 import 都在函数体内，因为 test_offline_tools 有一条 AST 断言要求
+# 模块级只出现 `__future__` 和 `typing`。
 
+#: 环境变量：控制上游复活模式（auto / local / off）。
+BIOMNI_UPSTREAM_BRIDGE_ENV = "BIOMNI_UPSTREAM_BRIDGE"
+
+#: 允许的模式。拼错一律按 auto 处理，不抛错（这个开关不能成为启动故障源）。
+UPSTREAM_BRIDGE_MODES: tuple[str, ...] = ("auto", "local", "off")
+
+#: 当前生效的模式；模块导入时由 install_upstream_first() 写入。
+_UPSTREAM_BRIDGE_MODE: str = "local"
+
+#: 被包装前的原始可调用对象（名字 -> 桩/镜像函数）。切回 local 时用它还原。
+_UPSTREAM_FIRST_RECORDED: dict[str, Any] = {}
+
+#: 惰性加载 upstream_bridge 的缓存：{"tried": bool, "module": module | None}。
+_UPSTREAM_BRIDGE_CACHE: dict[str, Any] = {"tried": False, "module": None}
+
+
+def _bridge_module() -> Any:
+    """返回 upstream_bridge 模块；本目录下找不到时返回 None（永不抛错）。
+
+    `offline_tools.py` 会被 `importlib.util.spec_from_file_location` 以顶层模块名
+    加载（oracle_support 就是这么做的），此时相对 import 不成立，所以这里按文件
+    路径把同目录的 `upstream_bridge.py` 挂到规范名 `upstream_bridge` 上，之后再
+    import 同一个名字的调用方会直接复用这个实例，不会出现两份缓存。
+    """
+    if _UPSTREAM_BRIDGE_CACHE["tried"]:
+        return _UPSTREAM_BRIDGE_CACHE["module"]
+
+    _UPSTREAM_BRIDGE_CACHE["tried"] = True
+    try:
+        import importlib
+        import pathlib
+        import sys as _sys
+
+        existing = _sys.modules.get("upstream_bridge")
+        if existing is not None:
+            _UPSTREAM_BRIDGE_CACHE["module"] = existing
+            return existing
+        here = str(pathlib.Path(__file__).resolve().parent)
+        if here not in _sys.path:
+            _sys.path.insert(0, here)
+        _UPSTREAM_BRIDGE_CACHE["module"] = importlib.import_module("upstream_bridge")
+    except Exception:  # noqa: BLE001 - 桥接不可用等价于"上游不可用"，不是崩溃
+        _UPSTREAM_BRIDGE_CACHE["module"] = None
+    return _UPSTREAM_BRIDGE_CACHE["module"]
+
+
+def _bridge_unavailable_reason(name: str) -> str:
+    """取上游不可用的原因文本，用于 AttributeError / 日志。"""
+    bridge = _bridge_module()
+    if bridge is None:
+        return "upstream_bridge module is not importable next to offline_tools.py"
+    try:
+        return str(bridge.status(name).get("error"))
+    except Exception:  # noqa: BLE001 - 诊断信息拿不到也不能盖住原始失败
+        return "unknown"
+
+
+def _bridge_first(name: str, recorded: Any) -> Any:
+    """优先调用上游真实实现；上游不可用时抛出与 recorded 完全一致的错误。
+
+    Args:
+        name: 上游函数名（同时是 `biomni.tool.<stem>` 里的属性名）。
+        recorded: 本文件里原来的可调用对象（桩或镜像）。为 None 时表示这个名字
+            只存在于上游，没有本地桩，此时上游不可用会抛 AttributeError。
+
+    Returns:
+        一个包装函数。`functools.wraps(recorded)` 会把 `__wrapped__` 指向原来的桩，
+        所以 `inspect.signature` 仍然拿到原来的参数表（现有测试依赖这一点）。
+    """
+
+    def tool(*args: Any, **kwargs: Any) -> Any:
+        bridge = _bridge_module()
+        if bridge is not None:
+            try:
+                return bridge.call(name, *args, **kwargs)
+            except bridge.BridgeUnavailable:
+                # 上游这条路走不通：退回记录下来的桩，于是无依赖环境的行为与
+                # 2026-12-04 之前逐字节相同（异常类型 + 文案完全一致）。
+                pass
+        if recorded is None:
+            raise AttributeError(
+                f"{name}: upstream biomni implementation unavailable "
+                f"({_bridge_unavailable_reason(name)})"
+            )
+        return recorded(*args, **kwargs)
+
+    if recorded is not None:
+        import functools
+
+        functools.wraps(recorded)(tool)
+    else:
+        tool.__name__ = name
+        tool.__qualname__ = name
+        tool.__doc__ = (
+            f"Upstream-first passthrough for {name}: calls biomni's own function when "
+            f"it is importable on this interpreter."
+        )
+    # 供 A1 能力面 / 探针脚本识别"这个名字已经接上真实上游"。
+    tool.__bioagent_upstream_name__ = name
+    tool.__bioagent_has_recorded__ = recorded is not None
+    return tool
+
+
+def install_upstream_first(mode: str | None = None) -> dict[str, str]:
+    """按模式把 `FAIL_CLOSED_TOOLS` 里的名字换成"上游优先"包装（幂等）。
+
+    Args:
+        mode: ``"auto"`` / ``"local"`` / ``"off"``；None 表示读环境变量
+            `BIOMNI_UPSTREAM_BRIDGE`，再缺省为 ``"auto"``。非法值按 ``"auto"``。
+
+    Returns:
+        ``{工具名: 状态}``，状态取 ``"upstream-first"`` / ``"local"`` /
+        ``"not_callable"``；另有两个以下划线开头的元信息键：``"_mode"``（最终生效
+        模式）和 ``"_bridge"``（upstream_bridge 是否可用）。
+    """
+    global _UPSTREAM_BRIDGE_MODE
+    import os
+
+    chosen = (mode or os.environ.get(BIOMNI_UPSTREAM_BRIDGE_ENV) or "auto").strip().lower()
+    if chosen not in UPSTREAM_BRIDGE_MODES:
+        chosen = "auto"
+
+    report: dict[str, str] = {}
+    if chosen == "off":
+        # off = local + 连合成包 shim 也不许装。写环境变量是因为 shim 的开关在
+        # upstream_bridge 里，这里不复制一份判断逻辑。
+        os.environ["BIOMNI_BRIDGE_NO_SHIM"] = "1"
+    _UPSTREAM_BRIDGE_MODE = chosen
+
+    if chosen in {"local", "off"}:
+        for tool_name, recorded in _UPSTREAM_FIRST_RECORDED.items():
+            globals()[tool_name] = recorded
+            report[tool_name] = "local"
+        report["_mode"] = chosen
+        report["_bridge"] = "bypassed"
+        return report
+
+    bridge = _bridge_module()
+    for entry in FAIL_CLOSED_TOOLS:
+        tool_name = entry["name"]
+        current = globals().get(tool_name)
+        if not callable(current):
+            report[tool_name] = "not_callable"
+            continue
+        recorded = _UPSTREAM_FIRST_RECORDED.get(tool_name)
+        if recorded is None:
+            # 记住第一次见到的原始桩，之后反复安装都从它出发，避免包装套包装。
+            recorded = current
+            _UPSTREAM_FIRST_RECORDED[tool_name] = recorded
+        globals()[tool_name] = _bridge_first(tool_name, recorded)
+        report[tool_name] = "upstream-first"
+
+    report["_mode"] = chosen
+    report["_bridge"] = "available" if bridge is not None else "missing"
+    return report
+
+
+def upstream_bridge_mode() -> str:
+    """返回当前生效的上游复活模式。"""
+    return _UPSTREAM_BRIDGE_MODE
+
+
+def upstream_status(names: Any = None) -> dict:
+    """透传 `upstream_bridge.probe()`，给探针脚本和 A1 能力面用。
+
+    Args:
+        names: 可选的名字集合；None 表示全量实测。
+
+    Returns:
+        `upstream_bridge` 的 probe 结果；桥接模块缺失时返回一个带 error 字段的
+        降级结构，而不是抛错。
+    """
+    bridge = _bridge_module()
+    if bridge is None:
+        return {
+            "schema": "bioagent.upstream-bridge/v1",
+            "error": "upstream_bridge_unavailable",
+            "modules": {},
+            "tools": {},
+            "summary": {"tools": 0, "bindable": 0, "blocked": 0},
+        }
+    return bridge.probe(names)
+
+
+def __getattr__(name: str) -> Any:
+    """让只存在于上游的名字在这个命名空间里也可达。
+
+    只有当名字不在 `globals()`、且上游 AST 里确实有同名函数时才会被调用。上游能
+    import 就返回一个"上游优先"包装（没有本地桩，所以上游中途失效会抛
+    AttributeError 并附带真实原因）；上游 import 不了就按模块级 `__getattr__` 的
+    语义直接抛 AttributeError，让 `hasattr` 保持诚实。
+    """
+    if name.startswith("_"):
+        raise AttributeError(name)
+
+    bridge = _bridge_module()
+    if bridge is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+    if name not in bridge.discover():
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+    status = bridge.status(name)
+    if not status.get("importable"):
+        raise AttributeError(
+            f"{name}: upstream biomni implementation unavailable ({status.get('error')})"
+        )
+    return _bridge_first(name, None)
+
+
+# 模块导入结束时按环境变量自动安装一次（默认 auto）。任何意外都退回 local：
+# 这个开关是能力增强，绝不能让 import offline_tools 本身失败。
+try:
+    install_upstream_first()
+except Exception:  # noqa: BLE001
+    _UPSTREAM_BRIDGE_MODE = "local"

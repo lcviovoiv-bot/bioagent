@@ -512,30 +512,70 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
       "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
     ],
   },
+  /**
+   * Examples mirror the routed toolchain assets in toolchain-integrations.ts
+   * (chain_*), grouped by what the asset actually needs at runtime rather than
+   * by which pipeline it belongs to. One deliberate divergence: AutoDock Vina is
+   * listed under external_binary, because its requirement is the `vina`
+   * executable plus PDBQT inputs — no GPU or weights.
+   */
   failClosed: [
     {
       id: "gpu",
       reason:
         "No GPU or pretrained weights: CUDA/torch inference and model download are unavailable and refused, never replaced with placeholder results.",
-      examples: ["Cellpose / nnU-Net / scVI / ESM / Transcriptformer embeddings"],
+      examples: [
+        "UCE（缺权重+torch）",
+        "State（缺权重+torch）",
+        "Transcriptformer（缺权重+torch）",
+        "ESM（缺 esm2 权重+esm/torch）",
+        "scGPT（缺权重+torch）",
+        "ChatNT（缺权重+torch）",
+        "TxGNN（缺检查点+PrimeKG）",
+        "nnU-Net（缺任务检查点+torch）",
+        "DiffDock（缺权重+torch）",
+        "Cellpose / scVI（缺权重+torch）",
+      ],
     },
     {
       id: "data_lake",
       reason:
         "The ~11 GB data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset); named datasets cannot be read offline.",
-      examples: ["DDInter, Synapse, ARCHS4, IMA atlas, CellTypist weights"],
+      examples: [
+        "IMA 图谱（缺图谱数据/端点）",
+        "ARCHS4（缺 ~30GB .h5 矩阵）",
+        "CellTypist 权重（缺模型缓存）",
+        "DDInter（缺 2.0 相互作用表）",
+      ],
     },
     {
       id: "external_network",
       reason:
         "No network namespace (--unshare-net): HTTP(S), installs and remote APIs fail; no credentials leave the process.",
-      examples: ["UniProt / NCBI / PubMed / Ensembl BioMart / Addgene / protocols.io"],
+      examples: [
+        "Synapse（缺 token+外网）",
+        "Addgene（缺外网）",
+        "Ensembl BioMart（缺外网）",
+        "UniProt / NCBI / PubMed / protocols.io（缺外网）",
+      ],
     },
     {
       id: "external_binary",
       reason:
         "Named external programs are not installed and cannot be downloaded or built offline.",
-      examples: ["MACS2, HOMER, Cell Ranger, Vina, Prokka, MUSCLE/IQTree, Nextflow, pLannotate"],
+      examples: [
+        "MACS2（缺 macs2）",
+        "HOMER（缺 findMotifsGenome.pl）",
+        "Cell Ranger（缺 cellranger）",
+        "Bismark（缺 bismark+bowtie2）",
+        "Juicer（缺 juicer_tools.jar+Java）",
+        "CNVkit（缺 cnvkit.py）",
+        "ASCAT（缺 R 包 ASCAT）",
+        "LUMPY（缺 lumpy/lumpyexpress）",
+        "SnpEff（缺 snpEff.jar+注释库）",
+        "Vina（缺 vina 可执行文件，非 GPU）",
+        "Prokka / MUSCLE / IQTree / Nextflow / pLannotate",
+      ],
     },
     {
       id: "missing_dependency",
@@ -594,13 +634,13 @@ const FAIL_CLOSED_RULES: readonly ClassifierRule[] = [
   {
     category: "data_lake",
     pattern:
-      /(data[-_ ]?lake|datalake|biomni_data|\u6570\u636e\u6e56|synapse|archs4|\bima\b|ddinter|celltypist|azimuth|singler|depmap|gtex|sgRNA_KO|txgnn_prediction|reference atlas)/i,
+      /(data[-_ ]?lake|datalake|biomni_data|\u6570\u636e\u6e56|archs4|\bima\b|ddinter|celltypist|azimuth|singler|depmap|gtex|sgRNA_KO|txgnn_prediction|reference atlas)/i,
     reason: "The data lake is not mounted; named datasets are unavailable offline.",
   },
   {
     category: "external_network",
     pattern:
-      /(https?:\/\/|\bwww\.|\brequests\b|\burllib\b|\bhttpx\b|\bcurl\b|\bwget\b|\bpip\s+install\b|\bgit\s+clone\b|\buniprot\b|\bncbi\b|\bpubmed\b|\bentrez\b|\bensembl\b|\bbiomart\b|\baddgene\b|protocols\.io|google scholar|\barxiv\b|\bkegg\b|\bstringdb\b|\bchembl\b|\bpubchem\b|\bclinicaltrials\b|\bopenfda\b|\bexternal network\b|\bnetwork access\b|\bnetwork (?:call|request|download|egress)\b|\bno network\b|\u8054\u7f51|\u5916\u7f51)/i,
+      /(https?:\/\/|\bwww\.|\brequests\b|\burllib\b|\bhttpx\b|\bcurl\b|\bwget\b|\bpip\s+install\b|\bgit\s+clone\b|\buniprot\b|\bncbi\b|\bpubmed\b|\bentrez\b|\bensembl\b|\bbiomart\b|\baddgene\b|\bsynapse\b|protocols\.io|google scholar|\barxiv\b|\bkegg\b|\bstringdb\b|\bchembl\b|\bpubchem\b|\bclinicaltrials\b|\bopenfda\b|\bexternal network\b|\bnetwork access\b|\bnetwork (?:call|request|download|egress)\b|\bno network\b|\u8054\u7f51|\u5916\u7f51)/i,
     reason: "The sandbox has no external network; remote APIs and downloads are unavailable.",
   },
   {

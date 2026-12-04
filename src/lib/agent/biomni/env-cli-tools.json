@@ -1,0 +1,132 @@
+{
+  "source": {
+    "upstream": "https://github.com/snap-stanford/Biomni",
+    "sha": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "snapshotSha": "77488682d7f687486742a19f5177a1ea37cfb698",
+    "file": "biomni_env/cli_tools_config.json",
+    "sha256": "a9194aacdb4b824ca7d32e7a06a02f48262259ebde57cd0da8cbf6ffbeccb880",
+    "vendored": "deploy/biomni-env/cli_tools_config.json",
+    "installsVia": "deploy/biomni-env/install_cli_tools.sh",
+    "note": "7 条 CLI 从上游 cli_tools_config.json 迁出，name / functionName / description / website / downloads / binaryPath / versionCommand 逐条保留上游值（snake_case 改为 camelCase，值不变）。upstream sha 取本仓库统一的 pin 400c1f3；snapshotSha 是本 checkout 里 upstream/biomni 的实际快照，2026-11-29 re-sync 未改动 biomni_env/，因此两者对这个文件等价。sha256 与 deploy/biomni-env/SHA256SUMS 中 cli_tools_config.json 一行相等。runtimeEnv / installedBy / runtimeNotes 为平台侧新增，用于回答「这套 CLI 归哪个运行时环境」和「哪个镜像里其实没有它」。"
+  },
+  "tools": [
+    {
+      "id": "plink2",
+      "name": "PLINK 2.0",
+      "functionName": "install_plink2",
+      "description": "Whole genome association analysis toolset",
+      "website": "https://www.cog-genomics.org/plink/2.0/",
+      "downloads": {
+        "linux": "https://s3.amazonaws.com/plink2-assets/alpha6/plink2_linux_avx2_20250129.zip",
+        "macos_intel": "https://s3.amazonaws.com/plink2-assets/alpha6/plink2_mac_avx2_20250129.zip",
+        "macos_arm64": "https://s3.amazonaws.com/plink2-assets/alpha6/plink2_mac_arm64_20250129.zip"
+      },
+      "binaryPath": "plink2",
+      "versionCommand": "--version",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "二进制由 env-biomni 的 install_cli_tools.sh 下载放置；ngs-cli 镜像只装了 fastp/FastQC/MultiQC/STAR/samtools，不含 plink2。gwas-v1 只对已有 summary statistics 做表级质控，不是 PLINK 关联调用。"
+    },
+    {
+      "id": "iqtree",
+      "name": "IQ-TREE",
+      "functionName": "install_iqtree",
+      "description": "Efficient phylogenetic software by maximum likelihood",
+      "website": "http://www.iqtree.org/",
+      "downloads": {
+        "linux": "https://github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iqtree-2.2.2.7-Linux.tar.gz",
+        "macos_intel": "https://github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iqtree-2.2.2.7-MacOSX.zip",
+        "macos_arm64": "https://github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iqtree-2.2.2.7-MacOSX.zip"
+      },
+      "binaryPath": "bin/iqtree2",
+      "versionCommand": "--version",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "解包后二进制在 bin/iqtree2（上游 binary_path 带前缀，不是裸 iqtree2）；由 env-biomni 的 install_cli_tools.sh 安装。ngs-cli 镜像不含 IQ-TREE，当前也没有已接通的系统发育 SKU 会调用它。"
+    },
+    {
+      "id": "gcta",
+      "name": "GCTA",
+      "functionName": "install_gcta",
+      "description": "Genome-wide Complex Trait Analysis",
+      "website": "https://yanglab.westlake.edu.cn/software/gcta/",
+      "downloads": {
+        "linux": "https://yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.4-linux-kernel-3-x86_64.zip",
+        "macos_intel": "https://yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.1-macOS-x86_64.zip",
+        "macos_arm64": "https://yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.3-macOS-arm64.zip"
+      },
+      "binaryPath": "gcta64",
+      "versionCommand": "",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "上游 version_command 为空 —— 没有可用的版本探测命令，所以读版本号必须走文件 mtime/包名，不能假装能 --version。由 env-biomni 的 install_cli_tools.sh 安装。heritability-v1 只用离线 LD score 表做表级回归，不调用 GCTA。"
+    },
+    {
+      "id": "bwa",
+      "name": "BWA",
+      "functionName": "install_bwa",
+      "description": "Burrow-Wheeler Aligner for short-read alignment",
+      "website": "https://github.com/lh3/bwa",
+      "downloads": {
+        "linux": "https://github.com/lh3/bwa.git",
+        "macos_intel": "https://github.com/lh3/bwa.git",
+        "macos_arm64": "https://github.com/lh3/bwa.git"
+      },
+      "binaryPath": "bwa",
+      "versionCommand": "",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "downloads 三项都是 git 仓库地址（上游从源码 make 构建），不是预编译包；上游 version_command 为空。边界：ngs-cli 镜像不含 bwa，ngs-analysis-v1 的文案明确「不在这里跑 BWA/GATK」，WGS/WES 的 BWA-MEM/BWA-MEM2 在天河计算节点执行。声明归属是 ngs-cli，实际安装位置是 env-biomni，两者都不是「ngs-cli 镜像里现成就有 bwa」。"
+    },
+    {
+      "id": "fasttree",
+      "name": "FastTree",
+      "functionName": "install_fasttree",
+      "description": "Approximately-Maximum-Likelihood phylogenetic trees from alignments",
+      "website": "https://morgannprice.github.io/fasttree/",
+      "downloads": {
+        "linux": "https://morgannprice.github.io/fasttree/FastTree.c",
+        "macos_intel": "https://morgannprice.github.io/fasttree/FastTree.c",
+        "macos_arm64": "https://morgannprice.github.io/fasttree/FastTree.c"
+      },
+      "binaryPath": "FastTree",
+      "versionCommand": "-help | head -n 2",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "downloads 三项都是单个 C 源文件（FastTree.c），必须在目标机编译；version_command 是管道命令 `-help | head -n 2`，不是裸参数，按字符串直接拼进 shell 才能用。ngs-cli 镜像不含 FastTree，当前没有已接通的系统发育 SKU 调用它。"
+    },
+    {
+      "id": "muscle",
+      "name": "MUSCLE",
+      "functionName": "install_muscle",
+      "description": "Multiple sequence alignment with high accuracy and performance",
+      "website": "https://github.com/rcedgar/muscle",
+      "downloads": {
+        "linux": "https://github.com/rcedgar/muscle/releases/download/v5.3/muscle-linux-x86.v5.3",
+        "macos_arm64": "https://github.com/rcedgar/muscle/releases/download/v5.3/muscle-osx-arm64.v5.3"
+      },
+      "binaryPath": "muscle",
+      "versionCommand": "-version",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "上游只有 linux 与 macos_arm64 两个下载包，**没有 macos_intel**（这是上游缺口，不是搬运遗漏）；在 intel Mac 上安装会缺这一项。ngs-cli 镜像不含 MUSCLE。"
+    },
+    {
+      "id": "homer",
+      "name": "HOMER",
+      "functionName": "install_homer",
+      "description": "Software for motif discovery and next-gen sequencing analysis",
+      "website": "http://homer.ucsd.edu/homer/",
+      "downloads": {
+        "linux": "http://homer.ucsd.edu/homer/configureHomer.pl",
+        "macos_intel": "http://homer.ucsd.edu/homer/configureHomer.pl",
+        "macos_arm64": "http://homer.ucsd.edu/homer/configureHomer.pl"
+      },
+      "binaryPath": "bin/findMotifs.pl",
+      "versionCommand": "-h",
+      "runtimeEnv": "ngs-cli",
+      "installedBy": "env-biomni",
+      "runtimeNotes": "downloads 三项都是配置脚本 configureHomer.pl（不是二进制包）；binary_path 指向 bin/findMotifs.pl 而不是 homer 主程序。安装后还需联网下载 motif 库。chipseq-v1 只汇总已调用的 narrowPeak/BED，不跑 HOMER motif 发现。"
+    }
+  ]
+}

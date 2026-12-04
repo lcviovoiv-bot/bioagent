@@ -1,0 +1,554 @@
+"""Tests for the upstream-biomni bridge (``upstream_bridge.py``).
+
+What is under test
+------------------
+``upstream_bridge`` is what turns "125 fail-closed entries with invented
+ModuleNotFoundError strings" into "run biomni's own code when it can actually be
+imported". It does that with a synthetic package shim (empty ``biomni`` /
+``biomni.tool`` modules whose ``__path__`` points at the real directories), which
+is why the interesting assertions are about *measurement*:
+
+* the AST discovery really finds the vendored functions (~227) without importing
+  anything,
+* ``signature()`` works on an interpreter where the module cannot be imported,
+* ``status()`` reports the **real** import error instead of a guess,
+* the shim is idempotent and can be switched off by environment variable,
+* ``call()`` preserves the original exception object (``.original_error``),
+* ``offline_tools.install_upstream_first("local")`` restores the pre-revival
+  behaviour byte for byte, and ``"auto"`` really rebinds every fail-closed name,
+* ``upstream_bridge.py`` itself imports only the standard library at module scope
+  (same rule ``test_layera_p0_lazy_imports.py`` enforces for the worker layer).
+
+Everything here is standard library only and works on a bare interpreter with no
+third-party packages at all: the bridge only measures, it never requires numpy or
+pandas to be present.
+
+Run (either interpreter):
+
+    python -m unittest test_upstream_bridge -v
+    D:/biomni-parity-venv/Scripts/python.exe -m unittest test_upstream_bridge -v
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+BRIDGE_PATH = HERE / "upstream_bridge.py"
+OFFLINE_TOOLS_PATH = HERE / "offline_tools.py"
+
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import upstream_bridge as bridge  # noqa: E402
+
+#: 这 7 个上游函数确实没有参数，``signature()`` 返回空列表是正确结果，不是解析失败。
+ZERO_ARG_FUNCTIONS = frozenset(
+    {
+        "get_gene_set_enrichment_analysis_supported_database_list",
+        "list_glycoengineering_resources",
+        "get_pylabrobot_documentation_liquid",
+        "get_pylabrobot_documentation_material",
+        "get_oligo_annealing_protocol",
+        "get_captured_plots",
+        "clear_captured_plots",
+    }
+)
+
+ALLOWED_KINDS = {"pos", "pos_or_kw", "kw", "var_pos", "var_kw"}
+
+_MIRROR = {"module": None, "mode": "local"}
+
+
+def setUpModule() -> None:
+    """记住进入本模块时的复活模式，退出时还原，避免污染同进程的其它测试模块。"""
+    load_mirror()
+    _MIRROR["mode"] = _MIRROR["module"].upstream_bridge_mode()
+
+
+def tearDownModule() -> None:
+    """还原模式：其它测试模块（C 批、oracle）按各自需要重新设置。"""
+    if _MIRROR["module"] is not None:
+        _MIRROR["module"].install_upstream_first(_MIRROR["mode"])
+
+
+def load_mirror():
+    """Load ``offline_tools.py`` by path (its directory is not a package)."""
+    if _MIRROR["module"] is not None:
+        return _MIRROR["module"]
+    spec = importlib.util.spec_from_file_location("upstream_bridge_test_mirror", OFFLINE_TOOLS_PATH)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    _MIRROR["module"] = module
+    return module
+
+
+def blocked_tool_names() -> list[str]:
+    """Tools whose upstream module cannot be imported on this interpreter."""
+    return sorted(name for name, info in bridge.discover().items() if not bridge.status(name)["importable"])
+
+
+def bound_tool_names() -> list[str]:
+    """Tools whose upstream module *can* be imported on this interpreter."""
+    return sorted(name for name, info in bridge.discover().items() if bridge.status(name)["importable"])
+
+
+# --------------------------------------------------------------------------- #
+# discovery
+# --------------------------------------------------------------------------- #
+class DiscoveryTests(unittest.TestCase):
+    def test_finds_at_least_200_functions(self):
+        found = bridge.discover()
+        self.assertGreaterEqual(
+            len(found), 200, f"只发现 {len(found)} 个上游函数，AST 扫描可能失效了"
+        )
+
+    def test_known_functions_are_found_in_their_domains(self):
+        found = bridge.discover()
+        self.assertIn("design_primer", found)
+        self.assertEqual(found["design_primer"]["module"], "biomni.tool.molecular_biology")
+
+        systems_biology = [name for name, info in found.items() if info["stem"] == "systems_biology"]
+        self.assertTrue(systems_biology, "systems_biology 里一个函数都没扫到")
+        for name in systems_biology:
+            self.assertEqual(found[name]["module"], "biomni.tool.systems_biology")
+
+    def test_every_entry_points_at_a_real_source_line(self):
+        for name, info in bridge.discover().items():
+            with self.subTest(tool=name):
+                path = Path(info["path"])
+                self.assertTrue(path.is_file(), f"{name}: {path} 不存在")
+                self.assertGreaterEqual(info["lineno"], 1, f"{name}: 行号不合法")
+
+    def test_duplicates_are_reported_not_raised(self):
+        duplicates = bridge.discover_duplicates()
+        self.assertIsInstance(duplicates, dict)
+        for name, modules in duplicates.items():
+            with self.subTest(tool=name):
+                self.assertGreaterEqual(len(modules), 2)
+                self.assertEqual(modules[0], bridge.discover()[name]["module"])
+
+    def test_private_and_bootstrap_files_are_skipped(self):
+        found = bridge.discover()
+        self.assertFalse([name for name in found if name.startswith("_")])
+        stems = {info["stem"] for info in found.values()}
+        self.assertNotIn("__init__", stems)
+        self.assertNotIn("tool_registry", stems)
+
+
+# --------------------------------------------------------------------------- #
+# signatures
+# --------------------------------------------------------------------------- #
+class SignatureTests(unittest.TestCase):
+    def test_every_function_yields_a_parameter_table(self):
+        found = bridge.discover()
+        empty: list[str] = []
+        for name in found:
+            with self.subTest(tool=name):
+                params = bridge.signature(name)
+                self.assertIsInstance(params, list, f"{name}: signature() 必须返回列表")
+                if not params:
+                    empty.append(name)
+                    continue
+                self.assertIsInstance(params[0], dict)
+                self.assertIsInstance(params[0]["name"], str)
+                self.assertTrue(params[0]["name"], f"{name}: 首个参数名为空")
+        # 只有真正零参数的函数才允许返回空表；数量一变就说明 AST 解析退化了。
+        self.assertEqual(sorted(empty), sorted(ZERO_ARG_FUNCTIONS))
+
+    def test_parameter_entries_have_known_kinds_and_defaults(self):
+        for name in bridge.discover():
+            for entry in bridge.signature(name):
+                with self.subTest(tool=name, param=entry.get("name")):
+                    self.assertEqual(set(entry), {"name", "kind", "has_default"})
+                    self.assertIn(entry["kind"], ALLOWED_KINDS)
+                    self.assertIsInstance(entry["has_default"], bool)
+
+    def test_required_and_optional_parameters_are_marked_correctly(self):
+        params = bridge.signature("design_primer")
+        self.assertEqual(params[0]["name"], "sequence")
+        self.assertFalse(params[0]["has_default"], "sequence 是必填参数")
+        by_name = {entry["name"]: entry for entry in params}
+        self.assertTrue(by_name["primer_length"]["has_default"], "primer_length 有默认值")
+        self.assertFalse(by_name["start_pos"]["has_default"], "start_pos 是必填参数")
+
+    def test_unknown_name_returns_empty_without_raising(self):
+        self.assertEqual(bridge.signature("this_tool_does_not_exist"), [])
+        self.assertEqual(bridge.signature(""), [])
+
+
+# --------------------------------------------------------------------------- #
+# status / resolve / available
+# --------------------------------------------------------------------------- #
+class StatusTests(unittest.TestCase):
+    def test_status_is_truthful_for_every_function(self):
+        for name in sorted(bridge.discover()):
+            with self.subTest(tool=name):
+                report = bridge.status(name)
+                self.assertEqual(report["name"], name)
+                self.assertEqual(
+                    set(report), {"name", "module", "importable", "error", "strategy", "signature"}
+                )
+                if report["importable"]:
+                    self.assertIsNone(report["error"], f"{name}: 可导入却带着 error")
+                    self.assertIn(report["strategy"], {"shim", "package"})
+                    self.assertIsNotNone(bridge.resolve(name))
+                    self.assertTrue(bridge.available(name))
+                else:
+                    self.assertIsNotNone(report["error"], f"{name}: 不可导入却没有 error")
+                    self.assertIsNone(bridge.resolve(name))
+                    self.assertFalse(bridge.available(name))
+
+    def test_blocked_tool_carries_the_real_import_error(self):
+        blocked = blocked_tool_names()
+        if not blocked:
+            self.skipTest("这台解释器上 22 个上游模块全都能 import，没有阻塞样本")
+        for name in blocked[:5]:
+            with self.subTest(tool=name):
+                report = bridge.status(name)
+                self.assertFalse(report["importable"])
+                self.assertRegex(
+                    report["error"],
+                    r"^[A-Za-z_][A-Za-z0-9_.]*(Error|Exception|Interrupt): ",
+                    f"{name}: error 应是真实的异常类型 + 文案",
+                )
+
+    def test_unmapped_name_is_reported_instead_of_guessed(self):
+        report = bridge.status("create_registration_visualization")
+        self.assertIsNone(report["module"])
+        self.assertFalse(report["importable"])
+        self.assertTrue(str(report["error"]).startswith("unmapped:"))
+        self.assertEqual(report["signature"], [])
+
+    def test_unknown_name_status_does_not_raise(self):
+        report = bridge.status("no_such_biomni_tool")
+        self.assertFalse(report["importable"])
+        self.assertIsNone(report["module"])
+
+
+# --------------------------------------------------------------------------- #
+# shim
+# --------------------------------------------------------------------------- #
+class ShimTests(unittest.TestCase):
+    def test_install_shim_is_idempotent(self):
+        first = bridge.install_shim()
+        biomni = sys.modules.get("biomni")
+        tool = sys.modules.get("biomni.tool")
+        second = bridge.install_shim()
+
+        self.assertIn(first["shim"], {"installed", "present", "skipped"})
+        self.assertEqual(second["shim"], "present", f"第二次安装应当报告 present，实际 {second}")
+        self.assertIs(sys.modules.get("biomni"), biomni, "重复安装不得替换已注入的包")
+        self.assertIs(sys.modules.get("biomni.tool"), tool)
+
+    def test_shim_modules_hold_the_real_directories(self):
+        bridge.install_shim()
+        biomni = sys.modules["biomni"]
+        tool = sys.modules["biomni.tool"]
+        self.assertTrue(getattr(biomni, "__bridge_shim__", False), "biomni 必须是合成包")
+        self.assertTrue(getattr(tool, "__bridge_shim__", False), "biomni.tool 必须是合成包")
+        self.assertIsNone(getattr(biomni, "__file__", None), "合成包不能带 __file__，否则会被当成真包")
+        self.assertEqual([Path(p).name for p in biomni.__path__], ["biomni"])
+        self.assertEqual([Path(p).name for p in tool.__path__], ["tool"])
+        self.assertEqual(Path(biomni.__path__[0]).resolve(), bridge.package_root())
+        self.assertEqual(Path(tool.__path__[0]).resolve(), bridge.tool_root())
+
+    def test_no_shim_env_var_disables_injection(self):
+        """``BIOMNI_BRIDGE_NO_SHIM=1`` 时不注入合成包，改用普通 import。
+
+        必须在子进程里测：本进程已经装了 shim，移除它会污染同进程的其它用例。
+        """
+        script = "\n".join(
+            [
+                "import json, sys",
+                f"sys.path.insert(0, {str(HERE)!r})",
+                "import upstream_bridge as b",
+                "report = b.install_shim()",
+                "status = b.status('design_primer')",
+                "print(json.dumps({'shim': report['shim'], 'reason': report['reason'],",
+                "                  'biomni_in_modules': 'biomni' in sys.modules,",
+                "                  'importable': status['importable'],",
+                "                  'error': status['error']}))",
+            ]
+        )
+        env = dict(os.environ)
+        env["BIOMNI_BRIDGE_NO_SHIM"] = "1"
+        env.pop("BIOMNI_TOOL_ROOT", None)
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=120,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout.strip().splitlines()[-1])
+        self.assertEqual(payload["shim"], "disabled")
+        self.assertIn("BIOMNI_BRIDGE_NO_SHIM", payload["reason"])
+        self.assertFalse(payload["biomni_in_modules"], "关掉 shim 后不应注入 biomni")
+        # 真包没装（vendored 源码不在 sys.path 上），所以这个工具必然不可导入。
+        self.assertFalse(payload["importable"])
+        self.assertTrue(payload["error"], "不可导入时必须给出真实原因")
+
+
+# --------------------------------------------------------------------------- #
+# probe / call
+# --------------------------------------------------------------------------- #
+class ProbeTests(unittest.TestCase):
+    def test_probe_measures_every_discovered_tool(self):
+        report = bridge.probe()
+        self.assertEqual(report["schema"], bridge.SCHEMA)
+        self.assertEqual(set(report) >= {"schema", "toolRoot", "python", "modules", "tools", "summary"}, True)
+        self.assertEqual(len(report["tools"]), len(bridge.discover()))
+        self.assertEqual(report["summary"]["tools"], len(bridge.discover()))
+        self.assertEqual(
+            report["summary"]["bindable"] + report["summary"]["blocked"],
+            len(report["tools"]),
+        )
+        for stem, module in report["modules"].items():
+            with self.subTest(module=stem):
+                self.assertEqual(module["module"], f"biomni.tool.{stem}")
+                if module["importable"]:
+                    self.assertIsNone(module["error"])
+                else:
+                    self.assertTrue(module["error"])
+
+    def test_probe_accepts_an_explicit_subset(self):
+        report = bridge.probe(["design_primer", "no_such_tool"])
+        self.assertEqual(sorted(report["tools"]), ["design_primer", "no_such_tool"])
+        self.assertIsNone(report["tools"]["no_such_tool"]["module"])
+        self.assertFalse(report["tools"]["no_such_tool"]["importable"])
+
+    def test_probe_output_is_json_serialisable(self):
+        # 探针脚本要把 probe() 直接写进 data/biomni-tools/*.json。
+        json.dumps(bridge.probe(["design_primer"]))
+
+
+class CallTests(unittest.TestCase):
+    def test_bridge_unavailable_has_name_reason_and_original_error(self):
+        blocked = blocked_tool_names()
+        if not blocked:
+            self.skipTest("这台解释器上所有上游模块都能 import，没有可触发 BridgeUnavailable 的样本")
+        name = blocked[0]
+        with self.assertRaises(bridge.BridgeUnavailable) as caught:
+            bridge.call(name)
+        error = caught.exception
+        self.assertEqual(error.name, name)
+        self.assertTrue(error.reason.startswith("module_import_failed:"), error.reason)
+        self.assertIsInstance(error.original_error, BaseException)
+        self.assertIsInstance(error.original_error, ImportError)
+        # 原始异常的文案必须保留，否则调用方拿不到真实原因。
+        self.assertIn(str(error.original_error), str(error))
+
+    def test_manual_bridge_unavailable_keeps_its_attributes(self):
+        original = ModuleNotFoundError("No module named 'torch'")
+        error = bridge.BridgeUnavailable("liftover_coordinates", "module_import_failed:genetics", original)
+        self.assertEqual(error.name, "liftover_coordinates")
+        self.assertEqual(error.reason, "module_import_failed:genetics")
+        self.assertIs(error.original_error, original)
+        self.assertIn("No module named 'torch'", str(error))
+
+    def test_unmapped_call_raises_bridge_unavailable(self):
+        with self.assertRaises(bridge.BridgeUnavailable) as caught:
+            bridge.call("this_tool_does_not_exist")
+        self.assertEqual(caught.exception.reason, "unmapped")
+        self.assertIsNone(caught.exception.original_error)
+
+    def test_call_runs_the_upstream_function_verbatim(self):
+        """上游可导入时，`call()` 就是原样调用，返回值来自 biomni 自己的代码。"""
+        if not bridge.available("get_captured_plots"):
+            self.skipTest("support_tools 在这台解释器上不可导入")
+        first = bridge.call("get_captured_plots")
+        second = bridge.call("get_captured_plots")
+        self.assertIsInstance(first, list)
+        self.assertIsInstance(second, list)
+        self.assertIsNot(first, second, "上游返回的是 list 副本，不该是同一个对象")
+        self.assertEqual(first, second)
+
+
+# --------------------------------------------------------------------------- #
+# offline_tools wiring
+# --------------------------------------------------------------------------- #
+class OfflineToolsWiringTests(unittest.TestCase):
+    def setUp(self):
+        self.mirror = load_mirror()
+
+    def test_local_mode_restores_the_pre_revival_failures(self):
+        """local 模式下三条代表性失败与 2026-12-04 之前逐字节相同。"""
+        report = self.mirror.install_upstream_first("local")
+        self.assertEqual(report["_mode"], "local")
+        self.assertEqual(self.mirror.upstream_bridge_mode(), "local")
+
+        with self.assertRaises(ModuleNotFoundError) as caught:
+            self.mirror.predict_admet_properties(["CCO"])
+        self.assertEqual(str(caught.exception), "No module named 'DeepPurpose'")
+
+        with self.assertRaises(ModuleNotFoundError) as caught:
+            self.mirror.map_to_ima_interpret_scRNA("a.h5ad", "b.h5ad")
+        self.assertEqual(str(caught.exception), "No module named 'esm'")
+
+        with self.assertRaises(FileNotFoundError) as caught:
+            self.mirror.run_autosite()
+        self.assertIn("prepare_receptor", str(caught.exception))
+
+    def test_local_mode_keeps_the_original_signature(self):
+        """包装不会丢签名：``inspect.signature`` 顺着 ``__wrapped__`` 拿到桩的签名。"""
+        import inspect
+
+        self.mirror.install_upstream_first("local")
+        self.assertEqual(
+            list(inspect.signature(self.mirror.predict_admet_properties).parameters),
+            ["smiles_list", "ADMET_model_type"],
+        )
+
+    def test_auto_mode_wraps_every_fail_closed_name(self):
+        report = self.mirror.install_upstream_first("auto")
+        self.assertEqual(report["_mode"], "auto")
+        self.assertEqual(report["_bridge"], "available", "本目录下应能加载 upstream_bridge")
+
+        wrapped = 0
+        for entry in self.mirror.FAIL_CLOSED_TOOLS:
+            name = entry["name"]
+            with self.subTest(tool=name):
+                function = getattr(self.mirror, name)
+                self.assertTrue(callable(function), f"{name}: 必须是可调用对象")
+                self.assertEqual(
+                    getattr(function, "__bioagent_upstream_name__", None),
+                    name,
+                    f"{name}: auto 模式下必须被上游优先包装替换",
+                )
+                self.assertIsNotNone(
+                    getattr(function, "__wrapped__", None),
+                    f"{name}: 包装必须保留 __wrapped__ 指向原桩",
+                )
+                wrapped += 1
+        self.assertEqual(
+            wrapped, len(self.mirror.FAIL_CLOSED_TOOLS), "所有 fail-closed 条目都应被包装"
+        )
+
+    def test_auto_mode_still_fails_exactly_where_upstream_is_unimportable(self):
+        """上游 import 不了的名字，auto 模式的行为必须和 local 完全一致。"""
+        self.mirror.install_upstream_first("auto")
+        revived = {
+            entry["name"] for entry in self.mirror.FAIL_CLOSED_TOOLS if bridge.available(entry["name"])
+        }
+        checked = 0
+        for entry in self.mirror.FAIL_CLOSED_TOOLS:
+            name = entry["name"]
+            if name in revived:
+                continue
+            checked += 1
+            with self.subTest(tool=name):
+                # 这些桩的失败文案是条目自己记录的，auto 模式不得改变它。
+                with self.assertRaises(BaseException) as caught:
+                    getattr(self.mirror, name)()
+                self.assertNotIsInstance(caught.exception, bridge.BridgeUnavailable)
+                self.assertIn(
+                    type(caught.exception).__name__,
+                    {"ModuleNotFoundError", "FileNotFoundError", "ValueError", "ConnectionError"},
+                )
+        self.assertGreater(checked, 0, "至少应有一条名字在上游不可导入时仍然精确失败")
+
+    def test_namespace_reaches_every_discovered_upstream_name(self):
+        """`offline_tools` 的命名空间对上游 224 个名字必须全部可达。
+
+        三种情形都算"可达"，但都必须有确定的答案：
+        * 名字本来就在 `globals()` 里（镜像或桩）→ 必须是可调用对象；
+        * 名字只在 globals 里、且上游可导入 → `__getattr__` 给出上游优先包装；
+        * 名字只在 globals 里、且上游 import 不了 → `__getattr__` 抛 AttributeError
+          并带上真实原因（让 `hasattr` 保持诚实，而不是返回一个必然失败的假函数）。
+        """
+        self.mirror.install_upstream_first("auto")
+        declared = set(vars(self.mirror))
+        for name in sorted(bridge.discover()):
+            with self.subTest(tool=name):
+                if name in declared:
+                    self.assertTrue(
+                        callable(vars(self.mirror)[name]),
+                        f"{name}: globals 里的同名对象必须可调用",
+                    )
+                    continue
+                if bridge.available(name):
+                    self.assertTrue(
+                        callable(getattr(self.mirror, name)),
+                        f"{name}: 上游可导入时必须能从 offline_tools 取到",
+                    )
+                else:
+                    with self.assertRaises(AttributeError) as caught:
+                        getattr(self.mirror, name)
+                    self.assertIn(name, str(caught.exception))
+                    self.assertIn("unavailable", str(caught.exception))
+
+    def test_unknown_attribute_still_raises_attribute_error(self):
+        with self.assertRaises(AttributeError):
+            self.mirror.__totally_made_up_attribute__
+
+    def test_upstream_status_passes_the_probe_through(self):
+        report = self.mirror.upstream_status(["design_primer"])
+        self.assertEqual(report["schema"], bridge.SCHEMA)
+        self.assertEqual(sorted(report["tools"]), ["design_primer"])
+        self.assertIn("summary", report)
+
+
+# --------------------------------------------------------------------------- #
+# import hygiene
+# --------------------------------------------------------------------------- #
+class ImportHygieneTests(unittest.TestCase):
+    """`upstream_bridge.py` 模块级只允许标准库 import（worker 层的硬规则）。"""
+
+    def _tree(self) -> ast.Module:
+        return ast.parse(BRIDGE_PATH.read_text(encoding="utf-8"), filename=str(BRIDGE_PATH))
+
+    @staticmethod
+    def _imported_names(node: ast.AST) -> set[str]:
+        names: set[str] = set()
+        for child in ast.walk(node):
+            if isinstance(child, ast.Import):
+                names.update(alias.name.split(".")[0] for alias in child.names)
+            elif isinstance(child, ast.ImportFrom) and child.module:
+                names.add(child.module.split(".")[0])
+        return names
+
+    def test_module_level_imports_are_stdlib_only(self):
+        top_level: set[str] = set()
+        for node in self._tree().body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                top_level |= self._imported_names(node)
+        allowed = set(sys.stdlib_module_names) | {"__future__"}
+        self.assertEqual(
+            sorted(top_level - allowed),
+            [],
+            f"upstream_bridge.py 在模块级 import 了非标准库模块：{sorted(top_level - allowed)}",
+        )
+        self.assertIn("typing", top_level)
+
+    def test_module_imports_without_any_third_party_package(self):
+        """在 `-S`（无 site-packages）下也必须能 import 本模块。"""
+        probe = (
+            "import sys;"
+            f"sys.path.insert(0, {str(HERE)!r});"
+            "import upstream_bridge as b;"
+            "print(len(b.discover()))"
+        )
+        completed = subprocess.run(
+            [sys.executable, "-S", "-c", probe],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertGreaterEqual(int(completed.stdout.strip().splitlines()[-1]), 200)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

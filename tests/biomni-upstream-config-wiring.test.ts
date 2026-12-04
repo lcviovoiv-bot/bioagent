@@ -9,7 +9,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { kernelA1Config } from "../src/lib/agent/biomni/a1-kernel-transport";
-import { biomniDataLakeCatalog } from "../src/lib/agent/biomni/data-lake";
+import { biomniDataLakeCatalog, biomniUpstreamDataLakeCatalog } from "../src/lib/agent/biomni/data-lake";
 import { resolveLlmConfig } from "../src/lib/agent/llm-client";
 
 const TOKEN = "k".repeat(40);
@@ -35,16 +35,20 @@ describe("BIOMNI_TIMEOUT_SECONDS drives the execution timeout", () => {
 });
 
 describe("BIOMNI_COMMERCIAL_MODE switches the lake catalog", () => {
+  // 只数上游 env_desc.py 的条目：平台补充项（data-lake-platform-supplement.json，5 条）
+  // 不参与上游 1:1 parity，确认它们在生效目录里但仍然可分账。
   it("keeps the full upstream list (76) when commercial mode is off", () => {
-    const catalog = biomniDataLakeCatalog({});
+    const catalog = biomniUpstreamDataLakeCatalog({});
     assert.equal(catalog.length, 76);
     // 完整清单里必须还能看到非商用资源，否则「关」等于没关。
     assert.ok(catalog.some((entry) => entry.id === "DisGeNET.parquet"));
     assert.ok(catalog.some((entry) => entry.id === "omim.parquet"));
+    // 生效目录 = 上游 76 + 平台补充 5。
+    assert.equal(biomniDataLakeCatalog({}).length, 81);
   });
 
   it("drops exactly the 35 entries upstream excludes in commercial mode", () => {
-    const catalog = biomniDataLakeCatalog({ BIOMNI_COMMERCIAL_MODE: "true" });
+    const catalog = biomniUpstreamDataLakeCatalog({ BIOMNI_COMMERCIAL_MODE: "true" });
     assert.equal(catalog.length, 41);
     // 逐条核对上游 env_desc_cm.py 与 env_desc.py 的差集代表项。
     for (const id of [
@@ -60,6 +64,11 @@ describe("BIOMNI_COMMERCIAL_MODE switches the lake catalog", () => {
     }
     // 商用许可内的资源不能被误删。
     assert.ok(catalog.some((entry) => entry.id === "affinity_capture-ms.parquet"));
+    // 平台补充项同样受商用过滤：DDInter 归并表被排除，其余 4 条保留。
+    const merged = biomniDataLakeCatalog({ BIOMNI_COMMERCIAL_MODE: "true" });
+    assert.equal(merged.length, 45);
+    assert.equal(merged.some((entry) => entry.id === "ddinter_2.0_all_interactions.csv"), false);
+    assert.ok(merged.some((entry) => entry.id === "archs4/human_gene_v2.latest.h5"));
   });
 });
 
