@@ -148,4 +148,23 @@ describe("strict A1 loop", () => {
       assert.match(observation.text, /ok="false"/);
     }
   });
+
+  it("summarizes an interrupted turn instead of a bare stop", async () => {
+    const c = completer([
+      "<think>one</think><execute>print(1)</execute>",
+      "<think>two</think><execute>print(2)</execute>",
+    ]);
+    const result = await runBiomniA1({
+      query: "walk me through it",
+      complete: c.fn,
+      executor: executor(),
+      maxRounds: 2,
+    });
+    assert.equal(result.error, "a1_round_limit:2");
+    assert.match(result.answer, /reached the maximum number of steps/);
+    assert.match(result.answer, /Task: walk me through it/);
+    assert.match(result.answer, /Steps executed: 2/);
+    assert.match(result.answer, /Last step: /);
+    assert.doesNotMatch(result.answer, /round limit/i);
+  });
 });
