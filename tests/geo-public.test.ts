@@ -51,7 +51,11 @@ describe("GEO public facts", () => {
     const layout = read("src/components/layout/public-site.tsx");
     assert.match(layout, /<AuthNav home=\{current === "home"\}/);
     assert.match(read("src/components/layout/auth-nav.tsx"), /href=\{home \? "#signin" : "\/login"\}/);
-    assert.match(layout, /aria-label="页脚"/);
+    // 页脚已拆成三个分区导航，每个分区都必须有自己的无障碍名；单一的
+    // `aria-label="页脚"` 已不存在，按分区逐个断言，避免结构回退成无名导航。
+    for (const section of ["页脚产品", "页脚资源", "页脚合规"]) {
+      assert.match(layout, new RegExp(`aria-label="${section}"`), section);
+    }
     for (const file of ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
       assert.match(read(file), /<PublicSite/);
     }
