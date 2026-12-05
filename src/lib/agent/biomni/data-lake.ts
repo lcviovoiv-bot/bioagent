@@ -1,7 +1,9 @@
 /**
  * Biomni data lake bridge for BioAgent.
  *
- * Upstream Biomni stores ~11GB of curated reference files under
+ * Upstream Biomni stores 15.05 GB (15,050,945,988 B over 76 files, measured
+ * 2026-12-05 -- see `data/biomni-data-lake/manifest.json`) of curated reference
+ * files under
  * `{BIOMNI_PATH}/biomni_data/data_lake/` (see `upstream/biomni/biomni/env_desc.py`).
  * Many `biomni.tool.*` Python functions take an explicit `data_lake_path`.
  *

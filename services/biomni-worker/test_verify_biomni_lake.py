@@ -332,10 +332,109 @@ class HelperTest(unittest.TestCase):
     def test_human_bytes(self) -> None:
         self.assertEqual(lake._human_bytes(0), "0 B")
         self.assertIn("GB", lake._human_bytes(11 * 1024**3))
+        # 十进制口径：76 个对象实测合计 15,050,945,988 B 必须读作 15.05 GB，
+        # 而不是按 1024 折算出的 14.02（那是 GiB，仓库文档说的是 GB）。
+        self.assertEqual(lake._human_bytes(15050945988), "15.05 GB")
 
     def test_utc_stamps(self) -> None:
         self.assertRegex(lake.utc_stamp(0), r"^\d{8}T\d{6}Z$")
         self.assertRegex(lake.utc_iso(0), r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+
+
+class DiskRedLineTest(unittest.TestCase):
+    """``--fill`` must never materialise an object: the lake is 15 GB, disk is 17 GB.
+
+    This is a source-level guard on purpose. A behavioural test cannot prove the
+    absence of a scratch copy for a 6.25 GB object, but a scan can prove the
+    script has no ``tempfile`` / ``/tmp`` / spooling path to reach for.
+    """
+
+    def setUp(self) -> None:
+        self.source = SCRIPT_PATH.read_text(encoding="utf-8")
+
+    def test_no_tempfile_or_tmp_scratch(self) -> None:
+        # 只查「有没有真的用」，不查文档里提到这些词（docstring 里写了这条红线本身）。
+        for forbidden in ("import tempfile", "tempfile.", "NamedTemporaryFile", "mkstemp", "TemporaryDirectory"):
+            self.assertNotIn(forbidden, self.source, f"{forbidden} must not appear in the filler")
+
+    def test_no_hardcoded_tmp_path(self) -> None:
+        self.assertNotIn("/tmp/", self.source)
+        self.assertNotIn("TMPDIR", self.source)
+
+    def test_streaming_reads_in_bounded_chunks(self) -> None:
+        # 1 MiB chunks: the whole 6.25 GB object passes through memory 1 MiB at a time.
+        self.assertEqual(lake.CHUNK, 1 << 20)
+        self.assertIn("response.read(CHUNK)", self.source)
+
+    def test_only_o_n_writes(self) -> None:
+        # The script writes exactly three artefacts, all O(number of resources).
+        for artefact in ("def write_manifest", "def write_license_pending", "class EvidenceWriter"):
+            self.assertIn(artefact, self.source)
+
+
+class LicensePendingTest(unittest.TestCase):
+    """The open license question must be recorded per dataset, not summarised away."""
+
+    def test_render_lists_every_resource_as_pending(self) -> None:
+        doc = _doc(3)
+        text = lake.render_license_pending(doc)
+        self.assertIn("Rows: 3 (all pending)", text)
+        for resource in doc["resources"]:
+            self.assertIn(f"| {resource['id']} | parquet | pending |", text)
+
+    def test_render_never_invents_a_license(self) -> None:
+        doc = _doc(2)
+        doc["resources"][0]["license"] = "CC-BY-4.0"
+        text = lake.render_license_pending(doc)
+        # 表里只允许 pending：即使有人往 manifest 塞了 license，也要先把来源说清楚。
+        self.assertEqual(text.count("| pending |"), 2)
+        self.assertNotIn("CC-BY-4.0", text)
+
+    def test_write_is_idempotent(self) -> None:
+        doc = _doc(2)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / lake.LICENSE_PENDING_NAME
+            self.assertTrue(lake.write_license_pending(path, doc))
+            self.assertFalse(lake.write_license_pending(path, doc))
+            self.assertTrue(path.read_text(encoding="utf-8").endswith("| pending |\n"))
+
+    def test_repo_file_matches_the_manifest(self) -> None:
+        """The committed table must be exactly what the current manifest renders."""
+        committed = (MANIFEST_PATH.parent / lake.LICENSE_PENDING_NAME).read_text(encoding="utf-8")
+        doc = lake.load_manifest(MANIFEST_PATH)
+        self.assertEqual(committed, lake.render_license_pending(doc))
+
+
+class RealManifestTest(unittest.TestCase):
+    """Pin the measured facts about the shipped manifest (the PR's claims)."""
+
+    def setUp(self) -> None:
+        self.doc = lake.load_manifest(MANIFEST_PATH)
+
+    def test_total_bytes_matches_the_pr_claim(self) -> None:
+        total = sum(int(r["sizeBytes"]) for r in self.doc["resources"])
+        self.assertEqual(total, 15050945988)
+        self.assertEqual(lake._human_bytes(total), "15.05 GB")
+
+    def test_every_hash_is_lowercase_hex_64(self) -> None:
+        for resource in self.doc["resources"]:
+            self.assertRegex(resource["sha256"], r"^[0-9a-f]{64}$", resource["id"])
+            self.assertGreater(resource["sizeBytes"], 0, resource["id"])
+
+    def test_verified_true_only_because_all_76_are_locked(self) -> None:
+        self.assertTrue(self.doc["verified"])
+        self.assertEqual(lake.coverage_of(self.doc)["measured"], 76)
+        # 拿掉任意一条，同一判据必须给 false（verified 不是手填的开关）。
+        doc = json.loads(json.dumps(self.doc))
+        doc["resources"][0]["sha256"] = None
+        doc["resources"][0]["sizeBytes"] = None
+        coverage = lake.finalise(doc, None)
+        self.assertEqual(coverage["measured"], 75)
+        self.assertFalse(doc["verified"])
+        self.assertIn("75/76", doc["note"])
+
+    def test_license_still_null_for_every_resource(self) -> None:
+        self.assertTrue(all(r["license"] is None for r in self.doc["resources"]))
 
 
 if __name__ == "__main__":

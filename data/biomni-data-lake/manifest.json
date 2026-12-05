@@ -3,7 +3,7 @@
   "source": "upstream/biomni/biomni/env_desc.py data_lake_dict (T01-locked)",
   "s3Root": "https://biomni-release.s3.amazonaws.com/data_lake",
   "verified": true,
-  "note": "sha256/sizeBytes are measured, never invented: scripts/verify-biomni-lake.py --fill streams each object from the S3 origin and hashes it in flight (evidence: data/biomni-data-lake/evidence/lake-hashes-20261205T084803Z.jsonl). Coverage 76/76 resources; verified=true because every one is locked. verified only means 'the hash is locked', not 're-hashed on this disk' -- the on-disk comparison is verifyLakeManifest()/--verify against that evidence. license stays null on purpose -- the upstream release bucket publishes no per-dataset license, so none is guessed (pending gate, see docs/biomni-parity).",
+  "note": "sha256/sizeBytes are measured, never invented: scripts/verify-biomni-lake.py --fill streams each object from the S3 origin and hashes it in flight (evidence: data/biomni-data-lake/evidence/lake-hashes-20261205T084803Z.jsonl). Coverage 76/76 resources; verified=true because every one is locked. verified only means 'the hash is locked', not 're-hashed on this disk' -- the on-disk comparison is verifyLakeManifest()/--verify against that evidence. license stays null on purpose: the upstream release bucket publishes no per-dataset license, so none is guessed -- the open question is tracked per dataset in LICENSE-PENDING.md.",
   "resources": [
     {
       "id": "affinity_capture-ms.parquet",
