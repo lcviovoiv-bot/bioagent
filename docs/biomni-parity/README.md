@@ -11,13 +11,62 @@
 
 ## 结论
 
-共 **264** 条映射（224 个工具 + 40 条审计）：工具行 full **30** / partial **69** / fail-closed **125** / missing **0**；审计行 full 13 / partial 11 / fail-closed 6 / missing 10。2026-11-06 批次 7 在 strict `e9e257a1` 上关闭了最后 88 条 missing 工具行（54 条精确 fail-closed + 16 条 offline 镜像，其中 13 条 subset 保持 partial）。
+共 **264** 条映射（224 个工具 + 40 条审计）。**2026-12-05 真值重算**（上游 biomni 已能在参考运行时真跑，见 `UPSTREAM-REVIVAL-20261205.md`；逐行实测见 `data/biomni-tools/upstream-coverage-20261205.json`）：
+
+| 四态 | 工具行（before → after） | 审计行（不变） |
+|---|---|---|
+| full | 30 → **0** | 13 |
+| partial | 69 → **210** | 11 |
+| fail-closed | 125 → **14** | 6 |
+| missing | 0 → **0** | 10 |
+
+两条驱动这个变化的实测结论，都不是口径放水：
+
+1. **30 条 full 全部降为 partial**：`data/biomni-tools/tool-oracle-receipts.json` 的 146 条记录录于 2026-12-01（offline_tools.py sha `369b0694…`、上游 commit `400c1f36`）。当前树 offline_tools.py 已改写（HEAD `3f4f2fe2…`），且 `database / genomics / literature / microbiology / molecular_biology / pharmacology` 6 个上游模块随 #772 回填变更，**fresh receipt 归零**。按「只有 fresh receipt 才能 full」的口径，full 只能是 0；入口本身没有退化，重录 receipt 即可回升（30 条中 12 条的上游模块 sha 仍匹配，只差 offline_tools.py 重录）。
+2. **111 条 fail-closed 升为 partial**：上游函数在参考运行时实测可绑定，且 `offline_tools.install_upstream_first("auto")`（默认）已把 122 条 fail-closed 名字里的 81 条换成「上游优先」包装——请求不再立即失败，而是执行 biomni 原码；39 条 runner 行也因上游可绑定而记为 partial。剩下 **14 条**仍是 fail-closed：10 条在 `imaging-path`（`nnunet`，需 GPU + 预训练权重，非 pip 可解），另外 4 条不是模块级缺口而是**入口本身必须拒绝**——`query_scholar`（无本地入口，产品裁决拒绝 Scholar 抓取）、`get_protocol_details`（protocols.io token + 外网）、`generate_gene_embeddings_with_ESM_models`（缺 esm 权重）、`get_pylabrobot_documentation_material`（文档只在 GitHub zip 里）。这 4 条上游虽然能 import，但调用仍会失败，所以不计 partial。
+
+**上游可绑定 ≠ 台账 full**，但它是台账此前最大的盲区：旧台账把 125 条标成 fail-closed 时，依据是 2026-11 的**静态推断**（`raise ModuleNotFoundError("No module named 'xxx'")`），不是实测。2026-12-05 用 `services/biomni-worker/upstream_bridge.py` 的 `probe()` 在参考运行时实测，**21/22 个域模块可导入、224 条工具行中 214 条的上游函数可直接绑定**，只有 `bioimaging` 被 `nnunet` 挡住（矩阵里 10 行）。
+
+### 按域的实测可绑定表（224 条工具行）
+
+| 域 | 工具行 | 参考运行时（3.11 + 科学栈）可绑定 | 裸 python 3.13（仅标准库）可绑定 |
+|---|---:|---:|---:|
+| db-lit-protocol | 52 | 52 | 0 |
+| chem-pharma | 34 | 34 | 9 |
+| micro-imm-phys | 33 | 33 | 33 |
+| cell-molecular | 23 | 23 | 5 |
+| lab-synth-glyco | 21 | 21 | 21 |
+| genomics | 19 | 19 | 0 |
+| imaging-path | 17 | 7 | 7 |
+| genetics-cancer | 15 | 15 | 6 |
+| omics-support | 10 | 10 | 10 |
+| **合计** | **224** | **214** | **91** |
+
+（`probe()` 覆盖 227 个上游函数，其中 224 个在矩阵里；3 个是 ext/registry 侧函数，不进分母。参考运行时 217/227 可绑定，落到矩阵行是 214/224——差的 3 个不是矩阵行。）
+
+### 阻塞包表（实测 `bridge.status(name).error`）
+
+| 阻塞包 | 域 | 被挡工具行 | 结论 |
+|---|---|---:|---|
+| `nnunet` | imaging-path（`biomni.tool.bioimaging`） | 9 | **需 GPU + 权重**（nnU-Net 预训练任务目录），非 pip 可解；这是参考运行时唯一的模块级阻塞 |
+| `requests` | db-lit-protocol（database 41 / protocols 4） | 44 | 可 pip 装（裸运行时） |
+| `numpy` | chem-pharma、genetics-cancer（genetics / pharmacology） | 34 | 可 pip 装 |
+| `gget` | genomics | 19 | 可 pip 装；**调用需外网** |
+| `pandas` | cell-molecular（molecular_biology） | 18 | 可 pip 装 |
+| `matplotlib` | imaging-path（bioimaging） | 9 | 可 pip 装 |
+| `PyPDF2` | db-lit-protocol（literature） | 8 | 可 pip 装；但 literature 的 import 链是 **PyPDF2 → bs4 → googlesearch**，只装 PyPDF2 仍会被 `googlesearch` 挡住（旧台账只写 PyPDF2，是错的） |
+
+裸运行时那一列的阻塞包全部可 pip 装；参考运行时列只剩 `nnunet`，即「装齐就能跑」已经基本兑现。外网 / 数据湖类工具（`query_*`、Synapse、DDInter、TxGNN）不是模块级阻塞，而是**函数级精确拒绝**（实测 `ConnectionError: … no HTTP request was made`），仍然 fail-closed。
+
+**旧的「缺包」拒绝理由已不再作为默认行为的失败原因。** 2026-12-04 之前有 26 条入口声明缺 `cv2` / `nibabel` / `torch` / `PyPDF2` 等，而参考运行时里这些包其实能 import。现在 `offline_tools.py` 的 auto 模式对 fail-closed 名字一律先走上游；只有上游确实不可用时才回落本地桩，且回落时会用 `bridge.status()` 的实测结果核对——若桩声称的包能 import，就改抛实测出来的真缺包（例如 `bioimaging` 抛 `nnunet` 而不是 `nibabel`）。守卫见 `test_upstream_bootstrap_guard.py` 的 `no-fabricated-missing-modules`。
 
 **不存在 100% 复刻路径。** Biomni 的深层能力依赖 GPU 权重（UCE / State / Transcriptformer / ESM / TxGNN / ChatNT / ADMET / nnU-Net / DiffDock）、数据湖（IMA、Synapse、ARCHS4、DDInter、CellTypist 权重）或外部服务（Addgene、Ensembl BioMart、pLannotate）；天河计算节点无外网，生产机 1.9 GB 内存。
 
-**可复刻的部分集中在纯算法与规则层**：引物/PCR/酶切片段、Golden Gate 组装、序列比对、质粒注释规则、FBA/ODE 小模型、图像解码与配准、统计类（TGI / 稳定性 / 剂量学 / densitometry）。
+**可复刻的部分集中在纯算法与规则层**：引物/PCR/酶切片段、Golden Gate 组装、序列比对、质粒注释规则、FBA/ODE 小模型、图像解码与配准、统计类（TGI / 稳定性 / 剂量学 / densitometry）。这批现在已在 `offline_tools.py` 里落地：224 条工具行里 48 条指向纯 stdlib 真实现、81 条走「上游优先」包装、91 条是 routed runner 入口。
 
 ## 优先复刻清单（纯算法，无外部依赖）
+
+> 2026-12-05 状态：下表 P0/P1 的纯算法项已作为 `services/biomni-worker/offline_tools.py` 的真实入口落地（引物设计、PCR、Golden Gate、序列比对、协议生成、圆二色谱 / ITC / RNA 二级结构）。它们现在是 partial 而不是 full，唯一原因是 oracle receipt 过期，不是实现缺失。
 
 | 优先级 | 缺口 | 建议落点 |
 |---|---|---|

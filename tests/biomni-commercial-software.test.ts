@@ -101,3 +101,51 @@ describe("resourceIndexSummary reports the effective software count", () => {
     assert.match(resourceIndexSummary(COMMERCIAL_ON), /软件 111/);
   });
 });
+
+/**
+ * NIT-2：`BIOMNI_COMMERCIAL_MODE` 必须**同时**作用到软件库与数据湖两侧。
+ *
+ * 曾经的缺陷：`retrieveResources` 只把 `options.env` 传给软件库，数据湖那侧读的是
+ * 模块级常量 `BIOMNI_DATA_LAKE_CATALOG`（在模块加载时按 `process.env` 定死一次）。
+ * 于是注入 env 时会出现「数据湖 81 + 软件 111」的自相矛盾摘要 —— 正撞上
+ * `data-lake.ts` 里「工具、检索、状态三处必须看到同一份」的约定。
+ *
+ * 实测口径（81/113 与 45/111，见下面断言）：
+ *   - 关：上游 76 + 平台补充 5 = **81**；数据湖排除集 36 条一条都不生效
+ *   - 开：上游 76-35=**41**、补充 5-1=4，合计 **45**
+ */
+describe("NIT-2: commercial mode reaches the data lake too, not just the software catalog", () => {
+  it("reports data lake 45 with software 111 from one and the same env", () => {
+    const on = resourceIndexSummary(COMMERCIAL_ON);
+    // 两个数字必须来自同一个 env：一个已过滤、一个没过滤就是分裂目录。
+    assert.match(on, /数据湖 45/);
+    assert.match(on, /软件 111/);
+    // 分裂症状的精确形状：数据湖仍留在未过滤的 81。
+    assert.doesNotMatch(on, /数据湖 81/);
+  });
+
+  it("returns both sources to the unfiltered counts when commercial mode is off", () => {
+    // 关闭时两侧都要回到未过滤口径 —— 证明不是把数据湖整源掐掉来"对齐"数字。
+    const off = resourceIndexSummary(COMMERCIAL_OFF);
+    assert.match(off, /数据湖 81/);
+    assert.match(off, /软件 113/);
+  });
+
+  it("stops recommending msigdb data lake files in commercial mode", () => {
+    // msigdb 属被排除的非商用许可资源（8 个 *.parquet 条目都在排除集里）。
+    const off = retrieveResources("msigdb", { env: COMMERCIAL_OFF });
+    assert.ok(
+      off.dataLake.some((hit) => hit.id.startsWith("msigdb_")),
+      "msigdb must be retrievable when commercial mode is off",
+    );
+
+    const on = retrieveResources("msigdb", { env: COMMERCIAL_ON });
+    assert.equal(
+      on.dataLake.some((hit) => hit.id.startsWith("msigdb_")),
+      false,
+      "msigdb must never be recommended when commercial mode is on",
+    );
+    // 该 query 在开时整源无命中，说明过滤真的改了结果，而不是这条 query 本来就没命中。
+    assert.equal(on.dataLake.length, 0);
+  });
+});

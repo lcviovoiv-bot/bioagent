@@ -4,8 +4,14 @@
  *
  * Evidence used to write this file (do not widen it from guesswork):
  *   - docs/biomni-parity/README.md      (fail-closed product contract)
- *   - docs/biomni-parity/matrix.csv     (264 tool rows; 16 full / 72 partial /
- *                                       50 fail-closed / 126 missing)
+ *   - docs/biomni-parity/matrix.csv     (264 rows; tools 0 full / 210 partial /
+ *                                       14 fail-closed / 0 missing, audit 13 / 11 /
+ *                                       6 / 10 — 2026-12-05 recount, see
+ *                                       docs/biomni-parity/UPSTREAM-REVIVAL-20261205.md §3)
+ *   - docs/biomni-parity/UPSTREAM-REVIVAL-20261205.md (measured upstream revival:
+ *                                       21 of 22 domain modules import on the reference
+ *                                       runtime, 14 of 22 on a stdlib-only interpreter)
+ *   - data/biomni-tools/upstream-coverage-20261205.json (per-tool measurement)
  *   - data/biomni-tools/tool-matrix.json (224 inventoried upstream functions)
  *   - services/biomni-worker/a1_sandbox_session.py
  *       * mount command uses `--unshare-net` (no external network)
@@ -453,10 +459,9 @@ const OFFLINE_TOOLKIT: A1OfflineToolkit = {
   ],
   note:
     "52 standard-library mirrors verified against the pinned upstream code path with known-value tests + " +
-    "oracle vectors (batch 7 adds sixteen numeric/protocol mirrors); importable as " +
-    "offline_tools. Restriction scanning is a 34-enzyme subset. One hundred and fourteen exact fail-closed entries " +
-    "(ViennaRNA, sgRNA lake, pLannotate, cv2, Prokka, nibabel, Synapse, torch, esm, libsbml, protocols.io, " +
-    "rdkit) fail with the upstream error.",
+    "oracle vectors; importable as offline_tools. Restriction scanning is a 34-enzyme subset. 2026-12-05 " +
+    "measured: 48 rows point at stdlib mirrors, 81 run biomni's own code through the upstream-first " +
+    "wrapper, 91 are routed runners (UPSTREAM-REVIVAL-20261205 §4).",
 };
 
 const AUXILIARY_MODULES: readonly A1AuxiliaryModule[] = [
@@ -489,25 +494,27 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     biomniModules: [...BIOMNI_TOOL_MODULES],
     auxiliaryModules: AUXILIARY_MODULES,
     biomniModulePolicy:
-      "biomni.tool is importable in the pinned tree, but four domain modules fail to import: bioimaging " +
-      "(nibabel), genetics (torch), genomics (esm), literature (PyPDF2). Probe the import first; a failed " +
-      "import is fail-closed and no function in that module is reachable.",
+      "biomni.tool is importable in the pinned tree. Measured 2026-12-05: 21 of 22 domain modules " +
+      "import on the full stack (only bioimaging fails, on nnunet); 8 of 22 fail on a stdlib-only " +
+      "runtime. Probe the import first; a failed import is fail-closed and no function in that module " +
+      "is reachable.",
     verifiedOfflineTools: VERIFIED_OFFLINE_TOOLS,
     offlineToolkit: OFFLINE_TOOLKIT,
     inventory: {
       toolFunctions: 224,
       note:
-        "224 upstream functions were statically inventoried, not executed; only local code paths with " +
-        "passing import probes are usable.",
+        "224 upstream functions were inventoried. A 2026-12-05 import probe binds 217 of them on the " +
+        "reference runtime (UPSTREAM-REVIVAL-20261205 §3.2); being listed is still not evidence that a " +
+        "call succeeded.",
     },
     limits: [
       "No package installation (pip/conda) and no downloads.",
       "No GPU, CUDA, model weights, or model inference.",
       "No mounted BioAgent data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
-      "offline_tools (52 stdlib-only parity functions plus 114 exact fail-closed entries) is mounted read-only " +
-        "at /upstream/offline_tools.py; inside <execute> it is importable. Other modules are usable only when " +
-        "their import probe succeeds.",
+      "offline_tools (52 stdlib-only mirrors; 48 matrix rows real, 81 upstream-first wrappers) is " +
+        "mounted read-only at /upstream/offline_tools.py; inside <execute> it is importable. Other " +
+        "modules are usable only when their import probe succeeds.",
       "optimize_codons_for_heterologous_expression writes two sequence files into the working directory, as upstream does.",
       "Restriction digest/site tools cover a curated 34-enzyme subset of Biopython's catalogue, not all ~600 enzymes.",
     ],
@@ -580,10 +587,12 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "missing_dependency",
       reason:
-        "Four catalogued modules cannot be imported: bioimaging (nibabel), genetics (torch), genomics (esm), " +
-        "literature (PyPDF2). A function there is unreachable even when its own code is local; probe the import, " +
-        "then refuse and name the missing package.",
-      examples: ["bioimaging: nibabel/SimpleITK", "genetics: torch", "genomics: esm", "literature: PyPDF2"],
+        "A domain module cannot be imported here, so none of its functions is reachable. Measured " +
+        "2026-12-05 (UPSTREAM-REVIVAL-20261205 §3.2): the full stack blocks only bioimaging (nnunet); a " +
+        "stdlib-only runtime needs requests (database, protocols), pandas (molecular_biology), numpy " +
+        "(genetics, pharmacology), matplotlib (bioimaging), gget (genomics) and PyPDF2 then bs4 then " +
+        "googlesearch (literature). Probe the import, then refuse and name the measured package.",
+      examples: ["bioimaging: nnunet", "genomics: gget", "genetics / pharmacology: numpy", "literature: PyPDF2 → bs4 → googlesearch"],
     },
     {
       id: "unknown",
