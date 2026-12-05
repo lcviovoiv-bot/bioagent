@@ -63,9 +63,14 @@ rsync 两次都走同一条慢腿。`scripts/tianhe-lake-transfer.sh` 用
 
 ## 5. 台账回填
 
-`scripts/backfill-lake-vol8-hashes.py` 把 journal 的 `sha256AtVol8 / vol8VerifiedAt / vol8Bytes`
+`scripts/backfill-lake-vol8-hashes.py` 把 journal 的 **两个 key** —— `sha256AtVol8` / `vol8VerifiedAt` ——
 写进 `data/biomni-data-lake/manifest.json`（**只加字段，不动 `sha256` / `sizeBytes`**），
-并在 `data/biomni-data-lake/evidence/lake-vol8-hashes-<ts>.jsonl` 留证据。
+并在 `data/biomni-data-lake/evidence/lake-vol8-hashes-<ts>.jsonl` 留证据（无新增行时不落空文件）。
+
+口径（与台账线对齐，QA 按此验）：`resources[].sha256` 是**源侧（S3/GCP）**哈希，
+`sha256AtVol8` 是**落地侧（天河 /vol8）**哈希，两者独立记录、互不覆盖，**相等**才是"搬运无损"的证据；
+`sha256AtVol8 = null` 表示"尚未在天河侧实测"（分批回填、可续跑），**不是校验失败**。
+顶层 `vol8Backfill = {backfilled, total, updatedAt, source, note}` 给出进度（当前 51/76），下游不必自己数 null。
 校验规则：sha 必须 64 位小写十六进制；journal 字节数必须等于 manifest `sizeBytes`；
 journal 记录的 expected sha 必须等于 manifest `sha256`。任一不符即拒绝写入并报冲突。
 `--require N` 可做门（例如全量搬完要求 76）。
