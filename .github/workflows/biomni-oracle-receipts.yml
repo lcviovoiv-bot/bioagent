@@ -121,7 +121,33 @@ jobs:
         working-directory: services/biomni-worker
         run: |
           set -euo pipefail
-          python -B record_oracle_receipts.py --output "$GITHUB_WORKSPACE/data/biomni-tools/tool-oracle-receipts.json"
+          # 录制器在「有 case 失败」时故意返回 1（`return 0 if summary["failed"] == 0 else 1`）。
+          # 那是如实记录（某个上游工具在当前镜像里就是跑不出来），不是环境故障；若让它把
+          # 整个 job 判红，artifact 就永远拿不到，等于用「红」把真实数字藏起来。
+          # 2026-12-05 实测 run 47481985611：runnable 105 / validated 40 / failed 23 / skipped 18。
+          # 所以这里只降级为 ::warning::，紧随其后的 sanity-check 负责区分「录制器崩了」。
+          rc=0
+          python -B record_oracle_receipts.py --output "$GITHUB_WORKSPACE/data/biomni-tools/tool-oracle-receipts.json" || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::录制器退出码 $rc：有 case 失败（看上面 summary 的 failed 数）。收据已如实落盘，不做任何美化。"
+          fi
+
+      # 允许「有失败 case」，但不允许「没产出」：文件缺失或 receipts 为空说明录制器崩了，
+      # 此时必须红，避免把空基线当成 v2。
+      - name: Sanity-check receipts artefact
+        run: |
+          set -euo pipefail
+          python - "$GITHUB_WORKSPACE/data/biomni-tools/tool-oracle-receipts.json" <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          if not path.exists():
+              sys.exit(f"::error::收据文件未生成：{path}")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          receipts = data.get("receipts") or []
+          print(f"receipts={len(receipts)} summary={json.dumps(data.get('summary'), ensure_ascii=False)}")
+          if not receipts:
+              sys.exit("::error::receipts 为空，拒绝产出空基线")
+          PY
 
       - name: Show result headline
         run: |
