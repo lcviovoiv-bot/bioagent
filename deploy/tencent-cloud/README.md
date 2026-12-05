@@ -246,7 +246,7 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --allow-dep-drift  # 依赖�
 |---|---|---|
 | 0 | 运维机 | **前置预检（一次报全，见下）** + 读产机 `VERSION` 当 PREV + 查产机磁盘 + 写 `apply-tip.txt` |
 | 1 | **GCP** `biomni-a1` | 从 GCP 自建镜像 `$HOME/bioagent-src`（`~/.ssh/ship_key`）取源码 → 消除 CRLF 假脏 → `prisma generate` → `release-provenance build` → `verify` → `stage` → 打两个 tgz |
-| 2 | 运维机 | **分片并行**拉产物到 `$GATE`（默认 D 盘 `D:/bioagent-ops/gate/ship-<short>`，见「产物目录」；`PARTS`/`PARALLEL` 控制分片与并发） |
+| 2 | 运维机 | **分片并行**拉产物到 `$GATE`（默认 D 盘 `D:/bioagent-ops/gate/ship-<short>`，见「产物目录」；`PARTS`/`PARALLEL` 控制分片与并发），**校验通过后清远端 `~/release-build-*` + 分片目录**（`KEEP_WORK=1` 跳过） |
 | 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准）。`PREV==FULL` 是「重放修复半截发布」，不报错，删除集为空 |
 | 4 | 产机 | 产物 + prune 脚本落到 `/tmp/bg-ship-<short>/` |
 | 5 | 产机 | `sudo -n env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
@@ -311,6 +311,27 @@ GCP → 运维机 egress 在发版当天实测是**每连接**限速（复测见
   并行几乎不赚（197MB 46s 对 40s，噪声级），这种时候设 `PARTS=1` 更省事。
 - 所以代码不假设链路一直慢：`PARTS`/`PARALLEL` 都能一键退回单流，校验逻辑与并发无关。
 
+### 阶段 2 收尾：清远端 WORK（`KEEP_WORK`）
+
+两条产物都拉到本地**且 sha256 校验通过之后**，阶段 2 末尾会清远端的一次性目录
+（顺序不可交换 —— 删早了等于把唯一副本丢掉）：
+
+| 清什么 | 有多大 | 不清的后果 |
+|---|---|---|
+| `~/release-build-*`（构建 WORK 树） | 实测 **3.2G** | 每发一次版永久吃掉 3.2G |
+| `/tmp/bg-ship-parts-<short>/`（split 分片） | ≈ 产物大小 | 白占 `/tmp` |
+
+**实测 2026-12-06**：发版成功 20 分钟后 `~/release-build-b6d7ef75` 仍占 3.2G，`df -Pk /`
+的 avail 从 15.57G 掉到 **10.85GiB —— 已低于阶段 1 的 12GiB 构建门槛**，也就是「第一次发版
+就给自己第二次发版挖坑」。`gcp-build.sh` 自己不清理（每次重建但当次不删），
+`release-build-gate.sh` 阶段 5 有清理但只在它自己的构建分支里跑（手动 `--no-build` 接手时不会走到）。
+
+- 清理失败只打 `WARN`，**不会**让发版失败。
+- `KEEP_WORK=1 bash release-gcp.sh <SHA>` 跳过清理并打印 `KEEP_WORK=1 → 保留 release-build-*`
+  （想在下次构建复用这棵树时用）。
+- 日志里打印清前清后的 `df -Pk /`：`GCP_DISK_AVAIL_KB_BEFORE/AFTER` + `GCP_DISK avail X GiB -> Y GiB（+Z GiB）`。
+  实测一次：`13.01 GiB -> 16.14 GiB（+3.13 GiB）`。
+
 阶段 1 的源码**不是**从 CI 检出树复制的：CI 树会被任意 PR 构建挪走，所以 GCP 自己 clone 一份镜像，
 用只读 deploy key fetch；CI 树只在 `package-lock.json` 一致时用来复用 `node_modules`
 （`gcp-build.sh:46-84`）。`gcp-build.sh:33` 的 `SRC_REPO` 是死变量，只在日志里出现，别拿它当取源目录。
@@ -340,11 +361,22 @@ GCP → 运维机 egress 在发版当天实测是**每连接**限速（复测见
 产机侧另有几条实测事实（2026-12-05，只读核对）：
 
 - `sudo -n true` → `rc=0`，`ubuntu` 有 NOPASSWD sudo（`prod-smoke.sh` 靠它读 journal / nginx）。
-- `journalctl -u biomni` 普通用户可直读；`/var/log/nginx/access.log` 可直读，但实测是 **0 字节**。
-  **5xx 断言依赖这份日志**：日志为空或缺文件时冒烟会打 `SMOKE_LOG_EMPTY=1` 或
-  `NGINX_LOG_MISSING=1` 并在输出里明说「5xx 检查未生效」，**默认不判失败**（可观测的降级，
-  否则日志没开的机器永远发不了版）；需要严格时设 `NGINX_5XX_STRICT=1`。
-  也就是说：看到 `SMOKE_OK` 不等于 5xx 一定为 0，要确认日志里没有那两个标记。
+- `journalctl -u biomni` 普通用户可直读。
+- **nginx 日志有两个，5xx 只在 vhost 那个里**（2026-12-06 QA 复核实测）：
+  `/var/log/nginx/access.log` 只是 **80 端口跳转日志**（2502 字节 / 15 行），
+  真实 vhost 日志是 `/var/log/nginx/bioagent.access.log`（89KB / 723 行）。
+  冒烟曾默认读前者，于是「5xx = 0」永远成立 —— 那是**假绿灯**。现在默认读后者，
+  回退 `access.log` 时必打
+  `WARN: 该文件不是 vhost 访问日志（疑似 80 端口跳转日志），5xx 指标可能无效`。
+- **5xx 只统计「本次起服之后」的窗口**：`systemctl show -p ActiveEnterTimestamp`
+  取起服时刻（优先 `--timestamp=unix` 拿 epoch，避免 `CST` 这种时区缩写被解析成美国中部时区），
+  窗口外的条数只打 `NGINX_5XX_BEFORE_START=` 作对照、**不参与判定**。
+  实测 01:18:51 停服 → 01:19:07 Ready，其间 01:18:54 / 01:19:05 两条
+  `POST /api/agents/claim` 502（`Connection refused 127.0.0.1:3000`）属**预期内停机**，
+  按窗口口径自动排除，不需要白名单。起服后 236 行 → `NGINX_5XX=0`；整份 723 行 → `2`。
+  日志为空 / 缺文件时仍打 `SMOKE_LOG_EMPTY=1` / `NGINX_LOG_MISSING=1` 明说「检查未生效」、
+  **默认不判失败**（可观测降级）；需要严格时设 `NGINX_5XX_STRICT=1`。
+  窗口为空时额外打 `NGINX_WINDOW_EMPTY=1` 并**不**报 OK（等于没验）。
 - `biomni-gateway` 不存在，43128 上是别的 node 进程（见「Plan/Execute 网关（已退役）」）。
 
 ### 产机上到底有哪些 unit（和 `prod-apply.sh` 的默认值对不上）

@@ -27,6 +27,9 @@
 #   PARTS      阶段 2 把每个 tgz 切成几片，默认 4（1 = 退回单流）
 #   PARALLEL   阶段 2 同时跑几个 scp，默认 4
 #   GCP_SHIP_DIR  GCP 上的产物目录；默认 release-gate/ship-<SHORT>
+#   KEEP_WORK  1 = 阶段 2 收尾时**跳过**清理远端 ~/release-build-*（想复用构建树时用）。
+#              默认 0：拉动完且校验通过就删 —— 实测不清的话每发一次版永久吃掉 3.2G，
+#              `df -Pk /` avail 会从 15.57G 掉到 10.85GiB，低于阶段 1 的 12GiB 构建门槛。
 #   LOCAL_REPO 算删除集用的本地仓库（必须有完整历史）；默认本脚本所在仓库
 #   DEPLOY_SCRIPTS 运维脚本目录；默认本脚本同级的 ops/（即
 #                  deploy/tencent-cloud/ops，随仓库版本走），需要
@@ -237,6 +240,48 @@ stage2_pull() {
   "${SSH_GCP[@]}" "rm -rf '$rparts'" >/dev/null 2>&1 || true
 }
 
+# ---------------------------------------------------------------------------
+# 阶段 2 收尾：两条产物都已落地 + sha256 校验通过之后，才清远端的一次性目录。
+#
+#   - /tmp/bg-ship-parts-<short>/      split 分片目录（正常时各文件已各自清过，这里兜底父目录）
+#   - ~/release-build-*/               构建 WORK 树，实测约 3.2G
+#
+# 为什么必须清：2026-12-06 实测，发版成功 20 分钟后 ~/release-build-b6d7ef75 仍占 3.2G，
+# `df -Pk /` 的 avail 从 15.57G 掉到 **10.85GiB** —— 已经低于阶段 1 的 12GiB 构建门槛。
+# 也就是「每发一次版永久吃掉约 3.2G，第二次发版就撞自己的门」。
+# gcp-build.sh 自己不清理（每次 rm -rf 后重建，构建结束不删），release-build-gate.sh
+# 阶段 5 有清理但只在它自己的构建分支里跑。
+#
+# 顺序是不可交换的：**必须在校验通过之后**才删，删早了等于把唯一副本丢掉。
+# 清理失败只 WARN，绝不让发版失败；KEEP_WORK=1 时整套跳过（想复用构建树）。
+# ---------------------------------------------------------------------------
+stage2_cleanup_remote() {
+  local before after
+  before="$("${SSH_GCP[@]}" "df -Pk / | awk 'NR==2{print \$4}'" 2>/dev/null | tr -d '\r')"
+  echo "GCP_DISK_AVAIL_KB_BEFORE=${before:-unknown}"
+
+  if [ "${KEEP_WORK:-0}" = "1" ]; then
+    echo "KEEP_WORK=1 → 保留 release-build-*（跳过清理；下次构建会 rm -rf 后重建）"
+  else
+    # /home/ubuntu/release-build-* 属于 ubuntu，先不带 sudo（GCP 上 sudo 未必免密）
+    "${SSH_GCP[@]}" "rm -rf /home/ubuntu/release-build-*" 2>/dev/null \
+      || "${SSH_GCP[@]}" "sudo -n bash -c 'rm -rf /home/ubuntu/release-build-*'" 2>/dev/null \
+      || echo "WARN 清理远端 WORK 失败（不影响本次发版，但会吃盘）"
+    echo "REMOTE_WORK_CLEANED=release-build-*"
+  fi
+
+  # 分片目录兜底（stage2_pull 失败时它会被**故意保留**，那种情况下根本走不到这里）
+  "${SSH_GCP[@]}" "rm -rf /tmp/bg-ship-parts-$SHORT" 2>/dev/null \
+    || echo "WARN 清理远端分片目录失败：/tmp/bg-ship-parts-$SHORT（不影响本次发版）"
+
+  after="$("${SSH_GCP[@]}" "df -Pk / | awk 'NR==2{print \$4}'" 2>/dev/null | tr -d '\r')"
+  echo "GCP_DISK_AVAIL_KB_AFTER=${after:-unknown}"
+  if [[ "$before" =~ ^[0-9]+$ ]] && [[ "$after" =~ ^[0-9]+$ ]]; then
+    awk -v b="$before" -v a="$after" \
+      'BEGIN{ printf "GCP_DISK avail %.2f GiB -> %.2f GiB（%+.2f GiB）\n", b/1048576, a/1048576, (a-b)/1048576 }'
+  fi
+}
+
 # P0-3(a)：DRY_RUN / ALLOW_DEP_DRIFT 都必须经 `sudo env` 显式传进产机
 # （`VAR=1 sudo …` 会被 sudo 丢掉环境）。此前这里没有任何开关能把
 # ALLOW_DEP_DRIFT=1 送进去，于是 package.json 只要差一个 npm script 就必然 exit 5。
@@ -378,6 +423,9 @@ want_sha_of() {
 stage2_pull "next-$SHORT.tgz"      "$(want_sha_of "next-$SHORT.tgz")"
 stage2_pull "src-$SHORT-slim.tgz"  "$(want_sha_of "src-$SHORT-slim.tgz")"
 ls -lh "$GATE"/next-"$SHORT".tgz "$GATE"/src-"$SHORT"-slim.tgz
+
+# 两条都校验通过之后才清远端（顺序不可交换：删早了就没有第二份副本了）
+stage2_cleanup_remote
 
 step "3. 删除集（必须在有完整历史的仓库算）"
 REPO="$LOCAL_REPO" SHIP="$GATE" bash "$DEPLOY_SCRIPTS/gen-prune.sh" "$SHORT" "$FULL" "$PREV" \

@@ -23,7 +23,11 @@
 #       只判 200 会假绿：这个端口历史上被别的 node 进程占用过，别人的 /healthz 也 200。
 #       unit 不存在则 SVC_MCP_ABSENT 跳过
 #   3. journalctl -u biomni --since '5 minutes ago' | grep -c 'Cannot find module' == 0
-#   4. nginx access.log 近 3000 行里 5xx == 0
+#   4. nginx 5xx：**只统计「本次起服之后」的窗口**（ActiveEnterTimestamp(biomni) 之后），
+#      默认读 vhost 日志 /var/log/nginx/bioagent.access.log（回退 access.log）。
+#      窗口外的 5xx 只打 `NGINX_5XX_BEFORE_START=` 作对照，不参与判定 —— 停机窗口里的
+#      502 属预期，不需要白名单。读的是 access.log 时额外打 `WARN: 该文件不是 vhost
+#      访问日志（疑似 80 端口跳转日志），5xx 指标可能无效`。
 #      日志为空 / 缺失时默认**不 fail**，只打 SMOKE_LOG_EMPTY=1 或 NGINX_LOG_MISSING=1
 #      并明说「5xx 检查未生效」（可观测降级）；需要严格设 NGINX_5XX_STRICT=1
 #   5. /opt/biomni/app/.next/BUILD_ID == EXPECT_NEXT
@@ -44,8 +48,12 @@
 #   MCP_PORT            默认 43128（只用于失败信息里定位，不参与连接）
 #   BASE_URL            默认 https://bioagent.cloud
 #   LOCAL_BASE          默认 http://127.0.0.1:3000（只作证据，5xx 才判失败）
-#   NGINX_LOG           默认 /var/log/nginx/access.log
-#   NGINX_TAIL          默认 3000
+#   NGINX_LOG           默认 /var/log/nginx/bioagent.access.log（vhost 日志；
+#                       不存在时回退 /var/log/nginx/access.log —— 那个只是 80 端口跳转日志，
+#                       读它时 5xx 恒为 0，脚本会打 WARN）
+#   NGINX_TAIL          默认 3000（扫描的行数上限，窗口本身由起服时刻决定）
+#   NGINX_SINCE         覆盖起服时刻（默认自己取 systemctl show ActiveEnterTimestamp）
+#   NGINX_ALL           1 = 不用窗口，按整份日志统计（旧行为，仅排障用）
 #   NGINX_5XX_MAX       默认 0（严格）；放宽必须写进发布说明
 #   NGINX_5XX_STRICT    1 = 日志为空 / 读不到时判失败（默认 0：降级但打标记）
 #   JOURNAL_SINCE       默认 '5 minutes ago'
@@ -63,9 +71,18 @@ APP="${APP:-/opt/biomni/app}"
 SVC_WEB="${SVC_WEB:-biomni}"
 BASE_URL="${BASE_URL:-https://bioagent.cloud}"
 LOCAL_BASE="${LOCAL_BASE:-http://127.0.0.1:3000}"
-NGINX_LOG="${NGINX_LOG:-/var/log/nginx/access.log}"
+# 实测 2026-12-06：/var/log/nginx/access.log **只是 80 端口的跳转日志**（2502 字节 / 15 行），
+# 而 5xx 真实发生在 /var/log/nginx/bioagent.access.log（89KB / 723 行）。
+# 只读 access.log 会让「5xx = 0」永远成立 —— 假绿灯比不检查更危险。所以 vhost 日志优先。
+DEFAULT_NGINX_LOG=/var/log/nginx/bioagent.access.log
+[ -f "$DEFAULT_NGINX_LOG" ] || DEFAULT_NGINX_LOG=/var/log/nginx/access.log
+NGINX_LOG="${NGINX_LOG:-$DEFAULT_NGINX_LOG}"
 NGINX_TAIL="${NGINX_TAIL:-3000}"
 NGINX_5XX_MAX="${NGINX_5XX_MAX:-0}"
+# 只统计「本次起服之后」的窗口：默认由 systemctl show -p ActiveEnterTimestamp 自己取，
+# 单独跑冒烟也正确（不依赖调用方）。NGINX_SINCE 可显式覆盖，NGINX_ALL=1 退回整份统计。
+NGINX_SINCE="${NGINX_SINCE:-}"
+NGINX_ALL="${NGINX_ALL:-0}"
 JOURNAL_SINCE="${JOURNAL_SINCE:-5 minutes ago}"
 JOURNAL_MAX="${JOURNAL_MAX:-0}"
 ALLOW_NO_JOURNAL="${ALLOW_NO_JOURNAL:-0}"
@@ -259,7 +276,17 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 4. nginx 5xx
+# 4. nginx 5xx —— 只统计「本次起服之后」的窗口
+#
+# 2026-12-06 的两个实测事实（QA 独立复核）：
+#   ① 默认文件读错了：access.log 只是 80 端口跳转日志（2502 字节 / 15 行），
+#      真实 vhost 日志是 bioagent.access.log（89KB / 723 行）。读 access.log 时
+#      「5xx = 0」永远成立 —— 那是假绿灯，比不检查更危险。默认值已改成后者（见文件头）。
+#   ② 统计口径太粗：「近 3000 行」把**停机窗口**里的 502 也算成了故障。实测
+#      01:18:51 停服 → 01:19:07 Ready，期间 01:18:54 / 01:19:05 两条
+#      `POST /api/agents/claim` 502（Connection refused 127.0.0.1:3000）属**预期内停机**。
+# 所以判据改成「ActiveEnterTimestamp(biomni) 之后的行」，窗口外的条数只作对照打印
+# （NGINX_5XX_BEFORE_START），不参与判定；这样不需要任何白名单。
 # ---------------------------------------------------------------------------
 echo "=== [4] nginx 5xx ==="
 NGINX_TMP="$TMPDIR_SMOKE/nginx.txt"
@@ -271,10 +298,53 @@ if [ "$NGINX_OK" = "0" ] && command -v sudo >/dev/null 2>&1; then
   if sudo -n cat -- "$NGINX_LOG" > "$NGINX_TMP" 2>/dev/null; then NGINX_OK=1; echo "NGINX_SOURCE=sudo"; fi
 fi
 
+# 起服时刻（本次发版真正开始对外服务的时刻）。单独跑冒烟也能自己取，不依赖调用方。
+# 优先要 **epoch**：`systemctl show` 的默认文本是 `Sun 2026-12-06 01:19:07 CST`，
+# 而 `CST` 在不同 tzdata 下可能被解析成中国或美国中部时区（实测 Git Bash 会按 -0600 算，
+# 窗口直接错 14 小时）。`--timestamp=unix` 给的是无歧义的 epoch，只有在它拿不到时才退回文本。
+SMOKE_START_RAW="$NGINX_SINCE"
+SMOKE_START_EPOCH=""
+if command -v systemctl >/dev/null 2>&1; then
+  SMOKE_START_RAW="${SMOKE_START_RAW:-$(systemctl show -p ActiveEnterTimestamp --value "$SVC_WEB" 2>/dev/null || true)}"
+  if [ -z "${NGINX_SINCE}" ]; then
+    _u="$(systemctl show -p ActiveEnterTimestamp --timestamp=unix --value "$SVC_WEB" 2>/dev/null | tr -d '\r@' || true)"
+    [[ "$_u" =~ ^[0-9]+$ ]] && SMOKE_START_EPOCH="$_u"
+  fi
+fi
+if [ -z "$SMOKE_START_EPOCH" ] && [ -n "$SMOKE_START_RAW" ]; then
+  SMOKE_START_EPOCH="$(date -d "$SMOKE_START_RAW" +%s 2>/dev/null || true)"
+fi
+SMOKE_SINCE_KEY=""
+if [ -n "$SMOKE_START_EPOCH" ]; then
+  SMOKE_SINCE_KEY="$(date -d "@$SMOKE_START_EPOCH" '+%Y%m%d%H%M%S' 2>/dev/null || true)"
+fi
+echo "NGINX_SINCE=${SMOKE_START_RAW:-<unknown>}"
+echo "NGINX_SINCE_EPOCH=${SMOKE_START_EPOCH:-<unknown>}"
+if [ "$NGINX_ALL" = "1" ]; then
+  echo "NGINX_WINDOW=off（NGINX_ALL=1，按整份日志统计）"
+elif [ -z "$SMOKE_SINCE_KEY" ]; then
+  echo "WARN: 取不到本次起服时刻（systemctl show -p ActiveEnterTimestamp --value $SVC_WEB），退化为整份日志统计" >&2
+  echo "NGINX_WINDOW=off（无起服时刻）"
+else
+  echo "NGINX_WINDOW=since:$SMOKE_SINCE_KEY"
+fi
+
 if [ "$NGINX_OK" = "1" ]; then
+  # 「读错文件」必须在输出里看得见，不能静默通过
+  case "$(basename -- "$NGINX_LOG")" in
+    access.log|access_log)
+      echo "NGINX_LOG_NOT_VHOST=1"
+      echo "WARN: 该文件不是 vhost 访问日志（疑似 80 端口跳转日志），5xx 指标可能无效：$NGINX_LOG" >&2
+      ;;
+  esac
+
   TAIL_TMP="$TMPDIR_SMOKE/nginx-tail.txt"
+  FIVE_TMP="$TMPDIR_SMOKE/nginx-5xx.txt"
   tail -n "$NGINX_TAIL" "$NGINX_TMP" > "$TAIL_TMP"
   NLINES="$(wc -l < "$TAIL_TMP" | tr -d ' ')"
+  if [ "$NLINES" -ge "$NGINX_TAIL" ]; then
+    echo "WARN: 日志已达 NGINX_TAIL=$NGINX_TAIL 上限，窗口可能被截断（需要时调大）" >&2
+  fi
   if [ "$NLINES" -eq 0 ]; then
     # 实测产机 /var/log/nginx/access.log 曾是 0 字节：此时「5xx == 0」会静默通过，
     # 等于什么都没证明。默认把它做成**可观测的降级**（打标记 + 明说不生效，不 fail），
@@ -286,24 +356,47 @@ if [ "$NGINX_OK" = "1" ]; then
       bad "SMOKE_LOG_EMPTY=1 $NGINX_LOG 为空，NGINX_5XX_STRICT=1 要求非空"
     fi
   else
-  # 两种口径都算，取较大者（宁可误报，不可漏报）：
-  #   awk  $9       —— 标准 combined 格式的状态码字段
-  #   grep '" 5xx ' —— 不依赖字段位置
-  N5_AWK="$(awk '$9 ~ /^5[0-9][0-9]$/' "$TAIL_TMP" | wc -l | tr -d ' ')"
-  N5_RE="$(grep -cE '"[[:space:]]*5[0-9][0-9][[:space:]]' "$TAIL_TMP" 2>/dev/null || true)"
-  N5="$N5_AWK"
-  if [ "${N5_RE:-0}" -gt "$N5" ]; then N5="$N5_RE"; fi
-  echo "NGINX_LINES=$NLINES"
-  echo "NGINX_5XX_AWK=$N5_AWK"
-  echo "NGINX_5XX_REGEX=$N5_RE"
-  echo "NGINX_5XX=$N5"
-  if [ "${N5:-0}" -gt "$NGINX_5XX_MAX" ]; then
-    echo "--- 最近的 5xx 行 ---"
-    grep -E '"[[:space:]]*5[0-9][0-9][[:space:]]' "$TAIL_TMP" | tail -10 || true
-    bad "nginx 近 $NGINX_TAIL 行里有 $N5 个 5xx（上限 $NGINX_5XX_MAX）"
-  else
-    ok "nginx 近 $NGINX_TAIL 行 5xx = $N5"
-  fi
+    # 逐行把 [dd/Mon/yyyy:HH:MM:SS 折叠成 YYYYMMDDHHMMSS 与起服时刻比字符串（同为 +08:00）。
+    # 两种 5xx 口径都算，取较大者（awk $9 状态码字段 / grep '" 5xx ' 不依赖字段位置）。
+    read -r WIN_WIN WIN_WIN5 WIN_OUT WIN_OUT5 WIN_ALL5 < <(awk -v since="$SMOKE_SINCE_KEY" \
+      -v all="$NGINX_ALL" -v offend="$FIVE_TMP" '
+      BEGIN{ split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", mn, " "); for (i in mn) mon[mn[i]] = i }
+      {
+        key=""
+        if (match($0, /\[[0-9][0-9]\/[A-Za-z][A-Za-z][A-Za-z]\/[0-9][0-9][0-9][0-9]:[0-9][0-9]:[0-9][0-9]:[0-9][0-9] /)) {
+          t = substr($0, RSTART+1, 20)
+          m = mon[substr(t,4,3)]
+          if (m > 0) key = substr(t,8,4) sprintf("%02d", m) substr(t,1,2) substr(t,13,2) substr(t,16,2) substr(t,19,2)
+        }
+        is5 = ($9 ~ /^5[0-9][0-9]$/) || ($0 ~ /"[[:space:]]*5[0-9][0-9][[:space:]]/)
+        inwin = 1
+        if (all != "1" && since != "" && key != "") inwin = (key >= since)
+        if (inwin) { w++; if (is5) { w5++; print $0 > offend } } else { o++; if (is5) o5++ }
+        if (is5) t5++
+      }
+      END{ printf "%d %d %d %d %d\n", w+0, w5+0, o+0, o5+0, t5+0 }' "$TAIL_TMP")
+    N5="$WIN_WIN5"
+    echo "NGINX_LOG_READ=$NGINX_LOG"
+    echo "NGINX_LINES=$NLINES"
+    echo "NGINX_WINDOW_LINES=${WIN_WIN:-0}"
+    echo "NGINX_5XX=$N5"
+    echo "NGINX_5XX_WHOLE_FILE=${WIN_ALL5:-0}"
+    echo "NGINX_5XX_BEFORE_START=${WIN_OUT5:-0}   # 仅作对照，不参与判定（停机窗口内的 502 落在这里）"
+    if [ "${WIN_WIN:-0}" -eq 0 ] && [ "$NGINX_ALL" != "1" ]; then
+      # 窗口为空 = 什么都证明了。宁可吵一句，也不要让它静默绿。
+      echo "NGINX_WINDOW_EMPTY=1"
+      echo "WARN: 起服时刻之后没有任何日志行（起服 $SMOKE_START_RAW / 键 $SMOKE_SINCE_KEY）—— 可能晚于日志末尾或时区不一致，本项等于没验" >&2
+    fi
+    if [ "${N5:-0}" -gt "$NGINX_5XX_MAX" ]; then
+      echo "--- 起服之后的 5xx 行 ---"
+      tail -10 "$FIVE_TMP" 2>/dev/null || true
+      bad "nginx 起服后窗口内 5xx = $N5（上限 $NGINX_5XX_MAX；文件 $NGINX_LOG）"
+    elif [ "${WIN_WIN:-0}" -eq 0 ] && [ "$NGINX_ALL" != "1" ]; then
+      # 「窗口为空」不能说 OK：那等于什么都没验（上面已打 WARN 与 NGINX_WINDOW_EMPTY=1）
+      echo "NOTE: 5xx 断言未生效（窗口为空），不计为通过、也不判失败"
+    else
+      ok "nginx 起服后窗口内 5xx = $N5（文件 $NGINX_LOG，窗口 ${WIN_WIN:-0} 行 / 整份 $NLINES 行）"
+    fi
   fi
 else
   # 缺文件 / 读不到：同样做成可观测降级，不 fail（否则日志没开的那台机器永远发不了版）。
