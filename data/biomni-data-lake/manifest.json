@@ -13,7 +13,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/affinity_capture-ms.parquet",
       "sha256": "96294734f011d9d435fef966b455631cb94c9338445d12cbd9ed4f75171d50b1",
       "sizeBytes": 5587239,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "96294734f011d9d435fef966b455631cb94c9338445d12cbd9ed4f75171d50b1",
+      "vol8VerifiedAt": "2026-12-05T13:03:01Z"
     },
     {
       "id": "affinity_capture-rna.parquet",
@@ -303,7 +305,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_control_table.csv",
       "sha256": "466f8f7a4ab88c1e964cd4e7f1d8fcfd836e753d8877623df82aacb1ee2ab827",
       "sizeBytes": 5477898,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "466f8f7a4ab88c1e964cd4e7f1d8fcfd836e753d8877623df82aacb1ee2ab827",
+      "vol8VerifiedAt": "2026-12-05T12:57:20Z"
     },
     {
       "id": "evebio_detailed_result_table.csv",
@@ -659,7 +663,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c5_ontology_geneset.parquet",
       "sha256": "3deaabb0f0c1616a6fa9215d1debbc2f442c65df41501e7fe59e6d22419016b3",
       "sizeBytes": 6423126,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "3deaabb0f0c1616a6fa9215d1debbc2f442c65df41501e7fe59e6d22419016b3",
+      "vol8VerifiedAt": "2026-12-05T13:00:15Z"
     },
     {
       "id": "msigdb_human_c6_oncogenic_signature_geneset.parquet",
@@ -869,9 +875,9 @@
     }
   ],
   "vol8Backfill": {
-    "backfilled": 51,
+    "backfilled": 54,
     "total": 76,
-    "updatedAt": "2026-12-05T12:18:32Z",
+    "updatedAt": "2026-12-05T13:11:32Z",
     "source": "journal:.tmp/tianhe-lake/journal.jsonl",
     "note": "sha256 是源侧(S3/GCP)哈希，sha256AtVol8 是落地侧(天河/vol8)哈希，两者独立记录、互不覆盖；相等即搬运无损的证据。sha256AtVol8=null 表示'尚未在天河侧实测'（分批回填、可续跑），不代表校验失败。"
   }
