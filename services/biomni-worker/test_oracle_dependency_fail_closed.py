@@ -32,6 +32,27 @@ nibabel 之后，上游会真的往下跑（读文件、算图），此时再去
 
 数量守恒也被钉住：两支加起来必须正好等于 ``CASES`` 的长度。
 
+2026-12-06 —— 撤回 4 条 ``revived_parity=exact`` 的 validated 主张（QA Round 3）
+-----------------------------------------------------------------------------
+``count_bacterial_colonies`` / ``analyze_aortic_diameter_and_geometry`` /
+``analyze_ciliary_beat_frequency`` / ``optimize_anaerobic_digestion_process`` 曾声明
+``revived_parity=exact``，在依赖装齐的解释器上两侧执行后逐字节相同，因此被判为
+validated。QA 实测这条证据**不成立**，两条独立的理由：
+
+1. **同义反复**：这 4 个名字在 ``offline_tools.FAIL_CLOSED_TOOLS`` 里，``install_upstream_first``
+   （默认 auto）把它们换成 ``bridge.call(name)`` 的直通包装——所谓「mirror」就是上游
+   函数本身。拿上游和它的直通包装比，逐字节相同是构造上的必然，不构成独立验证
+   （这也是为什么 ``oracle_support.run_case`` 现在只在 mirror 独立实现时才允许
+   ``revived_parity`` 升级，见该文件的 ``mirror_is_independent``）。
+2. **缺输入的同一句错误串**：前 3 条读的是不存在的图/视频（``plate.png`` / ``img.png`` /
+   ``video.avi``），工具没跑真实功能，两侧都返回同一句「读不到文件」的错误串——
+   与被判 C 类保持 fail 的 ``rhod2`` / ``pixel-distribution`` 同族。
+
+因此删除这 4 条的 ``revived_parity``：它们回到 **runnable 不 validated**（调用不抛异常
+所以 runnable 为真，但没有可复算的有效产物）。前 3 条与既有 C 类一起记入
+``data/biomni-tools/tool-runtime-blockers.json`` 的缺 fixture 清单，第 4 条（无文件入参、
+未设种子的 ``differential_evolution``）记入「需独立实现/确定性种子」。
+
 Run inside the pinned worker image:
 
     python -B services/biomni-worker/test_oracle_dependency_fail_closed.py
@@ -57,7 +78,6 @@ CASES = [
         "kwargs": {"image_path": "plate.png"},
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
-        "revived_parity": "exact",
         "note": "cv2 absent",
     },
     {
@@ -76,7 +96,6 @@ CASES = [
         "kwargs": {"image_path": "img.png"},
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
-        "revived_parity": "exact",
         "note": "cv2 absent",
     },
     {
@@ -149,7 +168,6 @@ CASES = [
         "kwargs": {"video_path": "video.avi"},
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
-        "revived_parity": "exact",
         "note": "cv2 absent",
     },
     {
@@ -168,7 +186,6 @@ CASES = [
         },
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
-        "revived_parity": "exact",
         "note": "matplotlib/differential_evolution absent",
     },
 ]

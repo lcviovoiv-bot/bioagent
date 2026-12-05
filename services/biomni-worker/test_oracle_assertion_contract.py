@@ -242,5 +242,167 @@ class RevivedParityTests(unittest.TestCase):
         self.assertEqual(outcome["parity"], "raises")
 
 
+class OutputArtefactTests(unittest.TestCase):
+    """`output_sha256` / `output_is_valid` are the raw material of the predicate."""
+
+    _VALID_HEX = "a" * 64
+
+    def test_empty_string_does_not_hash_to_the_empty_bytes_hash(self):
+        # The typed (JSON) serialisation of "" is b'""', never b"" — so the naive
+        # empty-bytes hash e3b0c442… can only appear through a serialisation bug.
+        sha, nbytes, kind = oracle.output_sha256("")
+        self.assertNotEqual(sha, oracle.EMPTY_SHA256)
+        self.assertEqual(kind, "text")
+        self.assertGreater(nbytes, 0)
+
+    def test_none_has_no_product(self):
+        self.assertEqual(oracle.output_sha256(None), (None, 0, None))
+
+    def test_hash_is_stable_and_64_lower_hex(self):
+        sha, _, _ = oracle.output_sha256({"b": 2, "a": 1})
+        self.assertTrue(oracle._is_lowercase_hex64(sha))
+        self.assertEqual(sha, oracle.output_sha256({"a": 1, "b": 2})[0])  # key order irrelevant
+
+    def test_error_strings_are_hashed_into_the_known_set(self):
+        for text in oracle._KNOWN_ERROR_OUTPUTS:
+            self.assertIn(oracle.output_sha256(text)[0], oracle.KNOWN_ERROR_OUTPUT_HASHES)
+
+    def test_shape_gate_rejects_non_finite_and_empty_and_error(self):
+        self.assertFalse(oracle.output_is_valid(float("nan"))[0])
+        self.assertFalse(oracle.output_is_valid([])[0])
+        self.assertFalse(oracle.output_is_valid(b"")[0])
+        self.assertFalse(oracle.output_is_valid(None)[0])
+        self.assertFalse(
+            oracle.output_is_valid(
+                "Error: Could not load image from plate.png. Please check if the file exists and is a valid image format."
+            )[0]
+        )
+        self.assertFalse(oracle.output_is_valid("Error: File img.png not found")[0])
+        self.assertFalse(oracle.output_is_valid("Error: Could not open video file video.avi")[0])
+
+    def test_shape_gate_accepts_real_products(self):
+        self.assertTrue(oracle.output_is_valid(3.14)[0])
+        self.assertTrue(oracle.output_is_valid([1, 2, 3])[0])
+        self.assertTrue(oracle.output_is_valid({"rows": [1, 2]})[0])
+        self.assertTrue(oracle.output_is_valid("ACGTACGT")[0])
+
+    def test_mirror_independence_is_the_bridge_attribute(self):
+        plain = lambda **kwargs: None  # noqa: E731
+        bridged = lambda **kwargs: None  # noqa: E731
+        bridged.__bioagent_upstream_name__ = "some_tool"
+        self.assertTrue(oracle.mirror_is_independent(plain))
+        self.assertFalse(oracle.mirror_is_independent(bridged))
+
+
+class ValidatedPredicateTests(unittest.TestCase):
+    """The `validated_evidence` predicate: one positive, the negatives QA demands."""
+
+    _HEX = "b" * 64
+
+    def _case(self, **overrides):
+        case = {
+            "case": "c1",
+            "status": "pass",
+            "parity": "exact",
+            "premise": None,
+            "mirrorIndependent": True,
+            "outputSha256": self._HEX,
+            "outputValid": True,
+        }
+        case.update(overrides)
+        return case
+
+    def _tool(self, cases, **overrides):
+        kwargs = dict(
+            status="pass",
+            executed=True,
+            parity_modes=["exact"],
+            partial=False,
+            cases=cases,
+        )
+        kwargs.update(overrides)
+        return oracle.validated_evidence(**kwargs)
+
+    def test_positive_all_conditions_met(self):
+        ok, reason = self._tool([self._case()])
+        self.assertTrue(ok, reason)
+
+    def test_empty_bytes_hash_never_validates(self):
+        ok, _ = self._tool([self._case(outputSha256=oracle.EMPTY_SHA256)])
+        self.assertFalse(ok)
+
+    def test_known_error_string_hash_never_validates(self):
+        error_hash = next(iter(oracle.KNOWN_ERROR_OUTPUT_HASHES))
+        ok, _ = self._tool([self._case(outputSha256=error_hash)])
+        self.assertFalse(ok)
+
+    def test_null_output_sha_never_validates(self):
+        ok, _ = self._tool([self._case(outputSha256=None)])
+        self.assertFalse(ok)
+
+    def test_non_hex_output_sha_never_validates(self):
+        ok, _ = self._tool([self._case(outputSha256="not-a-hash")])
+        self.assertFalse(ok)
+
+    def test_bridge_mirror_never_validates(self):
+        ok, reason = self._tool([self._case(mirrorIndependent=False)])
+        self.assertFalse(ok)
+        self.assertIn("bridge", reason)
+
+    def test_revived_tautology_never_validates(self):
+        ok, reason = self._tool([self._case(premise="premise_void", parity="exact")])
+        self.assertFalse(ok)
+        self.assertIn("tautology", reason)
+
+    def test_output_valid_flag_is_required(self):
+        ok, _ = self._tool([self._case(outputValid=False)])
+        self.assertFalse(ok)
+
+    def test_partial_or_failed_never_validate(self):
+        self.assertFalse(self._tool([self._case()], partial=True)[0])
+        self.assertFalse(self._tool([self._case()], status="fail")[0])
+        self.assertFalse(self._tool([self._case()], executed=False)[0])
+
+
+class BridgeRevivalRefusedTests(unittest.TestCase):
+    """A bridge pass-through must never be promoted to validated via revived_parity."""
+
+    def _run(self, *, bridge: bool):
+        def mirror_fn(**kwargs):
+            return None
+
+        if bridge:
+            mirror_fn.__bioagent_upstream_name__ = _CASE["function"]
+        module = types.SimpleNamespace(**{_CASE["function"]: mirror_fn})
+        values = {"ok": True, "value": ["x", 1.0]}
+        with mock.patch.object(oracle, "load_upstream_module", return_value=module), mock.patch.object(
+            oracle, "load_mirror", return_value=module
+        ), mock.patch.object(
+            oracle, "upstream_module_sha256", return_value="deadbeef"
+        ), mock.patch.object(
+            oracle, "case_environment", lambda case: contextlib.nullcontext()
+        ), mock.patch.object(
+            oracle, "is_importable", return_value=True
+        ), mock.patch.object(
+            oracle, "measured_missing_package", return_value=None
+        ), mock.patch.object(
+            oracle, "_call", side_effect=[dict(values), dict(values)]
+        ):
+            return oracle.run_case(dict(_CASE, revived_parity="exact"))
+
+    def test_bridge_is_not_promoted(self):
+        outcome = self._run(bridge=True)
+        self.assertEqual(outcome["status"], "pass", outcome["detail"])
+        self.assertEqual(outcome["parity"], "raises")  # NOT upgraded
+        self.assertFalse(outcome["mirrorIndependent"])
+        self.assertIn("bridge.call pass-through", outcome["note"] or "")
+
+    def test_independent_mirror_is_promoted(self):
+        outcome = self._run(bridge=False)
+        self.assertEqual(outcome["status"], "pass", outcome["detail"])
+        self.assertEqual(outcome["parity"], "exact")
+        self.assertTrue(outcome["mirrorIndependent"])
+
+
 if __name__ == "__main__":
     unittest.main()

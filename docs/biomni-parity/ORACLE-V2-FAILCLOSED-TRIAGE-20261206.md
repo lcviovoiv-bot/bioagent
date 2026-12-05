@@ -127,3 +127,57 @@ skip，而 skip 的语义是「无法判定」。按新判决它们属于 `depen
 
 `validated` 上升的 4 条都满足矩阵口径的全部条件（fresh receipt、`status=pass`、
 `parityModes` 含 `exact`、非 `matrix_coverage=partial`），没有一条是靠放宽口径点亮的。
+
+---
+
+## 5. Round 3 更正（2026-12-06）：B 类里 4 条 `revived_parity` 的 validated 不成立
+
+> 上面 §4 记录的 `validated 42`（收据 44）中，有 4 条被 QA Round 3
+> （`qa-reports/QA-ROUND3-20261205.md` §1①）实证推翻，现予撤回。§4 是当时的状态快照，
+> 以本节为准。
+
+被撤回的 4 条（§2 表 #8/#9/#13/#14）：`microbiology.count_bacterial_colonies`、
+`microbiology.optimize_anaerobic_digestion_process`、`pathology.analyze_aortic_diameter_and_geometry`、
+`physiology.analyze_ciliary_beat_frequency`。
+
+两条独立的、都成立的理由：
+
+1. **同义反复**：这 4 个名字在 `offline_tools.FAIL_CLOSED_TOOLS` 里，`install_upstream_first`
+   （默认 auto）把它们换成 `bridge.call(name)` 直通包装 —— mirror 就是上游函数本身。
+   `run_case` 拿上游和它的直通包装比，逐字节相同是构造上的必然，**不构成独立验证**。
+   即使有人再把 `revived_parity` 加回去，`run_case` 现在也只对独立 mirror 才允许升级
+   （`oracle_support.mirror_is_independent`）。
+2. **缺输入的同一句错误串**：前 3 条读的是不存在的 `plate.png` / `img.png` / `video.avi`，
+   工具没跑真实功能，两侧都返回同一句「读不到文件」的错误串 —— 与 C 类同类。
+
+**改动**：删除这 4 条的 `revived_parity`（`test_oracle_dependency_fail_closed.py`）。
+它们回到 **runnable 不 validated**（调用不抛异常，所以 runnable 仍为真）。
+
+### 5.1 数字（before → after，脚本重算，不手改）
+
+| 指标 | before | after | 来源 |
+|---|---:|---:|---|
+| 收据 `validated` | 44 | **40** | `tool-oracle-receipts.json`，`recompute_legacy_receipts.py` |
+| 收据 `runnable` | 140 | 140 | 同上 |
+| 矩阵 `validated` | 42 | **38** | `scripts/biomni-tool-matrix.ts` |
+| 矩阵 `runnable` | 136 | 136 | 同上（`runnable=调用不抛异常`，这 4 条仍为真） |
+| 矩阵 `oracleReceiptsStale` | 0 | 0 | 同上 |
+| 矩阵 `oracleModulesCovered` | 22 | 22 | 同上 |
+| 矩阵 `workerRoutable` | 141 | 141 | 同上 |
+| 矩阵 `workerBlocked` | 114 | 114 | 同上 |
+| 收据 C 类 `stillFailing` | 6 | **10** | `tool-runtime-blockers.json#oracleV2Reclass20261206.counts` |
+
+口径说明：`runnable=调用不抛异常`，这 4 条返回错误串但未抛异常，runnable 保持真；
+`validated` 改为机器可判谓词（见 `scripts/biomni-tool-matrix.ts` 的 `definitions.validated`
+与 `oracle_support.validated_evidence`），三条错误串 + 直通桥均不满足；`failed 6→10`
+指 C 类 `stillFailing`，不是收据 `summary.failed`（那仍是 6，因为这 4 条 status 仍是 pass）。
+
+### 5.2 未完成项（诚实记录）
+
+**`outputSha256` 回填需要 GCP oracle 镜像重录**：QA §3.1 已确认录制镜像
+`gcp-build/py3.12-oracle-v2` 被清理，本地解释器是 dep-bare（连 numpy 都没有），无法复现
+GCP 的依赖判定。因此 committed 收据仍是 schema-v2 GCP 数据、无 `outputSha256`；录制器
+（`record_oracle_receipts.py`）已升级为 schema v3 落 `outputSha256/outputBytes/mirrorIndependent/outputValid`
+并在重录时用严格谓词判定。在此之前，保留下来的 38/40 条标记 `verifiable=false`（grandfathered），
+`predict_rna_secondary_structure` 也是直通桥 + 非 revived 的 `exact`，属同族但不在本次
+`+4` 差集内，留待重录时一并按严格谓词判定。
