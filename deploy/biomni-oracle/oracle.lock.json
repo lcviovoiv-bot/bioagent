@@ -518,7 +518,8 @@
     "digest 的可解析性依赖 gcp-build 宿主上的 scratch registry（127.0.0.1:5000），两个 target 都没有推到持久 registry（ghcr / 私有 registry 都需要凭证，本轮没有）。宿主重装或 registry 被清 = digest 再次不可解析。",
     "146 条历史收据的环境身份已永久不可复现（tag `gcp-build/py3.12-oracle-v2` 被删、无 digest 记录）。本 lock（含 baseline）不能也不许回填到那批收据上；要换成可复现的一批必须按 ORACLE-ENV-UNREPRODUCIBLE.md §5.1 在 **baseline** 镜像里重录。",
     "biomni-oracle-receipts.yml 目前仍在自托管 runner 的宿主 venv 里录制，镜像没有参与执行；本轮只加了 digest 必填闸门，改成容器内录制仍属下一批（ORACLE-ENV-UNREPRODUCIBLE.md §7 待办 2）。",
-    "重录之前必须先评审 ORACLE-V2 §5 那 23 条 fail-closed 期望值 —— baseline 已经把这些包**缺着**复刻出来了，但期望值本身（断言里的模块名）还没改，直接重录会把 23 条 fail 原样搬过来。"
+    "重录之前必须先评审 ORACLE-V2 §5 那 23 条 fail-closed 期望值 —— baseline 已经把这些包**缺着**复刻出来了，但期望值本身（断言里的模块名）还没改，直接重录会把 23 条 fail 原样搬过来。",
+    "「本 lock 里的 digest」只描述**某次确切构建**，不是「冷重建也会得到同一 digest」。已实测的只有一条：「拆分 base/core/final/baseline 没有改变 final 的层内容」（11:24:36→11:24:37 那次 `Using cache` 1 s 重建、digest 前后同为 `ea7b0cf6…`、且 dist 侧旁证 `docker image inspect .Created` 仍停在 11:18:48Z 而非 11:24）。**未验证**的是：清空 build cache 后冷重建仍取得同一 digest —— 传递依赖没钉版，冷重建可能落出另一个 digest。当前 build cache 已是 0B（eng-ci 腾盘后），所以现在任何人重建出来的都是冷重建结果，**不能**拿本 lock 的 digest 对账。要真正把这条变成可复现，唯一路径是把 `pip freeze`（117 / 87 行）钉成安装输入，那等于放弃 `builderMode=transitional`，属产品决策而不是实现细节。原文同时记在 `targets.final.build.cacheHitRebuildMeasured.whatItDoesNotProve`。"
   ],
   "substitutions": [
     "final: opencv-python==5.0.0.93 → opencv-python-headless==5.0.0.93（同版本、同模块名 cv2；省掉 libgl1/libxrender 一串 apt 包；与 deploy/biomni-env/image.lock.json#bundledPins.sameModuleConflictExclusions 的处置一致）。baseline 反其道而行：装 v2 那个 `opencv-python`，并补装上它 import 期需要的 libgl1。"
@@ -591,5 +592,6 @@
       "127.0.0.1:5000/biomni-oracle:20261205-44cf1793",
       "127.0.0.1:5000/biomni-oracle:20261205-lf"
     ]
-  }
+  },
+  "blockersNote": "blockers[] 是**读 lock 的人第一眼会看的地方**（check-oracle-lock.py 在 digest 为 null 时也要求它非空）。凡是「读者可能把某项当成已验证」的事实，都要在这里引一次，而不是只写在 targets.*.build / tooling.* 里 —— QA 在 QA-ROUND5 §6 提的就是这一条（`whatItDoesNotProve` 原先只在 targets.final.build 下）。"
 }
