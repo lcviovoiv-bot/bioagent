@@ -35,6 +35,17 @@ deterministically, with no tool execution and no hand-edited number:
   did return without raising) but loses ``validated``.
 * **class 3 — error-string-only mirror:** the mirror's only return is a dependency
   error string, so an exact match is two identical error strings, not a product.
+* **class 4 — no exact mirror case at all (replay-side existence gate):** classes 1-3
+  all fire only because they can *see* a bad case, so deleting the evidence reads as
+  "nothing against it" and silently keeps ``validated=true``. The recording predicate
+  ``oracle_support.validated_evidence()`` already refuses this (``if not mirror: return
+  False, "no executed exact mirror case (upstream-direct is not validated)"``), but this
+  replay path did not — so a hand-reduced legacy receipt could still replay as
+  validated. A tool keeps ``validated`` only while at least one of its cases is
+  ``status=pass`` **and** ``parity=exact`` **and** ``mirrorIndependent is True`` (and is
+  not an ``upstream``/``mocked`` case); otherwise it is demoted with that same reason
+  string, never a second wording. ``upstreamExecuted`` is left alone: an upstream-direct
+  run was never ``validated`` in the first place, so this gate must not touch it.
 * every remaining tool keeps its recorded verdict but is marked ``verifiable=false``
   because a v2 artifact carries no ``outputSha256`` (re-record makes it verifiable) —
   the documented grandfather, never a silent trust.
@@ -75,6 +86,10 @@ ERROR_ONLY_REASON = (
     "match is two identical error strings, never a product; runnable only"
 )
 GRANDFATHER_REASON = "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+#: Class 4 (replay-side existence gate). Deliberately the **same string** the recording
+#: predicate returns, so the two paths cannot drift into two spellings of one cause:
+#: ``oracle_support.validated_evidence`` -> ``if not mirror: return False, NO_EXACT_...``
+NO_EXACT_MIRROR_REASON = "no executed exact mirror case (upstream-direct is not validated)"
 
 VALIDATED_PREDICATE = {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
@@ -140,6 +155,28 @@ def _demote(tool_cases: list[dict], tool: str) -> tuple[str | None, list[str]]:
     return reason, demoted
 
 
+def _has_exact_mirror_case(tool_cases: list[dict]) -> bool:
+    """True when the tool still holds one executed, independent, mirror ``exact`` case.
+
+    This is the replay-side twin of the existence check inside
+    ``oracle_support.validated_evidence()`` (``_mirror_cases`` + the independence
+    loop): a tool whose cases were deleted or whose only exact case is a bridge
+    pass-through has no executed comparison left, so ``validated`` cannot stand.
+    ``mirrorIndependent is True`` is compared by identity, never by truthiness — the
+    repository rule is that a *missing* field has not proven independence.
+    ``upstream``/``mocked`` cases are excluded because their parity is null by
+    construction: they prove the pinned upstream ran, never that a local
+    implementation matched it.
+    """
+    return any(
+        case.get("status") == "pass"
+        and case.get("parity") == "exact"
+        and case.get("mirrorIndependent") is True
+        and case.get("caseSource") not in ("upstream", "mocked")
+        for case in tool_cases
+    )
+
+
 def retire(payload: dict) -> dict:
     """Apply the v2 retirement in place and recompute the summary. Idempotent."""
     cases = payload.get("cases") or []
@@ -174,6 +211,28 @@ def retire(payload: dict) -> dict:
             receipt["parityModes"] = modes
             receipt["executionEvidence"] = (
                 "passthrough_no_product" if PASSTHROUGH in modes else "fail_closed_error"
+            )
+        elif receipt.get("validated") and not _has_exact_mirror_case(
+            by_tool.get(tool, [])
+        ):
+            # Class 4 — existence gate. Reached only when classes 1-3 found nothing to
+            # retract, i.e. the evidence is *absent* rather than visibly bad. Without
+            # this, deleting a tool's cases replays as "nothing against it" and keeps
+            # `validated=true`; the recording predicate already refuses that.
+            receipt["validated"] = False
+            receipt["validationKind"] = None
+            receipt["validatedReason"] = NO_EXACT_MIRROR_REASON
+            receipt["verifiable"] = False
+            # `upstreamExecuted` is deliberately NOT touched. An upstream-direct case
+            # was never `validated` (its parity is null, no mirror exists), so "no exact
+            # mirror case" says nothing about whether upstream ran.
+            receipt.setdefault(
+                "upstreamExecuted",
+                oracle.upstream_executed_evidence(
+                    status=str(receipt.get("status") or ""),
+                    partial=False,
+                    cases=by_tool.get(tool, []),
+                )[0],
             )
         else:
             # Keep the recorded verdict, but never claim it is verifiable on a v2 file.

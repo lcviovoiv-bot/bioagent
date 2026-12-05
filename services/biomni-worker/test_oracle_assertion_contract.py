@@ -27,6 +27,7 @@ Run:
 from __future__ import annotations
 
 import contextlib
+import json
 import sys
 import types
 import unittest
@@ -36,6 +37,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import oracle_support as oracle  # noqa: E402
+import recompute_legacy_receipts as recompute  # noqa: E402
 
 #: Recorded as a non-matrix verification suite by `record_oracle_receipts.py`.
 ORACLE_SUITE_KIND = "assertion_contract"
@@ -605,6 +607,136 @@ class BridgeRevivalRefusedTests(unittest.TestCase):
         self.assertEqual(outcome["status"], "pass", outcome["detail"])
         self.assertEqual(outcome["parity"], "exact")
         self.assertTrue(outcome["mirrorIndependent"])
+
+
+class LegacyReplayExistenceGateTests(unittest.TestCase):
+    """Class 4: the replay path may not keep `validated` without an exact mirror case.
+
+    Classes 1-3 in ``recompute_legacy_receipts`` only fire when a bad case is *visible*,
+    so deleting a tool's evidence used to replay as "nothing against it" and keep
+    ``validated=true``. ``oracle_support.validated_evidence()`` already refuses that
+    (``if not mirror: return False, "no executed exact mirror case ..."``); these tests
+    pin the same refusal on the replay path, including the two ways to over-reach:
+    demoting a genuine mirror case, or dragging an ``upstreamExecuted`` run down with it.
+    """
+
+    _HEX = "d" * 64
+
+    def _case(self, **overrides) -> dict:
+        case = {
+            "case": "c1",
+            "tool": "demo.tool",
+            "module": "demo",
+            "function": "tool",
+            "parity": "exact",
+            "status": "pass",
+            "executed": True,
+            "premise": None,
+            "detail": [],
+            "mirrorIndependent": True,
+        }
+        case.update(overrides)
+        return case
+
+    def _payload(self, *cases, validated: bool = True) -> dict:
+        return {
+            "schemaVersion": 2,
+            "cases": list(cases),
+            "receipts": [
+                {
+                    "tool": "demo.tool",
+                    "module": "demo",
+                    "status": "pass",
+                    "runnable": True,
+                    "executed": True,
+                    "validated": validated,
+                }
+            ],
+        }
+
+    def test_validated_with_no_exact_case_is_demoted(self):
+        # Only a `raises` case survives: there is no executed comparison at all.
+        payload = recompute.retire(self._payload(self._case(parity="raises")))
+        receipt = payload["receipts"][0]
+        self.assertFalse(receipt["validated"])
+        self.assertEqual(receipt["validatedReason"], recompute.NO_EXACT_MIRROR_REASON)
+        self.assertIsNone(receipt["validationKind"])
+        self.assertFalse(receipt["verifiable"])
+        self.assertEqual(payload["summary"]["validated"], 0)
+
+    def test_validated_with_zero_cases_at_all_is_demoted(self):
+        payload = recompute.retire(self._payload())
+        self.assertFalse(payload["receipts"][0]["validated"])
+        self.assertEqual(
+            payload["receipts"][0]["validatedReason"], recompute.NO_EXACT_MIRROR_REASON
+        )
+
+    def test_reason_is_the_recording_predicate_wording(self):
+        # One cause must not get two spellings: the replay reason is the same string the
+        # recorder returns, so a reader comparing artifacts sees one answer.
+        payload = recompute.retire(self._payload(self._case(parity="raises")))
+        _, recording_reason = oracle.validated_evidence(
+            status="pass", executed=True, parity_modes=[], partial=False, cases=[]
+        )
+        self.assertEqual(
+            payload["receipts"][0]["validatedReason"], recording_reason
+        )
+        self.assertEqual(
+            recording_reason,
+            "no executed exact mirror case (upstream-direct is not validated)",
+        )
+
+    def test_missing_mirror_independent_is_never_read_as_pass(self):
+        # QA Round 5 §2: an omitted field has not proven independence.
+        case = self._case()
+        case.pop("mirrorIndependent")
+        with mock.patch.object(
+            oracle, "mirror_independence", return_value=(True, "test mirror")
+        ):
+            payload = recompute.retire(self._payload(case))
+        self.assertFalse(payload["receipts"][0]["validated"])
+        self.assertEqual(
+            payload["receipts"][0]["validatedReason"], recompute.NO_EXACT_MIRROR_REASON
+        )
+
+    def test_upstream_executed_survives_the_gate(self):
+        # An upstream-direct run was never `validated` (parity is null, there is no
+        # mirror), so "no exact mirror case" must not strip `upstreamExecuted`.
+        upstream = self._case(
+            parity=None,
+            caseSource="upstream",
+            assertionMode="exact",
+            mirrorIndependent=False,
+            outputSha256=self._HEX,
+            outputValid=True,
+        )
+        payload = recompute.retire(self._payload(upstream))
+        receipt = payload["receipts"][0]
+        self.assertFalse(receipt["validated"])
+        self.assertEqual(receipt["validatedReason"], recompute.NO_EXACT_MIRROR_REASON)
+        self.assertTrue(receipt["upstreamExecuted"])
+        self.assertEqual(payload["summary"]["upstreamExecuted"], 1)
+        self.assertEqual(payload["summary"]["validated"], 0)
+
+    def test_a_real_exact_mirror_case_is_not_demoted(self):
+        # Anti-false-positive control: the gate is an existence check, not a blanket
+        # demotion, and an independent mirror case must pass it untouched.
+        with mock.patch.object(
+            oracle, "mirror_independence", return_value=(True, "test mirror")
+        ):
+            payload = recompute.retire(self._payload(self._case()))
+        receipt = payload["receipts"][0]
+        self.assertTrue(receipt["validated"])
+        self.assertNotEqual(receipt.get("validatedReason"), recompute.NO_EXACT_MIRROR_REASON)
+        self.assertEqual(payload["summary"]["validated"], 1)
+
+    def test_gate_is_idempotent(self):
+        once = recompute.retire(self._payload(self._case(parity="raises")))
+        twice = recompute.retire(json.loads(json.dumps(once)))
+        # `retiredTools` / `retiredCases` are per-run bookkeeping, so compare the
+        # stable parts only.
+        self.assertEqual(once["receipts"], twice["receipts"])
+        self.assertEqual(once["summary"], twice["summary"])
 
 
 if __name__ == "__main__":
