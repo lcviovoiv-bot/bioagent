@@ -1,0 +1,447 @@
+name: biomni-gpu-gate
+
+# 为什么要有这个 workflow
+# ----------------------
+# `deploy/biomni-assets/GATES.json` 里有两条与本线相关的门（该文件由
+# `scripts/build-assets-lock.py` 生成，门定义在 `gate_definitions()`）：
+#   * `tianhe-yhbatch-chain` —— 只问「能不能提交作业、能不能取回产物」
+#   * `tianhe-gpu-first-run`        —— 只问「有没有可用于真实模型计算的 GPU」
+# 门不能只活在 JSON 里，必须有可重跑的 job 去真跑，并把证据写成 artifact，
+# 而不是让人手填一个 job id。
+#
+# 本 workflow 干四件事，按重要性排序：
+#   1. **能力诚实**：把三处执行侧的 GPU 能力写成 `gpu-capability.json` 落 artifact。
+#      2026-12-05 实测三处都不可用（天河无 GPU 分区 / GCP e2-standard-8 机型不支持 /
+#      本机 MX250-2GB 只够冒烟），故 `tianhe-gpu-first-run` 标 **blocked-by-capacity**。
+#   2. **证明提交链路**：提交 smoke.sbatch → 严格解析器取 job id → 轮询到结束 →
+#      拉回 stdout。这一段绿 = `tianhe-yhbatch-chain` 可复跑。
+#   3. **绝不混淆两件事**：CPU 冒烟绿 **不等于** GPU 门绿。作业自己打印 `NO_GPU`
+#      就是为了让这两件事在证据层无法混淆。任何「CPU 绿 → GPU 也绿」的推断都是伪造。
+#   4. **拒绝假装**：任何一步没拿到证据就以特指码失败，绝不输出「通过」。
+#
+# 判据码（与 GATES.json 的 expectFailClosedCode 必须逐字一致）
+# ------------------------------------------------------------
+#   E_YHBATCH_SUBMIT_FAILED  tianhe-yhbatch-chain：提交不上去（含不可达/超时）
+#   E_GPU_UNAVAILABLE        tianhe-gpu-first-run：三处都没有可用 GPU 算力
+# 这两个码是**精确匹配**判据，不是子串匹配——`grep -q` 会让
+# "E_GPU_UNAVAILABLE (stale)" 也通过，门就失去意义了。
+#
+# 网络前提（决定了天河侧能不能真跑）
+# ---------------------------------
+# 天河在私网 25.8.100.0/24，gcp-build runner 在 GCP，两者**无直连路由**。
+# 本 workflow 走 `TIANHE_SSH_HOST` 可配置入口：
+#   * 能到达 → 真实提交并取回证据；
+#   * 不可达 → 明确输出 E_TIANHE_UNREACHABLE，`tianhe-yhbatch-chain` 本次标
+#     unverified（保留 2026-12-05 的历史首绿 slurmJobId），**不伪造通过**。
+# 真正可复跑的落点应是站点内 runner 或既有 on-prem agent（deploy/hpc-agent）通道。
+#
+# 用法
+# ----
+#   gh workflow run biomni-gpu-gate.yml --ref <branch> -f tianhe_ssh_host=csns-th
+#   gh workflow run biomni-gpu-gate.yml --ref <branch> -f allow_blocked_capacity=true
+#   # 不带 tianhe_ssh_host 时按不可达处理（fail closed）
+
+on:
+  workflow_dispatch:
+    inputs:
+      tianhe_ssh_host:
+        description: '天河登录节点（ssh alias 或 host:port）。留空 = 视为不可达，按 fail closed 处理'
+        required: false
+        default: ''
+      tianhe_account:
+        description: '提交用的天河账号（只写账号名，密钥走 secret，不入库）'
+        required: false
+        default: 'hnyy_lc'
+      queue:
+        description: '提交分区。只允许 ft_test / mt_test（CPU 分区，见 ALLOWED_YH_QUEUES）'
+        required: false
+        default: 'ft_test'
+      local_gpu_capacity:
+        description: '本机 GPU 记录值（runner 看不到开发机，故为记录值而非实测值）'
+        required: false
+        default: 'MX250-2GB'
+      allow_blocked_capacity:
+        description: '允许「GPU 算力 blocked」时本次 dispatch 仍算 pass（只验证门骨架与链路）。默认 false'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: biomni-gpu-gate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  E_YHBATCH_SUBMIT_FAILED: 'E_YHBATCH_SUBMIT_FAILED'
+  E_GPU_UNAVAILABLE: 'E_GPU_UNAVAILABLE'
+  E_TIANHE_UNREACHABLE: 'E_TIANHE_UNREACHABLE'
+  E_YHBATCH_ID_UNPARSEABLE: 'E_YHBATCH_ID_UNPARSEABLE'
+  BIOMNI_GATE_REMOTE_DIR: '/vol8/home/hnyy_lc/biomni_gate'
+
+jobs:
+  gate:
+    # 私有仓没有 hosted minutes；hosted 标签会永远排队且不报错。
+    # scripts/check-ci-runners.mjs 强制四标签齐全，缺一个这个 job 永远不启动。
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    timeout-minutes: 45
+    outputs:
+      gpu_capacity: ${{ steps.verdict.outputs.gpu_capacity }}
+      chain_status: ${{ steps.verdict.outputs.chain_status }}
+      slurm_job_id: ${{ steps.submit.outputs.slurm_job_id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          clean: true
+
+      - name: Preflight — 解析器自测必须先绿
+        run: |
+          set -euo pipefail
+          # 门判据本身如果坏了，后面拿到的任何 job id 都不可信。
+          # 纯本地、毫秒级，所以放最前面当闸门。本步骤零第三方依赖（只 stdlib），
+          # 因此不用 `unittest discover`（那个会递归 import services/biomni-worker/ext_tools，
+          # 而它 import requests —— 判据必须只为自己的原因失败）。
+          echo "python3: $(python3 -V 2>&1)"
+          python3 -m unittest -v services/biomni-worker/test_parse_yhbatch_job_id.py
+
+      - name: Preflight — 分区名必须在允许名单内
+        run: |
+          set -euo pipefail
+          # 与 src/lib/hpc/his.ts#ALLOWED_YH_QUEUES 对齐。
+          # 提交到名单外的分区会得到 "Invalid partition name specified"；
+          # 那种失败看起来像「门没通过」，其实是「参数写错」，必须在这里先拦。
+          case "${{ inputs.queue }}" in
+            ft_test|mt_test) echo "queue=${{ inputs.queue }} 在允许名单内" ;;
+            *)
+              echo "::error::queue=${{ inputs.queue }} 不在 ALLOWED_YH_QUEUES（ft_test/mt_test）里"
+              exit 1
+              ;;
+          esac
+
+      - name: Capability probe — 三处算力，写成 gpu-capability.json
+        id: capability
+        run: |
+          set -uo pipefail
+          mkdir -p gate-evidence
+          HOST='${{ inputs.tianhe_ssh_host }}'
+
+          # ---- GCP：这台 runner 自己 ----
+          # 机型从 metadata server 读；读不到就记 unknown，不猜。
+          GCP_MACHINE="$(curl -s -m 5 -H 'Metadata-Flavor: Google' \
+            'http://metadata.google.internal/computeMetadata/v1/instance/machine-type' 2>/dev/null \
+            | sed 's#.*/machineTypes/##' || true)"
+          [ -n "$GCP_MACHINE" ] || GCP_MACHINE="unknown"
+          # 三态显式判：命令缺失 / 存在但报错 / 成功。不许用 `! grep -q`。
+          if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then
+            GCP_GPU=true
+            GCP_EVIDENCE="nvidia-smi ok + machineType=${GCP_MACHINE}"
+          else
+            GCP_GPU=false
+            GCP_EVIDENCE="nvidia-smi absent-or-failed; /dev/nvidia*=$(ls /dev/nvidia* 2>/dev/null | wc -l) nodes; machineType=${GCP_MACHINE}"
+          fi
+
+          # ---- 天河：调度器 GRES（可达才判，不可达记 unknown） ----
+          if [ -z "$HOST" ]; then
+            TIANHE_GPU=null
+            TIANHE_EVIDENCE="unreachable: TIANHE_SSH_HOST not set"
+          elif TIANHE_SSH_HOST="$HOST" bash deploy/biomni-gate/tianhe/probe-gpu.sh >/tmp/tp.out 2>/tmp/tp.err; then
+            TIANHE_GPU=true
+            TIANHE_EVIDENCE="$(tr '\n' ' ' </tmp/tp.out)"
+          elif [ "$(cat /tmp/tp.out)" = "$E_GPU_UNAVAILABLE" ]; then
+            TIANHE_GPU=false
+            TIANHE_EVIDENCE="$(tr '\n' ' ' </tmp/tp.err)"
+          else
+            # probe 既没说有、也没给精确的「无」→ 判据失效，不许归到任何一边。
+            TIANHE_GPU=null
+            TIANHE_EVIDENCE="probe output not exact-matchable: $(cat /tmp/tp.out)"
+          fi
+
+          # ---- 本机：runner 看不到开发机，记的是 record 值不是实测值 ----
+          # 这一点必须写在 json 里（source 字段），否则后人会把记录值当实测值引用。
+          LOCAL_GPU='${{ inputs.local_gpu_capacity }}'
+
+          python3 - "$TIANHE_GPU" "$TIANHE_EVIDENCE" "$GCP_GPU" "$GCP_EVIDENCE" "$GCP_MACHINE" "$LOCAL_GPU" \
+            > gate-evidence/gpu-capability.json <<'PY'
+          import json, sys
+          tianhe_gpu, tianhe_ev, gcp_gpu, gcp_ev, gcp_machine, local_gpu = sys.argv[1:7]
+
+          def tri(value):
+              # 负向能力一律用显式布尔，不用 null（null 与「没填」不可区分）。
+              # 只有「没测到」才允许 null，且必须配 source/evidence 说明为什么没测到。
+              return True if value == "true" else (False if value == "false" else None)
+
+          doc = {
+              "schemaVersion": 1,
+              "observedAtProvenance": "generated by biomni-gpu-gate.yml",
+              "verdict": "none",
+              "tianhe": {
+                  "gpu": tri(tianhe_gpu),
+                  "evidence": tianhe_ev,
+                  "source": "measured-this-run" if tianhe_gpu != "null" else "not-measured",
+              },
+              "gcp": {
+                  "gpu": tri(gcp_gpu),
+                  "machineType": gcp_machine,
+                  "evidence": gcp_ev,
+                  "source": "measured-this-run",
+              },
+              "local": {
+                  "gpu": local_gpu,
+                  "verdict": "smoke-only",
+                  "source": "recorded-not-measured-here",
+                  "note": "MX250/2GB 只够接口冒烟（scripts/gpu-smoke-local.py），不能跑真实模型",
+              },
+          }
+          # 判定顺序很重要，三个结论的强弱不同：
+          #   1) 任一处明确 true  → "available"（真的有卡）
+          #   2) 否则，任一处 null（没测到）→ "unknown"
+          #      这一步**必须**排在 "none" 之前：某处没测到时，另一处是 false
+          #      并不能推出「整体没有」——天河可能是有的，只是这次没连上。
+          #      早期版本把这种情况判成 "none"，等于用「测到的那一处」替「没测到的那一处」作答。
+          #   3) 否则（全部明确 false）→ "none"
+          # 只把 false 当证据是单向的：false 能证"这处没有"，不能证"整体没有"。
+          values = [doc["tianhe"]["gpu"], doc["gcp"]["gpu"]]
+          if doc["local"]["verdict"] != "smoke-only":
+              values.append(True)
+          if any(v is True for v in values):
+              doc["verdict"] = "available"
+          elif any(v is None for v in values):
+              doc["verdict"] = "unknown"
+          else:
+              doc["verdict"] = "none"
+          print(json.dumps(doc, ensure_ascii=False, indent=2))
+          PY
+
+          echo "--- gpu-capability.json ---"; cat gate-evidence/gpu-capability.json
+          CAP="$(python3 -c 'import json;print(json.load(open("gate-evidence/gpu-capability.json"))["verdict"])')"
+          echo "gpu_capacity=${CAP}" >> "$GITHUB_OUTPUT"
+
+      - name: 天河可达性（fail closed，不许静默）
+        id: reach
+        run: |
+          set -uo pipefail
+          HOST="${{ inputs.tianhe_ssh_host }}"
+          if [ -z "$HOST" ]; then
+            echo "reachable=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::tianhe_ssh_host 未提供；按不可达处理（$E_TIANHE_UNREACHABLE）"
+            exit 0
+          fi
+          if timeout 45 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+               'command -v yhbatch >/dev/null 2>&1 && echo YHBATCH_OK' 2>/dev/null \
+             | grep -c '^YHBATCH_OK$' | grep -qx 1; then
+            echo "reachable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reachable=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::天河不可达（$E_TIANHE_UNREACHABLE）；不产生作业证据，也不伪造通过"
+          fi
+
+      - name: Stage smoke.sbatch 到天河
+        id: stage
+        if: steps.reach.outputs.reachable == 'true'
+        run: |
+          set -euo pipefail
+          HOST='${{ inputs.tianhe_ssh_host }}'
+          REMOTE='${{ env.BIOMNI_GATE_REMOTE_DIR }}'
+          LOCAL_SHA="$(sha256sum deploy/biomni-gate/tianhe/smoke.sbatch | cut -d' ' -f1)"
+          echo "local_sha256=$LOCAL_SHA"
+          # base64 上送：避免 heredoc 里的 $SLURM_* 被本地 shell 展开。
+          B64="$(base64 -w0 deploy/biomni-gate/tianhe/smoke.sbatch)"
+          timeout 120 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+            "mkdir -p '$REMOTE/out' '$REMOTE/logs' && echo '$B64' | base64 -d > '$REMOTE/smoke.sbatch'"
+          # 落地后必须复算 sha256，证明远端执行的字节 == commit 的字节。
+          REMOTE_SHA="$(timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+            "sha256sum '$REMOTE/smoke.sbatch' | cut -d' ' -f1")"
+          echo "remote_sha256=$REMOTE_SHA"
+          if [ "$REMOTE_SHA" != "$LOCAL_SHA" ]; then
+            echo "::error::落地字节不一致：local=$LOCAL_SHA remote=$REMOTE_SHA。拒绝提交来源不明的脚本。"
+            exit 1
+          fi
+
+      - name: Submit yhbatch + 严格解析 job id
+        id: submit
+        if: steps.reach.outputs.reachable == 'true'
+        run: |
+          set -uo pipefail
+          HOST='${{ inputs.tianhe_ssh_host }}'
+          REMOTE='${{ env.BIOMNI_GATE_REMOTE_DIR }}'
+          SUBMIT_OUT="$(timeout 120 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+            "cd '$REMOTE' && yhbatch -p '${{ inputs.queue }}' smoke.sbatch 2>&1")"
+          SUBMIT_RC=$?
+          echo "submit_rc=${SUBMIT_RC}"
+          echo "submit_output=${SUBMIT_OUT}"
+          # 严格解析：解析不到就退出 2 并印 E_YHBATCH_ID_UNPARSEABLE。
+          # 这里不写任何 `?? fallback` —— 拿不到 id 就是失败，不许降级成「跳过」。
+          if ! JOB_ID="$(printf '%s\n' "$SUBMIT_OUT" | python3 scripts/parse-yhbatch-job-id.py)"; then
+            echo "::error::${E_YHBATCH_ID_UNPARSEABLE} 无法从提交输出解析 job id；输出原文见上。"
+            exit 1
+          fi
+          # 形状校验：与 GATES.json 的 `slurmJobId` pattern ^\d+$ 同形。
+          if ! printf '%s' "$JOB_ID" | grep -qE '^[0-9]+$'; then
+            echo "::error::解析出的 job id 形状非法：$JOB_ID"
+            exit 1
+          fi
+          echo "slurm_job_id=${JOB_ID}" >> "$GITHUB_OUTPUT"
+          echo "parsed_job_id=${JOB_ID}"
+
+      - name: 轮询 yhqueue 直到离队
+        id: poll
+        if: steps.reach.outputs.reachable == 'true'
+        run: |
+          set -uo pipefail
+          HOST='${{ inputs.tianhe_ssh_host }}'
+          JOB_ID='${{ steps.submit.outputs.slurm_job_id }}'
+          # 「离队」≠「成功」，这里只负责等，成功与否交给 sacct + stdout 判。
+          # 上限 25×12s = 5 分钟，作业时限 5 分钟，够用且不会挂死 runner。
+          for i in $(seq 1 25); do
+            Q="$(timeout 30 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+              "yhqueue -j '$JOB_ID' 2>&1" || true)"
+            if ! printf '%s' "$Q" | grep -q "$JOB_ID"; then
+              echo "left_queue_at_poll=$i"
+              exit 0
+            fi
+            echo "poll $i: $(printf '%s' "$Q" | tail -1)"
+            sleep 12
+          done
+          echo "::error::job $JOB_ID 在 5 分钟内未离队；按失败处理（不假定它成功了）"
+          exit 1
+
+      - name: 取回 sacct 与 stdout
+        id: fetch
+        if: steps.reach.outputs.reachable == 'true'
+        run: |
+          set -uo pipefail
+          HOST='${{ inputs.tianhe_ssh_host }}'
+          REMOTE='${{ env.BIOMNI_GATE_REMOTE_DIR }}'
+          JOB_ID='${{ steps.submit.outputs.slurm_job_id }}'
+          mkdir -p gate-evidence
+          timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+            "sacct -j '$JOB_ID' --format=JobID,JobName,Partition,State,ExitCode,Elapsed,NodeList 2>&1" \
+            > "gate-evidence/sacct-${JOB_ID}.txt"
+          # stdout 拉不回来 = 没有证据 = 失败。不许「文件不存在就当通过」。
+          if ! timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+                 "cat '$REMOTE/out/smoke-${JOB_ID}.out'" > "gate-evidence/smoke-${JOB_ID}.out"; then
+            echo "::error::无法取回 stdout smoke-${JOB_ID}.out"
+            exit 1
+          fi
+          echo "--- sacct ---"; cat "gate-evidence/sacct-${JOB_ID}.txt"
+          echo "--- stdout ---"; cat "gate-evidence/smoke-${JOB_ID}.out"
+          # 作业完成判据：sacct 出现 COMPLETED。
+          if [ "$(grep -c 'COMPLETED' "gate-evidence/sacct-${JOB_ID}.txt" || true)" -eq 0 ]; then
+            echo "::error::作业 $JOB_ID 未 COMPLETED"
+            exit 1
+          fi
+          # 通道判据：stdout 必须含独占一行的 SMOKE_DONE。
+          if [ "$(grep -c '^SMOKE_DONE$' "gate-evidence/smoke-${JOB_ID}.out" || true)" -eq 0 ]; then
+            echo "::error::stdout 缺少 SMOKE_DONE，链路不算通"
+            exit 1
+          fi
+
+      - name: 判定 — 链路与算力分开判，禁止互相顶替
+        id: verdict
+        if: always()
+        run: |
+          set -uo pipefail
+          REACH='${{ steps.reach.outputs.reachable }}'
+          CAP='${{ steps.capability.outputs.gpu_capacity }}'
+          JOB_ID='${{ steps.submit.outputs.slurm_job_id }}'
+          SMOKE='${{ steps.fetch.outcome }}'
+
+          # 默认值必须是最保守的，任何分支漏判都不会意外变绿。
+          CHAIN="unverified"
+          GPU="unknown"
+          REASON="null"
+          UNBLOCK="null"
+
+          if [ "$REACH" != "true" ]; then
+            CHAIN="unverified"
+            echo "::warning::天河不可达：链路不产生证据（保留历史首绿 7373194，本次标 unverified）"
+          elif [ "$SMOKE" != "success" ]; then
+            CHAIN="failed"
+            echo "::error::CPU 冒烟未通过：连链路都没通，不讨论 GPU"
+          else
+            CHAIN="green"
+          fi
+
+          # 算力判定：只信 capability probe 的结论，**绝不**用链路绿去顶替。
+          case "$CAP" in
+            available) GPU="available";;
+            none)
+              GPU="blocked"
+              REASON="blocked-by-capacity: tianhe=no-gpu-partition, gcp=e2-standard-8(no gpu), local=MX250-2GB(smoke-only)"
+              UNBLOCK="GCP n1-standard-8 + 1×T4/L4（需控制台+配额）或外部 GPU 租用"
+              ;;
+            *)
+              GPU="unknown"
+              echo "::warning::capability probe 未给出可判定结论（$CAP），不猜"
+              ;;
+          esac
+
+          echo "chain_status=${CHAIN}" >> "$GITHUB_OUTPUT"
+          echo "gpu_capacity=${GPU}" >> "$GITHUB_OUTPUT"
+
+          mkdir -p gate-evidence
+          python3 - "$CHAIN" "$GPU" "$REASON" "$UNBLOCK" "$JOB_ID" <<'PY' > gate-evidence/gate-verdict.json
+          import json, sys
+          chain, gpu, reason, unblock, job_id = sys.argv[1:6]
+          print(json.dumps({
+              "chainStatus": chain,
+              "gpuCapacityStatus": gpu,
+              "slurmJobId": job_id or None,
+              "gates": {
+                  # 链路门：绿只表示「能提交/能取回」，与 GPU 无关。
+                  "tianhe-yhbatch-chain": {
+                      "status": chain,
+                      "gateJob": "tianhe/yhbatch",
+                      "bearsOnGpu": False,
+                  },
+                  # 算力门：blocked 就是 blocked，不许被链路门的绿掩盖。
+                  "tianhe-gpu-first-run": {
+                      "status": gpu,
+                      "reason": None if reason == "null" else reason,
+                      "unblockBy": None if unblock == "null" else unblock,
+                      "bearsOnGpu": True,
+                  },
+              },
+              "evidencePath": "docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md",
+          }, ensure_ascii=False, indent=2))
+          PY
+          echo "--- gate-verdict.json ---"; cat gate-evidence/gate-verdict.json
+
+          # ---- 放行条件 ----
+          # 1) 算力可用 + 链路绿 → 全绿，可以给 GPU 门首绿。
+          if [ "$CHAIN" = "green" ] && [ "$GPU" = "available" ]; then
+            echo "::notice::链路绿 + 算力可用：tianhe-gpu-first-run 可首绿"
+            exit 0
+          fi
+          # 2) 算力 blocked：这是**预期内的负结果**，不是工程失败。
+          #    但默认仍要红——除非显式 allow_blocked_capacity=true（只验门骨架与链路）。
+          if [ "$GPU" = "blocked" ]; then
+            echo "::warning::tianhe-gpu-first-run = blocked-by-capacity。CPU 冒烟绿不等于 GPU 门绿。"
+            if [ "${{ inputs.allow_blocked_capacity }}" = "true" ]; then
+              if [ "$CHAIN" = "green" ] || [ "$CHAIN" = "unverified" ]; then
+                echo "::notice::allow_blocked_capacity=true：算力 blocked 已如实记录，放行骨架验证"
+                exit 0
+              fi
+              echo "::error::链路 failed，即使允许 blocked 算力也不放行"
+              exit 1
+            fi
+            echo "::error::算力 blocked。若只想验证门骨架/链路，请显式传 allow_blocked_capacity=true；默认不许把 blocked 报成通过。"
+            exit 1
+          fi
+          # 3) 算力 unknown（没测到）：两方向都不许推断。
+          if [ "$GPU" = "unknown" ]; then
+            echo "::error::算力不可判定（capability probe 未给出 available/none），拒绝判定"
+            exit 1
+          fi
+          echo "::error::未取得可判证据（chain=${CHAIN}, gpu=${GPU}）"
+          exit 1
+
+      - name: Upload gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biomni-gpu-gate-evidence
+          path: gate-evidence/
+          if-no-files-found: warn
+          retention-days: 30
