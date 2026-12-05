@@ -109,7 +109,7 @@ docker compose run --rm sc-base python -c \
 
 Needs network egress. Offline / air-gapped hosts: pre-download on a networked machine, then copy into `SCRATCH_HOST/celltypist-models` before starting `sc-base`.
 
-**Do not** auto-download Biomni NC data lakes (~11GB) as part of this step.
+**Do not** auto-download Biomni NC data lakes (~15.05 GB) as part of this step.
 
 Optional compose note: after `docker compose up -d sc-base`, operators must run `post-install-sc-base.sh` once before Phase 2 annotation jobs. Catalog `externalDeps.model_download` on `sc-annotation-v1` surfaces the same requirement in the product plan.
 

@@ -28,7 +28,7 @@ This folder is **operator scaffolding** (images + env pins + selected skills). I
 | Never `cp skills/*` / never full FI tree (~869) | **Hard ban** |
 | After Phase 1 skills + `sc-base` up → run `./post-install-sc-base.sh` | Phase 2 required |
 | Annotation = **three** install units (never merge) | Yes — see below |
-| Do not auto-download Biomni ~11GB data lakes | Yes |
+| Do not auto-download Biomni ~15.05 GB data lakes | Yes |
 
 ## Bring up
 
@@ -101,7 +101,7 @@ Do **not** collapse these into one skill or one image layer.
 | Azimuth / scPred | known Seurat version lock | Cold one-shot installs often fail (P1) |
 | RCTD (spacexr) / SPOTlight | version pin in `spatial-r` | Separate R env; optional Phase 3 (P1) |
 | Foundation model Python wheels | Phase 4 + license review | Use `sc-gpu` profile |
-| `biomni` NC data lakes (~11GB) | explicit ops decision | Prefer Apache/MIT code paths; never auto-download |
+| `biomni` NC data lakes (~15.05 GB) | explicit ops decision | Prefer Apache/MIT code paths; never auto-download |
 | **`tme-immune-profiling-agent`** | **Phase 6 last** | Topic-level; depends on sc + spatial stack |
 | Proprietary BioMaster `openclaw-*` | never | Replicate via FI public skills only |
 | Human WGS/WES workflows | never via this stack | Platform hard-block |

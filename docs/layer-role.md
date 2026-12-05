@@ -100,7 +100,7 @@ Code: `src/lib/pipelines/external-deps.ts` + `FI_ALIAS_TO_SKU.externalDeps`
 
 | Example | Flags |
 | --- | --- |
-| biomni / biomni-v1 | api_key, sandbox, model_download (11GB lake **NOT** default) |
+| biomni / biomni-v1 | api_key, sandbox, model_download (15.05 GB lake **NOT** default) |
 | sc-annotation-v1 | model_download (CellTypist first run) |
 | ToolUniverse | api_key, external_db, sandbox |
 | literature-search-v1 | public_api |
