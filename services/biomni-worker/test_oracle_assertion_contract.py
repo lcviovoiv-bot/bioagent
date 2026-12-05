@@ -452,7 +452,10 @@ class UpstreamDirectSourceTests(unittest.TestCase):
         case = {
             "case": "u1",
             "status": "pass",
-            "parity": "exact",
+            # No parity: there is no mirror to compare against. A fabricated "exact"
+            # here is exactly the label QA rejected.
+            "parity": None,
+            "assertion": "deterministic",
             "caseSource": "upstream",
             "mirrorIndependent": False,
             "outputSha256": self._HEX,
@@ -466,6 +469,7 @@ class UpstreamDirectSourceTests(unittest.TestCase):
             cases=[case],
         )
         self.assertTrue(ok, reason)
+        self.assertIn(oracle.UPSTREAM_DIRECT, reason)
 
     def test_mirror_case_still_requires_independence(self):
         case = {
@@ -491,7 +495,7 @@ class UpstreamDirectSourceTests(unittest.TestCase):
         case = {
             "case": "u2",
             "status": "pass",
-            "parity": "exact",
+            "parity": None,
             "caseSource": "upstream",
             "mirrorIndependent": True,
             "outputSha256": None,
@@ -505,6 +509,25 @@ class UpstreamDirectSourceTests(unittest.TestCase):
             cases=[case],
         )
         self.assertFalse(ok)
+
+
+class ValidationKindTests(unittest.TestCase):
+    """The summary must never merge the two evidence classes."""
+
+    def test_kind_is_mirror_parity_only_for_an_independent_exact_mirror(self):
+        cases = [
+            {"status": "pass", "parity": "exact", "caseSource": "mirror"},
+            {"status": "pass", "parity": "raises", "caseSource": "mirror"},
+        ]
+        self.assertEqual(oracle.validation_kind(cases), oracle.MIRROR_PARITY)
+
+    def test_kind_is_upstream_direct_for_a_direct_execution(self):
+        cases = [{"status": "pass", "parity": None, "caseSource": "upstream"}]
+        self.assertEqual(oracle.validation_kind(cases), oracle.UPSTREAM_DIRECT)
+
+    def test_kind_is_none_when_nothing_was_executed(self):
+        cases = [{"status": "pass", "parity": "raises", "caseSource": "mirror"}]
+        self.assertIsNone(oracle.validation_kind(cases))
 
 
 class ErrorSignatureScopeTests(unittest.TestCase):

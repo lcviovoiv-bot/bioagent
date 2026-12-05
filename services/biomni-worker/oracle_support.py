@@ -849,6 +849,41 @@ def mirror_is_independent(target) -> bool:
     return getattr(target, "__bioagent_upstream_name__", None) is None
 
 
+MIRROR_PARITY = "mirror-parity"
+UPSTREAM_DIRECT = "upstream-direct"
+
+
+def _validation_kind_of(cases, *, status: str = "pass") -> str | None:
+    """Which kind of evidence a tool's passing cases carry.
+
+    ``mirror-parity`` -- a local, code-decided *independent* mirror reproduced the
+    upstream result (two implementations compared). Only this kind is parity proof.
+    ``upstream-direct`` -- the pinned upstream function itself ran deterministically
+    and produced a product; it proves "upstream can produce this artefact", NOT
+    "our implementation matches upstream" (there is no local implementation).
+    """
+    has_mirror = False
+    has_upstream = False
+    for case in cases or []:
+        if case.get("status") != status:
+            continue
+        if case.get("caseSource") == "upstream":
+            if case.get("assertionMode", "exact") == "exact":
+                has_upstream = True
+        elif case.get("parity") == "exact":
+            has_mirror = True
+    if has_mirror:
+        return MIRROR_PARITY
+    if has_upstream:
+        return UPSTREAM_DIRECT
+    return None
+
+
+def validation_kind(cases) -> str | None:
+    """Public alias used by the recorder / recompute to stamp ``validationKind``."""
+    return _validation_kind_of(cases)
+
+
 def validated_evidence(
     *,
     status: str,
@@ -861,52 +896,69 @@ def validated_evidence(
 
     A tool is ``validated`` iff **every** condition holds:
 
-    1. ``status == "pass"`` and it executed at least one ``exact`` case
-       (``executed``) with parity modes restricted to ``{exact, raises}``;
-    2. the mirror is an *independent* implementation for every contributing case
-       (never a ``bridge.call`` pass-through — ``mirrorIndependent``); an
-       ``upstream``-source case has no mirror and therefore cannot be a tautology;
-    3. every executed case carries an ``outputSha256`` that is 64 lowercase hex,
+    1. ``status == "pass"`` and it executed at least one contributing case: either an
+       ``exact`` mirror-parity case, or an ``upstream``-direct case (``parity`` is
+       null there — there is nothing to compare against). ``parity_modes`` no longer
+       has to contain ``exact`` for the upstream-direct kind: a fabricated ``exact``
+       label on a direct bridge is exactly the tautology QA rejected.
+    2. every *mirror* case's mirror is an independent implementation
+       (``mirrorIndependent is True``, decided from the code, never ``hasattr``); an
+       ``upstream``-source case has no mirror, so independence does not apply to it.
+    3. every contributing case carries an ``outputSha256`` that is 64 lowercase hex,
        is not :data:`EMPTY_SHA256`, is not in :data:`KNOWN_ERROR_OUTPUT_HASHES`, and
        whose recorded ``outputValid`` flag is true (shape gate already applied);
-    4. the offline mirror is not ``matrix_coverage=partial``.
+    4. a mirror-parity tool's offline mirror is not ``matrix_coverage=partial``.
+
+    Returns ``(ok, reason)``; the reason names the kind when ``ok`` so a caller can
+    split ``mirror-parity`` from ``upstream-direct`` without re-deriving it.
 
     ``cases`` is the list of per-case records for this tool. Each may carry
-    ``outputSha256`` (``None`` when the product could not be captured),
+    ``caseSource``, ``outputSha256`` (``None`` when no product could be captured),
     ``mirrorIndependent`` and ``outputValid``. A legacy record that predates these
-    fields is treated as **unverifiable** (not validated), never silently trusted.
+    fields is treated as a mirror case and therefore as **unverifiable** unless the
+    fields are present — never silently trusted.
     """
     if status != "pass" or not executed:
         return False, "not an executed pass"
-    if partial:
-        return False, "offline mirror is matrix_coverage=partial"
-    modes = set(parity_modes or [])
-    if not modes or not modes <= {"exact", "raises"} or "exact" not in modes:
-        return False, f"parity modes {sorted(modes)} are not executed-exact"
+    mirror_cases = []
+    upstream_cases = []
     for case in cases or []:
         if case.get("status") != "pass":
             continue
-        if case.get("parity") not in ("exact",):
-            continue
-        # Independence is a mirror-parity requirement. `caseSource` is absent on
-        # legacy v2 records, which were mirror-parity by construction, so the check
-        # still applies to them (None != "upstream").
-        if case.get("caseSource") != "upstream" and case.get("mirrorIndependent") is not True:
-            return False, f"{case.get('case')}: mirror is a pass-through bridge (tautology)"
-        if case.get("premise") == "premise_void" and case.get("parity") == "exact":
-            return False, f"{case.get('case')}: revived_parity tautology (bridge vs upstream)"
+        if case.get("caseSource") == "upstream":
+            # Only a full deterministic assertion (`exact`) is validation evidence;
+            # structural/subset comparisons are weaker and stay runnable-only.
+            if case.get("assertionMode", "exact") == "exact":
+                upstream_cases.append(case)
+        elif case.get("parity") == "exact":
+            mirror_cases.append(case)
+    if not mirror_cases and not upstream_cases:
+        return False, "no executed exact or upstream-direct case (evidence missing, not success)"
+    if partial:
+        # A partial offline implementation cannot be validated by upstream-direct
+        # execution either: the claim would be about a mirror we know is incomplete.
+        return False, "offline mirror is matrix_coverage=partial"
+    for case in mirror_cases:
+        label = case.get("case")
+        if case.get("mirrorIndependent") is not True:
+            return False, f"{label}: mirror is a pass-through bridge (tautology)"
+        if case.get("premise") == "premise_void":
+            return False, f"{label}: revived_parity tautology (bridge vs upstream)"
+    for case in mirror_cases + upstream_cases:
+        label = case.get("case")
         sha = case.get("outputSha256")
         if sha is None:
-            return False, f"{case.get('case')}: no outputSha256 (unverifiable output)"
+            return False, f"{label}: no outputSha256 (unverifiable output)"
         if not _is_lowercase_hex64(sha):
-            return False, f"{case.get('case')}: outputSha256 is not 64 lowercase hex"
+            return False, f"{label}: outputSha256 is not 64 lowercase hex"
         if sha == EMPTY_SHA256:
-            return False, f"{case.get('case')}: output is the empty-bytes hash"
+            return False, f"{label}: output is the empty-bytes hash"
         if sha in KNOWN_ERROR_OUTPUT_HASHES:
-            return False, f"{case.get('case')}: output is a known error string"
+            return False, f"{label}: output is a known error string"
         if case.get("outputValid") is not True:
-            return False, f"{case.get('case')}: output failed the shape gate"
-    return True, "all conditions met"
+            return False, f"{label}: output failed the shape gate"
+    kind = MIRROR_PARITY if mirror_cases else UPSTREAM_DIRECT
+    return True, f"all conditions met ({kind})"
 
 
 def _is_lowercase_hex64(text) -> bool:

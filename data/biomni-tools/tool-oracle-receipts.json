@@ -4,7 +4,7 @@
   "method": "Oracle execution receipts: (1) A-batch mirror parity (pinned upstream function vs services/biomni-worker/offline_tools.py with sockets disabled), (2) pinned upstream direct deterministic execution (exact -> validated; missing-dep raises -> runnable only), and (3) mocked-HTTP offline contract verification (mocked -> runnable only, never validated). validated is the machine-checkable predicate in `validatedPredicate`.",
   "validatedPredicate": {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
-    "validated": "every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, decided from the code (a local def in offline_tools.py that install_upstream_first does not rewire) \u2014 never from a `bridge.call` pass-through and never from hasattr, which the module __getattr__ makes true for upstream-only names; `caseSource=upstream` cases have no mirror at all, so independence does not apply to them (they must still pass (3)); (3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated.",
+    "validated": "every condition must hold: (1) status=pass and at least one contributing case: a mirror `exact` case or an `upstream`-direct case (its parity is null \u2014 no mirror to compare against); (2) every contributing MIRROR case's mirrorIndependent=true, decided from the code (a local def in offline_tools.py that install_upstream_first does not rewire) \u2014 never from a `bridge.call` pass-through and never from hasattr, which the module __getattr__ makes true for upstream-only names; `caseSource=upstream` cases have no mirror at all, so independence does not apply to them (they must still pass (3)); (3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated.",
     "parity": "two-sided equality only proves independent evidence when the mirror is a real implementation. A pass-through mirror is labelled parity=passthrough (never exact): it runs the upstream function itself, so a byte-identical result is a tautology that can never validate.",
     "emptySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "knownErrorOutputSha256": [
@@ -21,7 +21,7 @@
     "image": "biomni-oracle:baseline-20261205-44cf1793",
     "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
     "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-    "recordedAt": "2026-12-05T13:10:09+00:00"
+    "recordedAt": "2026-12-05T13:33:43+00:00"
   },
   "sourceHashes": {
     "offlineToolsSha256": "de39740daa7935f4d13a3fcfef935e11ef7de57aa144265e0a42bac2dd043a57",
@@ -56,11 +56,28 @@
     "runnable": 140,
     "validated": 37,
     "validatedVerifiable": 37,
+    "validatedMirrorParity": 27,
+    "validatedUpstreamDirect": 10,
     "skipped": 0,
     "failed": 6,
     "modulesCovered": 22,
     "extensionSuites": 3,
-    "extensionTestsRun": 65,
+    "extensionTestsRun": 68,
+    "parityExactBySource": {
+      "mirror-parity": 47,
+      "upstream-direct": 20
+    },
+    "assertionCounts": {
+      "deterministic": 20,
+      "fail-closed": 55,
+      "mocked-http": 17
+    },
+    "caseSourceCounts": {
+      "mirror": 66,
+      "mocked": 17,
+      "upstream": 75
+    },
+    "validatedNote": "validated = validatedMirrorParity + validatedUpstreamDirect. Mirror parity is two-implementation agreement; upstream-direct proves the pinned upstream can produce the artefact, NOT that a local implementation matches upstream (there is none).",
     "retiredTautologies": 0,
     "retiredPassthrough": 0,
     "retiredErrorOnly": 0
@@ -69,7 +86,7 @@
     {
       "testFile": "services/biomni-worker/test_oracle_assertion_contract.py",
       "suiteKind": "assertion_contract",
-      "testsRun": 44,
+      "testsRun": 47,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
@@ -109,15 +126,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "82118598b4e8fe6dea48d6bed65a753eeaa0fc169dcd6cdfacc007f5b22b156a",
       "outputBytes": 569,
       "outputKind": "text",
@@ -137,18 +157,23 @@
         "biochemistry-enzyme-kinetics-assay"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "6c5e216d6c2f5a7b22674036bc4f34cdbf8da001ad24d4bfd98b643e686de0b2",
       "outputBytes": 692,
       "outputKind": "text",
@@ -168,16 +193,21 @@
         "biochemistry-itc-binding-thermodynamics"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "400bb67fca2ca78771b97c32885d5e259d9102ad611772a5ffbb24bda76b0389",
@@ -202,9 +232,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -214,7 +251,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -233,15 +270,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "b4ca1f938ae9c987cf7470eb7a936df10d167c95afb1ade86e221e669d0c87fa",
       "outputBytes": 587,
       "outputKind": "text",
@@ -264,9 +304,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -276,7 +323,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -295,9 +342,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -307,7 +361,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -326,9 +380,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -338,7 +399,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -357,9 +418,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -369,7 +437,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -388,9 +456,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -400,7 +475,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -420,15 +495,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "6c5e67350cfc13bb852b5c6dc1842b966f766845a53880a7fed4670210211f1d",
       "outputBytes": 1086,
       "outputKind": "text",
@@ -448,18 +526,23 @@
         "bioengineering-whole-cell-ode-model"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "33b2728c7cf94fd8fb4bdac32fcef65c2a41854f24d52384a3660a1305a6303d",
       "outputBytes": 496,
       "outputKind": "text",
@@ -482,9 +565,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -494,7 +584,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -513,9 +603,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -525,7 +622,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -544,9 +641,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -556,7 +660,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -575,9 +679,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -587,7 +698,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -606,9 +717,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -618,7 +736,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -637,9 +755,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -649,7 +774,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -668,9 +793,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -680,7 +812,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -699,9 +831,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -711,7 +850,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -730,9 +869,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -742,7 +888,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -761,9 +907,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -773,7 +926,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -792,9 +945,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -804,7 +964,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127"
@@ -823,9 +983,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -835,7 +1002,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127"
@@ -854,9 +1021,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -866,7 +1040,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36"
@@ -885,9 +1059,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -897,7 +1078,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36"
@@ -916,9 +1097,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -928,7 +1116,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
@@ -947,9 +1135,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -975,18 +1166,23 @@
         "cell-biology-facs-sorting-csv-gating"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "61fe23ae45f3123385423c89b85c38ed1425f64d58389b5d1916f9f6302173ae",
       "outputBytes": 517,
       "outputKind": "text",
@@ -1009,9 +1205,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "fail",
       "runnable": false,
       "executed": false,
@@ -1040,9 +1239,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1071,9 +1273,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1102,9 +1309,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1133,9 +1345,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1164,9 +1381,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1195,9 +1417,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1226,9 +1453,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1257,9 +1489,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1288,9 +1525,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1319,9 +1561,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1350,9 +1597,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1381,9 +1633,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1393,7 +1652,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1412,9 +1671,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1424,7 +1690,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1443,9 +1709,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1455,7 +1728,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1474,9 +1747,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1486,7 +1766,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1505,9 +1785,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1517,7 +1804,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1536,9 +1823,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1548,7 +1842,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1567,9 +1861,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1579,7 +1880,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1598,9 +1899,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1610,7 +1918,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1629,9 +1937,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1641,7 +1956,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1660,9 +1975,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1672,7 +1994,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1691,9 +2013,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1703,7 +2032,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1722,9 +2051,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1734,7 +2070,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1753,9 +2089,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1784,9 +2125,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1796,7 +2144,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1815,9 +2163,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1827,7 +2182,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1847,15 +2202,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "27d71f581c9263e65164335b3f123fd208eeaefbdea35b8c2d943f9b64ccc51e",
       "outputBytes": 149,
       "outputKind": "text",
@@ -1878,15 +2236,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "c8eea2884760e62772c89d3de3a84c80b8d3ff0d2c98b31d81600e908ccc1d15",
       "outputBytes": 1104,
       "outputKind": "text",
@@ -1911,15 +2272,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "65b89cb38e712b21d7fc8b48d93e9318ba4d94885417c6b0222379c9b26a9b7d",
       "outputBytes": 629,
       "outputKind": "text",
@@ -1942,9 +2306,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -1954,7 +2325,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -1970,22 +2341,27 @@
         "immunology-cfse-simulated-fallback-structural"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "structural"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
-      "outputSha256": null,
-      "outputBytes": 0,
-      "outputKind": null,
-      "mirrorIndependent": null,
+      "outputSha256": "4f81fb433c3965d01d2b96f1b201abdcdeed9f7ae0ed23c148d3578681f0886f",
+      "outputBytes": 758,
+      "outputKind": "text",
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2001,22 +2377,27 @@
         "immunology-cns-lesion-simulated-fallback-structural"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "structural"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
-      "outputSha256": null,
-      "outputBytes": 0,
-      "outputKind": null,
-      "mirrorIndependent": null,
+      "outputSha256": "2380a5b98b94f3b162fe0479e746b81ea39e19320a83cdeca0409dade9f76a6e",
+      "outputBytes": 479,
+      "outputKind": "text",
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2035,9 +2416,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2047,7 +2435,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2063,18 +2451,23 @@
         "immunology-ebv-antibody-titers"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "0f6261c87af61343d84cea416f4af9c90f97954b037793e778d561b2e9ec2720",
       "outputBytes": 1084,
       "outputKind": "text",
@@ -2097,9 +2490,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2109,7 +2509,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2125,16 +2525,21 @@
         "immunology-cell-cycle-phase-durations"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "2240434470243be122c8c64693c8b58c68aeb2b4db4f98cce36e154e0de002b4",
@@ -2159,9 +2564,12 @@
       "parityModes": [
         "structural"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2190,9 +2598,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2221,9 +2632,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2252,9 +2668,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2283,9 +2704,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2314,9 +2740,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2345,9 +2776,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2376,9 +2812,14 @@
       "parityModes": [
         "mocked"
       ],
+      "assertions": [
+        "mocked-http"
+      ],
+      "assertionModes": [],
       "caseSources": [
         "mocked"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2407,13 +2848,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "141a2724e3eb358b97d0dac650bab3a70243ac4ca06cb6921b7c0df426a42bc9",
@@ -2438,9 +2882,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2469,9 +2916,12 @@
       "parityModes": [
         "structural"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2497,18 +2947,23 @@
         "microbiology-model-bacterial-growth-dynamics"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "3c4bab56117b25b2340169462a8f2f624cd3386740bba6f087e7daf920a4bef0",
       "outputBytes": 467,
       "outputKind": "text",
@@ -2531,9 +2986,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2562,9 +3020,12 @@
       "parityModes": [
         "passthrough"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2593,15 +3054,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "e893035d041c8b143da911a47253ed6b7694b23b561c42c8ec8f2953e309f7f1",
       "outputBytes": 1070,
       "outputKind": "text",
@@ -2624,9 +3088,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2636,7 +3107,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -2655,13 +3126,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "945acee89353dbc262b3245e09c206c55ec0f7bcee10936dee4c9b789bda538a",
@@ -2686,13 +3160,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "029646ca26c04ccb50fd96a3fb6425b98e8cdd59638ac3c5d68164d15c2b13c9",
@@ -2717,15 +3194,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "d8cf7a8aeba756d177c9b604f0b7ddffcaf8ea8eecd863906fcafefc2f9e763d",
       "outputBytes": 937,
       "outputKind": "table",
@@ -2749,15 +3229,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "ad53106cc464e2c8dee59dc5416d2e3c1271bbbfba6156feeb012cbc2a99a2a6",
       "outputBytes": 961,
       "outputKind": "table",
@@ -2780,15 +3263,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "fe488be783f0a170a27500c8c9bdece4eda290a88183a06eb64bbe224155f0d0",
       "outputBytes": 110,
       "outputKind": "table",
@@ -2811,15 +3297,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "a77bb9a507e62e421ab6c8b63aa13cc57dd56e54b2efa7836e7d20d17c7cf135",
       "outputBytes": 79,
       "outputKind": "table",
@@ -2842,15 +3331,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "018aa69f3217ffb1cedd25df885c2c5ec6c2e43cadb324d26dea2ccf2012a1db",
       "outputBytes": 539,
       "outputKind": "table",
@@ -2874,13 +3366,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "89142f487b2b6b2dba3b2d39157d5b632e8246acfcce1c252196853de0dab174",
@@ -2905,9 +3400,12 @@
       "parityModes": [
         "subset"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2936,13 +3434,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "471b6531f800547807e3cda9e43e30a78e9b357ded07ac1e418910671c323144",
@@ -2967,15 +3468,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "04abdbd8929bea866245388e932e2d024dc510c9f866a59e8de3d1bd696b1858",
       "outputBytes": 459,
       "outputKind": "table",
@@ -2998,15 +3502,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "0c26c0aa1e26f5d03e1fa095e21c0d971a435e8808fc05e42c12ce46ee3181b1",
       "outputBytes": 1685,
       "outputKind": "table",
@@ -3031,15 +3538,18 @@
         "exact",
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "d5aca25dae0b02527b8f8b17d8cf920ca5162e470ba90a8486e0f04a09285fcd",
       "outputBytes": 1330,
       "outputKind": "table",
@@ -3062,15 +3572,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "2fb5e6545a09a95303c795273c79bbab3061b4cf16059a4f06751677a1801132",
       "outputBytes": 1127,
       "outputKind": "table",
@@ -3093,15 +3606,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "9bb3da23f1d4d325cf0057320bae6bb784270af45030e58aee0f8b0dc16ae0c1",
       "outputBytes": 133,
       "outputKind": "table",
@@ -3125,15 +3641,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "7da520ebdd4cd470b5e5d490f8faf1cdc552be93e9975e124c21bef83d171a90",
       "outputBytes": 6104,
       "outputKind": "table",
@@ -3156,9 +3675,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3187,15 +3709,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "27678c8165ebb4d441014be6b1f8bffa303a714a4faecba33896d140180c195f",
       "outputBytes": 231,
       "outputKind": "text",
@@ -3218,9 +3743,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3230,7 +3762,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3249,9 +3781,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "fail",
       "runnable": false,
       "executed": false,
@@ -3280,9 +3815,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3311,9 +3849,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3342,9 +3883,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3354,7 +3902,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3373,15 +3921,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "7a473bd718a5325d04a853b51033d3763eb492ac1b9d2b79ff6b5f7a2fe4c3ba",
       "outputBytes": 1099,
       "outputKind": "text",
@@ -3404,9 +3955,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "fail",
       "runnable": false,
       "executed": false,
@@ -3432,16 +3990,21 @@
         "pharmacology-radiolabeled-biodistribution"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "4af312bc244bd660e00dc7c66a53c7fc75a23843afdf710b4463420af445b02d",
@@ -3466,9 +4029,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3478,7 +4048,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -3497,9 +4067,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3509,7 +4086,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -3528,9 +4105,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3540,7 +4124,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -3559,15 +4143,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "59270d1035dabea721d7dbbcd98cda594f093b2e0cf6468951dd09afc7b841ff",
       "outputBytes": 680,
       "outputKind": "text",
@@ -3590,9 +4177,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "fail",
       "runnable": false,
       "executed": false,
@@ -3621,13 +4215,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "af59fc0fbb426a335dcea208ac5ea5fc93b940279e61be0ea28603005d560aef",
@@ -3652,9 +4249,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3664,7 +4268,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -3683,15 +4287,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "ad130f4d4e1d796c68d6da1712f3cfd37d0b968f14101a28c0b2852d08accf3d",
       "outputBytes": 2155,
       "outputKind": "text",
@@ -3714,15 +4321,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "b29ea7478973c7e7fb949445c60258be02f846752a8664f7055b9e43f1bb5520",
       "outputBytes": 236,
       "outputKind": "text",
@@ -3745,9 +4355,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3773,16 +4386,21 @@
         "physiology-endolysosomal-calcium-dynamics"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "abcff1c409a83d300b6acbe16b6ed986cdcf62f54b2e2b5172efec5106b480d0",
@@ -3807,15 +4425,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "ee5470a5ad5ae18a2053e4e40fdd03170f01aabdeec5146c3ff5cb6bfc13c815",
       "outputBytes": 1124,
       "outputKind": "text",
@@ -3835,16 +4456,21 @@
         "physiology-hemodynamic-data"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "d6371bddc00711d398e958319725dfd05b512d9266df36001bffe79b4f8e5eb0",
@@ -3869,9 +4495,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3881,7 +4514,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -3900,9 +4533,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "fail",
       "runnable": false,
       "executed": false,
@@ -3931,13 +4567,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "da1adda0a6c79153a424c606f08938512a78c0c091c9fefb1a2312f83bb6a532",
@@ -3962,9 +4601,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3974,7 +4620,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -3993,9 +4639,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4005,7 +4658,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4024,16 +4677,19 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
-      "outputSha256": "a09b8bf06b6bc9560af8591deabd002b4604a95e80fa54b35c266fb7dcbbef32",
+      "outputSha256": "e70b5ecca9a6cbfe5b440ea54bddcd572295df9d372a60c2ef58c9574e1b32b2",
       "outputBytes": 293,
       "outputKind": "text",
       "mirrorIndependent": true,
@@ -4056,15 +4712,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "7779ab8ac3c217bebe5bce4b00c16e51883e8918dc189d5d45a00de0f7df1bbe",
       "outputBytes": 23984,
       "outputKind": "table",
@@ -4089,15 +4748,18 @@
         "exact",
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "1b8450098c2bca1e46b367cf00f6e3ef240cbd9c23e91bc256190c8952240890",
       "outputBytes": 8622,
       "outputKind": "table",
@@ -4117,16 +4779,21 @@
         "support-tools-clear-captured-plots"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "support-tools-clear-captured-plots: no outputSha256 (unverifiable output)",
       "outputSha256": null,
@@ -4148,16 +4815,21 @@
         "support-tools-get-captured-plots-empty"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "support-tools-get-captured-plots-empty: output failed the shape gate",
       "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -4182,15 +4854,18 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": "mirror-parity",
       "status": "pass",
       "runnable": true,
       "executed": true,
       "executionEvidence": "executed_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (mirror-parity)",
       "outputSha256": "16aa045168b4f0442cfd05029ab8426847b722b724ca66431049529ccbbd784b",
       "outputBytes": 1165,
       "outputKind": "text",
@@ -4215,13 +4890,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
@@ -4246,9 +4924,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4258,7 +4943,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -4274,18 +4959,23 @@
         "synthetic-biology-barcode-sequencing"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "3fc10bf3164b65510d33932c9b2456bd4f5fe4a658f2cda2023cd50789010f6f",
       "outputBytes": 650,
       "outputKind": "text",
@@ -4308,9 +4998,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "fail",
       "runnable": false,
       "executed": false,
@@ -4339,9 +5036,12 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4370,9 +5070,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4382,7 +5089,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -4401,13 +5108,16 @@
       "parityModes": [
         "exact"
       ],
+      "assertions": [],
+      "assertionModes": [],
       "caseSources": [
         "mirror"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "ce5bcf820136d5057be45a2728ebfe886767adb50d7a8c0180fe9088cc6afcb7",
@@ -4429,18 +5139,23 @@
         "synthetic-biology-gene-circuit-growth-feedback"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "ef8722866d25d34e0afd96b5d72f241a18e7033cd84d6fe4574b3fb4b5efe891",
       "outputBytes": 767,
       "outputKind": "text",
@@ -4460,16 +5175,21 @@
         "systems-biology-compare-protein-structures"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "offline mirror is matrix_coverage=partial",
       "outputSha256": "8ea231d28f5c5f8fb4e937811bdd455d04b37fef5bf8c975a73d2184e3ae26b3",
@@ -4491,18 +5211,23 @@
         "systems-biology-protein-dimerization"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "29911001c5bc52cfe7849a9805f6401713610b575ebd1a46ad322f6e242f0622",
       "outputBytes": 390,
       "outputKind": "text",
@@ -4525,9 +5250,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4537,7 +5269,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -4556,9 +5288,16 @@
       "parityModes": [
         "raises"
       ],
+      "assertions": [
+        "fail-closed"
+      ],
+      "assertionModes": [
+        "raises"
+      ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": null,
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4568,7 +5307,7 @@
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": null,
+      "mirrorIndependent": true,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -4584,18 +5323,23 @@
         "systems-biology-protein-signaling-network"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "b0fe8cf42572be59a7c78284debb8585ed06947968740b5b7acf03a3e981873c",
       "outputBytes": 660,
       "outputKind": "text",
@@ -4615,18 +5359,23 @@
         "systems-biology-ras-dynamics"
       ],
       "cases": 1,
-      "parityModes": [
+      "parityModes": [],
+      "assertions": [
+        "deterministic"
+      ],
+      "assertionModes": [
         "exact"
       ],
       "caseSources": [
         "upstream"
       ],
+      "validationKind": "upstream-direct",
       "status": "pass",
       "runnable": true,
       "executed": true,
-      "executionEvidence": "executed_result",
+      "executionEvidence": "upstream_direct_result",
       "validated": true,
-      "validatedReason": "all conditions met",
+      "validatedReason": "all conditions met (upstream-direct)",
       "outputSha256": "d481289af0f66ca2a89325dd8bc6d36dc817b784dc133618c417ae9a2f9c44ad",
       "outputBytes": 1431,
       "outputKind": "text",
@@ -4643,6 +5392,8 @@
       "module": "biochemistry",
       "function": "analyze_circular_dichroism_spectra",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -4656,6 +5407,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4664,6 +5416,8 @@
       "module": "biochemistry",
       "function": "analyze_rna_secondary_structure_features",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -4677,6 +5431,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4684,7 +5439,9 @@
       "tool": "biochemistry.analyze_enzyme_kinetics_assay",
       "module": "biochemistry",
       "function": "analyze_enzyme_kinetics_assay",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -4698,6 +5455,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4705,7 +5463,9 @@
       "tool": "biochemistry.analyze_itc_binding_thermodynamics",
       "module": "biochemistry",
       "function": "analyze_itc_binding_thermodynamics",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -4719,6 +5479,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4727,6 +5488,8 @@
       "module": "biochemistry",
       "function": "analyze_protease_kinetics",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4742,6 +5505,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4750,6 +5514,8 @@
       "module": "bioengineering",
       "function": "perform_crispr_cas9_genome_editing",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -4763,6 +5529,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4771,6 +5538,8 @@
       "module": "bioengineering",
       "function": "perform_crispr_cas9_genome_editing",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -4784,6 +5553,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4791,7 +5561,9 @@
       "tool": "bioengineering.simulate_whole_cell_ode_model",
       "module": "bioengineering",
       "function": "simulate_whole_cell_ode_model",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -4805,6 +5577,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4813,6 +5586,8 @@
       "module": "bioengineering",
       "function": "analyze_calcium_imaging_data",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4826,6 +5601,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4834,6 +5610,8 @@
       "module": "bioengineering",
       "function": "analyze_cell_migration_metrics",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4849,6 +5627,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4857,6 +5636,8 @@
       "module": "bioengineering",
       "function": "analyze_in_vitro_drug_release_kinetics",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4872,6 +5653,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4880,6 +5662,8 @@
       "module": "bioengineering",
       "function": "analyze_myofiber_morphology",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4893,6 +5677,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4901,6 +5686,8 @@
       "module": "bioengineering",
       "function": "decode_behavior_from_neural_trajectories",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4916,6 +5703,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4924,6 +5712,8 @@
       "module": "bioimaging",
       "function": "batch_register_images",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4939,6 +5729,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4947,6 +5738,8 @@
       "module": "bioimaging",
       "function": "calculate_similarity_metrics",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4962,6 +5755,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4970,6 +5764,8 @@
       "module": "bioimaging",
       "function": "create_segmentation_visualization",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -4985,6 +5781,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -4993,6 +5790,8 @@
       "module": "bioimaging",
       "function": "prepare_input_for_nnunet",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5008,6 +5807,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5016,6 +5816,8 @@
       "module": "bioimaging",
       "function": "preprocess_image",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5031,6 +5833,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5039,6 +5842,8 @@
       "module": "bioimaging",
       "function": "quick_affine_registration",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5054,6 +5859,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5062,6 +5868,8 @@
       "module": "bioimaging",
       "function": "quick_deformable_registration",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5077,6 +5885,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5085,6 +5894,8 @@
       "module": "bioimaging",
       "function": "quick_rigid_registration",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5100,6 +5911,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5108,6 +5920,8 @@
       "module": "bioimaging",
       "function": "segment_with_nn_unet",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5123,6 +5937,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5131,6 +5946,8 @@
       "module": "bioimaging",
       "function": "split_modalities",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5146,6 +5963,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5154,6 +5972,8 @@
       "module": "biophysics",
       "function": "analyze_cell_morphology_and_cytoskeleton",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5169,6 +5989,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5177,6 +5998,8 @@
       "module": "biophysics",
       "function": "analyze_tissue_deformation_flow",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5192,6 +6015,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5200,6 +6024,8 @@
       "module": "cancer_biology",
       "function": "analyze_cell_senescence_and_apoptosis",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5213,6 +6039,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5221,6 +6048,8 @@
       "module": "cancer_biology",
       "function": "perform_gene_expression_nmf_analysis",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5236,6 +6065,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5243,7 +6073,9 @@
       "tool": "cell_biology.perform_facs_cell_sorting",
       "module": "cell_biology",
       "function": "perform_facs_cell_sorting",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -5257,6 +6089,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5265,6 +6098,8 @@
       "module": "cell_biology",
       "function": "analyze_flow_cytometry_immunophenotyping",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5278,6 +6113,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5286,6 +6122,8 @@
       "module": "database",
       "function": "get_hpo_names",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5299,6 +6137,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5307,6 +6146,8 @@
       "module": "database",
       "function": "query_uniprot",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5320,6 +6161,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5328,6 +6170,8 @@
       "module": "database",
       "function": "query_alphafold",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5341,6 +6185,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5349,6 +6194,8 @@
       "module": "database",
       "function": "query_interpro",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5362,6 +6209,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5370,6 +6218,8 @@
       "module": "database",
       "function": "query_pdb",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5383,6 +6233,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5391,6 +6242,8 @@
       "module": "database",
       "function": "query_kegg",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5404,6 +6257,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5412,6 +6266,8 @@
       "module": "database",
       "function": "query_stringdb",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5425,6 +6281,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5433,6 +6290,8 @@
       "module": "database",
       "function": "query_clinvar",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5446,6 +6305,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5454,6 +6314,8 @@
       "module": "database",
       "function": "query_dbsnp",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5467,6 +6329,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5475,6 +6338,8 @@
       "module": "database",
       "function": "query_geo",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -5488,6 +6353,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5496,6 +6362,8 @@
       "module": "microbiology",
       "function": "count_bacterial_colonies",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -5511,6 +6379,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5519,6 +6388,8 @@
       "module": "immunology",
       "function": "track_immune_cells_under_flow",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -5532,6 +6403,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5540,6 +6412,8 @@
       "module": "pathology",
       "function": "analyze_aortic_diameter_and_geometry",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -5555,6 +6429,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5563,6 +6438,8 @@
       "module": "pathology",
       "function": "analyze_thrombus_histology",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -5578,6 +6455,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5586,6 +6464,8 @@
       "module": "pathology",
       "function": "quantify_corneal_nerve_fibers",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -5599,6 +6479,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5607,6 +6488,8 @@
       "module": "pathology",
       "function": "analyze_intracellular_calcium_with_rhod2",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "fail",
       "caseSource": "mirror",
       "executed": false,
@@ -5622,6 +6505,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5630,6 +6514,8 @@
       "module": "cell_biology",
       "function": "analyze_mitochondrial_morphology_and_potential",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -5645,6 +6531,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5653,6 +6540,8 @@
       "module": "cell_biology",
       "function": "quantify_and_cluster_cell_motility",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "fail",
       "caseSource": "mirror",
       "executed": false,
@@ -5668,6 +6557,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5676,6 +6566,8 @@
       "module": "cell_biology",
       "function": "quantify_cell_cycle_phases_from_microscopy",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -5689,6 +6581,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5697,6 +6590,8 @@
       "module": "physiology",
       "function": "calculate_brain_adc_map",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "fail",
       "caseSource": "mirror",
       "executed": false,
@@ -5712,6 +6607,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5720,6 +6616,8 @@
       "module": "physiology",
       "function": "analyze_ciliary_beat_frequency",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -5735,6 +6633,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5743,6 +6642,8 @@
       "module": "microbiology",
       "function": "optimize_anaerobic_digestion_process",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -5758,6 +6659,7 @@
       "outputValid": true,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5766,6 +6668,8 @@
       "module": "genetics",
       "function": "liftover_coordinates",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5779,6 +6683,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5787,6 +6692,8 @@
       "module": "genetics",
       "function": "analyze_cas9_mutation_outcomes",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5800,6 +6707,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5808,6 +6716,8 @@
       "module": "genetics",
       "function": "analyze_crispr_genome_editing",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5821,6 +6731,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5829,6 +6740,8 @@
       "module": "genetics",
       "function": "fit_genomic_prediction_model",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5842,6 +6755,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5850,6 +6764,8 @@
       "module": "genetics",
       "function": "perform_pcr_and_gel_electrophoresis",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5863,6 +6779,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5871,6 +6788,8 @@
       "module": "genetics",
       "function": "simulate_demographic_history",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5884,6 +6803,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5892,6 +6812,8 @@
       "module": "genomics",
       "function": "analyze_chromatin_interactions",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5907,6 +6829,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5915,6 +6838,8 @@
       "module": "genomics",
       "function": "analyze_genomic_region_overlap",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5930,6 +6855,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5938,6 +6864,8 @@
       "module": "genomics",
       "function": "annotate_celltype_scRNA",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5953,6 +6881,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5961,6 +6890,8 @@
       "module": "genomics",
       "function": "create_scvi_embeddings_scRNA",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5976,6 +6907,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5984,6 +6916,8 @@
       "module": "genomics",
       "function": "generate_gene_embeddings_with_ESM_models",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -5999,6 +6933,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6007,6 +6942,8 @@
       "module": "genomics",
       "function": "get_gene_set_enrichment_analysis_supported_database_list",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6022,6 +6959,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6030,6 +6968,8 @@
       "module": "genomics",
       "function": "map_to_ima_interpret_scRNA",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6045,6 +6985,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6053,6 +6994,8 @@
       "module": "genomics",
       "function": "perform_chipseq_peak_calling_with_macs2",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6068,6 +7011,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6076,6 +7020,8 @@
       "module": "genomics",
       "function": "get_rna_seq_archs4",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6089,6 +7035,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6097,6 +7044,8 @@
       "module": "glycoengineering",
       "function": "find_n_glycosylation_motifs",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6110,6 +7059,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6118,6 +7068,8 @@
       "module": "glycoengineering",
       "function": "find_n_glycosylation_motifs",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6131,6 +7083,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6139,6 +7092,8 @@
       "module": "glycoengineering",
       "function": "predict_o_glycosylation_hotspots",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6152,6 +7107,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6160,6 +7116,8 @@
       "module": "glycoengineering",
       "function": "predict_o_glycosylation_hotspots",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6173,6 +7131,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6181,6 +7140,8 @@
       "module": "glycoengineering",
       "function": "predict_o_glycosylation_hotspots",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6194,6 +7155,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6202,6 +7164,8 @@
       "module": "glycoengineering",
       "function": "list_glycoengineering_resources",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6215,6 +7179,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6223,6 +7188,8 @@
       "module": "immunology",
       "function": "isolate_purify_immune_cells",
       "parity": "structural",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6230,12 +7197,13 @@
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "outputSha256": "33461f282cf1369ae766cbf0a102a1e25b7b991528b6547cf25863c3c1563535",
-      "outputBytes": 1706,
+      "outputSha256": "140409fcad75f79c60579d1519325ba017275dca7b245ca8cf026b34b04a83bd",
+      "outputBytes": 1709,
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6243,7 +7211,9 @@
       "tool": "immunology.analyze_ebv_antibody_titers",
       "module": "immunology",
       "function": "analyze_ebv_antibody_titers",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -6257,6 +7227,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6264,7 +7235,9 @@
       "tool": "immunology.estimate_cell_cycle_phase_durations",
       "module": "immunology",
       "function": "estimate_cell_cycle_phase_durations",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -6278,6 +7251,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6286,6 +7260,8 @@
       "module": "immunology",
       "function": "analyze_bacterial_growth_curve",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6301,6 +7277,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6308,10 +7285,12 @@
       "tool": "immunology.analyze_cfse_cell_proliferation",
       "module": "immunology",
       "function": "analyze_cfse_cell_proliferation",
-      "parity": "structural",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "structural",
       "status": "pass",
       "caseSource": "upstream",
-      "executed": false,
+      "executed": true,
       "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
@@ -6322,6 +7301,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6330,6 +7310,8 @@
       "module": "immunology",
       "function": "analyze_cytokine_production_in_cd4_tcells",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6343,6 +7325,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6350,10 +7333,12 @@
       "tool": "immunology.analyze_cns_lesion_histology",
       "module": "immunology",
       "function": "analyze_cns_lesion_histology",
-      "parity": "structural",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "structural",
       "status": "pass",
       "caseSource": "upstream",
-      "executed": false,
+      "executed": true,
       "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
@@ -6364,6 +7349,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6372,6 +7358,8 @@
       "module": "immunology",
       "function": "analyze_immunohistochemistry_image",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6385,6 +7373,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6393,6 +7382,8 @@
       "module": "lab_automation",
       "function": "get_pylabrobot_documentation_liquid",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6406,6 +7397,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6414,6 +7406,8 @@
       "module": "literature",
       "function": "query_pubmed",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6427,6 +7421,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6435,6 +7430,8 @@
       "module": "literature",
       "function": "query_arxiv",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6448,6 +7445,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6456,6 +7454,8 @@
       "module": "literature",
       "function": "query_scholar",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6469,6 +7469,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6477,6 +7478,8 @@
       "module": "literature",
       "function": "extract_url_content",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6490,6 +7493,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6498,6 +7502,8 @@
       "module": "literature",
       "function": "extract_pdf_content",
       "parity": "mocked",
+      "assertion": "mocked-http",
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mocked",
       "executed": false,
@@ -6511,6 +7517,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6519,6 +7526,8 @@
       "module": "microbiology",
       "function": "analyze_arsenic_speciation_hplc_icpms",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6532,6 +7541,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6540,6 +7550,8 @@
       "module": "microbiology",
       "function": "quantify_biofilm_biomass_crystal_violet",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6553,6 +7565,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6561,6 +7574,8 @@
       "module": "microbiology",
       "function": "simulate_generalized_lotka_volterra_dynamics",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6574,6 +7589,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6582,6 +7598,8 @@
       "module": "microbiology",
       "function": "simulate_microbial_population_dynamics",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6595,6 +7613,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6603,6 +7622,8 @@
       "module": "microbiology",
       "function": "predict_rna_secondary_structure",
       "parity": "passthrough",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6618,6 +7639,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6626,6 +7648,8 @@
       "module": "microbiology",
       "function": "enumerate_bacterial_cfu_by_serial_dilution",
       "parity": "structural",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6639,6 +7663,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6646,7 +7671,9 @@
       "tool": "microbiology.model_bacterial_growth_dynamics",
       "module": "microbiology",
       "function": "model_bacterial_growth_dynamics",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -6660,6 +7687,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6668,6 +7696,8 @@
       "module": "microbiology",
       "function": "segment_and_analyze_microbial_cells",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -6681,6 +7711,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6689,6 +7720,8 @@
       "module": "molecular_biology",
       "function": "align_sequences",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6702,6 +7735,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6710,6 +7744,8 @@
       "module": "molecular_biology",
       "function": "annotate_open_reading_frames",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6723,6 +7759,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6731,6 +7768,8 @@
       "module": "molecular_biology",
       "function": "annotate_open_reading_frames",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6744,6 +7783,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6752,6 +7792,8 @@
       "module": "molecular_biology",
       "function": "design_golden_gate_oligos",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6765,6 +7807,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6773,6 +7816,8 @@
       "module": "molecular_biology",
       "function": "design_primer",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6786,6 +7831,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6794,6 +7840,8 @@
       "module": "molecular_biology",
       "function": "design_verification_primers",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6807,6 +7855,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6815,6 +7864,8 @@
       "module": "molecular_biology",
       "function": "digest_sequence",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6828,6 +7879,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6836,6 +7888,8 @@
       "module": "molecular_biology",
       "function": "digest_sequence",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6849,6 +7903,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6857,6 +7912,8 @@
       "module": "molecular_biology",
       "function": "find_restriction_sites",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6870,6 +7927,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6878,6 +7936,8 @@
       "module": "molecular_biology",
       "function": "find_restriction_enzymes",
       "parity": "subset",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6891,6 +7951,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6899,6 +7960,8 @@
       "module": "molecular_biology",
       "function": "find_sequence_mutations",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6912,6 +7975,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6920,6 +7984,8 @@
       "module": "molecular_biology",
       "function": "get_bacterial_transformation_protocol",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6933,6 +7999,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6941,6 +8008,8 @@
       "module": "molecular_biology",
       "function": "get_oligo_annealing_protocol",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6954,6 +8023,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6962,6 +8032,8 @@
       "module": "molecular_biology",
       "function": "get_golden_gate_assembly_protocol",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -6975,6 +8047,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6983,6 +8056,8 @@
       "module": "molecular_biology",
       "function": "get_golden_gate_assembly_protocol",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -6996,6 +8071,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7004,6 +8080,8 @@
       "module": "molecular_biology",
       "function": "golden_gate_assembly",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7017,6 +8095,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7025,6 +8104,8 @@
       "module": "molecular_biology",
       "function": "pcr_simple",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7038,6 +8119,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7046,6 +8128,8 @@
       "module": "molecular_biology",
       "function": "pcr_simple",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7059,6 +8143,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7067,6 +8152,8 @@
       "module": "pathology",
       "function": "analyze_atp_luminescence_assay",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7080,6 +8167,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7088,6 +8176,8 @@
       "module": "pathology",
       "function": "analyze_bone_microct_morphometry",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7101,6 +8191,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7109,6 +8200,8 @@
       "module": "pathology",
       "function": "segment_and_quantify_cells_in_multiplexed_images",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7122,6 +8215,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7130,6 +8224,8 @@
       "module": "pharmacology",
       "function": "analyze_accelerated_stability_of_pharmaceutical_formulations",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7143,6 +8239,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7151,6 +8248,8 @@
       "module": "pharmacology",
       "function": "estimate_alpha_particle_radiotherapy_dosimetry",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7164,6 +8263,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7172,6 +8272,8 @@
       "module": "pharmacology",
       "function": "run_3d_chondrogenic_aggregate_assay",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7185,6 +8287,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7193,6 +8296,8 @@
       "module": "pharmacology",
       "function": "grade_adverse_events_using_vcog_ctcae",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7206,6 +8311,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7213,7 +8319,9 @@
       "tool": "pharmacology.analyze_radiolabeled_antibody_biodistribution",
       "module": "pharmacology",
       "function": "analyze_radiolabeled_antibody_biodistribution",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7227,6 +8335,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7235,6 +8344,8 @@
       "module": "pharmacology",
       "function": "calculate_physicochemical_properties",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7250,6 +8361,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7258,6 +8370,8 @@
       "module": "pharmacology",
       "function": "analyze_xenograft_tumor_growth_inhibition",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7273,6 +8387,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7281,6 +8396,8 @@
       "module": "pharmacology",
       "function": "analyze_pixel_distribution",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "fail",
       "caseSource": "upstream",
       "executed": false,
@@ -7296,6 +8413,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7304,6 +8422,8 @@
       "module": "pharmacology",
       "function": "find_roi_from_image",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "fail",
       "caseSource": "upstream",
       "executed": false,
@@ -7319,6 +8439,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7327,6 +8448,8 @@
       "module": "pharmacology",
       "function": "analyze_western_blot",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7340,6 +8463,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7348,6 +8472,8 @@
       "module": "pharmacology",
       "function": "perform_mwas_cyp2c19_metabolizer_status",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7361,6 +8487,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7369,6 +8496,8 @@
       "module": "physiology",
       "function": "analyze_abr_waveform_p1_metrics",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7382,6 +8511,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7390,6 +8520,8 @@
       "module": "physiology",
       "function": "simulate_thyroid_hormone_pharmacokinetics",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7397,12 +8529,13 @@
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
-      "outputSha256": "a09b8bf06b6bc9560af8591deabd002b4604a95e80fa54b35c266fb7dcbbef32",
+      "outputSha256": "e70b5ecca9a6cbfe5b440ea54bddcd572295df9d372a60c2ef58c9574e1b32b2",
       "outputBytes": 293,
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7411,6 +8544,8 @@
       "module": "physiology",
       "function": "perform_cosinor_analysis",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7424,6 +8559,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7432,6 +8568,8 @@
       "module": "physiology",
       "function": "analyze_fatty_acid_composition_by_gc",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7445,6 +8583,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7452,7 +8591,9 @@
       "tool": "physiology.analyze_endolysosomal_calcium_dynamics",
       "module": "physiology",
       "function": "analyze_endolysosomal_calcium_dynamics",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7466,6 +8607,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7473,7 +8615,9 @@
       "tool": "physiology.analyze_hemodynamic_data",
       "module": "physiology",
       "function": "analyze_hemodynamic_data",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7487,6 +8631,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7495,6 +8640,8 @@
       "module": "physiology",
       "function": "analyze_protein_colocalization",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7510,6 +8657,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7518,6 +8666,8 @@
       "module": "physiology",
       "function": "reconstruct_3d_face_from_mri",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7533,6 +8683,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7541,6 +8692,8 @@
       "module": "physiology",
       "function": "quantify_amyloid_beta_plaques",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7554,6 +8707,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7562,6 +8716,8 @@
       "module": "protocols",
       "function": "list_local_protocols",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7575,6 +8731,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7583,6 +8740,8 @@
       "module": "protocols",
       "function": "list_local_protocols",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7596,6 +8755,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7604,6 +8764,8 @@
       "module": "protocols",
       "function": "read_local_protocol",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7617,6 +8779,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7625,6 +8788,8 @@
       "module": "protocols",
       "function": "read_local_protocol",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -7638,6 +8803,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7646,6 +8812,8 @@
       "module": "support_tools",
       "function": "run_python_repl",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7659,6 +8827,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7667,6 +8836,8 @@
       "module": "support_tools",
       "function": "run_python_repl",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7680,6 +8851,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7688,6 +8860,8 @@
       "module": "support_tools",
       "function": "run_python_repl",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7701,6 +8875,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7709,6 +8884,8 @@
       "module": "support_tools",
       "function": "read_function_source_code",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7722,6 +8899,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7729,7 +8907,9 @@
       "tool": "support_tools.get_captured_plots",
       "module": "support_tools",
       "function": "get_captured_plots",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7743,6 +8923,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7750,7 +8931,9 @@
       "tool": "support_tools.clear_captured_plots",
       "module": "support_tools",
       "function": "clear_captured_plots",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7764,6 +8947,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7772,6 +8956,8 @@
       "module": "synthetic_biology",
       "function": "optimize_codons_for_heterologous_expression",
       "parity": "exact",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": true,
@@ -7785,6 +8971,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7793,6 +8980,8 @@
       "module": "synthetic_biology",
       "function": "create_biochemical_network_sbml_model",
       "parity": "raises",
+      "assertion": null,
+      "assertionMode": null,
       "status": "pass",
       "caseSource": "mirror",
       "executed": false,
@@ -7806,6 +8995,7 @@
       "outputValid": false,
       "mirrorIndependent": false,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7813,7 +9003,9 @@
       "tool": "synthetic_biology.analyze_barcode_sequencing_data",
       "module": "synthetic_biology",
       "function": "analyze_barcode_sequencing_data",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7827,6 +9019,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7834,7 +9027,9 @@
       "tool": "synthetic_biology.simulate_gene_circuit_with_growth_feedback",
       "module": "synthetic_biology",
       "function": "simulate_gene_circuit_with_growth_feedback",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7848,6 +9043,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7856,6 +9052,8 @@
       "module": "synthetic_biology",
       "function": "analyze_bacterial_growth_rate",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7871,6 +9069,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7879,6 +9078,8 @@
       "module": "synthetic_biology",
       "function": "analyze_bifurcation_diagram",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "fail",
       "caseSource": "upstream",
       "executed": false,
@@ -7894,6 +9095,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7902,6 +9104,8 @@
       "module": "synthetic_biology",
       "function": "engineer_bacterial_genome_for_therapeutic_delivery",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -7915,6 +9119,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7922,7 +9127,9 @@
       "tool": "systems_biology.model_protein_dimerization_network",
       "module": "systems_biology",
       "function": "model_protein_dimerization_network",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7936,6 +9143,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7943,7 +9151,9 @@
       "tool": "systems_biology.simulate_protein_signaling_network",
       "module": "systems_biology",
       "function": "simulate_protein_signaling_network",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7957,6 +9167,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7964,7 +9175,9 @@
       "tool": "systems_biology.simulate_renin_angiotensin_system_dynamics",
       "module": "systems_biology",
       "function": "simulate_renin_angiotensin_system_dynamics",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7978,6 +9191,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7985,7 +9199,9 @@
       "tool": "systems_biology.compare_protein_structures",
       "module": "systems_biology",
       "function": "compare_protein_structures",
-      "parity": "exact",
+      "parity": null,
+      "assertion": "deterministic",
+      "assertionMode": "exact",
       "status": "pass",
       "caseSource": "upstream",
       "executed": true,
@@ -7999,6 +9215,7 @@
       "outputValid": true,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": "upstream-direct",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8007,6 +9224,8 @@
       "module": "systems_biology",
       "function": "perform_flux_balance_analysis",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -8020,6 +9239,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8028,6 +9248,8 @@
       "module": "systems_biology",
       "function": "simulate_metabolic_network_perturbation",
       "parity": "raises",
+      "assertion": "fail-closed",
+      "assertionMode": "raises",
       "status": "pass",
       "caseSource": "upstream",
       "executed": false,
@@ -8041,6 +9263,7 @@
       "outputValid": false,
       "mirrorIndependent": true,
       "revivedParity": null,
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     }
   ],

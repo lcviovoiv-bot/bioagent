@@ -17,6 +17,10 @@ type Matrix = {
     runnable: number;
     runnableUnknown: number;
     validated: number;
+    validatedVerifiable: number;
+    validatedMirrorParity: number;
+    validatedUpstreamDirect: number;
+    validatedNote: string;
     blocked: number;
     paramParityDiffs: number;
     paramParityByCategory: Record<string, number>;
@@ -54,6 +58,7 @@ type Matrix = {
       stale: boolean;
       executed: boolean;
       validated: boolean;
+      validationKind?: "mirror-parity" | "upstream-direct" | null;
     } | null;
   }[];
 };
@@ -187,11 +192,22 @@ describe("biomni / tool coverage matrix", () => {
       assert.equal(tool.oracleReceipt!.stale, false, `${tool.module}.${tool.name} stale receipt`);
       assert.equal(tool.oracleReceipt!.executed, true, `${tool.module}.${tool.name} fail-closed only`);
       assert.equal(tool.oracleReceipt!.cases > 0, true, `${tool.module}.${tool.name} empty receipt`);
-      assert.ok(
-        tool.oracleReceipt!.parityModes.includes("exact") &&
-          tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
-        `${tool.module}.${tool.name} validated without an executed exact case: ${tool.oracleReceipt!.parityModes.join(",")}`,
-      );
+      // Two evidence classes, never merged: mirror parity has exact modes; an
+      // upstream-direct tool has NO parity (null) by definition.
+      if (tool.oracleReceipt!.validationKind === "upstream-direct") {
+        assert.equal(
+          tool.oracleReceipt!.parityModes.includes("exact"),
+          false,
+          `${tool.module}.${tool.name} upstream-direct must not claim exact parity`,
+        );
+      } else {
+        assert.equal(tool.oracleReceipt!.validationKind, "mirror-parity", `${tool.module}.${tool.name} kind`);
+        assert.ok(
+          tool.oracleReceipt!.parityModes.includes("exact") &&
+            tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
+          `${tool.module}.${tool.name} validated without an executed exact case: ${tool.oracleReceipt!.parityModes.join(",")}`,
+        );
+      }
       assert.equal(tool.runnable, true, `${tool.module}.${tool.name} validated but not runnable`);
     }
     // Same-error fail-closed pairs are runnable evidence only: they must never be
@@ -204,6 +220,15 @@ describe("biomni / tool coverage matrix", () => {
     // Summary must stay consistent with the per-tool flags (no hand-written counts).
     assert.equal(matrix.summary.validated, matrix.tools.filter((t) => t.validated).length);
     assert.equal(matrix.summary.runnable, matrix.tools.filter((t) => t.runnable).length);
+    // 37 = 27 + 10: the summary must never collapse the two evidence classes.
+    assert.equal(
+      matrix.summary.validatedMirrorParity + matrix.summary.validatedUpstreamDirect,
+      matrix.summary.validated,
+    );
+    assert.equal(
+      matrix.summary.validatedMirrorParity,
+      matrix.tools.filter((t) => t.validated && t.oracleReceipt!.validationKind === "mirror-parity").length,
+    );
   });
 
   it("never validates a tool whose exact case evidence has disappeared", () => {
@@ -213,15 +238,24 @@ describe("biomni / tool coverage matrix", () => {
     // own `parityModes` string is not enough, because deleting the case leaves it intact.
     const receipts = JSON.parse(
       readFileSync(join(process.cwd(), "data", "biomni-tools", "tool-oracle-receipts.json"), "utf8"),
-    ) as { cases?: { tool: string; parity: string }[] };
+    ) as { cases?: { tool: string; parity: string | null; caseSource?: string; status?: string }[] };
     const exactByTool = new Map<string, number>();
+    const upstreamByTool = new Map<string, number>();
     for (const c of receipts.cases ?? []) {
+      if (c.status !== "pass") continue;
       if (c.parity === "exact") exactByTool.set(c.tool, (exactByTool.get(c.tool) ?? 0) + 1);
+      if (c.caseSource === "upstream" && (c.parity ?? null) === null) {
+        upstreamByTool.set(c.tool, (upstreamByTool.get(c.tool) ?? 0) + 1);
+      }
     }
     for (const tool of matrix.tools) {
       if (!tool.validated) continue;
       const key = `${tool.module}.${tool.name}`;
-      assert.ok((exactByTool.get(key) ?? 0) > 0, `${key} validated with no exact case record`);
+      if (tool.oracleReceipt!.validationKind === "upstream-direct") {
+        assert.ok((upstreamByTool.get(key) ?? 0) > 0, `${key} upstream-direct with no direct case record`);
+      } else {
+        assert.ok((exactByTool.get(key) ?? 0) > 0, `${key} validated with no exact case record`);
+      }
     }
   });
 

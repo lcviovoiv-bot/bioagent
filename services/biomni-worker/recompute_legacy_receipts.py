@@ -79,8 +79,9 @@ GRANDFATHER_REASON = "legacy-v2 grandfathered from GCP recording (no outputSha25
 VALIDATED_PREDICATE = {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
     "validated": (
-        "every condition must hold: (1) status=pass with at least one executed exact case, "
-        "parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, "
+        "every condition must hold: (1) status=pass and at least one contributing case: a mirror `exact` "
+        "case or an `upstream`-direct case (its parity is null — no mirror to compare against); "
+        "(2) every contributing MIRROR case's mirrorIndependent=true, "
         "decided from the code (a local def in offline_tools.py that install_upstream_first does not "
         "rewire) — never from a `bridge.call` pass-through and never from hasattr, which the module "
         "__getattr__ makes true for upstream-only names; `caseSource=upstream` cases have no mirror at all, "
@@ -159,6 +160,7 @@ def retire(payload: dict) -> dict:
         tool = receipt["tool"]
         if tool in reasons:
             receipt["validated"] = False
+            receipt["validationKind"] = None
             receipt["validatedReason"] = reasons[tool]
             # No executed exact case remains: it is runnable (the call returned) but
             # it produced no independently verified product.
@@ -175,13 +177,32 @@ def retire(payload: dict) -> dict:
         else:
             # Keep the recorded verdict, but never claim it is verifiable on a v2 file.
             receipt.setdefault("verifiable", False)
-            if receipt.get("validated") and not receipt.get("validatedReason"):
-                receipt["validatedReason"] = GRANDFATHER_REASON
+            if receipt.get("validated"):
+                # Derive the kind from the cases, never from a hand-written field:
+                # mirror parity (two implementations) and upstream-direct (upstream
+                # ran with a deterministic assertion) are different evidence classes.
+                receipt["validationKind"] = oracle.validation_kind(by_tool.get(tool, []))
+                if not receipt.get("validatedReason"):
+                    receipt["validatedReason"] = GRANDFATHER_REASON
+            else:
+                receipt["validationKind"] = None
 
     summary = payload.setdefault("summary", {})
     summary["validated"] = sum(1 for r in receipts if r.get("validated"))
     summary["validatedVerifiable"] = sum(
         1 for r in receipts if r.get("validated") and r.get("verifiable")
+    )
+    # 37 must never be read as "37 independent checks": split it, and say why.
+    summary["validatedMirrorParity"] = sum(
+        1 for r in receipts if r.get("validated") and r.get("validationKind") == oracle.MIRROR_PARITY
+    )
+    summary["validatedUpstreamDirect"] = sum(
+        1 for r in receipts if r.get("validated") and r.get("validationKind") == oracle.UPSTREAM_DIRECT
+    )
+    summary["validatedNote"] = (
+        "validated = validatedMirrorParity + validatedUpstreamDirect. Mirror parity is two-implementation "
+        "agreement; upstream-direct proves the pinned upstream can produce the artefact, NOT that a local "
+        "implementation matches upstream (there is none)."
     )
     summary["runnable"] = sum(1 for r in receipts if r.get("runnable"))
     # Counters are cumulative over the artifact (a tool retired in an earlier run keeps

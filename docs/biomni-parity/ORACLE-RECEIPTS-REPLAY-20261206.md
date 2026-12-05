@@ -52,7 +52,7 @@ python -B services/biomni-worker/recompute_legacy_receipts.py \
 | `cases` | 158 | 158 |
 | `tools` | 146 | 146 |
 | `runnable` | 140 | 140 |
-| `validated` | 29 | **37** |
+| `validated` | 29 | **37** = `validatedMirrorParity` **27** + `validatedUpstreamDirect` **10** |
 | **`validatedVerifiable`** | **0** | **37** |
 | `failed` | 6 | 6 |
 | `skipped` | 0 | 0 |
@@ -61,14 +61,29 @@ python -B services/biomni-worker/recompute_legacy_receipts.py \
 | `extensionTestsRun` | 39 | 65（+26 条断言合同测试） |
 | `oracleReceiptsStale`（矩阵） | 0 | **0** |
 
-158 例按来源：`mirror` 66 / `upstream` 75 / `mocked` 17；按 parity：`raises` 70 /
-`exact` 65 / `mocked` 17 / `structural` 4 / `subset` 1 / `passthrough` 1。
+158 例按来源：`mirror` 66 / `upstream` 75 / `mocked` 17。按 `parity`：`raises` 70 /
+`exact`（仅 mirror）47 / **`null`（仅 upstream，无 mirror 可比）20** / `mocked` 17 /
+`structural` 2 / `subset` 1 / `passthrough` 1。
+
+`parity`、`assertion`、`validationKind` 三件字段的分工（本次新加，防止字段名说谎）：
+
+| 字段 | 取值 | 含义 |
+|---|---|---|
+| `parity` | `exact` / `raises` / `structural` / `subset` / `mocked` / `passthrough` / **`null`** | 两侧比较的强度。`null` 只出现在 upstream-direct：**没有 mirror 可比**，不是「相等的另一种写法」 |
+| `assertion` | `deterministic` / `fail-closed` / `mocked-http` | 该用例断言的是「确定性产物的形状/性质」还是「缺包必抛」 |
+| `assertionMode` | `exact` / `structural` / `subset` / `raises` | 确定性断言的强度；只有 `exact` 计入 validated，`structural`/`subset` 仅 runnable |
+| `validationKind` | `mirror-parity` / `upstream-direct` / `null` | 该条证据属于「独立实现对等」还是「上游直跑」；未 validated 时为 null |
+
+因此摘要里不再出现被误读的单一 `parity exact` 计数，而是
+`parityExactBySource = {mirror-parity: 47, upstream-direct: 20}`（后者是 20 条
+deterministic 执行，其中 10 条通过 validated 谓词），并显式给出
+`caseSourceCounts`、`assertionCounts`。
 
 ### 3.2 矩阵（`data/biomni-tools/tool-matrix.json`，LF 工作树上重算）
 
 | 字段 | 重录前 | 本次 |
 |---|---:|---:|
-| `validated` | 27 | **37** |
+| `validated` | 27 | **37**（27 `mirror-parity` + 10 `upstream-direct`） |
 | `validatedVerifiable` | 0 | **37** |
 | `runnable` | 136 | 136 |
 | `runnableUnknown` | 5 | 5 |
@@ -77,7 +92,8 @@ python -B services/biomni-worker/recompute_legacy_receipts.py \
 
 ### 3.3 37 = 27 条 grandfather 转正 + 10 条被误撤的 upstream 直通恢复
 
-按 `caseSources` 分组，37 条验证条目的构成是 **27 条 `mirror` + 10 条 `upstream`**：
+按 `validationKind` 分组，37 条验证条目的构成是 **27 条 `mirror-parity` + 10 条
+`upstream-direct`**；后者在收据与矩阵里都是独立字段/键，绝不并成一个「37 条独立核验」：
 
 * **27 条 `mirror`**：就是 #836 保留的那 27 条矩阵 `validated`，一条不少（矩阵差集
   `lost = 0`）。它们现在每条都有 `outputSha256`（64 位小写 hex）、`outputValid=true`、
@@ -94,7 +110,10 @@ python -B services/biomni-worker/recompute_legacy_receipts.py \
   mirror 参与比较**。`recompute_legacy_receipts.py` 的 class 2 却按「函数名在
   `offline_tools.py` 里没有本地 def」判成 bridge 直通——对 upstream-direct 用例是范畴错误
   （无 mirror 可直通），属误撤。本次给案卷加了 `caseSource`（`mirror`/`upstream`/`mocked`），
-  独立性只对 `mirror` 用例生效；upstream 用例仍必须过 `outputSha256` + shape gate。
+  独立性只对 `mirror` 用例生效；upstream 用例仍必须过 `outputSha256` + shape gate，
+  且 `parity=null` + `assertion=deterministic`（不再借 `exact` 这个名字）。
+  18 条 `assertionMode=exact` 的 upstream 用例里，6 条因 mirror `matrix_coverage=partial`、
+  2 条无产物（support_tools）不进 validated；`structural` 的 2 条只算 runnable。
   **这不是放宽**：它们比 mirror parity 更强——执行的是上游本体，不是与自己的包装比。
 
 ### 3.4 被重录判下来（不再 validated）的 2 条
@@ -135,6 +154,9 @@ python -B services/biomni-worker/recompute_legacy_receipts.py \
    `validatedVerifiable` 可能进一步变化；本文件只对 `eff6cc57…` 这个 digest 负责。
 6. **未覆盖的上游函数**：146 条工具收据对上 255 条注册工具（142 条进矩阵），差额是
    extension suites / 非注册表工具，与本次重录无关。
+7. **`upstream-direct` 的 10 条不是 parity 证据**：它们证明「pinned upstream 能跑出这个
+   产物」，不证明「我们的实现与上游一致」——这些工具本来就没有本地实现。下游引用
+   `validated` 时必须同时读 `validationKind`。
 
 ## 6. 复算命令（任一台有 docker 的机器）
 
@@ -149,5 +171,7 @@ python -B services/biomni-worker/recompute_legacy_receipts.py \
 node node_modules/tsx/dist/cli.mjs scripts/biomni-tool-matrix.ts
 ```
 
-断言：`summary.validatedVerifiable == 37`、`oracleReceiptsStale == 0`、每条 validated 收据的
-`outputSha256` 为 64 位小写 hex 且 `imageDigest == sha256:eff6cc57…`。
+断言：`summary.validatedVerifiable == 37`、`validatedMirrorParity == 27`、
+`validatedUpstreamDirect == 10`、`oracleReceiptsStale == 0`、每条 validated 收据的
+`outputSha256` 为 64 位小写 hex 且 `imageDigest == sha256:eff6cc57…`；
+每条 `validationKind=upstream-direct` 的 case 必须 `parity=null`。
