@@ -21,6 +21,12 @@
 1. `status` 只由实跑写入，脚本不接受外部预置的 fetched/verified。
 2. sha256 只用两处来源：上游公开发布的哈希（HF LFS oid / anaconda.org sha256 字段），
    或本机实测。`verify_basis` 字段写明本条属于哪一种，不伪造。
+2b. 判据以**主 artifact** 为准：一条资产的成立条件是「主 artifact（体积最大的那个，
+   即权重/二进制本体）完整且 sha256 匹配」，**不是**「目录里每一个文件都下成功」。
+   附属文件（sidecar：`.gitattributes` / `README.md` / `config.json` / tokenizer 等）
+   下载失败只记进 `sidecarIncomplete`，不推翻主判定；但**必须留在台账里可见**，
+   不许悄悄忽略。反过来的错误（用 1.4 KB 附属文件的失败否定 2.6 GB 权重的完整性）
+   会把"已经拿到的字节"记成"拿不到"，那是另一种失真。
 3. 幂等：已存在且**大小与哈希都匹配**的文件不会重复下载；大小对但哈希不对的文件
    会被改名成 `.bad` 后重下（沿用坏文件比不下载更危险）。
 4. 空文件不算成功（0 字节直接判 failed）。
@@ -389,8 +395,13 @@ def fetch_entry(manifest: dict, entry: dict) -> None:
         if not ok:
             art["size"] = dest.stat().st_size if dest.exists() else None
             art["sha256"] = None
+            # 未完成的 .part 已保留（断点续传的前提）。把已下的字节数记下来，
+            # 这样 _finalise 能区分"还在进行（pending）"与"彻底拿不到（failed）"。
+            part = dest.with_suffix(dest.suffix + ".part")
+            art["partialBytes"] = part.stat().st_size if part.exists() else 0
             continue
 
+        art.pop("partialBytes", None)
         actual_size = dest.stat().st_size
         actual_sha = sha256_file(dest)
 
@@ -436,36 +447,99 @@ def _rel(path_str: str, root: Path) -> str:
         return p.as_posix()
 
 
-def _finalise(entry: dict) -> None:
-    """依据实跑结果与复制范围推导 status。只在这里写 status。"""
-    arts = entry["artifacts"]
-    states = [a.get("status") for a in arts]
+def primary_artifact(entry: dict) -> dict | None:
+    """主 artifact = 声明体积最大的那个（权重/二进制/源码包本体）。
 
-    failed = [a for a in arts if a.get("status") == FAILED]
-    verified = [a for a in arts if a.get("status") == VERIFIED]
-    missing = entry.get("missing_required") or []
-
-    # 没有任何可下载 artifact 的条目（例如纯凭证阻塞的外部二进制）只能是 blocked/failed，
-    # 绝不能停在 pending——pending 的含义是「还没跑过」。
+    与 `fetch_entry` 里 `local_path` 的选择同一口径（最大的成功项），
+    但这里按**声明体积**取，因为判据要在"成功与否"之前就能确定谁是主物 ——
+    否则一旦主物下载失败，就会退化成"挑一个成功的当主物"，判据自己绕过自己。
+    """
+    arts = [a for a in entry.get("artifacts") or [] if isinstance(a.get("size"), int) and a.get("size")]
     if not arts:
+        return None
+    return max(arts, key=lambda a: a.get("size") or 0)
+
+
+def _finalise(entry: dict) -> None:
+    """依据实跑结果与复制范围推导 status。只在这里写 status。
+
+    判据（唯一一条）：**主 artifact 完整且已记 sha256** ⇒ 该条成立。
+    附属文件（sidecar）失败只写进 `sidecarIncomplete`，不推翻主判定。
+    """
+    arts = entry["artifacts"]
+    if not arts:
+        # 没有任何可下载 artifact 的条目（例如纯凭证阻塞的外部二进制）只能是 blocked/failed，
+        # 绝不能停在 pending——pending 的含义是「还没跑过」。
+        missing = entry.get("missing_required") or []
         entry["status"] = BLOCKED if missing else FAILED
         entry["failure_reason"] = (
             " | ".join(missing)[:900] if missing
             else "该条目没有可下载 artifact，且未声明缺口原因")
+        entry["sidecarIncomplete"] = []
         return
 
-    if failed:
-        entry["status"] = FAILED
-        entry["failure_reason"] = "; ".join(
-            f"{a['path']}: {a.get('note', 'failed')}" for a in failed)[:900]
+    primary = primary_artifact(entry)
+    missing = entry.get("missing_required") or []
+    failed = [a for a in arts if a.get("status") == FAILED]
+    verified = [a for a in arts if a.get("status") == VERIFIED]
+
+    if primary is None:
+        # 一个体积都没声明：无法确定主物，退回"是否全部成功"的保守口径。
+        if failed:
+            entry["status"] = FAILED
+            entry["failure_reason"] = "; ".join(
+                f"{a['path']}: {a.get('note', 'failed')}" for a in failed)[:900]
+        elif len(verified) == len(arts):
+            entry["status"] = BLOCKED if (entry["replication_scope"] != "full" or missing) else VERIFIED
+            entry["failure_reason"] = None if entry["status"] == VERIFIED else (
+                " | ".join(missing) or "复制范围为 partial_metadata，未覆盖完整运行前提")
+        else:
+            entry["status"] = PENDING
+            entry["failure_reason"] = "not all artifacts fetched yet"
+        entry["sidecarIncomplete"] = [a["path"] for a in failed]
         return
 
-    all_ok = bool(arts) and len(verified) == len(arts)
-    if not all_ok:
+    primary_ok = (primary.get("status") == VERIFIED
+                  and isinstance(primary.get("size"), int) and primary["size"] > 0
+                  and bool(primary.get("sha256")))
+    # sidecar = 除主物以外的所有失败项。它们必须在台账里可见（不许悄悄忽略）。
+    entry["sidecarIncomplete"] = [a["path"] for a in failed if a is not primary]
+
+    if not primary_ok:
+        part_bytes = primary.get("partialBytes") or 0
+        declared = primary.get("size") or 0
+        note = (primary.get("note") or "").strip()
+        if part_bytes and declared and part_bytes < declared:
+            # 主物还在下：.part 保留，可续传 → 这是"进行中"，不是"拿不到"。
+            entry["status"] = PENDING
+            entry["partialProgress"] = {
+                "artifact": primary["path"],
+                "bytesOnDisk": part_bytes,
+                "bytesExpected": declared,
+                "percent": round(part_bytes * 100.0 / declared, 2),
+                "resumeCommand": "python scripts/fetch-biomni-assets.py --fetch " + entry["id"],
+            }
+            entry["failure_reason"] = (
+                f"进行中：主 artifact {primary['path']} 已下 {human(part_bytes)}/{human(declared)}"
+                f"（{part_bytes * 100.0 / declared:.1f}%），.part 已保留可断点续传"
+                + (f"；上次失败：{note}" if note else ""))
+            return
+        if primary.get("status") == FAILED:
+            entry.pop("partialProgress", None)
+            entry["status"] = FAILED
+            entry["failure_reason"] = (
+                f"主 artifact {primary['path']} 下载/校验失败："
+                + (note or "未记录原因")
+                + (f"；附属文件另有 {len(entry['sidecarIncomplete'])} 个失败" if failed else ""))[:900]
+            return
+        # 从没跑过：保持 pending 的原本含义（还没开始），不是失败。
+        entry.pop("partialProgress", None)
         entry["status"] = PENDING
-        entry["failure_reason"] = "not all artifacts fetched yet"
+        entry["failure_reason"] = "未开始：主 artifact " + primary["path"] + " 尚未下载"
         return
 
+    # ---- 主物完整：到这里判据就成立了，剩下的只是复制范围与缺口声明 ----
+    entry.pop("partialProgress", None)
     if entry["replication_scope"] == "full" and not missing:
         entry["status"] = VERIFIED
         entry["failure_reason"] = None
@@ -513,6 +587,9 @@ def verify_entry(entry: dict, verbose: bool = True) -> str:
         art["size"] = size
         if art.get("status") != VERIFIED:
             art["status"] = VERIFIED
+        # 上一轮失败留下的 note 必须被这轮的实测结果覆盖，否则会出现
+        # "status=verified 但 note 还写着 gave up after 3 attempts" 的自相矛盾台账。
+        art["note"] = f"verified on disk: {size} bytes, sha256 {actual[:16]}…"
 
     if problems:
         entry["status"] = FAILED

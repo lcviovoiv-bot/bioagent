@@ -193,8 +193,8 @@
       "auth_env_var": null,
       "verify_basis": "hf_lfs_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify esm",
-      "status": "failed",
-      "failure_reason": "esm/.gitattributes: gave up after 3 attempts (last: network/TLS failure)",
+      "status": "verified",
+      "failure_reason": null,
       "missing_required": [],
       "post_install_note": "facebook/esm2_t33_650M_UR50D 已迁至 biohub/esm2_t33_650M_UR50D（hf-mirror 对旧 id 返回 307 重定向）。只取 model.safetensors，不取 pytorch_model.bin / tf_model.h5（同一权重的冗余序列化，各 2.6 GB）。",
       "artifacts": [
@@ -249,12 +249,13 @@
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/.gitattributes",
           "path": "esm/.gitattributes",
-          "size": null,
-          "sha256": null,
-          "status": "failed",
+          "size": 1438,
+          "sha256": "20cb01c2bd9b0ae0863422f9da41b20f10f93e009e657f411a41402f51ccf391",
+          "status": "verified",
           "note": "gave up after 3 attempts (last: network/TLS failure)"
         }
-      ]
+      ],
+      "sidecarIncomplete": []
     },
     {
       "id": "scgpt",
