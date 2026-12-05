@@ -20,7 +20,14 @@ Fields written (additive -- ``sha256``/``sizeBytes`` are never touched)
 ----------------------------------------------------------------------
 ``sha256AtVol8``    sha256 measured by ``sha256sum`` on ``/vol8``
 ``vol8VerifiedAt``  UTC timestamp of that measurement (from the journal)
-``vol8Bytes``       byte count observed on ``/vol8`` (must equal ``sizeBytes``)
+
+``sha256`` is the **source-side** (S3/GCP) hash; ``sha256AtVol8`` is the
+**landing-side** hash on Tianhe. They are recorded independently and never
+overwrite each other -- *their equality* is the evidence that the copy was
+lossless. A ``null`` ``sha256AtVol8`` means "not measured yet on /vol8", which
+is a legal state (the backfill is batched and resumable), not a hash failure.
+Top-level ``vol8Backfill`` records the progress (N/total) so downstream readers
+do not have to count nulls themselves.
 
 Usage
 -----
@@ -161,12 +168,27 @@ def main() -> int:
             continue
         res["sha256AtVol8"] = sha
         res["vol8VerifiedAt"] = rec.get("at") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        res["vol8Bytes"] = nbytes
         updated += 1
         evidence.append({"id": rid, "bytes": nbytes, "sha256": res["sha256"],
                          "sha256AtVol8": sha, "verifiedAt": res["vol8VerifiedAt"], "source": source})
 
+    # 只保留两个 key：vol8Bytes 与 sizeBytes 恒等，冗余字段反而给下游对口径添麻烦
+    popped = 0
+    for r in resources:
+        if "vol8Bytes" in r:
+            r.pop("vol8Bytes", None)
+            popped += 1
     filled = sum(1 for r in resources if r.get("sha256AtVol8"))
+    prev = manifest.get("vol8Backfill") or {}
+    dirty = bool(updated or popped or prev.get("backfilled") != filled or prev.get("total") != len(resources))
+    manifest["vol8Backfill"] = {
+        "backfilled": filled,
+        "total": len(resources),
+        "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "source": source,
+        "note": ("sha256 是源侧(S3/GCP)哈希，sha256AtVol8 是落地侧(天河/vol8)哈希，两者独立记录、互不覆盖；"
+                 "相等即搬运无损的证据。sha256AtVol8=null 表示'尚未在天河侧实测'（分批回填、可续跑），不代表校验失败。"),
+    }
     print(f"records from {source}: {len(records)}  updated={updated} already={skipped} conflicts={conflicts}")
     print(f"manifest coverage: sha256AtVol8 {filled}/{len(resources)}")
     for p in problems[:20]:
@@ -175,17 +197,22 @@ def main() -> int:
     if args.dry_run:
         print("dry-run: manifest not written")
         return 0 if (updated or filled) else 2
-    if not updated:
+    if not dirty:
+        # 只有证据文件才需要刷新的场景：journal 没带来新行，且字段已经是最新
+        if evidence:
+            pass
         return 2 if not problems else 3
 
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8", newline="\n")
-    ev_dir = manifest_path.parent / "evidence"
-    ev_dir.mkdir(parents=True, exist_ok=True)
-    ev = ev_dir / f"lake-vol8-hashes-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
-    ev.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in evidence),
-                  encoding="utf-8", newline="\n")
-    print(f"wrote {manifest_path} (+{updated} rows) and {ev}")
+    print(f"wrote {manifest_path} (+{updated} rows)")
+    if evidence:   # 空证据文件是噪声，只在真有新增行时落盘
+        ev_dir = manifest_path.parent / "evidence"
+        ev_dir.mkdir(parents=True, exist_ok=True)
+        ev = ev_dir / f"lake-vol8-hashes-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl"
+        ev.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in evidence),
+                      encoding="utf-8", newline="\n")
+        print(f"wrote {ev}")
     if args.require and filled < args.require:
         print(f"require {args.require}, only {filled} backfilled", file=sys.stderr)
         return 3
