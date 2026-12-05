@@ -17,6 +17,11 @@ type Matrix = {
     runnable: number;
     runnableUnknown: number;
     validated: number;
+    validatedVerifiable: number;
+    validatedMirrorParity: number;
+    upstreamExecuted: number;
+    validatedPlusUpstreamExecuted: number;
+    validatedNote: string;
     blocked: number;
     paramParityDiffs: number;
     paramParityByCategory: Record<string, number>;
@@ -54,6 +59,8 @@ type Matrix = {
       stale: boolean;
       executed: boolean;
       validated: boolean;
+      validationKind?: "mirror-parity" | null;
+      upstreamExecuted?: boolean;
     } | null;
   }[];
 };
@@ -187,6 +194,9 @@ describe("biomni / tool coverage matrix", () => {
       assert.equal(tool.oracleReceipt!.stale, false, `${tool.module}.${tool.name} stale receipt`);
       assert.equal(tool.oracleReceipt!.executed, true, `${tool.module}.${tool.name} fail-closed only`);
       assert.equal(tool.oracleReceipt!.cases > 0, true, `${tool.module}.${tool.name} empty receipt`);
+      // `validated` is mirror parity ONLY. An upstream-direct run has no parity
+      // (null) and is reported as upstreamExecuted, never as validated.
+      assert.equal(tool.oracleReceipt!.validationKind, "mirror-parity", `${tool.module}.${tool.name} kind`);
       assert.ok(
         tool.oracleReceipt!.parityModes.includes("exact") &&
           tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
@@ -204,24 +214,47 @@ describe("biomni / tool coverage matrix", () => {
     // Summary must stay consistent with the per-tool flags (no hand-written counts).
     assert.equal(matrix.summary.validated, matrix.tools.filter((t) => t.validated).length);
     assert.equal(matrix.summary.runnable, matrix.tools.filter((t) => t.runnable).length);
+    // `validated` must equal mirror parity only; upstream exec is a separate key.
+    assert.equal(matrix.summary.validatedMirrorParity, matrix.summary.validated);
+    assert.equal(
+      matrix.summary.upstreamExecuted,
+      matrix.tools.filter((t) => t.oracleReceipt?.upstreamExecuted === true).length,
+    );
+    // The only total that spans both kinds is labelled so it cannot be quoted as
+    // "N independent checks".
+    assert.equal(
+      matrix.summary.validatedPlusUpstreamExecuted,
+      matrix.summary.validated + matrix.summary.upstreamExecuted,
+    );
+    for (const tool of matrix.tools) {
+      if (tool.validated) assert.equal(tool.oracleReceipt!.validationKind, "mirror-parity");
+    }
   });
 
-  it("never validates a tool whose exact case evidence has disappeared", () => {
-    // QA Round 5 mutation D: retraction works by *seeing* a bad case, so deleting the
-    // evidence used to read as "nothing against it" and left validated=true. A validated
-    // row must therefore still hold at least one per-case `exact` record — the receipt's
-    // own `parityModes` string is not enough, because deleting the case leaves it intact.
+  it("never validates a tool whose executed evidence has disappeared", () => {
+    // Deleting the case would otherwise read as "nothing against it". A validated
+    // row must still hold a per-case exact mirror record; an upstreamExecuted row
+    // must still hold a null-parity upstream record.
     const receipts = JSON.parse(
       readFileSync(join(process.cwd(), "data", "biomni-tools", "tool-oracle-receipts.json"), "utf8"),
-    ) as { cases?: { tool: string; parity: string }[] };
+    ) as { cases?: { tool: string; parity: string | null; caseSource?: string; status?: string }[] };
     const exactByTool = new Map<string, number>();
+    const upstreamByTool = new Map<string, number>();
     for (const c of receipts.cases ?? []) {
+      if (c.status !== "pass") continue;
       if (c.parity === "exact") exactByTool.set(c.tool, (exactByTool.get(c.tool) ?? 0) + 1);
+      if (c.caseSource === "upstream" && (c.parity ?? null) === null) {
+        upstreamByTool.set(c.tool, (upstreamByTool.get(c.tool) ?? 0) + 1);
+      }
     }
     for (const tool of matrix.tools) {
-      if (!tool.validated) continue;
       const key = `${tool.module}.${tool.name}`;
-      assert.ok((exactByTool.get(key) ?? 0) > 0, `${key} validated with no exact case record`);
+      if (tool.validated) {
+        assert.ok((exactByTool.get(key) ?? 0) > 0, `${key} validated with no exact case record`);
+      }
+      if (tool.oracleReceipt?.upstreamExecuted) {
+        assert.ok((upstreamByTool.get(key) ?? 0) > 0, `${key} upstreamExecuted with no direct case record`);
+      }
     }
   });
 
