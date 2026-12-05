@@ -1,0 +1,2 @@
+# 构建产物，不入库：值已被 build.sh 汇总进 oracle.lock.json（见 README "文件" 一节）。
+build-evidence.json

@@ -1,0 +1,331 @@
+{
+  "//": "biomni-oracle 镜像的唯一口径。字段依据：deploy/biomni-env/image.lock.json 的 schema（DESIGN §11 的入库形态）+ data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md §5（重建路径）。本文件只放机器判定的实测值；来历、缺口与处置写在 ORACLE-ENV-UNREPRODUCIBLE.md，不要在这里写故事。校验脚本：scripts/check-oracle-lock.py。",
+  "schemaVersion": 1,
+  "canonicalName": "biomni-oracle",
+  "tag": "20261205-44cf1793",
+  "image": {
+    "ref": "biomni-oracle:20261205-44cf1793",
+    "digest": "sha256:cd0174a044910ff744b3f5c0b7bd2b7035ad33305015ce94d28638e2d75f79cd",
+    "digestKind": "manifest",
+    "registryRef": "127.0.0.1:5000/biomni-oracle:20261205-44cf1793",
+    "resolvableRef": "127.0.0.1:5000/biomni-oracle@sha256:cd0174a044910ff744b3f5c0b7bd2b7035ad33305015ce94d28638e2d75f79cd",
+    "measuredBy": "docker images --digests + docker image inspect --format '{{index .RepoDigests 0}}'（2026-12-05, gcp-build）；`docker pull 127.0.0.1:5000/biomni-oracle@sha256:cd01…` 实测 Status: Image is up to date",
+    "resolvabilityScope": "host-local",
+    "resolvabilityNote": "digest 只能经由 gcp-build 宿主上的 scratch registry（127.0.0.1:5000, registry:2）解析。这是 builderMode=transitional 的直接原因：宿主没了就没有这个 registry，digest 也就不可解析了。持久化解法是推到 ghcr（blockers[1]）。"
+  },
+  "baseImage": {
+    "ref": "python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "digest": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "python": "3.12.16",
+    "measuredBy": "docker pull python:3.12.16-slim-bookworm 后 `docker image inspect --format '{{index .RepoDigests 0}}'`；容器内 `python -V` → Python 3.12.16（2026-12-05, gcp-build）"
+  },
+  "environment": {
+    "image": "biomni-oracle",
+    "imageDigest": "sha256:cd0174a044910ff744b3f5c0b7bd2b7035ad33305015ce94d28638e2d75f79cd",
+    "python": "3.12.16",
+    "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.36",
+    "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "requirements": {
+      "path": "services/biomni-worker/requirements-parity-science.txt",
+      "sha256": "6ef1343bfea759d7365d706080b5b200e2fe92d31cd27a011e72611ce07fb4c4",
+      "note": "钉版段的唯一来源；deploy/biomni-oracle/oracle-requirements.txt 是它的 `# --- required` 段逐条副本（check-oracle-lock.py 做子集校验）"
+    },
+    "install": {
+      "pipFreezeSha256": "8dac0a719ef296c0809f05bb0c5e130a1895eda56fa954131ab532728cdefa97",
+      "pipFreezeCount": 117,
+      "pipFreezePath": "/opt/oracle/pip-freeze.txt",
+      "extras": [
+        "simpleitk",
+        "gget",
+        "googlesearch-python"
+      ],
+      "measuredBy": "镜像内 /opt/oracle/pip-freeze.txt 的 sha256 与行数（构建期落盘，不由宿主 pip freeze 代填）"
+    },
+    "probe": {
+      "requiredFailed": [],
+      "requiredOk": true,
+      "optionalMissing": [
+        "FlowCytometryTools",
+        "torch",
+        "scanpy"
+      ],
+      "modulesChecked": 22,
+      "modulesImportable": 11,
+      "generatedAt": "2026-12-05T10:35:48Z",
+      "measuredBy": "docker run --rm <image> python /opt/oracle/probe.py --strict（退出码 0，2026-12-05）"
+    },
+    "recordedAt": "2026-12-05T10:36:42Z"
+  },
+  "sizeBytes": 2570000000,
+  "sizeBytesInspect": 602420766,
+  "sizeBytesUnique": 2427000000,
+  "sizeHumanOnDisk": "2.57GB",
+  "diskUsage": {
+    "//": "sizeBytes = docker system df -v 的 Size（真实占盘，含共享层）；sizeBytesInspect = inspect .Size。Docker 29 + containerd 下后者只有前者的 1/4.27（env-biomni 实测 1/3.88–1/4.00）。判体积只看 sizeBytes。",
+    "diskOverInspectRatio": 4.266,
+    "sharedWithBaseBytes": 143000000,
+    "source": "docker system df -v --format '{{json .Images}}'（按 image ID 匹配，不按 repo:tag —— 同一镜像可有多个 tag，df 只列一行）"
+  },
+  "layerSizes": {
+    "totalBytes": 1963879100,
+    "note": "docker history 各层之和（1.96 GB）小于真实占盘（2.57 GB）：history 不含 base 层的重复占盘，也不能直接当预算。两个数都记，别混用。",
+    "layers": [
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  CMD [\"python\" \"/opt/oracle/probe.py\" \"--json\"]"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ENTRYPOINT [\"/usr/bin/tini\" \"--\"]"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop) WORKDIR /home/oracle"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  USER oracle"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  LABEL org.opencontainers.image.title=biomni-oracle org.opencontainers.image.description=oracle 收据录制 /"
+      },
+      {
+        "sizeBytes": 94200,
+        "sizeHuman": "94.2kB",
+        "createdBy": "|4 APP_GID=1000 APP_UID=1000 APP_USER=oracle EXTRAS=simpleitk gget googlesearch-python /bin/sh -c set -eux;     python -"
+      },
+      {
+        "sizeBytes": 893000000,
+        "sizeHuman": "893MB",
+        "createdBy": "|4 APP_GID=1000 APP_UID=1000 APP_USER=oracle EXTRAS=simpleitk gget googlesearch-python /bin/sh -c set -eux;     if ! pyt"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  USER root"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ENV BUILD_HOST=biomni-a1 BUILD_DOCKER=29.1.3 BUILD_WORKFLOW_RUN_ID="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG BUILD_WORKFLOW_RUN_ID="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG BUILD_DOCKER="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG BUILD_HOST="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG EXTRAS=simpleitk gget googlesearch-python"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_USER"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_GID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_UID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  USER oracle"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     python -c 'import sys; assert sys.version.split()["
+      },
+      {
+        "sizeBytes": 20500,
+        "sizeHuman": "20.5kB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     python -m pip freeze > ${ORACLE_HOME}/pip-freeze.t"
+      },
+      {
+        "sizeBytes": 916000000,
+        "sizeHuman": "916MB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     python -m pip install --upgrade pip setuptools whe"
+      },
+      {
+        "sizeBytes": 24600,
+        "sizeHuman": "24.6kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:ea07db066dc7ad7e14f30c4bad38b32ecfd5a88a8f4339c7d10381de2b7b7a5c in /opt/o"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:aad0acde956627ece6bc11094f22d02aa6ca2fc2dc6d23b54fba5e4f2a58641e in /opt/o"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:c4dafc91b997367463e7d9f15f426374c93a003c60b4a640f9ab321cd93e0e20 in /opt/o"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:962ed8cd9e101709ab01ee55f71179fbcc1a987d372a530d3665fa0dc8322971 in /opt/o"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop) WORKDIR /opt/oracle"
+      },
+      {
+        "sizeBytes": 77800,
+        "sizeHuman": "77.8kB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     groupadd --gid \"${APP_GID}\" \"${APP_USER}\";     use"
+      },
+      {
+        "sizeBytes": 14600000,
+        "sizeHuman": "14.6MB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     apt-get update;     apt-get install -y --no-instal"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFF"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_USER"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_GID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_UID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "CMD [\"python3\"]"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "RUN /bin/sh -c set -eux;  for src in idle3 pip3 pydoc3 python3 python3-config; do   dst=\"$(echo \"$src\" | tr -d 3)\";   [ "
+      },
+      {
+        "sizeBytes": 45000000,
+        "sizeHuman": "45MB",
+        "createdBy": "RUN /bin/sh -c set -eux;   savedAptMark=\"$(apt-mark showmanual)\";  apt-get update;  apt-get install -y --no-install-reco"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV PYTHON_VERSION=3.12.16"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305"
+      },
+      {
+        "sizeBytes": 9680000,
+        "sizeHuman": "9.68MB",
+        "createdBy": "RUN /bin/sh -c set -eux;  apt-get update;  apt-get install -y --no-install-recommends   ca-certificates   netbase   tzda"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV LANG=C.UTF-8"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      },
+      {
+        "sizeBytes": 85300000,
+        "sizeHuman": "85.3MB",
+        "createdBy": "# debian.sh --arch 'amd64' out/ 'bookworm' '@1795392000'"
+      }
+    ]
+  },
+  "builtAt": "2026-12-05T10:36:42Z",
+  "buildStartedAt": "2026-12-05T10:26:44Z",
+  "buildDurationSeconds": 598,
+  "buildCmd": "TARGET=final EXTRAS='simpleitk gget googlesearch-python' bash deploy/biomni-oracle/build.sh（构建上下文 = deploy/biomni-oracle，几 KB；base 带 digest；nice -n 19 降优先级）",
+  "builderMode": "transitional",
+  "blockers": [
+    "digest 的可解析性依赖 gcp-build 宿主上的 scratch registry（127.0.0.1:5000），没有推到任何持久 registry（ghcr / 私有 registry 都需要凭证，本轮没有）。宿主重装或 registry 被清 = digest 再次不可解析。",
+    "146 条历史收据的环境身份已永久不可复现（tag `gcp-build/py3.12-oracle-v2` 被删、无 digest 记录），本 lock 不能也不许回填到那批收据上；要换成可复现的一批必须按 ORACLE-ENV-UNREPRODUCIBLE.md §5.1 重录。",
+    "biomni-oracle-receipts.yml 目前仍在自托管 runner 的宿主 venv 里录制，镜像没有参与执行；本轮只加了 digest 必填闸门，改成容器内录制属于下一批（ORACLE-ENV-UNREPRODUCIBLE.md §7 待办 2）。"
+  ],
+  "substitutions": [
+    "opencv-python==5.0.0.93 → opencv-python-headless==5.0.0.93（同版本、同模块名 cv2；省掉 libgl1/libxrender 一串 apt 包；与 deploy/biomni-env/image.lock.json#bundledPins.sameModuleConflictExclusions 的处置一致）"
+  ],
+  "recordedBy": {
+    "host": "biomni-a1",
+    "hostAddress": "35.201.147.195",
+    "docker": "29.1.3",
+    "workflow_run_id": null,
+    "note": "本机直接跑 build.sh，不在 GitHub Actions 里，所以 workflow_run_id 如实记 null（不编）。"
+  },
+  "diskFreeAtBuild": 20000000000,
+  "diskFreeAtBuildNote": "preflight 实测 `df -BG /var/lib/docker` 报 20G（十进制约 2.0e10 B）；构建与本机 push 之后为 15G。同期宿主上还有别的 biomni 构建在跑，这个数字只作参考，不作预算依据。",
+  "smoke": {
+    "python -V": "Python 3.12.16",
+    "core imports": "numpy pandas scipy matplotlib sklearn skimage Bio cv2 → ok",
+    "probe --strict": "rc=0",
+    "pull by digest": "Status: Image is up to date for 127.0.0.1:5000/biomni-oracle@sha256:cd01…"
+  },
+  "buildContext": {
+    "//": "构建上下文的逐文件 sha256（构建上下文 = deploy/biomni-oracle/ 本身，几 KB）。改了任何一个而不重建 = lock 不再描述这个镜像 —— scripts/check-oracle-lock.py 会判红。",
+    "root": "deploy/biomni-oracle",
+    "files": {
+      "Dockerfile": "f2bdbd5c62f8dfa2aaf772237cb4d0a1700cffcae35300a547cad07bf58b2265",
+      ".dockerignore": "026fd0ced19ebccb6ed54c70c063cb3c2958eaede2c6296124fe9fb84fd24499",
+      "oracle-requirements.txt": "d50c935f0ee04552e35c7aa5143a5e43d80b037de5e8600ef9b64a2eb342ffbe",
+      "oracle-closure.txt": "924f0a8557bed751244b8108c4c9c79a5e68c8c1e64fde4d7c4ac31dab7d5ce8",
+      "oracle-besteffort.txt": "9cbe81738a2cb0972899e77a70356b98bcd75d873b21df35d26cfa214ea6f99c",
+      "probe.py": "c29bd5ce4b55351375f1076437f1fe77fcc077a1032dfb78d998337ece0ffa4c"
+    }
+  },
+  "implications": {
+    "reRecord": "用本镜像重录收据**会改变数字**：v2 环境是 87 个包（docs/biomni-parity/ORACLE-V2-20261205.md §3），本镜像是 117 个（多了 skimage / cv2 / statsmodels / networkx / bs4+lxml / reportlab / python-louvain 及其传递依赖）。多出来的那几个包正是 ORACLE-V2 §5 里 23 条 fail-closed 用例'期望缺 X'的那几个：装上之后上游会成功、mirror 仍抛错，parity 从 raises 变成 mismatch，runnable 会掉。所以**重录前必须先单独评审那 23 条期望值**（ORACLE-V2 §5 已明确要求单独评审），不能拿本镜像直接覆盖 v2 的数字。",
+    "whySuperset": "本镜像的目标是让 upstream_bridge.probe() 能覆盖 22 个域模块（实测 modulesImportable 11/22），不是逐字节复刻 v2 那个 87 包环境。若需要忠实复刻 v2，正确做法是新增 `--target baseline`（= pinned 段 + extras，不含 closure），属下一批工作（ORACLE-ENV-UNREPRODUCIBLE.md §7 待办 1）。"
+  },
+  "duplicateTags": {
+    "//": "同 digest 的额外本地/registry tag，只是把手。registry 里删任何一个 tag 都会连带删掉这个 digest（manifest 共享），所以**不要**删；要清理就等下一次换 digest。",
+    "tags": [
+      "biomni-oracle:20261205-lf",
+      "127.0.0.1:5000/biomni-oracle:20261205-lf"
+    ]
+  }
+}

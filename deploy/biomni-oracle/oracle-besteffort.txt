@@ -1,0 +1,48 @@
+# biomni-oracle 的 **best-effort** 段：装不上**不算失败**。
+#
+# 语义与 `services/biomni-worker/requirements-parity-science.txt` 的 `# --- best-effort`
+# 段完全一致：装上了 probe() 覆盖更宽，装不上时收据会**如实记缺**（那正是"能力记录"），
+# 不会被伪装成环境故障。
+#
+# 这里列的是 22 个域模块里剩下的那部分 import 闭包（实测 AST 扫描，见
+# `data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md` §4）：它们要么没有 cp312 轮子、
+# 要么要编译、要么会拖进 torch —— 所以放 best-effort，不放必装段。
+
+# rdkit（pharmacology 模块级 import）。沿用仓库里已有的 pin：requirements-parity-science.txt
+# 的 best-effort 段写的 `2026.9.2`。
+rdkit==2026.9.2
+
+# trackpy（bioengineering / immunology 模块级 import；拖 numba/llvmlite，约 100 MB）。
+trackpy
+
+# pykalman（bioengineering 模块级 import）。
+pykalman
+
+# FlowCytometryTools（cancer_biology / cell_biology / immunology 模块级 import；
+# 2020 年的老包，只有 sdist，装不上是常态）。
+FlowCytometryTools
+
+# gseapy（cancer_biology / genomics 模块级 import）。
+gseapy
+
+# nilearn（bioimaging 模块级 import）。
+nilearn
+
+# pybiomart（genomics 模块级 import）。
+pybiomart
+
+# ---------------------------------------------------------------------------
+# 刻意**不列**（说明，不装）：这些不是"忘了"，是明确排除。
+#   torch / scanpy / scvi-tools / popv / harmony / accelerate / esm / cellpose /
+#   nnunet / DeepPurpose / tdc / msprime / cooler / pybedtools / transformers /
+#   cobra / python-libsbml / scholarly / anthropic / arxiv
+# 原因（每条都能验证）：
+#   * torch 系（torch/scanpy/scvi/popv/cellpose/nnunet/esm/DeepPurpose/transformers）
+#     —— 单条就是 2–8 GB，且 gcp-build 宿主没有 GPU 轮子收益；装了本镜像就变成
+#     第二个 env-biomni，违背"体量应远小于 env-biomni"的前提。
+#   * cobra / python-libsbml —— 需要 apt 侧 libsbml5 编译链，纯 pip 装不上。
+#   * scholarly / anthropic / arxiv —— 收据里这些 case 是 `mocked`（socket 已禁），
+#     模块能否 import 不改变结论，装了只增加网络依赖面。
+#   * msprime / cooler / pybedtools —— 需要编译或 apt 侧 htslib。
+# 这些模块在收据里就是**如实记缺**（`failed` 计数），正是收据存在的意义。
+# ---------------------------------------------------------------------------

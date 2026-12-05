@@ -32,6 +32,7 @@ import importlib.util
 import json
 import os
 import platform
+import re
 import sys
 import types
 import unittest
@@ -57,6 +58,37 @@ import oracle_support as oracle  # noqa: E402
 
 UPSTREAM_COMMIT = "400c1f366b96a35ca253e13c9b06c5076af41d65"
 DEFAULT_OUTPUT = REPO / "data" / "biomni-tools" / "tool-oracle-receipts.json"
+
+# 收据里的 `environment.imageDigest` 只接受这一种形态。宽松匹配等于没有校验：
+# `sha256:abc` / `sha256:00` / 大小写混写都解析不出同一个镜像。
+_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+
+def resolve_image_digest() -> str | None:
+    """Return the oracle image digest for the receipt environment, or ``None``.
+
+    Read from ``B2_WORKER_IMAGE_DIGEST``. Empty means "this run did not record a
+    digest"; the field is then written as ``null`` so a reader can tell the
+    environment is not reproducible, rather than inheriting a plausible-looking
+    value from somewhere else. A *malformed* digest is an error: silently
+    downgrading it to ``null`` would hide a broken workflow input.
+
+    Returns:
+        The digest string (``sha256:`` + 64 lowercase hex chars) or ``None``.
+
+    Raises:
+        SystemExit: When the variable is set but is not a valid image digest.
+    """
+    raw = os.environ.get("B2_WORKER_IMAGE_DIGEST", "").strip()
+    if not raw:
+        return None
+    if not _DIGEST_RE.match(raw):
+        raise SystemExit(
+            "B2_WORKER_IMAGE_DIGEST 必须是 `sha256:<64 位小写 hex>`（可解析的镜像 digest），"
+            f"实测 {raw!r}。tag 不是身份：`deploy/biomni-oracle/oracle.lock.json#imageDigest` "
+            "里有合法值。"
+        )
+    return raw
 
 
 def discover_test_modules() -> list[Path]:
@@ -360,6 +392,11 @@ def build_receipts(test_files: list[Path]) -> dict:
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "image": os.environ.get("B2_WORKER_IMAGE", "local-oracle-venv-py312"),
+        # 环境身份三元组里的第三个分量。**允许为 null，但不允许编造**：没给 digest 就
+        # 如实记 null，读收据的人立刻看得出"这条收据的环境不可复现"。
+        # 为什么必须有这个字段：v2 基线（146 条）只记了 tag `gcp-build/py3.12-oracle-v2`，
+        # 那个 tag 被删之后环境永久不可复现（见 data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md）。
+        "imageDigest": resolve_image_digest(),
         "upstreamCommit": UPSTREAM_COMMIT,
         "recordedAt": generated_at,
     }

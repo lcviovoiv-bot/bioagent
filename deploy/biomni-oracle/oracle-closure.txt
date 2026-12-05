@@ -1,0 +1,48 @@
+# biomni-oracle 的 **import 闭包** 段（必装）。
+#
+# 来源：**实测**，不是猜。对 `data/biomni-tools/tool-oracle-receipts.json` 里
+# `summary.modulesCovered = 22` 的那 22 个上游域模块逐个做 AST 顶层 import 扫描
+# （`upstream/biomni/biomni/tool/<module>.py` 的 Import / ImportFrom，排除 stdlib），
+# 得到第三方 import 频次表，再按"能在 Linux / CPython 3.12 上装出轮子"筛出本段。
+# 完整频次表见 `data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md` §4。
+#
+# 为什么这些必须装：`upstream_bridge.probe()` 的 `importable` 标志来自**真实 import
+# 尝试**。一个模块的模块级 import 缺包，probe() 就整模块判 False —— 收据录出来的
+# "这个工具跑不出来"会变成"环境缺包"，而不是能力记录。
+#
+# 为什么**不钉版本**：仓库里有出处的钉版只有两份（`requirements-parity-science.txt`
+# 的 required / best-effort 段），里面没有这些包。凭空写 `pkg==x.y.z` 就是编造，
+# 违反本线纪律。所以这一段的身份**由 `pip-freeze.txt` 的 sha256 承担**
+# （`oracle.lock.json#pipFreezeSha256` + `pipFreezeCount`），而不是由本文件的字面量承担。
+# 唯一的例外是 cv2：它的版本在仓库里有出处（同版本替换），见下。
+
+# skimage（8/22 个模块的模块级 import：bioengineering / biophysics / cell_biology /
+# immunology / microbiology / pathology / pharmacology / physiology）。
+scikit-image
+
+# cv2（7/22）。**替换说明**：`requirements-parity-science.txt` 写的是
+# `opencv-python==5.0.0.93`（需要 libGL 与 X 库）。这里换成**同版本 headless 轮子**：
+#   * 模块名完全相同（都是 `cv2`），import 语义等价；
+#   * headless 不带 GUI 依赖，省掉 libgl1/libxrender/libxi 一串 apt 包；
+#   * 同一解释器里 `opencv-python` 与 `opencv-python-headless` 是**同模块文件冲突对**，
+#     只能二选一 —— 与 `deploy/biomni-env/image.lock.json#bundledPins.sameModuleConflictExclusions`
+#     的处置一致（那里保留的也是 headless）。
+# 若 5.0.0.93 的 headless 轮子在 3.12 上不存在，构建会红；**不要**默默改成别的版本，
+# 先改 provenance 再改这里。
+opencv-python-headless==5.0.0.93
+
+# networkx（cancer_biology 模块级 import）。
+networkx
+
+# statsmodels（pharmacology 模块级 import）。
+statsmodels
+
+# bs4 / lxml（literature、molecular_biology 模块级 import）。
+beautifulsoup4
+lxml
+
+# reportlab（synthetic_biology 模块级 import）。
+reportlab
+
+# community = python-louvain（cancer_biology 模块级 import）。
+python-louvain

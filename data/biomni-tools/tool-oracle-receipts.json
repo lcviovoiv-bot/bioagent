@@ -6,6 +6,9 @@
     "python": "3.12.16",
     "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.35",
     "image": "gcp-build/py3.12-oracle-v2",
+    "imageDigest": null,
+    "imageDigestStatus": "unreproducible",
+    "imageDigestNote": "这一批 146 条收据录制时只记了 tag、没有记 digest；那个 tag 已在上一次清理里被删除，仓库里也没有 Dockerfile 能重建它，所以环境身份永久不可复现 —— 不追认、不猜。登记与重建路径见 data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md；可复现的替代环境见 deploy/biomni-oracle/oracle.lock.json（重录收据前 imageDigest 保持 null）。",
     "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
     "recordedAt": "2026-12-05T09:31:16+00:00"
   },
