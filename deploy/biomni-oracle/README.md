@@ -123,3 +123,19 @@ docker run --rm biomni-oracle@<imageDigest> python /opt/oracle/probe.py --json -
 不是在 runner 宿主的 venv 里 —— 上一轮的结构性缺陷恰好就是后者。
 `scripts/check-oracle-lock.py` 会校验：证据里的 digest 与 lock 一致、freeze 的条数/哈希
 与 lock 一致、`baseline` 的那四个包确实缺席、`final` 的那四个确实在场。
+
+### 一条必须写明的后果（`buildContext` 与 digest 的对应关系）
+
+`env-evidence.py` 是**工具**，不在 `buildContext.files` 里（那个白名单只收"决定镜像字节的
+输入"）。但要分清两个 target：
+
+* `final` 层**刻意不 COPY** 这个脚本（见 Dockerfile 里那段说明），所以 final 的
+  `sha256:ea7b0cf6…` 与当前树一一对应，按当前树重建（cache 命中）digest 不变。
+* `baseline` 层**有** `COPY env-evidence.py`，所以 **`baseline` 的 `sha256:eff6cc57…` 是用
+  `efc75fb9` 版脚本（= 提交 `e1459ae7` 那一版）构建的，不是当前树；用当前树重建 baseline 会
+  得到另一个 digest。**
+
+这不是缺陷：那个副本约 11 KB，只影响镜像里的便捷入口，不影响 87 个包、不影响
+`probe.json` / `pipFreeze.sha256` / `find_spec` 证据。判环境身份用 digest + pipFreeze.sha256 +
+证据里的 find_spec —— 三者都不依赖这一条。记在 `oracle.lock.json#buildContext.tooling.envEvidence.digestConsequence`
+（QA 在 `QA-ROUND5-20261205.md` §2.4 裁决：不算松闸门，但必须写明这条；不要求重建/重签）。

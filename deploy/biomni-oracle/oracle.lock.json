@@ -549,7 +549,9 @@
         "sha256Now": "8e958035cf6c19ecadf366bf1a3758de51e3be7f4067ff49bc7dfd859228808e",
         "embeddedInBaselineAtBuild": "efc75fb9529318013227b0550f53082c10b48a14d6d1d5a3e88d3a447ed26d68",
         "embeddedInBaselineBlob": "git show e1459ae7:deploy/biomni-oracle/env-evidence.py | sha256sum（= 上面那个值）",
-        "note": "baseline 镜像内 /opt/oracle/env-evidence.py 是构建时的快照（efc75fb9，只作便捷入口）；实际产出证据的一定是仓库当前版本（挂载执行），其 sha256 记在每份证据的 generator.sha256 里。两者不一致是正常的、也是可见的，不要拿镜像里那份去生成正式证据。"
+        "note": "baseline 镜像内 /opt/oracle/env-evidence.py 是构建时的快照（efc75fb9，只作便捷入口）；实际产出证据的一定是仓库当前版本（挂载执行），其 sha256 记在每份证据的 generator.sha256 里。两者不一致是正常的、也是可见的，不要拿镜像里那份去生成正式证据。",
+        "digestConsequence": "**因此 `targets.baseline` 的 digest `sha256:eff6cc57…` 对应 `efc75fb9` 版 env-evidence.py，不是当前树的那一版；用当前树重建 baseline 会得到另一个 digest。** 这是一条事实而不是缺陷：该文件只影响镜像里那份便捷副本（约 11 KB），不影响 87 个包、不影响 probe/freeze 指纹。`targets.final` 不受影响 —— final 层刻意不 COPY 这个文件（见 Dockerfile 里那段说明），所以 final 的 `sha256:ea7b0cf6…` 与当前树一一对应。判环境身份用 digest + pipFreeze.sha256 + 证据里的 find_spec，三者都与这条无关。",
+        "digestConsequenceAcknowledgedBy": "eng-qa（QA-ROUND5-20261205.md §2.4 裁决：不算松闸门，但必须写明这条后果；不要求重建/重签）"
       },
       "wrapper": {
         "path": "scripts/oracle-env-evidence.sh",

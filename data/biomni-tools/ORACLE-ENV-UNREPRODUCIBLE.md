@@ -191,6 +191,13 @@ find_spec 证据互相校验）。顶层的 `image` / `environment` / `sizeBytes
 > **包集合未变**（117 条、sorted freeze sha256 同样是 `ae245342…`）。旧 digest `cd0174a0…`
 > 记在 `oracle.lock.json#targets.final.supersededImage`，镜像仍留在宿主上。
 > 两个 target 的数字与出处见 `oracle.lock.json#targets`。
+>
+> **一条必须知道的对应关系**：`baseline` 的 digest 对应**构建时那一版** `env-evidence.py`
+> （`efc75fb9…` = 提交 `e1459ae7` 的那一版），不是当前树 —— baseline 层有 `COPY env-evidence.py`。
+> 用当前树重建 baseline 会得到另一个 digest。`final` 不受影响（该层刻意不 COPY 这个脚本）。
+> 那个副本约 11 KB，只作便捷入口，不影响 87 个包、不影响 `probe.json` / `pipFreeze.sha256` /
+> `find_spec` 证据；判环境身份仍用 digest + pipFreeze + 证据。原文记在
+> `oracle.lock.json#buildContext.tooling.envEvidence.digestConsequence`。
 
 ### 5.1 重建之后，收据要**重新录**，不能"追认"
 
