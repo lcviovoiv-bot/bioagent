@@ -145,16 +145,20 @@ jobs:
           if [ -z "$HOST" ]; then
             TIANHE_GPU=null
             TIANHE_EVIDENCE="unreachable: TIANHE_SSH_HOST not set"
-          elif TIANHE_SSH_HOST="$HOST" bash deploy/biomni-gate/tianhe/probe-gpu.sh >/tmp/tp.out 2>/tmp/tp.err; then
+          # 写 $RUNNER_TEMP 而不是 /tmp：同机 runner 分属 ubuntu / LC 两套账号，
+          # 共用 /tmp 时后到的账号改不动别人 644 的同名文件，直接
+          # `/tmp/tp.out: Permission denied`（#840 同类修复）。
+          # tp.out / tp.err 必须成对同改，只改一半会出现「读空文件当证据」的静默 bug。
+          elif TIANHE_SSH_HOST="$HOST" bash deploy/biomni-gate/tianhe/probe-gpu.sh >"$RUNNER_TEMP/tp.out" 2>"$RUNNER_TEMP/tp.err"; then
             TIANHE_GPU=true
-            TIANHE_EVIDENCE="$(tr '\n' ' ' </tmp/tp.out)"
-          elif [ "$(cat /tmp/tp.out)" = "$E_GPU_UNAVAILABLE" ]; then
+            TIANHE_EVIDENCE="$(tr '\n' ' ' <"$RUNNER_TEMP/tp.out")"
+          elif [ "$(cat "$RUNNER_TEMP/tp.out")" = "$E_GPU_UNAVAILABLE" ]; then
             TIANHE_GPU=false
-            TIANHE_EVIDENCE="$(tr '\n' ' ' </tmp/tp.err)"
+            TIANHE_EVIDENCE="$(tr '\n' ' ' <"$RUNNER_TEMP/tp.err")"
           else
             # probe 既没说有、也没给精确的「无」→ 判据失效，不许归到任何一边。
             TIANHE_GPU=null
-            TIANHE_EVIDENCE="probe output not exact-matchable: $(cat /tmp/tp.out)"
+            TIANHE_EVIDENCE="probe output not exact-matchable: $(cat "$RUNNER_TEMP/tp.out")"
           fi
 
           # ---- 本机：runner 看不到开发机，记的是 record 值不是实测值 ----
