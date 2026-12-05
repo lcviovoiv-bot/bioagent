@@ -250,8 +250,8 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --allow-dep-drift  # 依赖�
 | 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准）。`PREV==FULL` 是「重放修复半截发布」，不报错，删除集为空 |
 | 4 | 产机 | 产物 + prune 脚本落到 `/tmp/bg-ship-<short>/` |
 | 5 | 产机 | `sudo -n env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
-| 6 | 产机 | `sudo -n env DRY_RUN=0 bash prod-apply.sh`（additive，禁 `--accept-data-loss`） |
-| 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT` |
+| 6 | 产机 | `sudo -n env DRY_RUN=0 bash prod-apply.sh`（additive，禁 `--accept-data-loss`；web 起来后**重启 `biomni-mcp`**） |
+| 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT`（含 MCP 探针 `GET :43128/`） |
 
 阶段 1 的源码**不是**从 CI 检出树复制的：CI 树会被任意 PR 构建挪走，所以 GCP 自己 clone 一份镜像，
 用只读 deploy key fetch；CI 树只在 `package-lock.json` 一致时用来复用 `node_modules`
@@ -284,9 +284,71 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --allow-dep-drift  # 依赖�
 - `sudo -n true` → `rc=0`，`ubuntu` 有 NOPASSWD sudo（`prod-smoke.sh` 靠它读 journal / nginx）。
 - `journalctl -u biomni` 普通用户可直读；`/var/log/nginx/access.log` 可直读（但当时是 0 字节，
   意味着冒烟的 5xx 检查会"通过"却什么都没证明 —— 发版后建议手工看一次）。
-- `biomni-agent-worker` / `biomni-broker` 两个 unit **不存在**（`systemctl cat` 为空）：
-  `prod-apply.sh` 会打印 `UNIT_ABSENT` 并跳过，日志里出现 `WORKER_RELEASE_STALE` 属预期。
 - `biomni-gateway` 不存在，43128 上是别的 node 进程（见「Plan/Execute 网关（已退役）」）。
+
+### 产机上到底有哪些 unit（和 `prod-apply.sh` 的默认值对不上）
+
+`systemctl list-units --all | grep -i biomni` 实测只有四个：
+
+```
+biomni.service                  active running   Biomni Next.js service
+biomni-mcp.service              active running   BioAgent public MCP server (OAuth 2.1 + /mcp)
+biomni-scheduled-tasks.service  inactive dead    （由 timer 每分钟拉起）
+biomni-scheduled-tasks.timer    active waiting
+```
+
+**不存在**：`biomni-agent-worker`、`biomni-broker`、`biomni-gateway`。
+而 `prod-apply.sh` 的 `SVC_WORKER` / `SVC_BROKER` / `SVC_GATEWAY` 默认值正是这三个。
+`unit_exists` 会挡住 stop/start 报错，所以不会炸，但日志里的
+`UNIT_ABSENT=biomni-agent-worker` 与 `WORKER_RELEASE_STALE` 是**预期输出**，
+不代表 worker 发版失败 —— 产机压根没有 worker 单元。
+
+### `biomni-mcp.service` 必须随发版重启（否则跑旧代码）
+
+```
+WorkingDirectory=/opt/biomni/app
+ExecStart=/opt/biomni/app/node_modules/.bin/tsx /opt/biomni/app/services/mcp-server/index.ts
+```
+
+`prod-apply.sh` 第 [5] 步 `tar -xzf src-slim.tgz -C /opt/biomni/app` 覆盖了 `services/**`、
+`scripts/**`，而 `tsx` 在启动时就把 TS 载入内存。只重启 `biomni` 的话，MCP 会继续跑旧代码，
+磁盘上是新代码 —— 两边不一致且没有任何日志告警。所以：
+
+- `prod-apply.sh` 第 [10] 步在 **web 起服成功且本机 HTTP 2xx 之后**重启 `biomni-mcp`
+  （`SVC_MCP` 默认 `biomni-mcp`，不存在则打印 `MCP_RESTARTED=no（UNIT_ABSENT=…）` 跳过）；
+  重启失败**不重试**（避免重启风暴），只记 `MCP_RESTARTED=no` 并 warn。
+- `prod-smoke.sh` 第 [2b] 步独立断言：`GET http://127.0.0.1:43128/` 必须 200 且自报
+  `service=bioagent-mcp`（实测 `/` 返回 `{"status":"ok","service":"bioagent-mcp",…}`，
+  而 `/health` 是 404 —— 只探端口不够，43128 曾被别的 node 进程占过）。
+- `biomni-scheduled-tasks` 是 oneshot + timer，下一次 tick 自然取新代码，不需要重启。
+
+### 路径形态：原地 `/opt/biomni/app`，不是 symlink
+
+`biomni.service` 的 `ExecStart=/usr/bin/node /opt/biomni/app/node_modules/next/dist/bin/next start`，
+`WorkingDirectory=/opt/biomni/app`，`/opt/biomni/app` 本身是普通目录（`ls -ld` 无箭头）。
+所以 `prod-apply.sh` 的「原地覆盖 + rsync `.next`」模型与产机实际形态一致；
+`activate-release.sh` 那套 `releases/<sha>` 软链切换**不是当前产机的形态**，
+`/opt/biomni/releases/previous-release` 是 11-22 的遗留目录。
+
+### `releases/current.json` 不可作为版本判据
+
+```
+$ cat /opt/biomni/releases/current.json
+{ "gitSha": "b1af83cd…", "recordedAt": "2026-11-22T06:49:11Z", … }
+$ cat /opt/biomni/app/VERSION
+08d138f59f8c6a4552b6e7c1aa6d315d4a704c2e
+```
+
+`current.json` 停在 11-22，且**没有任何脚本更新它**（一键路径不写它）。
+**唯一判据是 `/opt/biomni/app/VERSION`**；`current.json` / `previous.json` 只当历史遗留看。
+
+### 运维机不需要 rsync / jq
+
+实测这台 Windows 运维机 `command -v rsync` / `jq` 都是 MISSING，但整条链不需要它们：
+`release-gcp.sh` 只用 `ssh` / `scp`，`gen-prune.sh` 只用 `git` / `tar`，
+`prod-apply.sh` / `prod-smoke.sh` 是在**产机**上执行的（产机 rsync / sha256sum / curl /
+sqlite3 / node / npm / tar 全有，`sudo -n` 免密）。
+所以阶段 0 预检断言的是 `git` / `ssh` / `scp` / `tar` 四个，**不是** rsync / jq。
 
 两个已知坑（脚本已处理，排查时别重复踩）：
 
@@ -386,14 +448,19 @@ node deploy/tencent-cloud/release-provenance.mjs verify
 手工回退 `.next`（发版失败后最常用的一条）：
 
 ```bash
-RP=$(ls -d /opt/biomni/releases/pre-* | tail -1)
-sudo cat "$RP/source-sha"     # 这个回滚点对应的源码版本
+RP=$(ls -dt /opt/biomni/releases/pre-*/ | head -1); RP=${RP%/}   # 按 mtime 取最新，别用名字排序
+sudo test -f "$RP/source-sha" && sudo cat "$RP/source-sha"       # 没有 source-sha = 旧格式回滚点，别用
 sudo rsync -a --delete --exclude '/cache/' --exclude '/node_modules' --exclude '/source-sha' \
   "$RP/" /opt/biomni/app/.next/
 sudo chown -R biomni:biomni /opt/biomni/app/.next
 sudo cp "$RP/source-sha" /opt/biomni/app/VERSION
-sudo systemctl start biomni
+sudo systemctl restart biomni biomni-mcp        # mcp 也要重启，理由见上文
 ```
+
+> `/opt/biomni/releases/` 里混着历史遗留（实测有 `pre-1c499d4c-20261113-215114`、`previous-release`、
+> `current.json`、`previous.json`、`service-mode`、`web-session-*`），其中只有本次发版新产出的
+> `pre-<short>-<ts>/` 带 `source-sha`。回滚前先 `ls -lt /opt/biomni/releases` 看清楚，
+> 别拿 11-13 那份当"上一版"。
 
 发版前额外做一次兜底快照（`prod-apply.sh` 的失败提示里也是这两条）：
 

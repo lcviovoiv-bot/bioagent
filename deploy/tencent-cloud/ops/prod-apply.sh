@@ -31,8 +31,12 @@
 #   BACKUPS_DIR          默认 /opt/biomni/backups      （库备份）
 #   RUN_USER             默认 biomni
 #   SVC_WEB              默认 biomni
-#   SVC_WORKER           默认 biomni-agent-worker
-#   SVC_BROKER           默认 biomni-broker
+#   SVC_MCP              默认 biomni-mcp（**必须重启**：它 WorkingDirectory=/opt/biomni/app，
+#                          ExecStart 是 node_modules/.bin/tsx services/mcp-server/index.ts，
+#                          tsx 启动时把 TS 载入内存；本脚本覆盖了 services/** 却不重启它，
+#                          就会出现「磁盘是新代码、进程跑旧代码」，且没有任何日志告警）
+#   SVC_WORKER           默认 biomni-agent-worker（产机实测**不存在**，会打印 UNIT_ABSENT）
+#   SVC_BROKER           默认 biomni-broker（产机实测**不存在**，同上）
 #   SVC_GATEWAY          默认 biomni-gateway           （**只报告状态，绝不启停**：网关已退役）
 #   WORKER_MODE          auto | require | skip，默认 auto
 #                          auto    = 有 worker-<SHORT>.tgz 就装；没有就重启并打印 STALE 告警
@@ -237,6 +241,7 @@ RELEASES_DIR="${RELEASES_DIR:-/opt/biomni/releases}"
 BACKUPS_DIR="${BACKUPS_DIR:-/opt/biomni/backups}"
 RUN_USER="${RUN_USER:-biomni}"
 SVC_WEB="${SVC_WEB:-biomni}"
+SVC_MCP="${SVC_MCP:-biomni-mcp}"
 SVC_WORKER="${SVC_WORKER:-biomni-agent-worker}"
 SVC_BROKER="${SVC_BROKER:-biomni-broker}"
 SVC_GATEWAY="${SVC_GATEWAY:-biomni-gateway}"
@@ -283,7 +288,7 @@ done
 # 1. 产线现状（全部只读）
 # ---------------------------------------------------------------------------
 log "=== [1] 产线现状（只读） ==="
-log "PRE_STATUS=$(svc_state "$SVC_WEB") $(svc_state "$SVC_WORKER") $(svc_state "$SVC_BROKER") $(svc_state "$SVC_GATEWAY")"
+log "PRE_STATUS=$(svc_state "$SVC_WEB") $(svc_state "$SVC_MCP") $(svc_state "$SVC_WORKER") $(svc_state "$SVC_BROKER") $(svc_state "$SVC_GATEWAY")"
 log "PRE_VERSION=$(cat "$APP/VERSION" 2>/dev/null || echo absent)"
 log "PRE_BUILD_ID=$(cat "$APP/BUILD_ID" 2>/dev/null || echo absent)"
 log "PRE_NEXT=$(cat "$APP/.next/BUILD_ID" 2>/dev/null || echo absent)"
@@ -451,6 +456,7 @@ if [ "$DRY_RUN" = "1" ]; then
   9. chown       -> $RUN_USER:$RUN_USER（scope=$CHOWN_SCOPE）
  10. worker      -> WORKER_MODE=$WORKER_MODE（当前 ${PRE_WORKER_SHA:-unknown}，目标 $FULL）
  11. 启动 + 复核 -> $SVC_WEB active 且 $LOCAL_BASE 回到 2xx/3xx
+ 12. MCP 重启   -> $SVC_MCP（tsx 载入 TS 内存，必须重启；不存在则跳过）
 EOF
   echo "DRY_RUN: 未做任何变更"
   exit 0
@@ -689,7 +695,30 @@ if ! verify_http_local; then
   fail 7 "$LOCAL_BASE 没有回到 2xx/3xx"
 fi
 
-log "POST_STATUS=$(svc_state "$SVC_WEB") $(svc_state "$SVC_WORKER") $(svc_state "$SVC_BROKER") $(svc_state "$SVC_GATEWAY")"
+# --- MCP 重启（P0）--------------------------------------------------------
+# biomni-mcp 的 WorkingDirectory 是 /opt/biomni/app，ExecStart 是
+# node_modules/.bin/tsx services/mcp-server/index.ts。第 [5] 步的 tar 覆盖了
+# services/** 与 scripts/**，但 tsx 在启动时就把 TS 载入内存 —— 只重启 biomni
+# 会让 MCP 继续跑旧代码，磁盘上是新代码，两边不一致且没有任何日志告警。
+# 放在 web 已 active 且本机 HTTP 已 2xx 之后：MCP 是对外 OAuth 服务，重启会短暂
+# 中断，不跟 web 抢时间窗；失败**不重试**（避免重启风暴），只记 MCP_RESTARTED=no，
+# 由 prod-smoke.sh 的 MCP 探针判红。
+if unit_exists "$SVC_MCP"; then
+  log "MCP_RESTART_BEGIN=$SVC_MCP was=$(svc_state "$SVC_MCP")"
+  if systemctl restart "$SVC_MCP"; then
+    sleep 2
+    MCP_STATE="$(svc_state "$SVC_MCP")"
+    log "MCP_RESTARTED=yes state=$MCP_STATE"
+    [ "$MCP_STATE" = "active" ] || warn "$SVC_MCP 重启后不是 active（state=$MCP_STATE）—— 冒烟会判红"
+  else
+    log "MCP_RESTARTED=no"
+    warn "systemctl restart $SVC_MCP 失败（不重试，交给 prod-smoke.sh 判红）"
+  fi
+else
+  log "MCP_RESTARTED=no（UNIT_ABSENT=$SVC_MCP，产机没有这个 unit）"
+fi
+
+log "POST_STATUS=$(svc_state "$SVC_WEB") $(svc_state "$SVC_MCP") $(svc_state "$SVC_WORKER") $(svc_state "$SVC_BROKER") $(svc_state "$SVC_GATEWAY")"
 log "POST_VERSION=$(cat "$APP/VERSION" 2>/dev/null || echo absent)"
 log "POST_BUILD_ID=$(cat "$APP/BUILD_ID" 2>/dev/null || echo absent)"
 log "POST_NEXT=$(cat "$APP/.next/BUILD_ID" 2>/dev/null || echo absent)"

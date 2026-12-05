@@ -28,7 +28,10 @@ sudo -u biomni npm --prefix "/opt/biomni/release-candidates/$SHA" exec -- prisma
 服务启动、健康探针和 HTTP 冒烟通过后，`record-release.sh commit` 更新发布标识。HTTP 冒烟检查首页、登录页和未认证访问 `/api/auth/me` 得到 401。
 
 - `/opt/biomni/releases/current.json` 和 `previous.json` 记录产物的 SHA、摘要和 `BUILD_ID`
+  （**实测已过期**：`current.json` 停在 `gitSha=b1af83cd` / `2026-11-22T06:49:11Z`，而 `app/VERSION`
+  是 `08d138f5`（12-03），且没有任何脚本更新它 —— 版本判据只看 `/opt/biomni/app/VERSION`）
 - `/opt/biomni/releases/previous-release` 保留刚换下的源码 SHA、`node_modules` 和 `.next`
+  （一键路径从不写它；产机上那份是 11-22 的遗留）
 - `/opt/biomni/app/VERSION` 写入 40 位 git SHA。`release-provenance.mjs` 的 `--deployed ssh` 读的就是这个文件
 
 切换后的失败会恢复原来的源码、依赖、产物和发布标识，然后重新启动并检查应用和网关。恢复失败时日志会提供保留的事务目录。应用、候选依赖和发布目录须在同一文件系统。

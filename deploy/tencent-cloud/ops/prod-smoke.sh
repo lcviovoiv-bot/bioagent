@@ -13,6 +13,8 @@
 # 检查项（SKILL.md §2.9）：
 #   1. 首页 / 登录页 / /api/bioskills 全 200
 #   2. POST /api/auth/login（demo 账号）200 —— 证明 server 端模块真的能加载
+#   2b. MCP 服务：GET http://127.0.0.1:43128/ 200 且自报 service=bioagent-mcp
+#       （biomni-mcp 从 /opt/biomni/app 读 TS 源码，prod-apply 覆盖后必须重启它）
 #   3. journalctl -u biomni --since '5 minutes ago' | grep -c 'Cannot find module' == 0
 #   4. nginx access.log 近 3000 行里 5xx == 0
 #   5. /opt/biomni/app/.next/BUILD_ID == EXPECT_NEXT
@@ -27,6 +29,8 @@
 #   EXPECT_NEXT         必填，.next/BUILD_ID（Next 生成的 21 字符 ID）
 #   APP                 默认 /opt/biomni/app
 #   SVC_WEB             默认 biomni
+#   SVC_MCP             默认 biomni-mcp
+#   MCP_BASE            默认 http://127.0.0.1:43128（MCP 自报服务的地址，判据是 / 返回 200）
 #   BASE_URL            默认 https://bioagent.cloud
 #   LOCAL_BASE          默认 http://127.0.0.1:3000（只作证据，5xx 才判失败）
 #   NGINX_LOG           默认 /var/log/nginx/access.log
@@ -99,7 +103,7 @@ http_code() {
   shift
   local code
   code="$(curl -s -o /dev/null -w '%{http_code}' \
-            --connect-timeout 15 --max-time "$CURL_TIMEOUT" "$@" "$url" 2>/dev/null || echo 000)"
+            --connect-timeout 15 --max-time "$CURL_TIMEOUT" "$@" "$url" 2>/dev/null || true)"
   printf '%s' "${code:-000}"
 }
 
@@ -161,6 +165,32 @@ else
   head -c 300 "$LOGIN_BODY" 2>/dev/null || true
   echo
   bad "POST /api/auth/login 期望 200，实际 $LOGIN_CODE"
+fi
+
+# ---------------------------------------------------------------------------
+# 2b. MCP 服务（对外 OAuth，端口 43128）
+#     biomni-mcp 从 /opt/biomni/app 读 TS 源码（node_modules/.bin/tsx），
+#     prod-apply.sh 覆盖 services/** 后必须重启它，否则进程跑旧代码。
+#     这里做独立断言：43128 上必须应答 200 且自报 service=bioagent-mcp
+#     （实测该端口曾经被别的 node 进程占着，只探端口不够）。
+#     注意 /health 不是 MCP 的路由（实测 404），只用 / 作判据，/health 只记证据。
+# ---------------------------------------------------------------------------
+echo "=== [2b] MCP ==="
+MCP_BASE="${MCP_BASE:-http://127.0.0.1:43128}"
+MCP_BODY="$TMPDIR_SMOKE/mcp.json"
+MCP_CODE="$(curl -sS -o "$MCP_BODY" -w '%{http_code}' \
+  --connect-timeout 5 --max-time 5 "$MCP_BASE/" 2>/dev/null || true)"
+MCP_CODE="${MCP_CODE:-000}"
+echo "MCP_BASE=$MCP_BASE MCP_HTTP=$MCP_CODE"
+echo "MCP_HEALTH_HTTP=$(http_code "$MCP_BASE/health")"
+if [ "$MCP_CODE" = "200" ] && grep -q '"service"[[:space:]]*:[[:space:]]*"bioagent-mcp"' "$MCP_BODY" 2>/dev/null; then
+  ok "MCP $MCP_BASE/ = 200 且 service=bioagent-mcp"
+elif [ "$MCP_CODE" = "200" ]; then
+  head -c 200 "$MCP_BODY" 2>/dev/null || true
+  echo
+  bad "SMOKE_MCP_FAIL $MCP_BASE/ = 200 但响应里没有 service=bioagent-mcp（43128 上可能是别的进程）"
+else
+  bad "SMOKE_MCP_FAIL $MCP_BASE/ 期望 200，实际 $MCP_CODE"
 fi
 
 # ---------------------------------------------------------------------------
@@ -288,6 +318,19 @@ if command -v systemctl >/dev/null 2>&1; then
     st="$(systemctl is-active "$u" 2>/dev/null || true)"
     echo "SVC_${u}=${st:-absent}"
   done
+  # biomni-mcp 必须 active（prod-apply 会重启它；重启失败要在这里判红）
+  MCP_UNIT="${SVC_MCP:-biomni-mcp}"
+  if systemctl cat "$MCP_UNIT" >/dev/null 2>&1; then
+    MCP_ST="$(systemctl is-active "$MCP_UNIT" 2>/dev/null || true)"
+    echo "SVC_${MCP_UNIT}=${MCP_ST:-unknown}"
+    if [ "${MCP_ST:-}" = "active" ]; then
+      ok "$MCP_UNIT active"
+    else
+      bad "SMOKE_MCP_FAIL $MCP_UNIT 不是 active（state=${MCP_ST:-unknown}）"
+    fi
+  else
+    echo "SVC_${MCP_UNIT}=absent"
+  fi
 else
   echo "WARN: 找不到 systemctl，跳过服务状态检查" >&2
 fi
