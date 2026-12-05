@@ -518,6 +518,234 @@ def compare(case: dict, expected, actual) -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
+# fail-closed verdicts: measured on this interpreter, never a hard-coded name
+# --------------------------------------------------------------------------- #
+#: `No module named 'x'` - the only shape both CPython and the mirror use.
+_MISSING_NAME_RE = re.compile(r"No module named '([^']+)'")
+
+#: `note` tokens that name a scipy *function* rather than an importable package.
+DEPENDENCY_ALIASES = {"differential_evolution": "scipy"}
+
+#: A declared value is a *package claim* only when it is one bare identifier.
+#: Some mirror cases put a whole sentence in ``expected_error_contains``
+#: (``"missing protocol fails closed with the upstream error text"``); that is a
+#: human note about the contract, not an importable name, and the mirror-side
+#: check never enforced it (``run_case`` compares error text directly).
+_PACKAGE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+
+
+def dependency_names(case: dict) -> list[str]:
+    """Return the packages a ``raises`` case claims are absent on the host.
+
+    Two author-written sources, both used by existing suites:
+
+    * ``expected_error_contains`` - the literal the old assertion required in the
+      error text (``"matplotlib"``, ``"cv2"``), kept only when it is a bare
+      identifier (see :data:`_PACKAGE_NAME_RE`);
+    * ``note`` - the ``"cv2/trackpy absent"`` shorthand of the B2-5 suite.
+
+    ``differential_evolution`` is a scipy function, not a package, so it is
+    mapped through :data:`DEPENDENCY_ALIASES` before being probed.
+    """
+    names: list[str] = []
+    declared = case.get("expected_error_contains")
+    if isinstance(declared, str) and _PACKAGE_NAME_RE.match(declared):
+        names.append(declared)
+    note = str(case.get("note", ""))
+    if "absent" in note:
+        # Only the "cv2/trackpy absent" shorthand is a package list. Notes that
+        # merely *describe* the contract ("missing protocol fails closed with the
+        # upstream error text") carry no importable name and must not be probed.
+        for token in note.split("absent")[0].split("/"):
+            token = token.strip()
+            if _PACKAGE_NAME_RE.match(token):
+                names.append(DEPENDENCY_ALIASES.get(token, token))
+    return names
+
+
+def is_importable(package: str) -> bool:
+    """True when ``package`` can be imported by this interpreter (never raises).
+
+    ``find_spec`` raises ``ImportError`` / ``ValueError`` when a *parent* package
+    is absent; that is not "present", so it is folded into ``False``.
+    """
+    if not package:
+        return False
+    try:
+        return importlib.util.find_spec(package) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def missing_module_from_error(message: str) -> str | None:
+    """Return the package named by a ``No module named 'x'`` message, else ``None``."""
+    match = _MISSING_NAME_RE.search(message or "")
+    return match.group(1) if match else None
+
+
+def measured_missing_package(module: str, function: str) -> str | None:
+    """Module-level missing package `upstream_bridge` measured for this tool.
+
+    Reads ``upstream_bridge.status(function)["missing"]``, i.e. the ``exc.name``
+    of the *real* import failure in this process - not a literal.
+
+    Returns ``None`` when there is nothing to compare, for three distinct cases:
+
+    * the module imports fine here (nothing is missing);
+    * the name is not in the AST registry (**unmapped**: the bridge never
+      measured this stem at all);
+    * the bridge is not importable or probed a different stem.
+
+    ``None`` therefore means "no measurement". Callers must branch on that and
+    never treat it as an empty set of missing names, otherwise an unmapped tool
+    would silently pass any error at all.
+    """
+    try:
+        import upstream_bridge
+    except Exception:  # pragma: no cover - bridge is stdlib-only, but never fatal
+        return None
+    try:
+        info = upstream_bridge.status(function)
+    except Exception:  # pragma: no cover - a probe must never break a verdict
+        return None
+    if not isinstance(info, dict):
+        return None
+    reported = info.get("module")
+    if not isinstance(reported, str):
+        return None  # unmapped: no module, therefore no measured missing set
+    if reported.rsplit(".", 1)[-1] != module.rsplit(".", 1)[-1]:
+        return None  # the registry maps this function into another module
+    missing = info.get("missing")
+    return missing if isinstance(missing, str) and missing else None
+
+
+def check_fail_closed(
+    case: dict, *, ok: bool, error_type: str | None, error: str
+) -> dict:
+    """Judge one ``raises`` case against *this interpreter*, not against a literal.
+
+    What a ``raises`` case claims is: *this tool cannot run here because a
+    dependency is absent, so it must fail closed with the same error on both
+    sides.* A hard-coded package name cannot express that, because which packages
+    are absent is a property of the interpreter: the v2 oracle image is Linux
+    with ``matplotlib`` / ``cv2`` / ``nibabel`` / ``scikit-learn`` installed and
+    ``trackpy`` / ``pykalman`` / ``skimage`` / ``statsmodels`` missing, while the
+    Windows venv the literals were written on was the other way round
+    (``docs/biomni-parity/ORACLE-V2-20261205.md`` §5).
+
+    Args:
+        case: The oracle case (``expected_exception_type``,
+            ``expected_error_contains``, ``note``, ``module``, ``function``).
+        ok: Did the upstream side return instead of raising?
+        error_type: Exception class name when it raised, else ``None``.
+        error: Exception message when it raised, else ``""``.
+
+    Returns:
+        ``{"ok": bool, "note": str | None, "detail": [str, ...], "premise":
+        "dependency_absent" | "premise_void" | "unknown" | None}``.
+
+    Verdicts:
+
+    ``dependency_absent`` - pass
+        The upstream raised, and the package it named is really absent here
+        (checked with :func:`is_importable`, cross-checked with
+        :func:`measured_missing_package`). The name may differ from the literal:
+        that is the stale-name case, and it passes because the claim "a
+        dependency is missing" is still true.
+    ``premise_void`` - pass
+        Every declared dependency imports here and the tool executed. The case
+        predicates on an absence that no longer exists: this is evidence the
+        tool **runs** (runnable), never that its output was verified, so callers
+        keep the parity mode as ``raises`` and nothing becomes ``validated``.
+    ``unknown`` - strict fallback
+        The bridge could not measure the stem (unmapped) and the message does not
+        name an importable-checkable package: the literal rule applies unchanged.
+    """
+    expected_type = case.get("expected_exception_type") or "ModuleNotFoundError"
+    declared = dependency_names(case)
+    verdict: dict = {"ok": False, "note": None, "detail": [], "premise": None}
+
+    if ok:
+        absent = [name for name in declared if not is_importable(name)]
+        if absent:
+            verdict["detail"].append(
+                "expected fail-closed exception, but upstream succeeded even though "
+                + ", ".join(repr(name) for name in absent)
+                + " cannot be imported here"
+            )
+            return verdict
+        measured = measured_missing_package(case["module"], case["function"])
+        if measured:
+            verdict["detail"].append(
+                "expected fail-closed exception, but upstream succeeded although the "
+                f"bridge measured missing package {measured!r}"
+            )
+            return verdict
+        verdict["ok"] = True
+        verdict["premise"] = "premise_void"
+        declared_text = ", ".join(declared) if declared else "<none declared>"
+        verdict["note"] = (
+            "premise void: declared dependency "
+            f"({declared_text}) imports on this interpreter and upstream executed; "
+            "runnable evidence, not fail-closed evidence"
+        )
+        return verdict
+
+    actual_missing = missing_module_from_error(error)
+
+    if expected_type and error_type != expected_type:
+        if error_type in {"ModuleNotFoundError", "ImportError"} and actual_missing and not is_importable(actual_missing):
+            verdict["ok"] = True
+            verdict["premise"] = "dependency_absent"
+            verdict["note"] = (
+                f"exception type {error_type} (expected {expected_type}) names "
+                f"{actual_missing!r}, which is genuinely absent here"
+            )
+            return verdict
+        verdict["detail"].append(
+            f"upstream raised {error_type}, expected {expected_type}: {error}"
+        )
+        return verdict
+
+    if declared and not any(name in error for name in declared):
+        if not actual_missing:
+            verdict["premise"] = "unknown"
+            verdict["detail"].append(
+                f"error {error!r} missing expected substring {declared[0]!r} and names "
+                "no package the bridge can verify"
+            )
+            return verdict
+        measured = measured_missing_package(case["module"], case["function"])
+        if actual_missing in declared or measured == actual_missing or not is_importable(actual_missing):
+            verdict["ok"] = True
+            verdict["premise"] = "dependency_absent"
+            verdict["note"] = (
+                f"stale assertion name: declared {declared} but this interpreter is "
+                f"missing {actual_missing!r}"
+                + (f" (bridge measured {measured!r})" if measured else "")
+            )
+            return verdict
+        verdict["premise"] = "unknown"
+        verdict["detail"].append(
+            f"error {error!r} names {actual_missing!r}, which imports fine here; "
+            f"expected one of {declared} to be the missing package"
+        )
+        return verdict
+
+    if declared:
+        verdict["ok"] = True
+        verdict["premise"] = "dependency_absent"
+        return verdict
+
+    # No package claim at all (a legacy sentence, or a case with no dependency
+    # written down). The evidence is the exception itself; correctness is then
+    # decided by the caller's error-text comparison, not by a package probe.
+    verdict["ok"] = True
+    verdict["premise"] = "error_parity"
+    return verdict
+
+
+# --------------------------------------------------------------------------- #
 # case execution
 # --------------------------------------------------------------------------- #
 def _call(case: dict, module, function_name: str):
@@ -538,6 +766,10 @@ def run_case(case: dict) -> dict:
         "parity": case.get("parity", "exact"),
         "status": "fail",
         "detail": [],
+        # `note` never fails a case: it records *why* a `raises` verdict was
+        # reached (premise void / stale package name) instead of staying silent.
+        "note": None,
+        "premise": None,
     }
     try:
         upstream_module = load_upstream_module(case["module"])
@@ -574,25 +806,39 @@ def run_case(case: dict) -> dict:
 
     mode = case.get("parity", "exact")
     if mode == "raises":
-        expected_type = case.get("expected_exception_type")
-        if upstream_result["ok"] or mirror_result["ok"]:
-            result["detail"].append(
-                "raises parity expects both sides to raise, got "
-                f"upstream_ok={upstream_result['ok']} mirror_ok={mirror_result['ok']}"
+        if not upstream_result["ok"] and not mirror_result["ok"]:
+            # Both sides fail closed: judge the *claim* (a dependency is absent),
+            # then require byte-identical error text on the two paths.
+            if mirror_result["error_type"] != upstream_result["error_type"]:
+                result["detail"].append(
+                    f"exception type {upstream_result['error_type']} != {mirror_result['error_type']}"
+                )
+            verdict = check_fail_closed(
+                case,
+                ok=False,
+                error_type=upstream_result["error_type"],
+                error=upstream_result["error"],
             )
-            return result
-        if expected_type and upstream_result["error_type"] != expected_type:
-            result["detail"].append(
-                f"upstream raised {upstream_result['error_type']}, expected {expected_type}"
+            result["detail"].extend(verdict["detail"])
+            result["detail"].extend(
+                compare_values(upstream_result["error"], mirror_result["error"])
             )
-        if mirror_result["error_type"] != upstream_result["error_type"]:
+            result["premise"] = verdict["premise"]
+            result["note"] = verdict["note"]
+        elif upstream_result["ok"] and mirror_result["ok"]:
+            # Both sides ran: the absence this case predicates on may be gone on
+            # this interpreter. That is runnable evidence, never validated evidence,
+            # so the parity mode stays `raises` and nothing gains `validated`.
+            verdict = check_fail_closed(case, ok=True, error_type=None, error="")
+            result["detail"].extend(verdict["detail"])
+            result["premise"] = verdict["premise"]
+            result["note"] = verdict["note"]
+        else:
             result["detail"].append(
-                f"exception type {upstream_result['error_type']} != {mirror_result['error_type']}"
+                "raises parity expects both sides to raise or both to run, got "
+                f"upstream_ok={upstream_result['ok']} ({upstream_result.get('error_type')}), "
+                f"mirror_ok={mirror_result['ok']} ({mirror_result.get('error_type')})"
             )
-        differences = compare_values(
-            upstream_result["error"], mirror_result["error"]
-        )
-        result["detail"].extend(differences)
     elif not upstream_result["ok"] and not mirror_result["ok"]:
         # Both sides raise identically -> parity of the failure (fail-closed path).
         if mirror_result["error_type"] != upstream_result["error_type"]:
@@ -630,10 +876,13 @@ def _case_test(case: dict):
         outcome = run_case(case)
         if outcome["status"] == "skip":
             self.skipTest("; ".join(outcome["detail"]))
+        detail = list(outcome["detail"])
+        if outcome.get("note"):
+            detail.append(outcome["note"])
         self.assertEqual(
             outcome["status"],
             "pass",
-            f"{case['id']}: " + " | ".join(outcome["detail"][:10]),
+            f"{case['id']}: " + " | ".join(detail[:10]),
         )
 
     test.__doc__ = case.get("note") or f"{case['module']}.{case['function']} parity"

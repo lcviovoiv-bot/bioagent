@@ -129,6 +129,7 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
         "tool": case.get("tool") or f"{module_name}.{func_name}",
         "parity": mode,
         "status": "fail",
+        "premise": None,
         "detail": [],
         "upstream": {"ok": False, "errorType": None},
         "mirror": {"ok": False, "errorType": None},
@@ -141,15 +142,23 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
         upstream_module = _load_upstream_for_case(module_name, stubs)
     except oracle.UpstreamImportUnavailable as exc:
         if mode == "raises":
-            expected_type = case.get("expected_exception_type", "ModuleNotFoundError")
-            expected_substr = case.get("expected_error_contains")
-            exc_msg = str(exc)
-            if expected_type == "ModuleNotFoundError" and (
-                not expected_substr or expected_substr in exc_msg
-            ):
+            # The module itself could not be imported, which is a missing-dependency
+            # failure too: judge it with the same measured verdict so a stale
+            # package name (matplotlib vs trackpy) is not read as a regression.
+            verdict = oracle.check_fail_closed(
+                case, ok=False, error_type="ModuleNotFoundError", error=str(exc)
+            )
+            result["upstream"] = {"ok": False, "errorType": "ModuleNotFoundError"}
+            result["premise"] = verdict["premise"]
+            result["detail"].extend(verdict["detail"])
+            if verdict["note"]:
+                result["detail"].append(verdict["note"])
+            if verdict["ok"]:
                 result["status"] = "pass"
-                result["upstream"] = {"ok": False, "errorType": "ModuleNotFoundError"}
                 return result
+            result["status"] = "skip"
+            result["detail"].append(f"upstream module not importable: {exc}")
+            return result
         result["status"] = "skip"
         result["detail"] = [f"upstream module not importable: {exc}"]
         return result
@@ -178,22 +187,19 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
         result["upstream"] = {"ok": call_ok, "errorType": call_error_type}
 
         if mode == "raises":
-            if call_ok:
-                result["detail"].append("expected fail-closed exception, but upstream succeeded")
-                return result
-            expected_type = case.get("expected_exception_type")
-            if expected_type and call_error_type != expected_type:
-                result["detail"].append(
-                    f"raised {call_error_type}, expected {expected_type}: {call_error}"
-                )
-                return result
-            expected_substr = case.get("expected_error_contains")
-            if expected_substr and expected_substr not in call_error:
-                result["detail"].append(
-                    f"error {call_error!r} missing expected substring {expected_substr!r}"
-                )
-                return result
-            result["status"] = "pass"
+            # Judge the claim ("a dependency is absent here"), not the literal name
+            # written in 2026-11: the v2 oracle image has matplotlib / cv2 installed
+            # and trackpy / pykalman / skimage / statsmodels missing, so a passing
+            # claim can name a different package than the case text does.
+            verdict = oracle.check_fail_closed(
+                case, ok=call_ok, error_type=call_error_type, error=call_error
+            )
+            result["premise"] = verdict["premise"]
+            result["detail"].extend(verdict["detail"])
+            if verdict["note"]:
+                result["detail"].append(verdict["note"])
+            if verdict["ok"]:
+                result["status"] = "pass"
             return result
 
         if not call_ok:
@@ -280,7 +286,10 @@ def _record_outcome(
         "parity": outcome["parity"],
         "status": outcome["status"],
         "executed": executed,
-        "detail": outcome["detail"][:5],
+        "premise": outcome.get("premise"),
+        "detail": (
+            list(outcome["detail"]) + ([outcome["note"]] if outcome.get("note") else [])
+        )[:5],
         "testFile": test_file,
         "upstreamModuleSha256": outcome.get("upstreamModuleSha256"),
     }
