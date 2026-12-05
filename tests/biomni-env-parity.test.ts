@@ -1,6 +1,15 @@
 /**
  * biomni_env 整抄的**漂移闸门**。
  *
+ * ⚠️ 本测试对文件内容敏感。改动后若见
+ *    `ERROR: Invalid assignment target`（如 `biomni-env-parity.test.ts:337:33`）
+ *    但源码该行看起来完全正常，先清 tsx 转换缓存再跑：
+ *      rm -rf /tmp/tsx-$USER         （Linux/macOS）
+ *      rd /s /q %TEMP%\tsx-*         （Windows cmd）
+ *    根因是 tsx 的磁盘转换缓存键没随文件内容失效，`--test` 子进程会加载到改之前的
+ *    旧转换结果，于是报出一行早已不存在的语法错。清缓存后即恢复。
+ *    自检办法：不走 `--test` 直接 `tsx tests/biomni-env-parity.test.ts` 通常是通的。
+ *
  * 背景：环境层此前的做法是"不整抄"——`deploy/sc-spatial-tme/environment-sc-base.yml`
  * 用版本范围（`numpy>=1.26,<2.2`）近似上游，实测口径与上游 `fixed_env.yml` 的精确 pin
  * 无从对照。现在 `deploy/biomni-env/` 是上游 `biomni_env/` 的**文件级原样搬运**，
@@ -60,10 +69,27 @@ const ENV_FILES = [
   "r_packages.yml",
 ] as const;
 
-/** 上游 `fixed_env.yml` 的精确 pin 条数（235 conda `=` + 476 pip `==`）。 */
+/**
+ * 上游 `fixed_env.yml` 的实测口径（含缩进分段）：
+ *   - conda 段 235 个包，235 条精确 pin（全部 `pkg=ver`，无范围）；
+ *   - pip 段 479 个包，476 条 `==` 精确 pin + 3 条有意不钉；
+ *   - 合计 714 个包 / 711 条精确 pin。
+ *
+ * 注意"239"是**只看 conda 段**的错误口径：235 pin + 3 条 channel + 1 条 `pip:` 键
+ * 恰好都在同一缩进层级上。本测试用缩进分段解析，不使用那个数。
+ */
 const UPSTREAM_PIN_COUNT = 711;
 const UPSTREAM_CONDA_PIN_COUNT = 235;
+const UPSTREAM_CONDA_PKG_COUNT = 235;
 const UPSTREAM_PIP_PIN_COUNT = 476;
+const UPSTREAM_PIP_PKG_COUNT = 479;
+const UPSTREAM_PKG_COUNT = 714;
+
+/**
+ * 上游**有意**不钉版本的 pip 包：boto 三件套互相约束版本，锁死任意一个都会让另外两个
+ * 解不出可用组合。给它们补 `==` 不是"整齐"，是偏离上游。
+ */
+const DELIBERATELY_UNPINNED = ["aiobotocore", "boto3", "botocore"] as const;
 
 /** 本仓库统一引用的上游 pin，与工具矩阵 / 软件库 / 数据湖同一口径。 */
 const UPSTREAM_SHA = "400c1f366b96a35ca253e13c9b06c5076af41d65";
@@ -93,22 +119,120 @@ interface Pin {
 }
 
 /**
- * 抽取 `- pkg=ver` / `- pkg==ver` 形式的精确 pin。
+ * `fixed_env.yml` 的**分段**解析结果。
  *
- * 只认"整行到此结束"的 pin：conda 的 `pkg=ver=build` 三元形式**不**算精确 pin
- * （它的 build 串会随 channel 变化），所以正则要求版本后直接是行尾。
- * channel 行（`- bioconda`）和 `- pip:` 行都不匹配，天然被排除。
+ * 必须分段，不能全文件一把 grep：conda 段与 pip 段用的是两种 pin 语法（`=` vs `==`），
+ * 而 channels 行（`- bioconda`）和 `- pip:` 这个子块键也在同一缩进层级上。只按
+ * `^\s+- ` 数行会同时把 channel、`pip:` 键、pip 条目算进 conda 段，得出"239"这种
+ * 只覆盖 conda 段的口径 —— 真实的包数是 235 + 479 = 714，精确 pin 是 235 + 476 = 711。
  */
-function parsePins(text: string): Pin[] {
-  const pins: Pin[] = [];
-  const line = /^[ \t]*-[ \t]+([A-Za-z0-9_.+-]+)(==|=)([^\s=#]+)[ \t]*$/gm;
-  for (const match of text.matchAll(line)) {
-    const name = match[1];
-    const sep = match[2] as "=" | "==";
-    const version = match[3];
-    pins.push({ name, sep, version, token: `${name}${sep}${version}` });
+interface FixedEnv {
+  name: string;
+  channels: string[];
+  /** conda 段的精确 pin（`pkg=ver`）。 */
+  condaPinned: Pin[];
+  /** conda 段里没有精确 pin 的条目（上游此处为 0 条）。 */
+  condaUnpinned: string[];
+  /** pip 段的精确 pin（`pkg==ver`）。 */
+  pipPinned: Pin[];
+  /** pip 段里上游**有意**不钉版本的条目（boto 三件套）。 */
+  pipUnpinned: string[];
+}
+
+/** 单条依赖的精确 pin 形态：`name` + `=`/`==` + 版本，且版本后直接是行尾。 */
+const PIN_LINE = /^([A-Za-z0-9_.+-]+)(==|=)([^\s=#]+)$/;
+/** 依赖条目行：`<缩进>- <内容>`。 */
+const DEP_ITEM_LINE = /^([ ]+)-[ ]+(.+)$/;
+
+/**
+ * 按缩进层级分段解析 `fixed_env.yml`。
+ *
+ * 归属规则：
+ *   - `channels:` 之后、`dependencies:` 之前 → channel；
+ *   - `dependencies:` 之后、与 `- pip:` 同缩进的条目 → conda 段；
+ *   - 缩进**深于** `- pip:` 的条目 → pip 段。
+ * 任何其它顶层键（`name:` 之外的 `^\S` 行）都会关闭当前块，避免把下一个顶层块的内容
+ * 误算进 dependencies。
+ */
+function parseFixedEnv(text: string): FixedEnv {
+  const result: FixedEnv = {
+    name: "",
+    channels: [],
+    condaPinned: [],
+    condaUnpinned: [],
+    pipPinned: [],
+    pipUnpinned: [],
+  };
+  let inChannels = false;
+  let inDependencies = false;
+  // `- pip:` 这一子块键的缩进；-1 表示尚未遇到 pip 子块。
+  let pipItemIndent = -1;
+
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/\s+$/, "");
+    if (!line) continue;
+
+    if (/^name:/.test(line)) {
+      result.name = line.slice("name:".length).trim();
+      inChannels = false;
+      inDependencies = false;
+      continue;
+    }
+    if (/^channels:\s*$/.test(line)) {
+      inChannels = true;
+      inDependencies = false;
+      continue;
+    }
+    if (/^dependencies:\s*$/.test(line)) {
+      inChannels = false;
+      inDependencies = true;
+      continue;
+    }
+    // 其它顶层键：关闭所有块，防止跨块串味。
+    if (/^\S/.test(line)) {
+      inChannels = false;
+      inDependencies = false;
+      continue;
+    }
+
+    const item = DEP_ITEM_LINE.exec(raw);
+    if (!item) continue;
+    const indent = item[1].length;
+    const content = item[2].trim();
+
+    if (inChannels) {
+      result.channels.push(content);
+      continue;
+    }
+    if (!inDependencies) continue;
+
+    if (content === "pip:") {
+      pipItemIndent = indent;
+      continue;
+    }
+
+    const pin = PIN_LINE.exec(content);
+    const pinned: Pin | undefined = pin
+      ? { name: pin[1], sep: pin[2] as "=" | "==", version: pin[3], token: `${pin[1]}${pin[2]}${pin[3]}` }
+      : undefined;
+    const inPipSection = pipItemIndent >= 0 && indent > pipItemIndent;
+
+    if (inPipSection) {
+      if (pinned) result.pipPinned.push(pinned);
+      else result.pipUnpinned.push(content);
+    } else {
+      if (pinned) result.condaPinned.push(pinned);
+      else result.condaUnpinned.push(content);
+    }
   }
-  return pins;
+
+  return result;
+}
+
+/** 全部精确 pin（conda + pip），用于与上游做集合 / 多重集合比较。 */
+function parsePins(text: string): Pin[] {
+  const parsed = parseFixedEnv(text);
+  return [...parsed.condaPinned, ...parsed.pipPinned];
 }
 
 /**
@@ -208,12 +332,50 @@ describe("deploy/biomni-env is a byte-exact copy of upstream biomni_env", () => 
   });
 });
 
-describe("fixed_env.yml keeps all 711 exact pins with zero drift", () => {
+describe("fixed_env.yml keeps all 711 exact pins across 714 packages, zero drift", () => {
   const vendored = readText(VENDORED_DIR, "fixed_env.yml");
   const upstream = readText(UPSTREAM_DIR, "fixed_env.yml");
+  const parsed = parseFixedEnv(vendored);
 
-  it("pins exactly 711 dependency lines", () => {
+  it("parses 235 conda packages, all 235 exactly pinned with `=`, none with a range", () => {
+    assert.equal(parsed.condaPinned.length, UPSTREAM_CONDA_PKG_COUNT, "conda package count");
+    assert.equal(parsed.condaPinned.length, UPSTREAM_CONDA_PIN_COUNT, "every conda package is pinned");
+    // 上游 conda 段 235/235 全钉，一条范围都没有。出现 `>=` / `<` 就是被"放宽"了。
+    assert.deepEqual(parsed.condaUnpinned, [], "no unpinned conda entry is allowed upstream");
+    for (const pin of parsed.condaPinned) {
+      assert.equal(pin.sep, "=", `${pin.token} must use conda single-equals syntax`);
+      assert.equal(/[<>]/.test(pin.version), false, `${pin.token} must not carry a range operator`);
+    }
+  });
+
+  it("parses 479 pip packages, of which 476 are `==` pinned", () => {
+    const pipPkgs = parsed.pipPinned.length + parsed.pipUnpinned.length;
+    assert.equal(pipPkgs, UPSTREAM_PIP_PKG_COUNT, "pip package count (476 pinned + 3 unpinned)");
+    assert.equal(parsed.pipPinned.length, UPSTREAM_PIP_PIN_COUNT, "pip pinned count");
+    assert.equal(parsed.pipUnpinned.length, 3, "exactly 3 pip packages stay unpinned");
+    for (const pin of parsed.pipPinned) {
+      assert.equal(pin.sep, "==", `${pin.token} must use pip double-equals syntax`);
+    }
+  });
+
+  it("leaves exactly aiobotocore / boto3 / botocore unpinned, as upstream intends", () => {
+    // 这 3 条是上游的有意留白（boto 三件套互相约束版本）。补 `==` 是偏离，不是改进。
+    assert.deepEqual(sorted(parsed.pipUnpinned), sorted(DELIBERATELY_UNPINNED));
+    for (const name of DELIBERATELY_UNPINNED) {
+      assert.equal(
+        parsed.pipPinned.some((pin) => pin.name === name),
+        false,
+        `${name} must stay unpinned — pinning it breaks the boto version triangle`,
+      );
+    }
+  });
+
+  it("totals 714 packages and 711 exact pins", () => {
+    const totalPkgs = parsed.condaPinned.length + parsed.condaUnpinned.length + parsed.pipPinned.length + parsed.pipUnpinned.length;
+    assert.equal(totalPkgs, UPSTREAM_PKG_COUNT);
     assert.equal(parsePins(vendored).length, UPSTREAM_PIN_COUNT);
+    // 714 - 711 = 3：差额必须正好是那 3 条有意不钉的包，不能多也不能少。
+    assert.equal(totalPkgs - parsePins(vendored).length, DELIBERATELY_UNPINNED.length);
   });
 
   it("has the same pin set as upstream (0 drift)", () => {
@@ -249,29 +411,44 @@ describe("fixed_env.yml keeps all 711 exact pins with zero drift", () => {
   });
 
   it("keeps the upstream env name and channel order (bioconda / conda-forge / defaults)", () => {
-    const head = vendored.split("\n").slice(0, 6);
-    assert.equal(head[0], "name: biomni_e1");
-    assert.equal(head[1], "channels:");
-    assert.equal(head[2], "  - bioconda");
-    assert.equal(head[3], "  - conda-forge");
-    assert.equal(head[4], "  - defaults");
-    assert.equal(head[5], "dependencies:");
-    // channel 顺序会改变 solver 选到的 build，不能重排（例如把 defaults 提到最前）。
+    // conda solver 的优先级就是 channels 的顺序：把 defaults 提到最前会解出不同的 build。
+    assert.equal(parsed.name, "biomni_e1");
+    assert.deepEqual(parsed.channels, ["bioconda", "conda-forge", "defaults"]);
     assert.deepEqual(
       vendored.split("\n").slice(0, 6),
       upstream.split("\n").slice(0, 6),
       "the first 6 lines must match upstream verbatim",
     );
   });
+});
 
-  it("leaves the 3 deliberately unpinned pip packages unpinned", () => {
-    // 上游有意不锁 aiobotocore / boto3 / botocore（它们跟着 aws-sdk 联动升级）。
-    // 给它们补 pin 是"改进"，但会导致与上游不一致，所以必须保持原样。
-    const deps = parseDependencyExpressions(vendored);
-    for (const name of ["aiobotocore", "boto3", "botocore"]) {
-      assert.ok(deps.includes(name), `${name} must stay unpinned, exactly as upstream ships it`);
+describe("fixed_env.yml is the REDUCED env — R and the 7 CLI binaries come from elsewhere", () => {
+  const parsed = parseFixedEnv(readText(VENDORED_DIR, "fixed_env.yml"));
+  const allNames = new Set([...parsed.condaPinned, ...parsed.pipPinned].map((pin) => pin.name));
+
+  it("carries no R package at all — R is installed by r_packages.yml / install_r_packages.R", () => {
+    // 上游 README 说 fixed_env.yml 是 "reduced conda environment without R"。
+    // 这条断言是给运维看的：建完 fixed_env.yml **不等于** R 可用。
+    const rPkgs = [...allNames].filter((name) => /^r-/.test(name));
+    assert.deepEqual(rPkgs, [], "fixed_env.yml must not contain any r-* package");
+  });
+
+  it("carries none of the 7 CLI binaries that install_cli_tools.sh provides", () => {
+    // 7 个 CLI 是 install_cli_tools.sh 下载到 home/bin 的，不是 conda 包。
+    for (const name of ["plink2", "gcta64", "iqtree2", "iqtree", "fasttree", "muscle", "homer"]) {
+      assert.equal(allNames.has(name), false, `${name} must not be a fixed_env.yml package`);
     }
-    assert.deepEqual(deps, parseDependencyExpressions(upstream));
+  });
+
+  it("DOES still carry conda bwa/blast/samtools — the honest exception to 'no CLI tools'", () => {
+    // 这是最容易被误述的一条：上游"without CLI tools"指的是 cli_tools_config.json 里
+    // 那 7 个**自建二进制**，而 conda 生态的 bwa/blast/samtools 是钉在 fixed_env.yml 里的。
+    // 所以不能说"fixed_env 里没有 bwa"——它有 conda bwa，只是没有 install_cli_tools.sh
+    // 那份从源码 build 的 bwa。测试锁住这个真相，防止 README 说过头。
+    assert.ok(allNames.has("bwa"), "conda bwa=0.7.19 IS pinned in fixed_env.yml");
+    assert.ok(allNames.has("blast"), "conda blast IS pinned in fixed_env.yml");
+    assert.ok(allNames.has("samtools"), "conda samtools IS pinned in fixed_env.yml");
+    assert.equal(parsed.condaPinned.find((pin) => pin.name === "bwa")?.version, "0.7.19");
   });
 });
 
