@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/build-assets-lock.py",
+  "generatedAt": "2026-12-05T08:51:34Z",
+  "colourSemantics": "green = 该门覆盖的资产本轮全是 copied（bytes+实测 sha256 到位）；red = 至少一条不是 copied。颜色由 lock 的实测 status 投影，不手填、不设阈值。",
+  "firstGreenPendingSemantics": "DESIGN §9.6：显式布尔，缺失即 FAIL（`jq -e 'all(.gates[]; has(\"firstGreenPending\"))'`）。true = 门已定义未首跑（M3 允许）；false = 已首跑并留下 lastGreenAt/slurmJobId",
+  "gateCount": 4,
+  "green": [],
+  "red": [
+    "assets-vol8-write",
+    "gpu-nnunet-weights",
+    "assets-cellranger-credential",
+    "assets-synapse-credential"
+  ],
+  "gates": [
+    {
+      "gateId": "assets-vol8-write",
+      "kind": "infrastructure",
+      "forTools": [
+        "toolchain_gpu.chain_uce",
+        "toolchain_gpu.chain_state",
+        "toolchain_gpu.chain_transcriptformer",
+        "toolchain_gpu.chain_esm",
+        "toolchain_gpu.chain_scgpt",
+        "toolchain_gpu.chain_chatnt",
+        "toolchain_gpu.chain_txgnn",
+        "toolchain_gpu.chain_nnunet",
+        "toolchain_gpu.chain_diffdock",
+        "toolchain_gpu.chain_vina"
+      ],
+      "requires": [
+        "TIANHE_ACCOUNT",
+        "VOL8_WRITE_QUOTA"
+      ],
+      "probe": "bash deploy/biomni-assets/probes/vol8-write.sh",
+      "expectFailClosedCode": "E_VOL8_NOT_WRITABLE",
+      "expectSuccessSignal": "在 /vol8/home/<account>/biomni-assets/.probe 写入并读回成功",
+      "gateJob": "tianhe/yhbatch",
+      "evidence": [
+        "slurmJobId",
+        "artifact:verify-assets-volume.json"
+      ],
+      "slurmJobId": null,
+      "returnedArtifact": null,
+      "lastGreenAt": null,
+      "firstGreenPending": true,
+      "owner": "software-engineer",
+      "unblockTicket": null,
+      "note": "ACCEPTANCE M2 ⑥ 的前置：`hnyy_lc` 账号 2026-12-01 起暂停原生态用户体系（deploy/gcp-a1/sync-data-lake.sh:13-16），写入账号未确认前本门必须保持红",
+      "lastObserved": {
+        "observedAt": "2026-12-05T08:51:34Z",
+        "assets": [
+          "uce",
+          "state",
+          "transcriptformer",
+          "esm",
+          "scgpt",
+          "chatnt",
+          "txgnn",
+          "nnunet",
+          "diffdock",
+          "vina"
+        ],
+        "copied": 2,
+        "blocked": 8,
+        "delegated": 0,
+        "colour": "red"
+      }
+    },
+    {
+      "gateId": "gpu-nnunet-weights",
+      "kind": "infrastructure",
+      "forTools": [
+        "toolchain_gpu.chain_nnunet",
+        "bioimaging.segment_with_nn_unet"
+      ],
+      "requires": [
+        "TIANHE_ACCOUNT",
+        "VOL8_WRITE_QUOTA",
+        "ZENODO_EGRESS"
+      ],
+      "probe": "bash deploy/biomni-assets/probes/nnunet-weights.sh",
+      "expectFailClosedCode": "E_ASSET_MISSING:nnunet",
+      "expectSuccessSignal": "nnU-Net 任务检查点齐备且 sha256 与 ASSETS.lock 相等",
+      "gateJob": "tianhe/yhbatch",
+      "evidence": [
+        "slurmJobId",
+        "artifact:verify-assets-volume.json"
+      ],
+      "slurmJobId": null,
+      "returnedArtifact": null,
+      "lastGreenAt": null,
+      "firstGreenPending": true,
+      "owner": "software-engineer",
+      "unblockTicket": null,
+      "note": "nnU-Net 预训练权重仅 Zenodo 分发（evidence/zenodo-nnunet-blocked.txt）；本机与天河的裸 curl 均 403/不可达，需要一个带浏览器 UA 的出网主机",
+      "lastObserved": {
+        "observedAt": "2026-12-05T08:51:34Z",
+        "assets": [
+          "nnunet"
+        ],
+        "copied": 0,
+        "blocked": 1,
+        "delegated": 0,
+        "colour": "red"
+      }
+    },
+    {
+      "gateId": "assets-cellranger-credential",
+      "kind": "credential",
+      "forTools": [
+        "toolchain_binary.chain_cell_ranger"
+      ],
+      "requires": [
+        "TENX_ACCOUNT",
+        "CELLRANGER_EULA"
+      ],
+      "probe": "bash deploy/biomni-assets/probes/cellranger.sh",
+      "expectFailClosedCode": "E_CREDENTIAL_MISSING:cell_ranger",
+      "expectSuccessSignal": "cellranger-*.tar.gz 取回且 sha256 与 ASSETS.lock 相等",
+      "gateJob": "biomni-credential-gate / record",
+      "evidence": [
+        "artifact:credential-receipt.json",
+        "docs/biomni-assets/evidence/cellranger-403.txt"
+      ],
+      "slurmJobId": null,
+      "returnedArtifact": null,
+      "lastGreenAt": null,
+      "firstGreenPending": true,
+      "owner": "software-engineer",
+      "unblockTicket": null,
+      "note": "10x CDN 无凭证一律 403（evidence/cellranger-403.txt），需账号 + 接受 EULA",
+      "lastObserved": {
+        "observedAt": "2026-12-05T08:51:34Z",
+        "assets": [
+          "cell_ranger"
+        ],
+        "copied": 0,
+        "blocked": 1,
+        "delegated": 0,
+        "colour": "red"
+      }
+    },
+    {
+      "gateId": "assets-synapse-credential",
+      "kind": "credential",
+      "forTools": [
+        "toolchain_service.chain_synapse",
+        "database.query_synapse"
+      ],
+      "requires": [
+        "SYNAPSE_AUTH_TOKEN"
+      ],
+      "probe": "bash deploy/biomni-assets/probes/synapse.sh",
+      "expectFailClosedCode": "E_CREDENTIAL_MISSING:synapse",
+      "expectSuccessSignal": "syn4939648 实体返回 200 且同步产物 sha256 落 lock",
+      "gateJob": "biomni-credential-gate / record",
+      "evidence": [
+        "artifact:credential-receipt.json",
+        "docs/biomni-assets/evidence/synapse-403.txt"
+      ],
+      "slurmJobId": null,
+      "returnedArtifact": null,
+      "lastGreenAt": null,
+      "firstGreenPending": true,
+      "owner": "software-engineer",
+      "unblockTicket": null,
+      "note": "匿名 REST 403（evidence/synapse-403.txt）；注入 token 后 subtask 可直接复跑",
+      "lastObserved": {
+        "observedAt": "2026-12-05T08:51:34Z",
+        "assets": [
+          "synapse"
+        ],
+        "copied": 0,
+        "blocked": 1,
+        "delegated": 0,
+        "colour": "red"
+      }
+    }
+  ]
+}

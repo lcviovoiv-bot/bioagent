@@ -1,0 +1,29 @@
+# 证据：Synapse 需要 SYNAPSE_AUTH_TOKEN；匿名访问 REST 端点返回 403
+
+采集时间: 2026-12-05 12:54:40
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+
+## DNS 解析
+
+- `www.synapse.org` -> ['3.215.225.38', '34.233.95.87', '34.234.4.162', '44.194.89.171', '54.166.5.127', '54.226.68.127']
+
+## HTTP 探测
+
+### `https://www.synapse.org/`
+
+- 状态码: **403**
+- 耗时: 1.08s
+- Server: awselb/2.0
+- Content-Type: application/json
+- HTTP 错误原因: `Forbidden`
+- 响应体前 240 字符: `{"errorCode": "GEO_RESTRICTION", "reason":"Requests originating from this region are blocked. For more information see: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-25-083.html. If you think you see this error message by mistake,`
+
+### `https://repo-prod.prod.sagebase.org/repo/v1/entity/syn4939648`
+
+- 状态码: **403**
+- 耗时: 1.39s
+- Server: awselb/2.0
+- Content-Type: application/json
+- HTTP 错误原因: `Forbidden`
+- 响应体前 240 字符: `{"errorCode": "GEO_RESTRICTION", "reason":"Requests originating from this region are blocked. For more information see: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-25-083.html. If you think you see this error message by mistake,`
+

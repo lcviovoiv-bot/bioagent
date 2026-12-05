@@ -1,0 +1,44 @@
+[
+  {
+    "file": "cellranger-403.txt",
+    "note": "Cell Ranger 需要 10x 账号 + 点击接受 EULA；无凭证时 CDN 一律 403",
+    "urls": [
+      "https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz",
+      "https://cf.10xgenomics.com/releases/cell-exp/cellranger-7.2.0.tar.gz",
+      "https://www.10xgenomics.com/support/software/cell-ranger/downloads"
+    ]
+  },
+  {
+    "file": "synapse-403.txt",
+    "note": "Synapse 需要 SYNAPSE_AUTH_TOKEN；匿名访问 REST 端点返回 403",
+    "urls": [
+      "https://www.synapse.org/",
+      "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn4939648"
+    ]
+  },
+  {
+    "file": "zenodo-nnunet-blocked.txt",
+    "note": "nnU-Net 预训练权重托管在 Zenodo；本机 zenodo.org 域名解析失败，直连 CERN IP 亦不可达",
+    "urls": [
+      "https://zenodo.org/record/4003545/files/Task001_BrainTumour.zip?download=1",
+      "https://zenodo.org/api/records/4003545"
+    ]
+  },
+  {
+    "file": "huggingface-dns-poisoned.txt",
+    "note": "huggingface.co 在本机被 DNS 投毒（解析到 facebook IPv6 段），因此 HF 资产全部改走 hf-mirror.com",
+    "urls": [
+      "https://huggingface.co/arcinstitute/SE-600M/resolve/main/config.yaml",
+      "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/config.yaml"
+    ]
+  },
+  {
+    "file": "dockerhub-diffdock-blocked.txt",
+    "note": "DiffDock 权重只随 docker 镜像 rbgcsail/diffdock 分发；Docker Hub 在本机不可达",
+    "urls": [
+      "https://auth.docker.io/token?service=registry.docker.io&scope=repository:rbgcsail/diffdock:pull",
+      "https://registry-1.docker.io/v2/",
+      "https://github.com/gcorso/DiffDock/releases/download/v1.1/workdir.zip"
+    ]
+  }
+]

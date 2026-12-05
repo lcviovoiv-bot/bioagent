@@ -1,0 +1,1519 @@
+{
+  "schema_version": 1,
+  "description": "BioAgent / Biomni 工具链运行时资产复制清单。26 条来自 src/lib/agent/biomni/toolchain-integrations.ts 的 TOOLCHAIN_ASSETS，7 条来自 src/lib/agent/biomni/env-cli-tools.json，另加 1 条独立的 nnU-Net 预训练权重条目构成的合集。status / sha256 / expected_size_bytes / local_path 只有实跑后才有值，初始为 pending/null。",
+  "asset_root_default": "D:/biomni-assets",
+  "hf_endpoint_default": "https://hf-mirror.com",
+  "notes_on_endpoints": "huggingface.co 在本机被 DNS 投毒（解析到 2a03:2880:* / 208.43.237.140，握手失败），因此所有 HF 资产统一走 hf-mirror.com。zenodo.org 在本机网络层不可达（DNS 失败；直连 CERN IP 188.185.42.113 的 443 握手失败、80 返回代理 502）。cf.10xgenomics.com 与 www.10xgenomics.com 返回 403。www.synapse.org 返回 403 且需 SYNAPSE_AUTH_TOKEN。",
+  "replication_policy": {
+    "one_serialization_per_model": "同一权重的多种冗余序列化只取一种（例如 ESM-2 只取 model.safetensors，不取 pytorch_model.bin / tf_model.h5）。",
+    "no_fake_hash": "sha256 只用两种来源：(a) 上游公开发布的哈希（HF LFS oid / anaconda.org 的 sha256 字段）；(b) 本机下载后实测。verify_basis 字段写明本条属于哪种。",
+    "status_by_evidence": "status 由 scripts/fetch-biomni-assets.py 实跑写入，禁止手工编辑。scope 为 partial_metadata 的条目即使文件全部下载成功也只算 blocked，因为缺的是不可达的那部分。"
+  },
+  "entries": [
+    {
+      "id": "uce",
+      "display": "UCE",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "partial_metadata",
+      "license": "MIT (snap-stanford/UCE)",
+      "source_urls": [
+        "https://codeload.github.com/snap-stanford/UCE/tar.gz/refs/heads/main"
+      ],
+      "expected_size_bytes": 89193,
+      "sha256": "cfd24a8c2773805510078baa9597ebcf5b56c7e6b94900f2dc7ea94ae0fcbc89",
+      "local_path": "D:/biomni-assets/uce/uce-main.tar.gz",
+      "fetch_method": "git",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify uce",
+      "status": "blocked",
+      "failure_reason": "权重文件 4layer_model.torch / uce-4L-33M：不在 GitHub 仓库内（仓库最大 blob 仅 0.30 MB，为 notebook），上游通过 Google Drive / Figshare 分发，两者在本机均不可达",
+      "missing_required": [
+        "权重文件 4layer_model.torch / uce-4L-33M：不在 GitHub 仓库内（仓库最大 blob 仅 0.30 MB，为 notebook），上游通过 Google Drive / Figshare 分发，两者在本机均不可达"
+      ],
+      "post_install_note": "仓库源码落地后仍需把权重放到 <repo>/model_files/，并 pip install 该仓库。weights_only 的缺口见 missing_required。",
+      "artifacts": [
+        {
+          "url": "https://codeload.github.com/snap-stanford/UCE/tar.gz/refs/heads/main",
+          "path": "uce/uce-main.tar.gz",
+          "size": 89193,
+          "sha256": "cfd24a8c2773805510078baa9597ebcf5b56c7e6b94900f2dc7ea94ae0fcbc89",
+          "status": "verified",
+          "note": "downloaded 87.1 KiB"
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "display": "State",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "full",
+      "license": "Arc Institute Model License + Acceptable Use Policy (MODEL_LICENSE.md / MODEL_ACCEPTABLE_USE_POLICY.md)",
+      "source_urls": [
+        "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/model.safetensors"
+      ],
+      "expected_size_bytes": 3271206323,
+      "sha256": "3ebec58bd9e9c07f0a76de25b900dad13d015768fbff1e68e5dcbdfb3b2245de",
+      "local_path": "D:/biomni-assets/state/model.safetensors",
+      "fetch_method": "hf",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "hf_lfs_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify state",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "上游用 git clone https://huggingface.co/arcinstitute/SE-600M（约 25 GB）。这里复制的是推理所需的 model.safetensors（2.86 GB）+ protein_embeddings.pt + 配置文件与许可证；两个 11.5 GB 的 se600m_epoch*.ckpt 是同参数的训练态序列化，按 one_serialization_per_model 策略不重复下载。",
+      "artifacts": [
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/model.safetensors",
+          "path": "state/model.safetensors",
+          "size": 2860276816,
+          "sha256": "3ebec58bd9e9c07f0a76de25b900dad13d015768fbff1e68e5dcbdfb3b2245de",
+          "status": "verified",
+          "note": "downloaded 2.7 GiB"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/protein_embeddings.pt",
+          "path": "state/protein_embeddings.pt",
+          "size": 410886729,
+          "sha256": "a210e1cc7901513999b2bca3836ba9e2f203cd008be4e9a9d6412a2267de9748",
+          "status": "verified",
+          "note": "downloaded 391.9 MiB"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/config.yaml",
+          "path": "state/config.yaml",
+          "size": 4597,
+          "sha256": "807d9f741a7b3c1243f361fa5672c92b3d7f775fccf890136cd8bff41618881a",
+          "status": "verified",
+          "note": "downloaded 4.5 KiB"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/README.md",
+          "path": "state/README.md",
+          "size": 823,
+          "sha256": "739f9dc508639ab84802f718ec495d2bcd30811b3510cfe49a2bb534c0eacde1",
+          "status": "verified",
+          "note": "downloaded 823 B"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/LICENSE.md",
+          "path": "state/LICENSE.md",
+          "size": 20850,
+          "sha256": "e66c269d4819aaab34b49ef5220c4ddab6756f21bb5180761a4eb8561f2b7bbd",
+          "status": "verified",
+          "note": "downloaded 20.4 KiB"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/MODEL_LICENSE.md",
+          "path": "state/MODEL_LICENSE.md",
+          "size": 9859,
+          "sha256": "513add0eb2b35e59ce7cd7ff1249b9104794f5fb879ec287a4a9a52e4a96b7a5",
+          "status": "verified",
+          "note": "downloaded 9.6 KiB"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/MODEL_ACCEPTABLE_USE_POLICY.md",
+          "path": "state/MODEL_ACCEPTABLE_USE_POLICY.md",
+          "size": 5130,
+          "sha256": "6eb675a79981d59923be82e3931ef45187b373d7dff04ec7497c897d17d35c51",
+          "status": "verified",
+          "note": "downloaded 5.0 KiB"
+        },
+        {
+          "url": "https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/.gitattributes",
+          "path": "state/.gitattributes",
+          "size": 1519,
+          "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+          "status": "verified",
+          "note": "downloaded 1.5 KiB"
+        }
+      ]
+    },
+    {
+      "id": "transcriptformer",
+      "display": "Transcriptformer",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "partial_metadata",
+      "license": "CZI / TranscriptFormer (见包内 LICENSE)",
+      "source_urls": [
+        "https://pypi.org/pypi/transcriptformer/json"
+      ],
+      "expected_size_bytes": 39166,
+      "sha256": "85a875e4649925fccae071c6489f4c32bf0d00f3bd18ab7f9c23eef0f51fb589",
+      "local_path": "D:/biomni-assets/transcriptformer/transcriptformer.pypi.json",
+      "fetch_method": "api",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify transcriptformer",
+      "status": "blocked",
+      "failure_reason": "权重 tf-sapiens / tf-exemplar / tf-metazoa（数 GB）：上游由 `transcriptformer download <model_type>` 从 HF 拉取，本机 huggingface.co DNS 被投毒、hf-mirror 上未探到对应 repo（tahoebio/TranscriptFormer 与 czi-transcriptformer/TranscriptFormer-Human 均 404）",
+      "missing_required": [
+        "权重 tf-sapiens / tf-exemplar / tf-metazoa（数 GB）：上游由 `transcriptformer download <model_type>` 从 HF 拉取，本机 huggingface.co DNS 被投毒、hf-mirror 上未探到对应 repo（tahoebio/TranscriptFormer 与 czi-transcriptformer/TranscriptFormer-Human 均 404）"
+      ],
+      "post_install_note": "已复制完整 Python 包（含 download 子命令与 tokenizer 处理逻辑），到能访问 HF 的机器上执行 `transcriptformer download tf-sapiens` 即可补齐权重。",
+      "artifacts": [
+        {
+          "url": "https://pypi.org/pypi/transcriptformer/json",
+          "path": "transcriptformer/transcriptformer.pypi.json",
+          "size": 39166,
+          "sha256": "85a875e4649925fccae071c6489f4c32bf0d00f3bd18ab7f9c23eef0f51fb589",
+          "status": "verified"
+        },
+        {
+          "url": "https://files.pythonhosted.org/packages/76/25/4d43fb4918af620ce67a74d6dfdf3b54d2532663e35a68c42889d45a0714/transcriptformer-0.6.1-py3-none-any.whl",
+          "path": "transcriptformer/transcriptformer-0.6.1-py3-none-any.whl",
+          "size": 58042,
+          "sha256": "7844e6bd92838236fb020ee3addff7d017e9a900e485d1bcd11a23c6eb594b3c",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "esm",
+      "display": "ESM-2 (esm2_t33_650M_UR50D)",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "full",
+      "license": "MIT (biohub/esm2_t33_650M_UR50D)",
+      "source_urls": [
+        "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/model.safetensors"
+      ],
+      "expected_size_bytes": 2609509134,
+      "sha256": "a08adabb949fa67ad3c14b509d04fd60368b35007b0095e3358f81200c4f4db0",
+      "local_path": "D:/biomni-assets/esm/model.safetensors",
+      "fetch_method": "hf",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "hf_lfs_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify esm",
+      "status": "failed",
+      "failure_reason": "esm/.gitattributes: gave up after 3 attempts (last: network/TLS failure)",
+      "missing_required": [],
+      "post_install_note": "facebook/esm2_t33_650M_UR50D 已迁至 biohub/esm2_t33_650M_UR50D（hf-mirror 对旧 id 返回 307 重定向）。只取 model.safetensors，不取 pytorch_model.bin / tf_model.h5（同一权重的冗余序列化，各 2.6 GB）。",
+      "artifacts": [
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/model.safetensors",
+          "path": "esm/model.safetensors",
+          "size": 2609506392,
+          "sha256": "a08adabb949fa67ad3c14b509d04fd60368b35007b0095e3358f81200c4f4db0",
+          "status": "verified",
+          "note": "downloaded 2.4 GiB"
+        },
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/config.json",
+          "path": "esm/config.json",
+          "size": 724,
+          "sha256": "539095c22efc52a09d6147074ba4ca119f76a890df5901213b2b55f7d2f96b2b",
+          "status": "verified",
+          "note": "downloaded 724 B"
+        },
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/tokenizer_config.json",
+          "path": "esm/tokenizer_config.json",
+          "size": 95,
+          "sha256": "7e9161ecdb548ec45a41cbc6b24aa4476fdd418461f491c4207baa99419a29ad",
+          "status": "verified",
+          "note": "downloaded 95 B"
+        },
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/special_tokens_map.json",
+          "path": "esm/special_tokens_map.json",
+          "size": 125,
+          "sha256": "3aedcd4211c0d43aec4e607ff60a63255f3174ead795e997350f09a5f8cd9ee1",
+          "status": "verified",
+          "note": "downloaded 125 B"
+        },
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/vocab.txt",
+          "path": "esm/vocab.txt",
+          "size": 93,
+          "sha256": "0b82cc0a7c7cf9e567b1e5892d793285b9fbae822c964ca48696f7db44598e03",
+          "status": "verified",
+          "note": "downloaded 93 B"
+        },
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/README.md",
+          "path": "esm/README.md",
+          "size": 1705,
+          "sha256": "462a2f24724e19c6be0efab926315c294a863c9a9770e2c8b3d859b2d81a07de",
+          "status": "verified",
+          "note": "downloaded 1.7 KiB"
+        },
+        {
+          "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/.gitattributes",
+          "path": "esm/.gitattributes",
+          "size": null,
+          "sha256": null,
+          "status": "failed",
+          "note": "gave up after 3 attempts (last: network/TLS failure)"
+        }
+      ]
+    },
+    {
+      "id": "scgpt",
+      "display": "scGPT",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "partial_metadata",
+      "license": "MIT (bowang-lab/scGPT)",
+      "source_urls": [
+        "https://pypi.org/pypi/scgpt/json"
+      ],
+      "expected_size_bytes": 33656,
+      "sha256": "7de5d359dc56dd1429dac54f15f4826bfcb4626b258d78960542b8c0f8a295a3",
+      "local_path": "D:/biomni-assets/scgpt/scgpt.pypi.json",
+      "fetch_method": "api",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify scgpt",
+      "status": "blocked",
+      "failure_reason": "whole-human 权重与基因词表（several GB）：不在 PyPI 包内，上游走 HF / Google Drive；hf-mirror 上探 org 级 repo 均 404，Google Drive 在本机不可达",
+      "missing_required": [
+        "whole-human 权重与基因词表（several GB）：不在 PyPI 包内，上游走 HF / Google Drive；hf-mirror 上探 org 级 repo 均 404，Google Drive 在本机不可达"
+      ],
+      "post_install_note": "Python 包与 API 已完整落地，权重缺口见 missing_required。",
+      "artifacts": [
+        {
+          "url": "https://pypi.org/pypi/scgpt/json",
+          "path": "scgpt/scgpt.pypi.json",
+          "size": 33656,
+          "sha256": "7de5d359dc56dd1429dac54f15f4826bfcb4626b258d78960542b8c0f8a295a3",
+          "status": "verified"
+        },
+        {
+          "url": "https://files.pythonhosted.org/packages/b7/7e/3367409c11cbec534514b53c51cf77a456aed0d967470d5c9d0f016fd5a6/scgpt-0.2.4-py3-none-any.whl",
+          "path": "scgpt/scgpt-0.2.4-py3-none-any.whl",
+          "size": 831725,
+          "sha256": "aafa4ac8dcb5a3d7b81ab71f136baf324b7dc6d83109781340ba601fd236759f",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "chatnt",
+      "display": "ChatNT",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "full",
+      "license": "InstaDeep ChatNT Model License (MODEL-LICENSE.md)",
+      "source_urls": [
+        "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00001-of-00004.safetensors"
+      ],
+      "expected_size_bytes": 16089866448,
+      "sha256": "08ad2c4dfd29e6d52694c7a6e2888d8904bad60eb7bf8979832dbc14802c6988",
+      "local_path": "D:/biomni-assets/chatnt/model-00001-of-00004.safetensors",
+      "fetch_method": "hf",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "hf_lfs_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify chatnt",
+      "status": "pending",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "模型本体是 4 个 safetensors 分片（合计约 16.1 GB），全部复制。不复制 jax_params/params.joblib（18.4 GB，JAX 运行时的同一模型另一种序列化），按 one_serialization_per_model 策略跳过。上游 query_chatnt 用 transformers pipeline(model='InstaDeepAI/ChatNT', trust_remote_code=True)，因此 chatNT.py 与两个 tokenizer 目录必须一起落地。",
+      "artifacts": [
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00001-of-00004.safetensors",
+          "path": "chatnt/model-00001-of-00004.safetensors",
+          "size": 4998275134,
+          "sha256": "08ad2c4dfd29e6d52694c7a6e2888d8904bad60eb7bf8979832dbc14802c6988",
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00002-of-00004.safetensors",
+          "path": "chatnt/model-00002-of-00004.safetensors",
+          "size": 4890784808,
+          "sha256": "187615f3a8661430364e2e824d5b0a0363c9cf5b3d8512f33c44015b0be27343",
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00003-of-00004.safetensors",
+          "path": "chatnt/model-00003-of-00004.safetensors",
+          "size": 4985672264,
+          "sha256": "916b86538557669e3a74c00d4d58ae44e494c4439aba8c2d6ee51baf05f62ebe",
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00004-of-00004.safetensors",
+          "path": "chatnt/model-00004-of-00004.safetensors",
+          "size": 1212565848,
+          "sha256": "8524670292b2f477cd558fd76b3372840949dadd0b0a6c386519b05a82faebe6",
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model.safetensors.index.json",
+          "path": "chatnt/model.safetensors.index.json",
+          "size": 79352,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/config.json",
+          "path": "chatnt/config.json",
+          "size": 2359,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/chatNT.py",
+          "path": "chatnt/chatNT.py",
+          "size": 69717,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/text_generation.py",
+          "path": "chatnt/text_generation.py",
+          "size": 5010,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/tokenizer.json",
+          "path": "chatnt/english_tokenizer/tokenizer.json",
+          "size": 1842973,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/tokenizer.model",
+          "path": "chatnt/english_tokenizer/tokenizer.model",
+          "size": 499723,
+          "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/tokenizer_config.json",
+          "path": "chatnt/english_tokenizer/tokenizer_config.json",
+          "size": 1207,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/special_tokens_map.json",
+          "path": "chatnt/english_tokenizer/special_tokens_map.json",
+          "size": 610,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/added_tokens.json",
+          "path": "chatnt/english_tokenizer/added_tokens.json",
+          "size": 21,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/bio_tokenizer/vocab.txt",
+          "path": "chatnt/bio_tokenizer/vocab.txt",
+          "size": 28718,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/bio_tokenizer/tokenizer_config.json",
+          "path": "chatnt/bio_tokenizer/tokenizer_config.json",
+          "size": 928,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/bio_tokenizer/special_tokens_map.json",
+          "path": "chatnt/bio_tokenizer/special_tokens_map.json",
+          "size": 101,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/README.md",
+          "path": "chatnt/README.md",
+          "size": 8236,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/MODEL-LICENSE.md",
+          "path": "chatnt/MODEL-LICENSE.md",
+          "size": 9002,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/Datasets_overview.csv",
+          "path": "chatnt/Datasets_overview.csv",
+          "size": 18918,
+          "sha256": null,
+          "status": "pending"
+        },
+        {
+          "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/.gitattributes",
+          "path": "chatnt/.gitattributes",
+          "size": 1519,
+          "sha256": null,
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "txgnn",
+      "display": "TxGNN",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "partial_metadata",
+      "license": "MIT (mims-harvard/TxGNN)",
+      "source_urls": [
+        "https://pypi.org/pypi/txgnn/json"
+      ],
+      "expected_size_bytes": 9685,
+      "sha256": "c278c91ad4e1773d2bf42605e05d44bd89707141b03a6fa2df47ad1df2bfde45",
+      "local_path": "D:/biomni-assets/txgnn/txgnn.pypi.json",
+      "fetch_method": "api",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify txgnn",
+      "status": "blocked",
+      "failure_reason": "预训练检查点与 PrimeKG 子图：上游托管在 Harvard Dataverse / Google Drive，本机均不可达",
+      "missing_required": [
+        "预训练检查点与 PrimeKG 子图：上游托管在 Harvard Dataverse / Google Drive，本机均不可达"
+      ],
+      "post_install_note": "Python 包（含 TxGNN 模型定义与 load 逻辑）已落地，权重缺口见 missing_required。",
+      "artifacts": [
+        {
+          "url": "https://pypi.org/pypi/txgnn/json",
+          "path": "txgnn/txgnn.pypi.json",
+          "size": 9685,
+          "sha256": "c278c91ad4e1773d2bf42605e05d44bd89707141b03a6fa2df47ad1df2bfde45",
+          "status": "verified"
+        },
+        {
+          "url": "https://files.pythonhosted.org/packages/da/0f/02774a71d7fd35354feae21faaa0bf1c8dea7f182b5be7b1dec65cb9fa3f/TxGNN-0.0.3.tar.gz",
+          "path": "txgnn/TxGNN-0.0.3.tar.gz",
+          "size": 39765,
+          "sha256": "353ef228398ec0132cf0ef7a3b214b2f7ae3866c9a18e10e12f5b410cd975ad9",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "nnunet",
+      "display": "nnU-Net",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "partial_metadata",
+      "license": "Apache-2.0 (MIC-DKFZ/nnUNet)",
+      "source_urls": [
+        "https://codeload.github.com/MIC-DKFZ/nnUNet/tar.gz/refs/tags/v2.4.1"
+      ],
+      "expected_size_bytes": 4171411,
+      "sha256": "d1fbdf741eabbb13b9a2aa087792ef406544b5256ec72c3e480ac8b93ce52850",
+      "local_path": "D:/biomni-assets/nnunet/nnUNet-2.4.1.tar.gz",
+      "fetch_method": "git",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify nnunet",
+      "status": "blocked",
+      "failure_reason": "预训练权重 https://zenodo.org/record/4003545/files/<TaskID>.zip?download=1 —— 本机 zenodo.org DNS 解析失败；直连 CERN IP（188.185.42.113 / 137.138.121.78 / 188.185.45.63）443 端口 TLS 握手失败，80 端口经代理返回 502；archive.org 镜像同样 000。这是唯一被记为 pip 无解 的硬阻塞，10 个 bioimaging 工具依赖它。",
+      "missing_required": [
+        "预训练权重 https://zenodo.org/record/4003545/files/<TaskID>.zip?download=1 —— 本机 zenodo.org DNS 解析失败；直连 CERN IP（188.185.42.113 / 137.138.121.78 / 188.185.45.63）443 端口 TLS 握手失败，80 端口经代理返回 502；archive.org 镜像同样 000。这是唯一被记为 pip 无解 的硬阻塞，10 个 bioimaging 工具依赖它。"
+      ],
+      "post_install_note": "已取到 nnU-Net v2.4.1 完整源码（含 nnunetv2 全部入口与权重下载器），并记录 5 个可直接运行的补齐命令（见 ledger 的 nnU-Net 段）。凭证/网络条件：能把 zenodo.org 加入允许列表即可。",
+      "artifacts": [
+        {
+          "url": "https://codeload.github.com/MIC-DKFZ/nnUNet/tar.gz/refs/tags/v2.4.1",
+          "path": "nnunet/nnUNet-2.4.1.tar.gz",
+          "size": 4160886,
+          "sha256": "d1fbdf741eabbb13b9a2aa087792ef406544b5256ec72c3e480ac8b93ce52850",
+          "status": "verified",
+          "note": "downloaded 4.0 MiB"
+        },
+        {
+          "url": "https://api.github.com/repos/MIC-DKFZ/nnUNet/releases",
+          "path": "nnunet/nnunet.releases.json",
+          "size": 10525,
+          "sha256": "6982d9f761bfab25917cb565c37d2f837550c98ea1c5c06b4b27c0e200a3bb54",
+          "status": "verified",
+          "note": "downloaded 10.3 KiB"
+        }
+      ]
+    },
+    {
+      "id": "diffdock",
+      "display": "DiffDock",
+      "group": "gpu_weights",
+      "kind": "weights",
+      "replication_scope": "partial_metadata",
+      "license": "MIT (gcorso/DiffDock)",
+      "source_urls": [
+        "https://codeload.github.com/gcorso/DiffDock/tar.gz/refs/tags/v1.1.3"
+      ],
+      "expected_size_bytes": 1244578,
+      "sha256": "77a860bf6545256a81d81450784616517adb3b9eb5ca6fab3343711717e4ce58",
+      "local_path": "D:/biomni-assets/diffdock/DiffDock-1.1.3.tar.gz",
+      "fetch_method": "git",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify diffdock",
+      "status": "blocked",
+      "failure_reason": "权重 workdir/（score_model / confidence_model / translation_model / rotation_model 四件套）：上游 Biomni 通过 docker pull rbgcsail/diffdock 获得，本机 Docker Hub 不可达（auth.docker.io 与 registry-1.docker.io 均 000）；GitHub release v1.1.3 的 assets 数为 0，workdir.zip 与 score_model.pt 直链均 404",
+      "missing_required": [
+        "权重 workdir/（score_model / confidence_model / translation_model / rotation_model 四件套）：上游 Biomni 通过 docker pull rbgcsail/diffdock 获得，本机 Docker Hub 不可达（auth.docker.io 与 registry-1.docker.io 均 000）；GitHub release v1.1.3 的 assets 数为 0，workdir.zip 与 score_model.pt 直链均 404"
+      ],
+      "post_install_note": "已取到完整推理源码（inference.py + default_inference_args.yaml + 示例结构）。权重补齐需要能访问 Docker Hub 的机器：docker pull rbgcsail/diffdock。",
+      "artifacts": [
+        {
+          "url": "https://codeload.github.com/gcorso/DiffDock/tar.gz/refs/tags/v1.1.3",
+          "path": "diffdock/DiffDock-1.1.3.tar.gz",
+          "size": 1244578,
+          "sha256": "77a860bf6545256a81d81450784616517adb3b9eb5ca6fab3343711717e4ce58",
+          "status": "verified",
+          "note": "downloaded 1.2 MiB"
+        }
+      ]
+    },
+    {
+      "id": "vina",
+      "display": "AutoDock Vina",
+      "group": "gpu_weights",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "Apache-2.0 (ccsb-scripps/AutoDock-Vina)",
+      "source_urls": [
+        "https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/v1.2.7/vina_1.2.7_linux_x86_64"
+      ],
+      "expected_size_bytes": 4056088,
+      "sha256": "f31f774f723bba7bbe6e9d1c47577020eea9a8da16424284c043d22593570644",
+      "local_path": "D:/biomni-assets/vina/vina_1.2.7_linux_x86_64",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "size_exact",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify vina",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "chmod +x 后直接可运行。上游 toolchain 把 Vina 列在 GPU/权重组，但它其实是可执行文件（toolchainExecutor() 里已 override 为 hpc_binary），因此 kind 记为 binary。",
+      "artifacts": [
+        {
+          "url": "https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/v1.2.7/vina_1.2.7_linux_x86_64",
+          "path": "vina/vina_1.2.7_linux_x86_64",
+          "size": 4056088,
+          "sha256": "f31f774f723bba7bbe6e9d1c47577020eea9a8da16424284c043d22593570644",
+          "status": "verified",
+          "note": "downloaded 3.9 MiB"
+        }
+      ]
+    },
+    {
+      "id": "ima",
+      "display": "IMA 图谱",
+      "group": "external_service",
+      "kind": "service",
+      "replication_scope": "partial_metadata",
+      "license": "内部服务（BioAgent 自有）",
+      "source_urls": [
+        "https://raw.githubusercontent.com/snap-stanford/Biomni/400c1f366b96a35ca253e13c9b06c5076af41d65/biomni/tool/genomics.py"
+      ],
+      "expected_size_bytes": 112839,
+      "sha256": "74714f05594d4655e946107628114339452cab8eecbb4005feccea49be2906c5",
+      "local_path": "D:/biomni-assets/ima/genomics-upstream.py",
+      "fetch_method": "http",
+      "auth_required": true,
+      "auth_env_var": "IMA_SERVICE_ENDPOINT",
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify ima",
+      "status": "blocked",
+      "failure_reason": "IMA 图谱端点与图谱本体：无公开 URL，只在内部 DATA_ROOT 挂载（/dfs/project/bioagentos/data/singlecell/）与 IMA_SERVICE_ENDPOINT 中提供",
+      "missing_required": [
+        "IMA 图谱端点与图谱本体：无公开 URL，只在内部 DATA_ROOT 挂载（/dfs/project/bioagentos/data/singlecell/）与 IMA_SERVICE_ENDPOINT 中提供"
+      ],
+      "post_install_note": "已从上游源码抽出调用契约（map_to_ima_interpret_scRNA 的入参、adata.obs 依赖、返回结构），可离线评审；在线查询仍需内网与端点。",
+      "artifacts": [
+        {
+          "url": "https://raw.githubusercontent.com/snap-stanford/Biomni/400c1f366b96a35ca253e13c9b06c5076af41d65/biomni/tool/genomics.py",
+          "path": "ima/genomics-upstream.py",
+          "size": 112839,
+          "sha256": "74714f05594d4655e946107628114339452cab8eecbb4005feccea49be2906c5",
+          "status": "verified",
+          "note": "downloaded 110.2 KiB"
+        }
+      ]
+    },
+    {
+      "id": "synapse",
+      "display": "Synapse",
+      "group": "external_service",
+      "kind": "service",
+      "replication_scope": "partial_metadata",
+      "license": "Synapse 服务条款（每条数据集另有自身许可证）",
+      "source_urls": [
+        "https://raw.githubusercontent.com/snap-stanford/Biomni/400c1f366b96a35ca253e13c9b06c5076af41d65/biomni/tool/database.py"
+      ],
+      "expected_size_bytes": 198666,
+      "sha256": "7c0f8f000176e0d6f8b9ec956b01f8e8012a6079077e793eff6543106517f8e8",
+      "local_path": "D:/biomni-assets/synapse/database-upstream.py",
+      "fetch_method": "http",
+      "auth_required": true,
+      "auth_env_var": "SYNAPSE_AUTH_TOKEN",
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify synapse",
+      "status": "blocked",
+      "failure_reason": "SYNAPSE_AUTH_TOKEN（个人访问令牌）：https://www.synapse.org/ 返回 403（含浏览器 UA），未带 Authorization 头时所有 REST 调用被拒。令牌从 synapse.org 个人设置页生成，需登录账号。",
+      "missing_required": [
+        "SYNAPSE_AUTH_TOKEN（个人访问令牌）：https://www.synapse.org/ 返回 403（含浏览器 UA），未带 Authorization 头时所有 REST 调用被拒。令牌从 synapse.org 个人设置页生成，需登录账号。"
+      ],
+      "post_install_note": "已落地上游调用契约（repo-prod.prod.sagebase.org REST 端点、query/download 两段逻辑、错误分支）。拿到令牌后一条命令验证：curl -H \"Authorization: Bearer $SYNAPSE_AUTH_TOKEN\" https://repo-prod.prod.sagebase.org/repo/v1/entity/syn4939648",
+      "artifacts": [
+        {
+          "url": "https://raw.githubusercontent.com/snap-stanford/Biomni/400c1f366b96a35ca253e13c9b06c5076af41d65/biomni/tool/database.py",
+          "path": "synapse/database-upstream.py",
+          "size": 198666,
+          "sha256": "7c0f8f000176e0d6f8b9ec956b01f8e8012a6079077e793eff6543106517f8e8",
+          "status": "verified",
+          "note": "downloaded 194.0 KiB"
+        }
+      ]
+    },
+    {
+      "id": "addgene",
+      "display": "Addgene",
+      "group": "external_service",
+      "kind": "service",
+      "replication_scope": "full",
+      "license": "Addgene 网站条款（质粒序列各自有 MTA）",
+      "source_urls": [
+        "https://www.addgene.org/50000/sequences/"
+      ],
+      "expected_size_bytes": 294283,
+      "sha256": "9c97524fbe335e2bdb28d8e455356b2a3c12cac6f679484f487c2ba9c6097a8c",
+      "local_path": "D:/biomni-assets/addgene/addgene-50000-sequences.html",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify addgene",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "公开页面可无凭证抓取，已落地真实响应快照（Addgene #50000 的 sequences 页）与解析契约。重要发现：上游 get_plasmid_sequence 找的是 <textarea class=\"copy-from\">，而当前页面实际是 <textarea class=\"form-control mono\" id=\"sequence\" name=\"sequence\">，选择器已失效——这是一条真实的上游回归，已记入 ledger。",
+      "artifacts": [
+        {
+          "url": "https://www.addgene.org/50000/sequences/",
+          "path": "addgene/addgene-50000-sequences.html",
+          "size": 203060,
+          "sha256": "9c97524fbe335e2bdb28d8e455356b2a3c12cac6f679484f487c2ba9c6097a8c",
+          "status": "verified",
+          "note": "downloaded 198.3 KiB"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/snap-stanford/Biomni/400c1f366b96a35ca253e13c9b06c5076af41d65/biomni/tool/molecular_biology.py",
+          "path": "addgene/molecular_biology-upstream.py",
+          "size": 91223,
+          "sha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
+          "status": "verified",
+          "note": "downloaded 89.1 KiB"
+        }
+      ]
+    },
+    {
+      "id": "archs4",
+      "display": "ARCHS4",
+      "group": "external_service",
+      "kind": "dataset",
+      "replication_scope": "full",
+      "license": "CC BY 4.0 (ARCHS4 / Ma'ayan Lab)",
+      "source_urls": [
+        "https://maayanlab.cloud/archs4/",
+        "https://maayanlab.cloud/archs4/data.html"
+      ],
+      "expected_size_bytes": 42690,
+      "sha256": "a6ebf2ffc010590b560e3fd14870bef31948f34d23941d03b7dc961fada488c9",
+      "local_path": "D:/biomni-assets/archs4/archs4-index.html",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify archs4",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "已落地真实响应（服务首页 + 数据下载索引页）与上游 gget.archs4(gene, which='tissue') 的调用契约快照。整库 human_gene_v2.latest.h5 约 30 GB 量级，按需再拉；离线可用的是元数据与接口契约，表达值仍需在线查询或整库下载。",
+      "artifacts": [
+        {
+          "url": "https://maayanlab.cloud/archs4/",
+          "path": "archs4/archs4-index.html",
+          "size": 24892,
+          "sha256": "a6ebf2ffc010590b560e3fd14870bef31948f34d23941d03b7dc961fada488c9",
+          "status": "verified",
+          "note": "downloaded 24.3 KiB"
+        },
+        {
+          "url": "https://maayanlab.cloud/archs4/data.html",
+          "path": "archs4/archs4-data.html",
+          "size": 17798,
+          "sha256": "59779df30ad2ca4e05b8514ef88aeca8f5e68886ce0b18cda0e38a597a2381c2",
+          "status": "verified",
+          "note": "downloaded 17.4 KiB"
+        }
+      ]
+    },
+    {
+      "id": "biomart",
+      "display": "Ensembl BioMart",
+      "group": "external_service",
+      "kind": "service",
+      "replication_scope": "full",
+      "license": "Ensembl 数据使用条款（无限制学术使用）",
+      "source_urls": [
+        "https://rest.ensembl.org/info/software?content-type=application/json",
+        "https://rest.ensembl.org/lookup/symbol/homo_sapiens/BRCA1?content-type=application/json;expand=0"
+      ],
+      "expected_size_bytes": 453,
+      "sha256": "ded20913a0c2708aa91ba8d015e57aed235fd05c6f668c5fcf4e0ea3001c5173",
+      "local_path": "D:/biomni-assets/biomart/ensembl-brca1-lookup.json",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify biomart",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "rest.ensembl.org 与 www.ensembl.org 均 200。已落地真实的 /info/software 响应与一次真实基因 lookup（BRCA1），作为接口契约与字段说明的离线快照。上游 interspecies_gene_conversion 走 pybiomart + BioMart XML 端点，因此同时落地了该 XML 端点的一次真实响应头。在线转换仍需网络。",
+      "artifacts": [
+        {
+          "url": "https://rest.ensembl.org/info/software?content-type=application/json",
+          "path": "biomart/ensembl-software-info.json",
+          "size": 15,
+          "sha256": "2e56831cafd56ff6fa16980aff0e14aaaa928a385465fb48896d2c77ca095374",
+          "status": "verified",
+          "note": "downloaded 15 B"
+        },
+        {
+          "url": "https://rest.ensembl.org/lookup/symbol/homo_sapiens/BRCA1?content-type=application/json;expand=0",
+          "path": "biomart/ensembl-brca1-lookup.json",
+          "size": 438,
+          "sha256": "ded20913a0c2708aa91ba8d015e57aed235fd05c6f668c5fcf4e0ea3001c5173",
+          "status": "verified",
+          "note": "downloaded 438 B"
+        }
+      ]
+    },
+    {
+      "id": "ddinter",
+      "display": "DDInter",
+      "group": "external_service",
+      "kind": "dataset",
+      "replication_scope": "full",
+      "license": "CC BY-NC 4.0 (DDInter 2.0, SCBDD)",
+      "source_urls": [
+        "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_A.csv"
+      ],
+      "expected_size_bytes": 13148628,
+      "sha256": "f54f4486cc00344f8c86508c31c2ca3fad6d1d37ec3af5bcf609b4bbda5507ef",
+      "local_path": "D:/biomni-assets/ddinter/ddinter_downloads_code_L.csv",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify ddinter",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "DDInter 2.0 全库按 ATC 大类拆成 8 个 CSV（A/B/D/H/L/P/R/V），全部公开直链、无凭证。这是本清单里少数能**离线完整可用**的数据服务：落地后可完全不再联网。上游 query_drug_interactions 期望 schema_db/ddinter_{drugs,interactions,name_mapping}.pkl，这三个 pkl 在仓库里并不存在（已核实 schema_db 只有 33 个数据库 schema，无 ddinter*），因此 CSV → pkl 的转换脚本是运行前的必要一步。",
+      "artifacts": [
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_A.csv",
+          "path": "ddinter/ddinter_downloads_code_A.csv",
+          "size": 3343434,
+          "sha256": "a22ca451d2b755ca2331886f7e00540c86f555f9f55704a59a19c691251f52e0",
+          "status": "verified",
+          "note": "downloaded 3.2 MiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_B.csv",
+          "path": "ddinter/ddinter_downloads_code_B.csv",
+          "size": 867726,
+          "sha256": "76de5115a55587f0e822e1096b684fd3ddde058fbefcbb19896df58820ace130",
+          "status": "verified",
+          "note": "downloaded 847.4 KiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_D.csv",
+          "path": "ddinter/ddinter_downloads_code_D.csv",
+          "size": 1520704,
+          "sha256": "c0627ec39965dbe27829e4934cd20d71eb079f4e373287678737bba9423a306a",
+          "status": "verified",
+          "note": "downloaded 1.5 MiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_H.csv",
+          "path": "ddinter/ddinter_downloads_code_H.csv",
+          "size": 705088,
+          "sha256": "f0f925f0ba1ee68c4668d3e7a6732719b34623b22a0f5d017f9090e59f63c88e",
+          "status": "verified",
+          "note": "downloaded 688.6 KiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_L.csv",
+          "path": "ddinter/ddinter_downloads_code_L.csv",
+          "size": 3885702,
+          "sha256": "f54f4486cc00344f8c86508c31c2ca3fad6d1d37ec3af5bcf609b4bbda5507ef",
+          "status": "verified",
+          "note": "downloaded 3.7 MiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_P.csv",
+          "path": "ddinter/ddinter_downloads_code_P.csv",
+          "size": 317460,
+          "sha256": "83f8c0edb20d09ef29b8500b48f9623e208379525688ade9e70a7df2d8749d55",
+          "status": "verified",
+          "note": "downloaded 310.0 KiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_R.csv",
+          "path": "ddinter/ddinter_downloads_code_R.csv",
+          "size": 1793766,
+          "sha256": "1c39c3d4a6e41659b7a988538d7f363867592abc6f41a815de8746f6e2150574",
+          "status": "verified",
+          "note": "downloaded 1.7 MiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_V.csv",
+          "path": "ddinter/ddinter_downloads_code_V.csv",
+          "size": 700777,
+          "sha256": "353973fb300453946aea95733e8fb52338e4b59426d2ce6ca318363d4f84f10a",
+          "status": "verified",
+          "note": "downloaded 684.4 KiB"
+        },
+        {
+          "url": "https://ddinter.scbdd.com/download/",
+          "path": "ddinter/ddinter-download-page.html",
+          "size": 13971,
+          "sha256": "2db3fdfb53bb91bb2134281d4c2803c9978463aea81c0c98fc0debf454cfefdf",
+          "status": "verified",
+          "note": "downloaded 13.6 KiB"
+        }
+      ]
+    },
+    {
+      "id": "celltypist",
+      "display": "CellTypist 权重",
+      "group": "external_service",
+      "kind": "weights",
+      "replication_scope": "full",
+      "license": "MIT (Teichmann Lab / celltypist)；模型权重按各模型卡片条款",
+      "source_urls": [
+        "https://celltypist.cog.sanger.ac.uk/models/Pan_Immune_CellTypist/v2/Immune_All_Low.pkl"
+      ],
+      "expected_size_bytes": 2850558,
+      "sha256": "290874d35dac039d4c9218c343fde4aac1077709b72a331ce7266f6828c36502",
+      "local_path": "D:/biomni-assets/celltypist/Immune_All_Low.pkl",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify celltypist",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "模型索引 https://celltypist.cog.sanger.ac.uk/models/models.json 公开可读（61 个模型，含 filename/url/version/No_celltypes 字段）。这里落地索引 + 默认模型 Immune_All_Low.pkl（v2，98 个细胞类型）。注意：直接把 pkl 放到 CELLTYPIST_DIR 即可离线使用，但 celltypist 默认会先读 models.json 做版本比对，因此两个都要落。",
+      "artifacts": [
+        {
+          "url": "https://celltypist.cog.sanger.ac.uk/models/models.json",
+          "path": "celltypist/models.json",
+          "size": 25568,
+          "sha256": "f617fcd7863b08e6ba2dca1db959d60d6f82f06a0833897e8968c9164a18b132",
+          "status": "verified",
+          "note": "downloaded 25.0 KiB"
+        },
+        {
+          "url": "https://celltypist.cog.sanger.ac.uk/models/Pan_Immune_CellTypist/v2/Immune_All_Low.pkl",
+          "path": "celltypist/Immune_All_Low.pkl",
+          "size": 2824990,
+          "sha256": "290874d35dac039d4c9218c343fde4aac1077709b72a331ce7266f6828c36502",
+          "status": "verified",
+          "note": "downloaded 2.7 MiB"
+        }
+      ]
+    },
+    {
+      "id": "macs2",
+      "display": "MACS2",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "BSD-3-Clause",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/macs2-2.2.9.1-py311hc303176_6.conda"
+      ],
+      "expected_size_bytes": 1459993,
+      "sha256": "5f10ab8cd30fd34aae1c9b957d1403c9eb9971ef9256ab944ac4f663967c8e31",
+      "local_path": "D:/biomni-assets/macs2/macs2-2.2.9.1-py311hc303176_6.conda",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify macs2",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "sha256 来自 anaconda.org API 的 sha256 字段，属发布方哈希。属于 .conda 格式（zip 内含 pkg-*.tar.zst），解包需 conda 或 zstd。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/macs2-2.2.9.1-py311hc303176_6.conda",
+          "path": "macs2/macs2-2.2.9.1-py311hc303176_6.conda",
+          "size": 1459993,
+          "sha256": "5f10ab8cd30fd34aae1c9b957d1403c9eb9971ef9256ab944ac4f663967c8e31",
+          "status": "verified",
+          "note": "downloaded 1.4 MiB"
+        }
+      ]
+    },
+    {
+      "id": "homer",
+      "display": "HOMER",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "HOMER 学术免费 / 商用需许可 (homer.ucsd.edu)",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/homer-5.1-pl5321hc52dbad_1.conda",
+        "http://homer.ucsd.edu/homer/configureHomer.pl"
+      ],
+      "expected_size_bytes": 25520931,
+      "sha256": "4630e258837c8959492df7384add4d9238823f09fb8c857b8c1819dbdabba184",
+      "local_path": "D:/biomni-assets/homer/homer-5.1-pl5321hc52dbad_1.conda",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify homer",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "两路都取：bioconda 包的 sha256 由 anaconda.org 发布；官方 configureHomer.pl（27,679 字节）需浏览器 UA 才不被 403。genome 注释包（hg38/mm10，约 2-4 GB）不在包内，需联网 ./configureHomer.pl -install hg38。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/homer-5.1-pl5321hc52dbad_1.conda",
+          "path": "homer/homer-5.1-pl5321hc52dbad_1.conda",
+          "size": 25493252,
+          "sha256": "4630e258837c8959492df7384add4d9238823f09fb8c857b8c1819dbdabba184",
+          "status": "verified"
+        },
+        {
+          "url": "http://homer.ucsd.edu/homer/configureHomer.pl",
+          "path": "homer/configureHomer.pl",
+          "size": 27679,
+          "sha256": "ccdaa3004a0e0df0882634671d4a1acc88364761e0e6c7ea329ebbf1eb729537",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "cell_ranger",
+      "display": "Cell Ranger",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "partial_metadata",
+      "license": "10x Genomics EULA（需点击同意 + 账号）",
+      "source_urls": [
+        "https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz"
+      ],
+      "expected_size_bytes": null,
+      "sha256": null,
+      "local_path": "D:/bioagent-ops/wt-assets/docs/biomni-assets/evidence/cellranger-403.txt",
+      "fetch_method": "http",
+      "auth_required": true,
+      "auth_env_var": "TENX_ACCOUNT_EMAIL",
+      "verify_basis": "content_probe",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cell_ranger",
+      "status": "pending",
+      "failure_reason": "not all artifacts fetched yet",
+      "missing_required": [
+        "10x Genomics 账号 + 接受 Cell Ranger EULA：https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz 与 7.2.0 均返回 403（含浏览器 UA），下载页 https://www.10xgenomics.com/support/software/cell-ranger/downloads 返回 429。无账号无令牌，纯凭证阻塞。"
+      ],
+      "post_install_note": "凭证到手后一条命令：curl -L -b 'session=<10x 登录 cookie>' -o cellranger-8.0.0.tar.gz https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz。参考转录组 refdata-gex-GRCh38-2024-A 另需同样授权。已落地 403 响应体作为证据。",
+      "artifacts": []
+    },
+    {
+      "id": "bismark",
+      "display": "Bismark",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-3.0 (Babraham Bioinformatics)",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/bismark-3.6.0-hfa8f182_0.conda"
+      ],
+      "expected_size_bytes": 3229670,
+      "sha256": "571d88455880f278bb6f00b3075b0be2d6f156beee6b0012482e2632cf5f08c1",
+      "local_path": "D:/biomni-assets/bismark/bismark-3.6.0-hfa8f182_0.conda",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify bismark",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "bisulfite 基因组索引由 bismark_genome_preparation 在本地生成，不随包分发（依赖 bowtie2/hisat2，另属依赖链）。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/bismark-3.6.0-hfa8f182_0.conda",
+          "path": "bismark/bismark-3.6.0-hfa8f182_0.conda",
+          "size": 3229670,
+          "sha256": "571d88455880f278bb6f00b3075b0be2d6f156beee6b0012482e2632cf5f08c1",
+          "status": "verified",
+          "note": "downloaded 3.1 MiB"
+        }
+      ]
+    },
+    {
+      "id": "juicer",
+      "display": "Juicer",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "partial_metadata",
+      "license": "MIT (aidenlab/juicer)",
+      "source_urls": [
+        "https://codeload.github.com/aidenlab/juicer/tar.gz/refs/tags/1.6"
+      ],
+      "expected_size_bytes": 865095,
+      "sha256": "cef7783a2ddfbacbf4b229f6a4e236c534780b6bb4ec7f84fe8497cd6e57d3b0",
+      "local_path": "D:/biomni-assets/juicer/juicer-1.6.tar.gz",
+      "fetch_method": "git",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify juicer",
+      "status": "blocked",
+      "failure_reason": "juicer_tools.jar（约 40 MB，Java 版 .hic 读写工具）：不在 GitHub release assets 内（aidenlab/juicer 的 1.6 release assets 数为 0），也不在 bioconda（juicer / juicer_tools 两个包名均 404），上游由 juicer.sh 首次运行时从 aidenlab.org 懒下载",
+      "missing_required": [
+        "juicer_tools.jar（约 40 MB，Java 版 .hic 读写工具）：不在 GitHub release assets 内（aidenlab/juicer 的 1.6 release assets 数为 0），也不在 bioconda（juicer / juicer_tools 两个包名均 404），上游由 juicer.sh 首次运行时从 aidenlab.org 懒下载"
+      ],
+      "post_install_note": "juicer.sh 主流程脚本已完整落地。补齐 jar：curl -L -o juicer_tools.jar https://hicfiles.s3.amazonaws.com/hiseq/juicer_tools.1.9.9_jcuda.0.14.jar（需能访问 aidenlab/S3 的 hicfiles 桶）。",
+      "artifacts": [
+        {
+          "url": "https://codeload.github.com/aidenlab/juicer/tar.gz/refs/tags/1.6",
+          "path": "juicer/juicer-1.6.tar.gz",
+          "size": 865095,
+          "sha256": "cef7783a2ddfbacbf4b229f6a4e236c534780b6bb4ec7f84fe8497cd6e57d3b0",
+          "status": "verified",
+          "note": "downloaded 844.8 KiB"
+        }
+      ]
+    },
+    {
+      "id": "cnvkit",
+      "display": "CNVkit",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "Apache-2.0",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/cnvkit-0.9.6-py37_1.tar.bz2"
+      ],
+      "expected_size_bytes": 240299,
+      "sha256": "2bac22fcc22ba827988074ce5f17624fa8a5b5fd3a43cc88f56d7e90f3d7b448",
+      "local_path": "D:/biomni-assets/cnvkit/cnvkit-0.9.6-py37_1.tar.bz2",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cnvkit",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "anaconda.org 对该包不返回 sha256 字段，因此采用本机实测哈希（recorded_sha256）+ 精确字节数双重校验。cnvkit.py 是纯 Python 入口，另需 R 做部分绘图。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/cnvkit-0.9.6-py37_1.tar.bz2",
+          "path": "cnvkit/cnvkit-0.9.6-py37_1.tar.bz2",
+          "size": 240299,
+          "sha256": "2bac22fcc22ba827988074ce5f17624fa8a5b5fd3a43cc88f56d7e90f3d7b448",
+          "status": "verified",
+          "note": "downloaded 234.7 KiB"
+        }
+      ]
+    },
+    {
+      "id": "ascat",
+      "display": "ASCAT",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "partial_metadata",
+      "license": "GPL-3.0 (VanLoo-lab/ASCAT)",
+      "source_urls": [
+        "https://codeload.github.com/VanLoo-lab/ASCAT/tar.gz/refs/heads/master"
+      ],
+      "expected_size_bytes": 32123390,
+      "sha256": "a7610afcf8b1395f1eb82c69f1d50cfd1b95c41de7590da21786fb9b15b7bd8b",
+      "local_path": "D:/biomni-assets/ascat/ASCAT-master.tar.gz",
+      "fetch_method": "git",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify ascat",
+      "status": "blocked",
+      "failure_reason": "R 运行时 + ASCAT 的 Bioconductor 依赖链（DNAcopy / GRanges / Rsamtools 等）：bioconda 无 bioconductor-ascat 与 r-ascat 包（均 404），本机无 R，无法完成可执行状态的构建",
+      "missing_required": [
+        "R 运行时 + ASCAT 的 Bioconductor 依赖链（DNAcopy / GRanges / Rsamtools 等）：bioconda 无 bioconductor-ascat 与 r-ascat 包（均 404），本机无 R，无法完成可执行状态的构建"
+      ],
+      "post_install_note": "ASCAT 的完整 R 源码已落地（含 ascat.prepareHTS / ascat.runAscat 主体）。构建需 R>=4.0 + Bioconductor 依赖；在有 R 的环境里 R CMD INSTALL ASCAT-master 即可。",
+      "artifacts": [
+        {
+          "url": "https://codeload.github.com/VanLoo-lab/ASCAT/tar.gz/refs/heads/master",
+          "path": "ascat/ASCAT-master.tar.gz",
+          "size": 32123390,
+          "sha256": "a7610afcf8b1395f1eb82c69f1d50cfd1b95c41de7590da21786fb9b15b7bd8b",
+          "status": "verified",
+          "note": "downloaded 30.6 MiB"
+        }
+      ]
+    },
+    {
+      "id": "lumpy",
+      "display": "LUMPY",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "MIT (arq5x/lumpy-sv)",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/lumpy-sv-0.3.1-py27hfbaaabd_0.tar.bz2"
+      ],
+      "expected_size_bytes": 4552980,
+      "sha256": null,
+      "local_path": "D:/biomni-assets/lumpy/lumpy-sv-0.3.1-py27hfbaaabd_0.tar.bz2",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify lumpy",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "含 lumpy / lumpyexpress / lumpy_filter 三个可执行文件。anaconda.org 未提供 sha256，采用实测哈希 + 精确字节数。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/lumpy-sv-0.3.1-py27hfbaaabd_0.tar.bz2",
+          "path": "lumpy/lumpy-sv-0.3.1-py27hfbaaabd_0.tar.bz2",
+          "size": 4552980,
+          "sha256": "5d07bd452566c1f4ba6673855dc68d9026dd79903e3ec9f34cb7ca9200d04f04",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "snpeff",
+      "display": "SnpEff",
+      "group": "external_binary",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "MIT / LGPL 混合（SnpEff & SnpSift，见包内 license）",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/snpeff-4.1l-5.tar.bz2"
+      ],
+      "expected_size_bytes": 19163346,
+      "sha256": null,
+      "local_path": "D:/biomni-assets/snpeff/snpeff-4.1l-5.tar.bz2",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify snpeff",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "snpEff.jar / SnpSift.jar 与可执行脚本在包内。物种注释库（GRCh38.105 等，数百 MB 到 GB）需 java -jar snpEff.jar download GRCh38.105 联网获取，不随包分发。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/snpeff-4.1l-5.tar.bz2",
+          "path": "snpeff/snpeff-4.1l-5.tar.bz2",
+          "size": 19163346,
+          "sha256": "5ead855c12f72646e3e88afa6bb296e098cfe2228ed7258b9adc57a55988ff0b",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "cli_plink2",
+      "display": "PLINK 2.0",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-3.0 (Christopher Chang / cog-genomics)",
+      "source_urls": [
+        "https://s3.amazonaws.com/plink2-assets/alpha6/plink2_linux_avx2_20250129.zip"
+      ],
+      "expected_size_bytes": 10326156,
+      "sha256": null,
+      "local_path": "D:/biomni-assets/cli_plink2/plink2_linux_avx2_20250129.zip",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "size_exact",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_plink2",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "URL 与 env-cli-tools.json 的 downloads.linux 完全一致（上游值）。binaryPath=plink2，versionCommand=--version。S3 直链无发布哈希，因此用精确字节数 + 本机实测哈希校验；解包后校验 zip 完整性。",
+      "artifacts": [
+        {
+          "url": "https://s3.amazonaws.com/plink2-assets/alpha6/plink2_linux_avx2_20250129.zip",
+          "path": "cli_plink2/plink2_linux_avx2_20250129.zip",
+          "size": 10326156,
+          "sha256": "979d33601e5e979139a2c4ef843442830368942a35c8326e4b8b8668df2b6c21",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "cli_iqtree",
+      "display": "IQ-TREE",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-2.0 (iqtree/iqtree2)",
+      "source_urls": [
+        "https://github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iqtree-2.2.2.7-Linux.tar.gz",
+        "https://conda.anaconda.org/bioconda/linux-64/iqtree-3.1.4-h8471819_0.conda"
+      ],
+      "expected_size_bytes": 8526751,
+      "sha256": "1d0d70adf65482bb40145e963d31a2838861e993fa8d9e1d70f5efb150ceced7",
+      "local_path": "D:/biomni-assets/cli_iqtree/iqtree-2.2.2.7-Linux.tar.gz",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_iqtree",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "两路都取：env-cli-tools.json 指定的官方发布包（iqtree-2.2.2.7-Linux.tar.gz），以及 bioconda 的 3.1.4 包（其 sha256 来自 anaconda.org）。binaryPath 是 bin/iqtree2（带前缀），versionCommand=--version。",
+      "artifacts": [
+        {
+          "url": "https://github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iqtree-2.2.2.7-Linux.tar.gz",
+          "path": "cli_iqtree/iqtree-2.2.2.7-Linux.tar.gz",
+          "size": 5414836,
+          "sha256": "7600a995810d0633d52ce9237f6bac9c8676a8ca2c223c291be0f3921dc9d982",
+          "status": "verified"
+        },
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/iqtree-3.1.4-h8471819_0.conda",
+          "path": "cli_iqtree/iqtree-3.1.4-h8471819_0.conda",
+          "size": 4449711,
+          "sha256": "1d0d70adf65482bb40145e963d31a2838861e993fa8d9e1d70f5efb150ceced7",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "cli_gcta",
+      "display": "GCTA",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-3.0 (Yang Lab, Westlake University)",
+      "source_urls": [
+        "https://yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.4-linux-kernel-3-x86_64.zip",
+        "https://conda.anaconda.org/bioconda/linux-64/gcta-1.94.1-h9ee0642_0.tar.bz2"
+      ],
+      "expected_size_bytes": null,
+      "sha256": null,
+      "local_path": "D:/biomni-assets/cli_gcta/gcta-1.94.4-linux-kernel-3-x86_64.zip",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "recorded_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_gcta",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "两路都取：官方站 yanglab.westlake.edu.cn（200，与 env-cli-tools.json 的 downloads.linux 一致）与 bioconda 1.94.1。binaryPath=gcta64，versionCommand 为空——上游没有可用版本探测命令，只能靠包名/文件 mtime 判版本。",
+      "artifacts": [
+        {
+          "url": "https://yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.4-linux-kernel-3-x86_64.zip",
+          "path": "cli_gcta/gcta-1.94.4-linux-kernel-3-x86_64.zip",
+          "size": 13023115,
+          "sha256": "2a90449fd6537157ac19763275d7c269193cda4118da65f21270f28d5125606a",
+          "status": "verified"
+        },
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/gcta-1.94.1-h9ee0642_0.tar.bz2",
+          "path": "cli_gcta/gcta-1.94.1-h9ee0642_0.tar.bz2",
+          "size": 12124260,
+          "sha256": "8be7f419e57de1453422cb512d073388aa000672a28149af81121043d0cebbee",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "cli_bwa",
+      "display": "BWA",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-3.0 (lh3/bwa)",
+      "source_urls": [
+        "https://conda.anaconda.org/bioconda/linux-64/bwa-0.7.19-h577a1d6_1.tar.bz2"
+      ],
+      "expected_size_bytes": 654258,
+      "sha256": "6914985666bd9527a86a103251cd0e29667f0857b7fe0a47c55b389e3a3b37be",
+      "local_path": "D:/biomni-assets/cli_bwa/bwa-0.7.19-h577a1d6_1.tar.bz2",
+      "fetch_method": "conda",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_bwa",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "env-cli-tools.json 的 downloads 三项都是 git 仓库地址（上游从源码 make 构建），无预编译包。这里改用 bioconda 的预编译 0.7.19：可直接落地、有发布方 sha256、无需编译器。版本差异（上游源码 HEAD vs 0.7.19）已记录。",
+      "artifacts": [
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/bwa-0.7.19-h577a1d6_1.tar.bz2",
+          "path": "cli_bwa/bwa-0.7.19-h577a1d6_1.tar.bz2",
+          "size": 654258,
+          "sha256": "6914985666bd9527a86a103251cd0e29667f0857b7fe0a47c55b389e3a3b37be",
+          "status": "verified",
+          "note": "downloaded 638.9 KiB"
+        }
+      ]
+    },
+    {
+      "id": "cli_fasttree",
+      "display": "FastTree",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-2.0 (Morgan Price)",
+      "source_urls": [
+        "https://morgannprice.github.io/fasttree/FastTree.c",
+        "https://conda.anaconda.org/bioconda/linux-64/fasttree-2.2.0-h7b50bb2_1.conda"
+      ],
+      "expected_size_bytes": 593647,
+      "sha256": "975202a6b74c9996af871404ff043bb2152edcbda539035662514bc12d1f3431",
+      "local_path": "D:/biomni-assets/cli_fasttree/FastTree.c",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_fasttree",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "两路都取：官方单文件源码 FastTree.c（env-cli-tools.json 的 downloads.linux，需 gcc 编译）与 bioconda 预编译 2.2.0。versionCommand 是管道串 `-help | head -n 2`，不是裸参数，拼接时要走 shell。",
+      "artifacts": [
+        {
+          "url": "https://morgannprice.github.io/fasttree/FastTree.c",
+          "path": "cli_fasttree/FastTree.c",
+          "size": 395674,
+          "sha256": "975202a6b74c9996af871404ff043bb2152edcbda539035662514bc12d1f3431",
+          "status": "verified",
+          "note": "downloaded 386.4 KiB"
+        },
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/fasttree-2.2.0-h7b50bb2_1.conda",
+          "path": "cli_fasttree/fasttree-2.2.0-h7b50bb2_1.conda",
+          "size": 197973,
+          "sha256": "d9a6d06fab5f22e5d6a0dfcaf2d51fa07fd9b080f12794ab53e60b1ea1d3ac97",
+          "status": "verified",
+          "note": "downloaded 193.3 KiB"
+        }
+      ]
+    },
+    {
+      "id": "cli_muscle",
+      "display": "MUSCLE",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "GPL-3.0 (Robert Edgar)",
+      "source_urls": [
+        "https://github.com/rcedgar/muscle/releases/download/v5.3/muscle-linux-x86.v5.3",
+        "https://conda.anaconda.org/bioconda/linux-64/muscle-5.3-h9948957_3.tar.bz2"
+      ],
+      "expected_size_bytes": 4168321,
+      "sha256": "318abeb951d786a3e2532714cc81ad3b3d8f79a2b517dc31316eeb5b694db2bc",
+      "local_path": "D:/biomni-assets/cli_muscle/muscle-linux-x86.v5.3",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_muscle",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "两路都取：官方发布二进制（3,587,040 字节）与 bioconda 5.3 包。上游只有 linux 与 macos_arm64 两个下载项，没有 macos_intel——这是上游缺口，不是搬运遗漏。versionCommand=-version。",
+      "artifacts": [
+        {
+          "url": "https://github.com/rcedgar/muscle/releases/download/v5.3/muscle-linux-x86.v5.3",
+          "path": "cli_muscle/muscle-linux-x86.v5.3",
+          "size": 3587040,
+          "sha256": "318abeb951d786a3e2532714cc81ad3b3d8f79a2b517dc31316eeb5b694db2bc",
+          "status": "verified",
+          "note": "downloaded 3.4 MiB"
+        },
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/muscle-5.3-h9948957_3.tar.bz2",
+          "path": "cli_muscle/muscle-5.3-h9948957_3.tar.bz2",
+          "size": 581281,
+          "sha256": "e0fb500aef23bb13fcd6b4676c0064a1e3ccc63bf68e375d10f9b1edf9042380",
+          "status": "verified",
+          "note": "downloaded 567.7 KiB"
+        }
+      ]
+    },
+    {
+      "id": "cli_homer",
+      "display": "HOMER (CLI 条目)",
+      "group": "cli_tools",
+      "kind": "binary",
+      "replication_scope": "full",
+      "license": "HOMER 学术免费 / 商用需许可 (homer.ucsd.edu)",
+      "source_urls": [
+        "http://homer.ucsd.edu/homer/configureHomer.pl",
+        "https://conda.anaconda.org/bioconda/linux-64/homer-5.1-pl5321hc52dbad_1.conda"
+      ],
+      "expected_size_bytes": 25520931,
+      "sha256": "4630e258837c8959492df7384add4d9238823f09fb8c857b8c1819dbdabba184",
+      "local_path": "D:/biomni-assets/cli_homer/configureHomer.pl",
+      "fetch_method": "http",
+      "auth_required": false,
+      "auth_env_var": null,
+      "verify_basis": "published_sha256",
+      "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_homer",
+      "status": "verified",
+      "failure_reason": null,
+      "missing_required": [],
+      "post_install_note": "env-cli-tools.json 里的 HOMER 与 TOOLCHAIN_ASSETS 里的 HOMER 是同一套软件的两种角色（CLI 安装项 / 具名外部程序）。为保持“33 条独立可寻址”二者各占一条，但共用同一批落地文件：configureHomer.pl 是上游 downloads.linux 指定的配置脚本，bioconda 包提供已编译好的 bin/findMotifs.pl。binaryPath=bin/findMotifs.pl（不是 homer 主程序）。",
+      "artifacts": [
+        {
+          "url": "http://homer.ucsd.edu/homer/configureHomer.pl",
+          "path": "cli_homer/configureHomer.pl",
+          "size": 27679,
+          "sha256": "ccdaa3004a0e0df0882634671d4a1acc88364761e0e6c7ea329ebbf1eb729537",
+          "status": "verified"
+        },
+        {
+          "url": "https://conda.anaconda.org/bioconda/linux-64/homer-5.1-pl5321hc52dbad_1.conda",
+          "path": "cli_homer/homer-5.1-pl5321hc52dbad_1.conda",
+          "size": 25493252,
+          "sha256": "4630e258837c8959492df7384add4d9238823f09fb8c857b8c1819dbdabba184",
+          "status": "verified"
+        }
+      ]
+    }
+  ]
+}

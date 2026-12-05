@@ -1,0 +1,35 @@
+# 证据：Cell Ranger 需要 10x 账号 + 点击接受 EULA；无凭证时 CDN 一律 403
+
+采集时间: 2026-12-05 12:54:06
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+
+## DNS 解析
+
+- `cf.10xgenomics.com` -> ['104.18.0.173', '104.18.1.173', '2606:4700::6812:1ad', '2606:4700::6812:ad']
+
+## HTTP 探测
+
+### `https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz`
+
+- 状态码: **0**
+- 耗时: 30.28s
+- 传输层错误: `URLError: <urlopen error _ssl.c:1015: The handshake operation timed out>`
+
+### `https://cf.10xgenomics.com/releases/cell-exp/cellranger-7.2.0.tar.gz`
+
+- 状态码: **403**
+- 耗时: 2.92s
+- Server: cloudflare
+- Content-Type: text/xml
+- HTTP 错误原因: `Forbidden`
+- 响应体前 240 字符: `<?xml version="1.0" encoding="UTF-8"?><Error><Code>MissingKey</Code><Message>Missing Key-Pair-Id query parameter or cookie value</Message></Error>`
+
+### `https://www.10xgenomics.com/support/software/cell-ranger/downloads`
+
+- 状态码: **429**
+- 耗时: 0.54s
+- Server: Vercel
+- Content-Type: text/html; charset=utf-8
+- HTTP 错误原因: `Too Many Requests`
+- 响应体前 240 字符: `<!DOCTYPE html><html lang="en" data-astro-cid-4wdtffzm><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#000"><link rel="icon" href="data:,"><title>Vercel Secu`
+

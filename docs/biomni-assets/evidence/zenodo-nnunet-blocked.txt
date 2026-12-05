@@ -1,0 +1,23 @@
+# 证据：nnU-Net 预训练权重托管在 Zenodo；本机 zenodo.org 域名解析失败，直连 CERN IP 亦不可达
+
+采集时间: 2026-12-05 12:54:43
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+
+## DNS 解析
+
+- `zenodo.org` -> ['<resolution failed: gaierror: [Errno 11004] getaddrinfo failed>']
+
+## HTTP 探测
+
+### `https://zenodo.org/record/4003545/files/Task001_BrainTumour.zip?download=1`
+
+- 状态码: **0**
+- 耗时: 0.0s
+- 传输层错误: `URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>`
+
+### `https://zenodo.org/api/records/4003545`
+
+- 状态码: **0**
+- 耗时: 0.0s
+- 传输层错误: `URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>`
+
