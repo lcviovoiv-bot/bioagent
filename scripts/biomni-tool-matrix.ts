@@ -503,6 +503,12 @@ function main(): void {
         "Oracle execution evidence recorded by services/biomni-worker/record_oracle_receipts.py (mirror parity, upstream direct execution, or mocked HTTP contract)",
       workerRoutable:
         "true when native or when a routed tool has a fresh passing oracle receipt unblocking BioAgent worker execution",
+      workerBlocked:
+        "registered tools with no worker route right now = matrixTools - workerRoutable; never a statement about upstream quality",
+      workerRoutedUnblocked:
+        "workerRoutable AND kind=routed: routed tools whose fresh passing receipt unblocks worker execution. 2026-12-06 checked against the computation (routed && workerRoutable), the name is NOT inverted - it is not the blocked count",
+      oracleModulesCovered:
+        "distinct upstream modules that currently hold at least one fresh passing oracle receipt, i.e. modules with a receipt-backed runnable tool. This is not the inventory's module count (that is `oracleReceipts`' module fan-out, 22 of 22 measured by upstream_bridge.probe())",
       workerParamAligned:
         "true when static TS/Python params match or are bridged by services/biomni-worker/offline_tools.py PARAM_ALIGNMENT_ADAPTERS",
       testReferenced: "literal text match in a test file; may include comments, error tests or mocks",
