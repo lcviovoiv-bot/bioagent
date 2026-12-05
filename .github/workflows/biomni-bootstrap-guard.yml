@@ -53,10 +53,30 @@ jobs:
       # runner 自带 Python 3.12（见 ci-gcp.yml 文件头），不拉 toolcache：
       # 私网上下载 3.11 既慢又会把「解释器没装」伪装成守卫失败。
       # 钉版清单在 3.11 上核对过版本号，3.12 上装的是同一批精确版本。
+      #
+      # 2026-12-05 实测（别回退成裸 `python3`）：gcp-build runner 上 PATH 里的
+      # `python3` 是 /usr/bin/python3 -> 3.10.12，3.12 只以 `python3.12` 存在。
+      # 用 3.10 建 venv 时 `scipy==1.17.1`（Requires-Python>=3.11）会解析失败，
+      # pip 会回退到 cp310 轮子（日志里是 numpy-2.1.0-cp310-cp310-manylinux...whl），
+      # 表现为守卫红但在 runner 环境上而不是在代码上。所以先显式探测 3.12：
+      # 找不到就明确报错（`::error::`），绝不悄悄降级。
+      - name: Probe runner interpreter (CPython 3.12 required)
+        run: |
+          set -euo pipefail
+          if ! PY312="$(command -v python3.12)"; then
+            echo "::error::gcp-build runner 上找不到 python3.12（本机 PATH 的 python3 是 $(command -v python3 || echo '<none>') $(python3 -V 2>&1 || true)）。守卫要求 CPython 3.12：请在自托管镜像里装上 3.12 后重跑，不要改本文件去迁就 3.10。"
+            exit 1
+          fi
+          echo "PY312=$PY312" >> "$GITHUB_ENV"
+          "$PY312" -VV
+          "$PY312" -c "import sys; assert sys.version_info[:2]==(3,12), f'需要 CPython 3.12，实测 {sys.version}'"
+
       - name: Build pinned venv on runner interpreter
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/oracle"
+          "$PY312" -m venv "$RUNNER_TEMP/oracle"
+          # venv 继承的是 PY312，这里再断言一次：pip 解析 3.12 以下的轮子会静默换版本。
+          "$RUNNER_TEMP/oracle/bin/python" -c "import sys; assert sys.version_info[:2]==(3,12), f'venv 需要 3.12，实测 {sys.version}'"
           "$RUNNER_TEMP/oracle/bin/python" -m pip install --disable-pip-version-check -q -U pip setuptools wheel
           echo "$RUNNER_TEMP/oracle/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/oracle/bin/python" -VV
