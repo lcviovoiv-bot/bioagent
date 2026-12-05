@@ -246,12 +246,70 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --allow-dep-drift  # 依赖�
 |---|---|---|
 | 0 | 运维机 | **前置预检（一次报全，见下）** + 读产机 `VERSION` 当 PREV + 查产机磁盘 + 写 `apply-tip.txt` |
 | 1 | **GCP** `biomni-a1` | 从 GCP 自建镜像 `$HOME/bioagent-src`（`~/.ssh/ship_key`）取源码 → 消除 CRLF 假脏 → `prisma generate` → `release-provenance build` → `verify` → `stage` → 打两个 tgz |
-| 2 | 运维机 | 拉产物到 `$HOME/a1-gate/ship-<short>/` |
+| 2 | 运维机 | **分片并行**拉产物到 `$GATE`（默认 D 盘 `D:/bioagent-ops/gate/ship-<short>`，见「产物目录」；`PARTS`/`PARALLEL` 控制分片与并发） |
 | 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准）。`PREV==FULL` 是「重放修复半截发布」，不报错，删除集为空 |
 | 4 | 产机 | 产物 + prune 脚本落到 `/tmp/bg-ship-<short>/` |
 | 5 | 产机 | `sudo -n env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
 | 6 | 产机 | `sudo -n env DRY_RUN=0 bash prod-apply.sh`（additive，禁 `--accept-data-loss`；web 起来后**重启 `biomni-mcp`**） |
-| 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT`（含 MCP 探针 `GET :43128/`） |
+| 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT`（MCP 探针要 `/healthz==200` **且** `/` 自报 `service=bioagent-mcp`，两条都要） |
+
+### 产物目录 `$GATE`：默认不落 C 盘
+
+优先级 `GATE` > `BIOAGENT_GATE_ROOT` > 探测：
+
+```bash
+GATE="${GATE:-${BIOAGENT_GATE_ROOT:-}}"
+if [ -z "$GATE" ]; then
+  if [ -d /d/bioagent-ops ]; then GATE="/d/bioagent-ops/gate/ship-$SHORT"; else GATE="$HOME/a1-gate/ship-$SHORT"; fi
+fi
+```
+
+**为什么改**：Windows Git Bash 的 `$HOME` 是 `C:\Users\<user>`，旧默认 `$HOME/a1-gate/ship-<short>`
+会把 **197MB** 产物落在 C 盘（本次发版实测 `C:\Users\DELL\a1-gate\ship-b6d7ef75`）。
+所以「D 盘 `/d/bioagent-ops` 存在就用 D 盘」。脚本打印的是
+
+```
+GATE=D:/bioagent-ops/gate/ship-b6d7ef75
+GATE_PATH=/d/bioagent-ops/gate/ship-b6d7ef75
+```
+
+两行指同一个目录（前者给人看/粘贴到资源管理器，后者是 shell/scp 真正用的路径）。
+`BIOAGENT_GATE_ROOT` 直接用作文物目录（**不再**拼 `ship-<short>`），一般不用它，靠探测即可。
+
+### 阶段 2 分片并行拉取（`PARTS` / `PARALLEL`）
+
+GCP → 运维机 egress 在发版当天实测是**每连接**限速（复测见下表：链路会变，收益跟着变），
+顺序 `scp` 两个 tgz（197MB）是整条链最长的纯等待段。
+阶段 2 现在的做法：
+
+1. 远端 `split -b <ceil(size/PARTS)> -d -a 2` 把每个 tgz 切成 `PARTS` 片（默认 4）；
+2. 并行 `scp` 各片到 `$GATE/.parts/<tgz>/`（`PARALLEL` 是并发上限，默认 4）；
+3. `cat` 拼接，**先比字节数、再比 sha256**，期望值来自远端 `sha256sum`；
+4. 两道都比过才 `mv` 成正式文件名，然后清 `.parts/` 与远端 `/tmp/bg-ship-parts-<short>/`。
+
+分片是并行化**唯一**新增的风险点：拼出来的字节流必须与远端逐字节相同，所以校验不通过
+一律 `exit 4`，BLOCKER 里同时打印 `EXPECT_SHA256=` 与 `ACTUAL_SHA256=`（字节数不符时还打印
+`EXPECT_BYTES=` / `ACTUAL_BYTES=`）。**去掉校验等于把完整性赌在网络手上。**
+失败时故意**保留**本地分片与远端分片（BLOCKER 里给出路径），只补缺的那片就能续传；
+目标文件不会被半截数据覆盖（先写 `.partial`，校验通过才 `mv`）。
+`PARTS=1` 或 `PARALLEL=1` 即退回单流（旧行为）。不引入 `rsync`（运维机没有，见下文）。
+
+实测（2026-12-06 01:2x，运维机 → GCP `release-gate/ship-b6d7ef75/`，真实产物，只读 `scp` + `sha256sum`）：
+
+| 组合 | 产物 | 字节 | 耗时 | 聚合速率 | sha256 |
+|---|---|---|---:|---:|---|
+| `PARTS=4 PARALLEL=4` | `next` | 114296423 | **32.5s** | 3.35 MB/s | 与远端一致 |
+| `PARTS=4 PARALLEL=4` | `src` | 91787984 | **17.2s** | 5.09 MB/s | 与远端一致 |
+| `PARTS=8 PARALLEL=8` | `next` | 114296423 | 19.7s | 5.53 MB/s | 与远端一致 |
+| `PARTS=1 PARALLEL=1` | `src` | 91787984 | 18.0s | 5.15 MB/s | 与远端一致 |
+
+**结论要如实读**：分片并行的收益**只在「每连接限速」成立时**兑现。
+
+- 发版当天（2026-12-05）同一条链路是每连接限速：单流 0.065 MB/s、3 路聚合 0.25 MB/s，
+  197MB 顺序拉 ~20 分钟（实测），按 0.25 MB/s 走 4 路约 13 分钟 → 省 7–15 分钟。
+- 2026-12-06 复测是**聚合**限速 ~5.2 MB/s（单流 5.15 / 4 路 5.09 / 8 路 5.53）：
+  并行几乎不赚（197MB 46s 对 40s，噪声级），这种时候设 `PARTS=1` 更省事。
+- 所以代码不假设链路一直慢：`PARTS`/`PARALLEL` 都能一键退回单流，校验逻辑与并发无关。
 
 阶段 1 的源码**不是**从 CI 检出树复制的：CI 树会被任意 PR 构建挪走，所以 GCP 自己 clone 一份镜像，
 用只读 deploy key fetch；CI 树只在 `package-lock.json` 一致时用来复用 `node_modules`
@@ -320,11 +378,19 @@ ExecStart=/opt/biomni/app/node_modules/.bin/tsx /opt/biomni/app/services/mcp-ser
 - `prod-apply.sh` 第 [10] 步在 **web 起服成功且本机 HTTP 2xx 之后**重启 `biomni-mcp`
   （`SVC_MCP` 默认 `biomni-mcp`，不存在则打印 `MCP_RESTARTED=no（UNIT_ABSENT=…）` 跳过）；
   重启失败**不重试**（避免 OAuth 端点反复抖动），只记 `MCP_RESTARTED=no` 并 warn。
-- `prod-smoke.sh` 第 [2b] 步独立断言：`GET http://127.0.0.1:43128/healthz` 必须 `200`。
+- `prod-smoke.sh` 第 [2b] 步独立断言，**两条都要**：
+  ① `GET http://127.0.0.1:43128/healthz` 必须 `200`；
+  ② `GET http://127.0.0.1:43128/` 必须自报 `"service": "bioagent-mcp"`。
+  任一不满足 → `SMOKE_MCP_FAIL …`。**为什么加②**：这个端口历史上真的被别的 node 进程占用过
+  （见上「Plan/Execute 网关（已退役）」），别人的 `/healthz` 也是 200 —— 只判 200 会假绿；
+  自报身份把「端口活着」升级成「是 BioAgent 的 MCP 活着」。
   探活路径实测口径：`/healthz` = **200**（用它）、`/health` = 404（别用）、
-  `/mcp` 无凭据 GET 返回 405 属正常（换一版实现可能变 401/400，**不能拿它判活**）、`/` = 200。
-  unit 不存在时打 `SVC_MCP_ABSENT` 跳过，不 fail；失败信息带
-  `unit=… port=43128 path=/healthz code=…`，方便当天定位。
+  `/mcp` 无凭据 GET 返回 405 属正常（换一版实现可能变 401/400，**不能拿它判活**）、
+  `/` = 200 且返回 `{"status":"ok","service":"bioagent-mcp","protocol":"2025-06-18","version":"0.1.0"}`
+  （所以②今天不会假红）。unit 不存在时打 `SVC_MCP_ABSENT` 跳过，不 fail；失败信息带
+  `unit=… port=43128 path=/healthz code=… self_id=…`，方便当天定位。
+- **已知配置缺口（不在本 PR 处理）**：产机 `biomni-mcp` 的 `BIOAGENT_MCP_UPSTREAM_TOKEN`
+  没配，2026-12-01 与 2026-12-05 两次重启打的是同一条 warn；补它属另一条线，别混进发版改动。
 - `biomni-scheduled-tasks` 是 oneshot + timer，下一次 tick 自然取新代码，不需要重启。
 
 > **本条是补结构性缺口，不是修某个已知回归**：`PREV(08d138f5)..main(35dff9b5)` 的 229 个文件里

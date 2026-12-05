@@ -19,7 +19,14 @@
 #   PROD_KEY   默认按顺序探测 $HOME/.ssh/bioagent-tencent.pem →
 #              $HOME/.ssh/biogenius-tencent.pem（哪个先存在用哪个；都不存在时
 #              阶段 0 报错并列出找过的路径，不再以 ssh 255 静默退出）
-#   GATE       产物与证据目录；默认 $HOME/a1-gate/ship-<SHORT>
+#   GATE       产物与证据目录。优先级 GATE > BIOAGENT_GATE_ROOT > 探测：
+#              都没设时「有 /d/bioagent-ops 就用 /d/bioagent-ops/gate/ship-<SHORT>，
+#              否则退回 $HOME/a1-gate/ship-<SHORT>」。Windows 上 $HOME 在 C 盘，
+#              197MB 产物不该落 C 盘 —— 这就是探测 D 盘的原因。
+#              BIOAGENT_GATE_ROOT 直接用作文物目录（**不再**拼 ship-<SHORT>）。
+#   PARTS      阶段 2 把每个 tgz 切成几片，默认 4（1 = 退回单流）
+#   PARALLEL   阶段 2 同时跑几个 scp，默认 4
+#   GCP_SHIP_DIR  GCP 上的产物目录；默认 release-gate/ship-<SHORT>
 #   LOCAL_REPO 算删除集用的本地仓库（必须有完整历史）；默认本脚本所在仓库
 #   DEPLOY_SCRIPTS 运维脚本目录；默认本脚本同级的 ops/（即
 #                  deploy/tencent-cloud/ops，随仓库版本走），需要
@@ -49,7 +56,27 @@ REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 GCP_HOST="${GCP_HOST:-ubuntu@35.201.147.195}"
 GCP_KEY="${GCP_KEY:-$HOME/.ssh/id_ed25519}"
 PROD_HOST="${PROD_HOST:-ubuntu@1.117.65.211}"
-GATE="${GATE:-$HOME/a1-gate/ship-$SHORT}"
+GCP_SHIP_DIR="${GCP_SHIP_DIR:-release-gate/ship-$SHORT}"
+
+# GATE：产物 + 证据目录。旧默认 $HOME/a1-gate/ship-<SHORT> 在 Windows 上是 C 盘
+# （$HOME=/c/Users/<user>），本次发版实测 197MB 落在 C:\Users\DELL\a1-gate\ship-<short>，
+# 用户明确要求不要再往 C 盘落产物。改成「D 盘存在就用 D 盘，否则退回 HOME」：
+GATE="${GATE:-${BIOAGENT_GATE_ROOT:-}}"
+if [ -z "$GATE" ]; then
+  if [ -d /d/bioagent-ops ]; then GATE="/d/bioagent-ops/gate/ship-$SHORT"; else GATE="$HOME/a1-gate/ship-$SHORT"; fi
+fi
+
+# 阶段 2 分片并行拉取的参数。PARTS=1 或 PARALLEL=1 即退回单流（旧行为）。
+PARTS="${PARTS:-4}"
+PARALLEL="${PARALLEL:-4}"
+for _v in "$PARTS" "$PARALLEL"; do
+  case "$_v" in
+    ''|*[!0-9]*) echo "BLOCKER: PARTS/PARALLEL 必须是整数，拿到 PARTS='$PARTS' PARALLEL='$PARALLEL'" >&2; exit 2 ;;
+  esac
+done
+[ "$PARTS" -ge 1 ] && [ "$PARTS" -le 64 ] || { echo "BLOCKER: PARTS 必须在 1..64，拿到 '$PARTS'" >&2; exit 2; }
+[ "$PARALLEL" -ge 1 ] && [ "$PARALLEL" -le 64 ] || { echo "BLOCKER: PARALLEL 必须在 1..64，拿到 '$PARALLEL'" >&2; exit 2; }
+
 LOCAL_REPO="${LOCAL_REPO:-$REPO_ROOT}"
 DEPLOY_SCRIPTS="${DEPLOY_SCRIPTS:-$HERE/ops}"
 
@@ -75,6 +102,141 @@ SCP_PROD=(scp -i "$PROD_KEY" -o BatchMode=yes)
 die() { local msg="$1"; local rc="${2:-1}"; echo "BLOCKER: $msg" >&2; exit "$rc"; }
 step() { echo; echo "=== $* ==="; }
 
+# 秒级时间戳（EPOCHREALTIME 在某些 locale 下用逗号做小数点，统一成点）
+now() {
+  if [ -n "${EPOCHREALTIME:-}" ]; then printf '%s' "${EPOCHREALTIME/,/.}"; else date +%s; fi
+}
+# 字节数 + 秒 → MB/s（1MiB=1048576，与 scp 日志口径一致）
+mbps() {
+  awk -v b="${1:-0}" -v s="${2:-0}" 'BEGIN{ if (s + 0 <= 0) s = 0.001; printf "%.2f MB/s", (b + 0) / 1048576 / (s + 0) }'
+}
+# 只用于打印：把 Git Bash 的 /d/... 写成 Windows 的 D:/...
+gate_display() {
+  local p="$1"
+  case "$p" in
+    /[a-zA-Z]/*) printf '%s:/%s' "$(printf '%s' "${p:1:1}" | tr 'a-z' 'A-Z')" "${p:3}" ;;
+    *) printf '%s' "$p" ;;
+  esac
+}
+
+# ---------------------------------------------------------------------------
+# 阶段 2 的单个产物：远端 split → 并行 scp → cat 拼接 → sha256 强校验
+#
+# 为什么要分片：GCP→运维机 egress 在**发版当天**实测是「每连接」限速 ——
+# 单流 0.065 MB/s（10MB/150s）、3 路并行聚合 0.25 MB/s（≈4×），197MB 顺序拉要 ~20 分钟。
+# 注意这不是恒定的：2026-12-06 复测同一条链路是**聚合**限速 ~5.2 MB/s（单流 5.15、
+# 4 路 5.09、8 路 5.53），此时并行既不快也不慢（197MB 46s vs 40s，噪声级），设 PARTS=1 更省事。
+# 也就是说这笔收益只在「每连接限速」成立时兑现，代码不假设它一定成立。
+#
+# 分片唯一新增的风险是「拼出来的字节流和远端不是同一份」。所以：
+#   1. 远端 sha256sum 先取期望值；取不到就不拼（宁可不发版）；
+#   2. 拼接后先比字节数、再比 sha256，任一不符 die 4，并打印期望/实测两行；
+#   3. 失败时**保留**本地分片与远端分片，打印路径，便于只补缺的那片。
+# 不引入 rsync：运维机没有 rsync（见 README「运维机不需要 rsync / jq」）。
+# ---------------------------------------------------------------------------
+stage2_pull() {
+  local base="$1" want_sha="$2"
+  local remote="$GCP_SHIP_DIR/$base"
+  local out="$GATE/$base"
+  local parts="$GATE/.parts/$base"
+  local rparts="/tmp/bg-ship-parts-$SHORT/$base"
+
+  echo "--- $base ---"
+  [ -n "$want_sha" ] || die "拿不到远端 $base 的 sha256（没有期望值就不拼分片，否则等于把完整性赌在网络手上）" 4
+
+  local size
+  size="$("${SSH_GCP[@]}" "stat -c %s '$remote'" 2>/dev/null | tr -d '\r')"
+  if ! [[ "$size" =~ ^[0-9]+$ ]] || [ "$size" -le 0 ]; then
+    die "读不到远端 $remote 的字节数（拿到 '$size'）" 4
+  fi
+
+  local chunk=$(( (size + PARTS - 1) / PARTS ))
+  # split 必须在分片目录里跑（否则 part.* 会散在别处），而 cd 进去之后
+  # $GCP_SHIP_DIR 是相对路径就解不开了（第一次跑就踩到：split: cannot open …）。
+  # 所以先把源文件解析成远端绝对路径。
+  local remote_abs
+  remote_abs="$("${SSH_GCP[@]}" "cd '$GCP_SHIP_DIR' || exit 1; printf '%s/%s\n' \"\$PWD\" '$base'" | tr -d '\r')"
+  [ -n "$remote_abs" ] || die "解析不出远端 $remote 的绝对路径（$GCP_SHIP_DIR）" 4
+
+  echo "REMOTE=$remote SIZE=$size PARTS=$PARTS CHUNK=$chunk PARALLEL=$PARALLEL"
+  echo "REMOTE_ABS=$remote_abs"
+  echo "EXPECT_SHA256=$want_sha"
+
+  "${SSH_GCP[@]}" "rm -rf '$rparts' && mkdir -p '$rparts' && cd '$rparts' && split -b '$chunk' -d -a 2 '$remote_abs' part." \
+    || die "远端 split 失败：$remote_abs（目录 $rparts）" 4
+
+  local plist np
+  plist="$("${SSH_GCP[@]}" "cd '$rparts' && ls part.* | sort" | tr -d '\r')"
+  [ -n "$plist" ] || die "远端 split 没产出分片：$rparts" 4
+  np="$(printf '%s\n' "$plist" | wc -l | tr -d ' ')"
+  echo "PARTS_ACTUAL=$np"
+
+  rm -rf "$parts"; mkdir -p "$parts"
+
+  local t_start p t_end
+  t_start="$(now)"
+  for p in $plist; do
+    # 有界并发：跑满 PARALLEL 就等一个回来（bash 5 的 wait -n）
+    while [ "$(jobs -rp | wc -l | tr -d ' ')" -ge "$PARALLEL" ]; do
+      wait -n 2>/dev/null || true
+    done
+    (
+      t0="$(now)"; rc=0
+      "${SCP_GCP[@]}" -q "$GCP_HOST:$rparts/$p" "$parts/$p" > "$parts/.$p.err" 2>&1 || rc=$?
+      t1="$(now)"
+      printf '%s %s %s\n' "$rc" "$t0" "$t1" > "$parts/.$p.meta"
+    ) &
+  done
+  wait
+  t_end="$(now)"
+
+  local rc t0 t1 b fail=0
+  for p in $plist; do
+    rc=1; t0=0; t1=0
+    if [ -f "$parts/.$p.meta" ]; then read -r rc t0 t1 < "$parts/.$p.meta"; fi
+    b="$(wc -c < "$parts/$p" 2>/dev/null | tr -d ' ' || true)"; b="${b:-0}"
+    if [ "$rc" != "0" ]; then
+      fail=$((fail + 1))
+      echo "  PART_FAIL $p rc=$rc bytes=$b"
+      head -3 "$parts/.$p.err" 2>/dev/null || true
+    else
+      printf '  %-10s %12s 字节  %s\n' "$p" "$b" "$(mbps "$b" "$(awk -v a="$t0" -v c="$t1" 'BEGIN{print c-a}')")"
+    fi
+  done
+
+  if [ "$fail" -gt 0 ]; then
+    echo "分片保留（可只补缺的那片）：本地 $(gate_display "$parts")  远端 $GCP_HOST:$rparts" >&2
+    die "$base 有 $fail/$np 片 scp 失败，未拼接、未覆盖 $out" 4
+  fi
+
+  local tmp="$out.partial"
+  : > "$tmp"
+  for p in $plist; do
+    cat "$parts/$p" >> "$tmp" || die "拼接失败：$parts/$p" 4
+  done
+
+  local got_bytes got_sha elapsed
+  got_bytes="$(wc -c < "$tmp" | tr -d ' ')"
+  got_sha="$(sha256sum "$tmp" | awk '{print $1}')"
+  elapsed="$(awk -v a="$t_start" -v b="$t_end" 'BEGIN{printf "%.1f", b-a}')"
+
+  if [ "$got_bytes" != "$size" ]; then
+    echo "EXPECT_BYTES=$size"; echo "ACTUAL_BYTES=$got_bytes"
+    echo "EXPECT_SHA256=$want_sha"; echo "ACTUAL_SHA256=$got_sha"
+    die "$base 拼接后字节数不符：期望 $size 实际 $got_bytes（分片留在 $(gate_display "$parts")，拼接结果 $tmp）" 4
+  fi
+  if [ "$got_sha" != "$want_sha" ]; then
+    echo "EXPECT_SHA256=$want_sha"
+    echo "ACTUAL_SHA256=$got_sha"
+    die "$base sha256 不一致：期望 $want_sha 实际 $got_sha（分片留在 $(gate_display "$parts")，拼接结果 $tmp）" 4
+  fi
+
+  mv -f "$tmp" "$out"
+  echo "PULL_OK $base bytes=$got_bytes parts=$np elapsed=${elapsed}s aggregate=$(mbps "$got_bytes" "$elapsed") sha256=$got_sha (同远端)"
+  rm -rf "$parts"
+  "${SSH_GCP[@]}" "rm -rf '$rparts'" >/dev/null 2>&1 || true
+}
+
 # P0-3(a)：DRY_RUN / ALLOW_DEP_DRIFT 都必须经 `sudo env` 显式传进产机
 # （`VAR=1 sudo …` 会被 sudo 丢掉环境）。此前这里没有任何开关能把
 # ALLOW_DEP_DRIFT=1 送进去，于是 package.json 只要差一个 npm script 就必然 exit 5。
@@ -97,8 +259,8 @@ pf() { PREFLIGHT_FAIL+=("$*"); }
 REPO_SHALLOW=0
 PREV=""
 
-# 0.1 运维机工具
-for t in git ssh scp tar; do
+# 0.1 运维机工具（sha256sum 是阶段 2 分片拼接后强校验用的，缺了它等于无校验）
+for t in git ssh scp tar awk sha256sum; do
   command -v "$t" >/dev/null 2>&1 || pf "运维机缺命令：$t"
 done
 
@@ -187,7 +349,9 @@ echo "LOCAL_REPO=$LOCAL_REPO（完整历史）"
 [ "$PREV" != "$FULL" ] || echo "注意：产线已经是这个 SHA，本次等于重放（用于修复半截发布）"
 printf 'FULL=%s\nSHORT=%s\nPREV=%s\nDATE=%s\n' "$FULL" "$SHORT" "$PREV" "$(date +%F)" > "$GATE/apply-tip.txt"
 echo "PREV=$PREV"
-echo "GATE=$GATE"
+echo "GATE=$(gate_display "$GATE")"
+echo "GATE_PATH=$GATE"
+echo "PARTS=$PARTS PARALLEL=$PARALLEL"
 echo "产机磁盘：$("${SSH_PROD[@]}" 'df -h / | tail -1')"
 
 step "1. GCP 构建（$(echo "$GCP_HOST" | cut -d@ -f2)）"
@@ -202,9 +366,17 @@ grep -q "^BUILD_RESULT=OK " "$BUILD_LOG" || die "GCP 构建未产出 BUILD_RESUL
 NEXT_ID="$(sed -n 's/^BUILD_RESULT=.*NEXT_ID=\([^ ]*\).*/\1/p' "$BUILD_LOG" | tail -1)"
 echo "NEXT_ID=$NEXT_ID"
 
-step "2. 拉产物回运维机"
-"${SCP_GCP[@]}" "$GCP_HOST:release-gate/ship-$SHORT/next-$SHORT.tgz" \
-                "$GCP_HOST:release-gate/ship-$SHORT/src-$SHORT-slim.tgz" "$GATE/" || die "拉取产物失败" 4
+step "2. 拉产物回运维机（分片并行，PARTS=$PARTS PARALLEL=$PARALLEL）"
+# 期望 sha 一次性取回（一次 ssh），随后两个产物各自 split/并行 scp/拼接/校验。
+SHAS_RAW="$("${SSH_GCP[@]}" "cd '$GCP_SHIP_DIR' && sha256sum 'next-$SHORT.tgz' 'src-$SHORT-slim.tgz'" 2>&1 | tr -d '\r')" \
+  || die "读不到远端产物的 sha256（$GCP_HOST:$GCP_SHIP_DIR）：$SHAS_RAW" 4
+# sha256sum 的输出第二列在 --binary 模式下会带一个 `*` 前缀（GNU/Linux 默认文本模式没有），
+# 两边都剥掉再比，免得「期望值解析不出来」被误当成网络问题。
+want_sha_of() {
+  printf '%s\n' "$SHAS_RAW" | awk -v f="$1" '{ g=$2; sub(/^\*/,"",g); if (g == f) { print $1; exit } }'
+}
+stage2_pull "next-$SHORT.tgz"      "$(want_sha_of "next-$SHORT.tgz")"
+stage2_pull "src-$SHORT-slim.tgz"  "$(want_sha_of "src-$SHORT-slim.tgz")"
 ls -lh "$GATE"/next-"$SHORT".tgz "$GATE"/src-"$SHORT"-slim.tgz
 
 step "3. 删除集（必须在有完整历史的仓库算）"
@@ -216,7 +388,7 @@ echo "DELETED=$DELETED"
 
 if [ "$BUILD_ONLY" = "1" ]; then
   step "完成（--build-only）"
-  echo "产物：$GATE"
+  echo "产物：$(gate_display "$GATE")（$GATE）"
   echo "后续手动："
   echo "  scp -i \$PROD_KEY $GATE/{next-$SHORT.tgz,src-$SHORT-slim.tgz,prune-deleted-$SHORT.sh} $PROD_HOST:/tmp/bg-ship-$SHORT/"
   exit 0
@@ -256,7 +428,7 @@ step "完成"
 cat <<EOF
 SHA=$FULL  SHORT=$SHORT  NEXT_ID=$NEXT_ID
 PREV=$PREV  DELETED=$DELETED
-证据：$GATE
+证据：$(gate_display "$GATE")
    apply-tip.txt / build-$SHORT.log / deleted-$SHORT.txt / prune-deleted-$SHORT.sh
    prod-apply-$SHORT-additive.log / prod-smoke-$SHORT.log
 EOF

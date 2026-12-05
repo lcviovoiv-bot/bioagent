@@ -16,8 +16,12 @@
 # 检查项（SKILL.md §2.9）：
 #   1. 首页 / 登录页 / /api/bioskills 全 200
 #   2. POST /api/auth/login（demo 账号）200 —— 证明 server 端模块真的能加载
-#   2b. MCP 服务：GET http://127.0.0.1:43128/healthz 必须 200（/health 是 404 别用；
-#       /mcp 无凭据 GET 返回 405 属正常，不能判活）。unit 不存在则 SVC_MCP_ABSENT 跳过
+#   2b. MCP 服务：**两条都要**满足才判活 ——
+#       (1) GET http://127.0.0.1:43128/healthz 必须 200（/health 是 404 别用；
+#           /mcp 无凭据 GET 返回 405 属正常，不能判活）；
+#       (2) GET http://127.0.0.1:43128/ 必须自报 "service": "bioagent-mcp"。
+#       只判 200 会假绿：这个端口历史上被别的 node 进程占用过，别人的 /healthz 也 200。
+#       unit 不存在则 SVC_MCP_ABSENT 跳过
 #   3. journalctl -u biomni --since '5 minutes ago' | grep -c 'Cannot find module' == 0
 #   4. nginx access.log 近 3000 行里 5xx == 0
 #      日志为空 / 缺失时默认**不 fail**，只打 SMOKE_LOG_EMPTY=1 或 NGINX_LOG_MISSING=1
@@ -35,7 +39,8 @@
 #   APP                 默认 /opt/biomni/app
 #   SVC_WEB             默认 biomni
 #   SVC_MCP             默认 biomni-mcp
-#   MCP_BASE            默认 http://127.0.0.1:43128（判据是 GET /healthz 返回 200）
+#   MCP_BASE            默认 http://127.0.0.1:43128（判据是 /healthz==200 且 / 自报
+#                       service=bioagent-mcp，两条都要）
 #   MCP_PORT            默认 43128（只用于失败信息里定位，不参与连接）
 #   BASE_URL            默认 https://bioagent.cloud
 #   LOCAL_BASE          默认 http://127.0.0.1:3000（只作证据，5xx 才判失败）
@@ -187,28 +192,33 @@ MCP_BASE="${MCP_BASE:-http://127.0.0.1:43128}"
 MCP_UNIT="${SVC_MCP:-biomni-mcp}"
 MCP_PORT="${MCP_PORT:-43128}"
 MCP_PATH="/healthz"
+# 判据是**两条都要**：/healthz == 200 且 / 自报 service=bioagent-mcp。
+# 只判 200 会假绿：实测这个端口历史上真的被别的 node 进程占用过（README「Plan/Execute
+# 网关（已退役）」段记着），别人的 /healthz 也是 200。自报身份把「端口活着」升级成
+# 「是 BioAgent 的 MCP 活着」。实测产机 / 返回
+# {"status":"ok","service":"bioagent-mcp","protocol":"2025-06-18","version":"0.1.0"}，
+# 所以这条今天不会假红。
+MCP_ID_EXPECT="bioagent-mcp"
 if command -v systemctl >/dev/null 2>&1 && ! systemctl cat "$MCP_UNIT" >/dev/null 2>&1; then
   echo "SVC_MCP_ABSENT=$MCP_UNIT（产机没有这个 unit，MCP 断言跳过）"
 else
   MCP_CODE="$(curl -sS -o /dev/null -w '%{http_code}' \
     --connect-timeout 5 --max-time 5 "$MCP_BASE$MCP_PATH" 2>/dev/null || true)"
   MCP_CODE="${MCP_CODE:-000}"
-  echo "MCP_PROBE unit=$MCP_UNIT port=$MCP_PORT path=$MCP_PATH code=$MCP_CODE"
-  if [ "$MCP_CODE" = "200" ]; then
-    ok "MCP $MCP_BASE$MCP_PATH = 200"
-  else
-    bad "SMOKE_MCP_FAIL unit=$MCP_UNIT port=$MCP_PORT path=$MCP_PATH code=$MCP_CODE（期望 200）"
-  fi
-  # 只作证据：根路径自报的 service 名，用来区分「43128 上是别的进程」
   MCP_ROOT_BODY="$TMPDIR_SMOKE/mcp-root.json"
+  MCP_ID=""
   if curl -sS -o "$MCP_ROOT_BODY" --connect-timeout 5 --max-time 5 "$MCP_BASE/" >/dev/null 2>&1; then
     if grep -q '"service"[[:space:]]*:[[:space:]]*"bioagent-mcp"' "$MCP_ROOT_BODY" 2>/dev/null; then
-      echo "MCP_SELF_ID=bioagent-mcp"
-    else
-      echo "MCP_SELF_ID=unknown（$MCP_BASE/ 未自报 service=bioagent-mcp，43128 上可能是别的进程）"
-      head -c 200 "$MCP_ROOT_BODY" 2>/dev/null || true
-      echo
+      MCP_ID="$MCP_ID_EXPECT"
     fi
+  fi
+  echo "MCP_PROBE unit=$MCP_UNIT port=$MCP_PORT path=$MCP_PATH code=$MCP_CODE self_id=${MCP_ID:-unknown}"
+  if [ "$MCP_CODE" = "200" ] && [ "$MCP_ID" = "$MCP_ID_EXPECT" ]; then
+    ok "MCP $MCP_BASE$MCP_PATH = 200 且服务自报 service=$MCP_ID_EXPECT"
+  else
+    bad "SMOKE_MCP_FAIL unit=$MCP_UNIT port=$MCP_PORT path=$MCP_PATH code=$MCP_CODE self_id=${MCP_ID:-unknown}（要求 /healthz==200 且 $MCP_BASE/ 自报 service=$MCP_ID_EXPECT）"
+    head -c 200 "$MCP_ROOT_BODY" 2>/dev/null || true
+    echo
   fi
 fi
 
