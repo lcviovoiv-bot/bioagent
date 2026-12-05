@@ -1,0 +1,66 @@
+# Biomni 上游工具链的「科学栈钉版」——守卫与 CI 专用，不进产品运行镜像。
+#
+# 来源：2026-12-05 在 D:/biomni-parity-venv（Windows, CPython 3.11.9）上实测
+# `pip freeze` 后逐条核对得到的版本，不是照抄任何文档。目的只有一个：让
+# services/biomni-worker/upstream_bridge.py 能在 CI 上真的 import 上游
+# biomni/tool/<domain>.py，从而让 test_upstream_bootstrap_guard.py 的
+# 「编造检测」有一个「依赖齐全」的对照组。
+#
+# 为什么需要这份钉版（而不是用最新版）：
+#   * 上游 biomni 的域模块在模块级 import pandas / requests / tqdm /
+#     langchain_core / pydantic（biomni/utils.py 那层 LangChain bootstrap）。
+#     这些包一旦缺失，22 个域模块在 `import biomni.tool.<domain>` 的第一行就
+#     一起死在 `No module named 'tqdm'`，跟工具本体无关。
+#   * offline_tools.py 里 125 条 fail-closed 文案是 2026-11 的静态推断。装上这套
+#     栈之后，凡是「声称缺 X 但 X 其实 import 得动」的条目都必须被守卫抓成编造。
+#     没有这套栈，「编造」和「属实」在裸解释器上无法区分。
+#
+# 用法：
+#   python -m pip install -r services/biomni-worker/requirements-parity-science.txt
+#   # CI 只装必装段（best-effort 段另装、允许失败）：
+#   awk '/^# --- best-effort/{exit} {print}' <此文件> | python -m pip install -r /dev/stdin
+#
+# 纪律：这里是钉版，不是版本区间。升级必须先在真实解释器上跑一遍
+# `python scripts/biomni-bootstrap-guard.py --strict`，确认 bindable 不回退。
+
+# --- required ---------------------------------------------------------------
+# 数值 / 数据帧三件套。pandas 2.3.3 需要 python-dateutil 与 pytz（pip 会自动装；
+# 本地若用 --no-deps 装过就会得到「spec 存在但 import 失败」，守卫会把它记为
+# 「存疑」而不是「编造」，看到那一栏就该先修这份解释器）。
+numpy==2.1.0
+pandas==2.3.3
+scipy==1.17.1
+scikit-learn==1.9.1
+
+# 生物域：序列、限制酶、Entrez。
+biopython==1.88
+
+# 生物成像 / 文献 / 医学检索域。
+matplotlib==3.11.2
+opencv-python==5.0.0.93
+PyPDF2==3.0.1
+pymed==0.8.9
+nibabel==5.5.0
+
+# HTTP 与进度条：两者都是 biomni/utils.py 那层 bootstrap 的模块级依赖，
+# 也是 database.py / molecular_biology.py 的模块级依赖。
+requests==2.34.2
+tqdm==4.70.1
+
+# LangChain 侧：biomni/tool/__init__.py -> biomni/utils.py 的模块级 import。
+# 版本钉死是因为 1.x 里 langchain_core 的模块路径变过（callbacks / messages.base /
+# tools），换大版本会改变 bootstrap 的失败形态，守卫的对照结论就不成立了。
+langchain-core==1.9.0
+
+# --- best-effort（Linux CI 上可能没有轮子，允许失败）----------------------------
+# rdkit 只在 calculate_physicochemical_properties 的函数体内 import（上游也是），
+# 缺它不影响其它工具。2026.9.2 在 ubuntu-latest + CPython 3.11 上不一定有 manylinux
+# 轮子；装不上时本守卫会把它记为「属实」（真的缺），不会误报编造。
+rdkit==2026.9.2
+# --- end best-effort --------------------------------------------------------
+
+# 刻意不列的（说明，不装）：
+#   torch / scanpy / simpleitk / gget / googlesearch / esm / tdc / DeepPurpose
+# —— 这些是单个域模块的重依赖（genetics、genomics、bioimaging、literature），
+#    装上会让 CI 变重，而且当前根本编不出可用的 GPU 轮子。它们继续如实报缺；
+#    守卫对它们的期望是「缺就是缺」——只要文案属实就不算编造。

@@ -6979,6 +6979,51 @@ def _bridge_unavailable_reason(name: str) -> str:
         return "unknown"
 
 
+def _measured_missing_package(name: str) -> str | None:
+    """上游真的缺哪个包：从 `upstream_bridge.status()` 的实测错误里取出来。
+
+    只解析 ``No module named 'X'``，拿不到就返回 None。这条路径**不重新 import**：
+    bridge 已经为每个域模块缓存了一次真实的导入尝试，这里只是在读它的结果。
+    """
+    bridge = _bridge_module()
+    if bridge is None:
+        return None
+    try:
+        error = str(bridge.status(name).get("error") or "")
+    except Exception:  # noqa: BLE001 - 诊断失败不该盖住原始失败
+        return None
+    marker = "No module named '"
+    if marker not in error:
+        return None
+    return error.split(marker, 1)[1].split("'", 1)[0] or None
+
+
+def _stub_claim_is_stale(exc: BaseException) -> bool:
+    """判断一个桩的 `No module named 'X'` 是不是过时断言（X 其实能 import）。
+
+    这是 2026-12 上游复活后最重要的一条纪律：桩的文案来自 2026-11 的静态推断，
+    当解释器换成了装齐科学栈的生产环境，那句 "缺 nibabel" 可能是假的（真阻塞点
+    是排在它后面的 nnunet）。只要声称缺失的包能 import，就不能再拿它当失败原因。
+    """
+    missing = getattr(exc, "name", None)
+    if missing is None:
+        # 桩多数是 `raise ModuleNotFoundError("No module named 'x'")`（没传 name=），
+        # 所以要从文案里取；取不到就没法判断真伪，按"不过时"处理，保持旧行为。
+        text = str(exc)
+        marker = "No module named '"
+        if marker not in text:
+            return False
+        missing = text.split(marker, 1)[1].split("'", 1)[0]
+    if not isinstance(missing, str) or not missing:
+        return False
+    try:
+        import importlib.util
+
+        return importlib.util.find_spec(missing) is not None
+    except (ImportError, ValueError, AttributeError):
+        return False
+
+
 def _bridge_first(name: str, recorded: Any) -> Any:
     """优先调用上游真实实现；上游不可用时抛出与 recorded 完全一致的错误。
 
@@ -6992,7 +7037,34 @@ def _bridge_first(name: str, recorded: Any) -> Any:
         所以 `inspect.signature` 仍然拿到原来的参数表（现有测试依赖这一点）。
     """
 
+    def fallback(*args: Any, **kwargs: Any) -> Any:
+        """调用本地桩；若它的缺包断言已过时，改成抛实测出来的真缺包。"""
+        if recorded is None:
+            raise AttributeError(
+                f"{name}: upstream biomni implementation unavailable "
+                f"({_bridge_unavailable_reason(name)})"
+            )
+        try:
+            return recorded(*args, **kwargs)
+        except ModuleNotFoundError as error:
+            if not _stub_claim_is_stale(error):
+                raise
+            measured = _measured_missing_package(name)
+            if measured is None or measured == getattr(error, "name", None):
+                raise
+            # 过时断言：文案里的包能 import，真正挡住上游的是另一个包。抛实测结果，
+            # 这样异常里的包名永远是真的（沙箱里两者相同，行为逐字节不变）。
+            raise ModuleNotFoundError(
+                f"No module named '{measured}'", name=measured
+            ) from None
+
     def tool(*args: Any, **kwargs: Any) -> Any:
+        # `UPSTREAM_NEEDS_NETWORK` 里的工具，上游实现会发起真实网络 I/O。A1 沙箱是
+        # `--unshare-net`，走上游只会把一个"立即失败"的 fail-closed 变成一个要等
+        # socket 超时的调用，所以这些名字一律保留本地语义，不做上游优先。
+        if name in UPSTREAM_NEEDS_NETWORK:
+            return fallback(*args, **kwargs)
+
         bridge = _bridge_module()
         if bridge is not None:
             try:
@@ -7001,12 +7073,7 @@ def _bridge_first(name: str, recorded: Any) -> Any:
                 # 上游这条路走不通：退回记录下来的桩，于是无依赖环境的行为与
                 # 2026-12-04 之前逐字节相同（异常类型 + 文案完全一致）。
                 pass
-        if recorded is None:
-            raise AttributeError(
-                f"{name}: upstream biomni implementation unavailable "
-                f"({_bridge_unavailable_reason(name)})"
-            )
-        return recorded(*args, **kwargs)
+        return fallback(*args, **kwargs)
 
     if recorded is not None:
         import functools
@@ -7034,6 +7101,7 @@ def install_upstream_first(mode: str | None = None) -> dict[str, str]:
 
     Returns:
         ``{工具名: 状态}``，状态取 ``"upstream-first"`` / ``"local"`` /
+        ``"local:upstream_needs_network"``（上游实现要联网，保留本地语义）/
         ``"not_callable"``；另有两个以下划线开头的元信息键：``"_mode"``（最终生效
         模式）和 ``"_bridge"``（upstream_bridge 是否可用）。
     """
@@ -7065,6 +7133,10 @@ def install_upstream_first(mode: str | None = None) -> dict[str, str]:
         current = globals().get(tool_name)
         if not callable(current):
             report[tool_name] = "not_callable"
+            continue
+        if tool_name in UPSTREAM_NEEDS_NETWORK:
+            # 保持"请求即失败"，不换成会做网络 I/O 的上游实现（见 _bridge_first）。
+            report[tool_name] = "local:upstream_needs_network"
             continue
         recorded = _UPSTREAM_FIRST_RECORDED.get(tool_name)
         if recorded is None:
