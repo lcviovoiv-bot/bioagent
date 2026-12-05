@@ -167,3 +167,31 @@ jobs:
             echo "== ${suite}"
             "$kernel_env/bin/python" -B -m unittest "${suite}"
           done
+
+      # 台账自洽性双校验。这两道门此前**没有任何 workflow 跑过**，所以「CI 全绿」并不
+      # 等于「committed 收据没被手改」。两者职责不同、不能互相替代：
+      #  * checker 只校 lock↔receipts↔evidence 的**字段**自洽（是不是 digest、pin 是不是
+      #    子集、证据与 lock 是否一致），它**看不到**「validated 背后到底有没有一个
+      #    exact mirror case」——QA 反向对照实测：手工删掉
+      #    molecular_biology.align_sequences 的 mirror case 并保留 validated=true，
+      #    checker 仍然 16/16 PASS、exit 0；
+      #  * 只有 recompute --dry-run 会报 CHANGED（validated 27→26），所以它必须单独成步，
+      #    并且要断言输出含 "would be UNCHANGED"、而不只是看 exit code（CHANGED 时它自己
+      #    已经 exit 1，两道保险都留着 —— 少一道就可能被将来的 shell 改写悄悄吞掉）。
+      - name: Oracle lock is self-consistent (lock ↔ receipts ↔ evidence)
+        run: python -B -S scripts/check-oracle-lock.py
+
+      - name: Oracle receipts replay to themselves (class-4 existence gate)
+        run: |
+          set -uo pipefail
+          out=$(python -B -S services/biomni-worker/recompute_legacy_receipts.py --dry-run)
+          status=$?
+          printf '%s\n' "$out"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::recompute --dry-run exited $status — the committed receipts no longer replay to themselves (hand-edited validated, or a gate that stopped matching the data)"
+            exit "$status"
+          fi
+          grep -q 'would be UNCHANGED' <<<"$out" || {
+            echo "::error::recompute --dry-run did not report 'would be UNCHANGED'"
+            exit 1
+          }

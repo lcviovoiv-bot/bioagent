@@ -64,6 +64,9 @@ Usage (from the repo root):
 
     python -B services/biomni-worker/recompute_legacy_receipts.py \
         --receipts data/biomni-tools/tool-oracle-receipts.json
+
+    # CI gate: exits 1 when the committed artifact does not replay to itself
+    python -B services/biomni-worker/recompute_legacy_receipts.py --dry-run
 """
 
 from __future__ import annotations
@@ -394,7 +397,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="compute and report, but do not write the file (use twice to prove idempotency)",
+        help=(
+            "compute and report, but do not write the file (use twice to prove idempotency). "
+            "Exits 1 when the committed file would CHANGE, so this is usable as a CI gate; "
+            "exits 0 only when the artifact already replays to itself byte for byte."
+        ),
     )
     args = parser.parse_args(argv)
     original = args.receipts.read_text(encoding="utf-8")
@@ -403,10 +410,11 @@ def main(argv: list[str] | None = None) -> int:
     payload = retire(payload)
     rendered = json.dumps(payload, indent=2) + "\n"
     summary = payload["summary"]
+    changed = rendered != original
     if args.dry_run:
         # Report whether a real run would change any byte, so idempotency is observable
         # without touching the tracked artifact.
-        print(f"dry-run: {args.receipts} would be {'CHANGED' if rendered != original else 'UNCHANGED'}")
+        print(f"dry-run: {args.receipts} would be {'CHANGED' if changed else 'UNCHANGED'}")
     else:
         args.receipts.write_text(rendered, encoding="utf-8")
         print(f"wrote {args.receipts}")
@@ -416,7 +424,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  retired: {tool} :: {reason.split(':')[0]}")
     for tool in payload.get("retiredMissingUpstream") or []:
         print(f"  upstream evidence gone: {tool}")
-    return 0
+    # A dry run is a *gate*, not a report: CHANGED means the committed artifact does not
+    # replay to itself (a hand-edited receipt, or a gate that no longer matches the data).
+    # Exit 0 in that case would let CI go green on the exact defect class 4 exists to
+    # catch, so the CI step asserts both this exit code and the "UNCHANGED" line.
+    return 1 if (args.dry_run and changed) else 0
 
 
 if __name__ == "__main__":
