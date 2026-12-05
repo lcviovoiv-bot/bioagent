@@ -82,7 +82,8 @@
     "validatedNote": "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion and a hashed product; it is NOT parity evidence and is never added to validated.",
     "retiredTautologies": 0,
     "retiredPassthrough": 0,
-    "retiredErrorOnly": 0
+    "retiredErrorOnly": 0,
+    "retiredMissingCase": 0
   },
   "extensionSuites": [
     {
