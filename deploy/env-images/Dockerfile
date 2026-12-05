@@ -146,11 +146,22 @@ RUN set -eux; \
     micromamba install -y -n base -f /tmp/conda-only.yml; \
     micromamba clean --all --yes
 
-# 层内自检：235 条 conda 包必须一条不少。数字来自 DESIGN §11.3 / ACCEPTANCE L5-1。
+# 层内自检：yml 里那 235 条 conda pin **必须全部装上**。
+#
+# ⚠️ 但**不能**断言 `count == 235` —— 实测（2026-12-05，gcp-build）求解器会额外装
+# **37 条传递依赖**，`micromamba list` 得到 **272**：
+#     _openmp_mutex alsa-lib brotli cachetools click gawk keyutils ld_impl_linux-64
+#     libcups libgcc libgcc-ng libglvnd libgomp libnsl libopengl libopengl-devel
+#     libstdcxx libstdcxx-ng libuuid libxcb libxcrypt numpy pthread-stubs scipy
+#     xorg-libice … xorg-libxtst zstandard
+# 集合关系是「235 ⊂ 272」：yml 列出的 235 条一条不少地装上了，额外 37 条是闭包。
+#
+# 这条差别会直接决定 `L5-4b`（`condaListCount + pipListCount == 712`）能不能成立：
+# 712 只在 `micromamba create --explicit`（含 URL 的精确清单、不求解）下才可能。
+# 现在还没生成 explicit lock，所以本层只验「包含」，真实计数写进 manifest 供回填。
 RUN set -eux; \
-    count="$(micromamba list -n base --json | python -c 'import json,sys; print(len(json.load(sys.stdin)))')"; \
-    echo "condaListCount=${count}"; \
-    test "${count}" -eq 235
+    micromamba list -n base --json > /opt/biomni/conda-list.json; \
+    python /opt/biomni/render-env.py check-installed /opt/biomni/fixed_env.yml /opt/biomni/conda-list.json
 
 USER ${APP_USER}
 

@@ -287,6 +287,34 @@ def write_manifest(outdir: Path) -> None:
     print(json.dumps({"smoke": smoke, "counts": {"condaListCount": conda_count, "pipListCount": pip_count}}, indent=2, ensure_ascii=False))
 
 
+def check_installed(src: Path, installed_json: Path) -> int:
+    """断言 `fixed_env.yml` 的 conda pin **全部装上**，并报出闭包大小。
+
+    为什么是「包含」而不是「相等」：实测在 `gcp-build` 上求解器会给 235 条 pin 额外装
+    37 条传递依赖（`_openmp_mutex` / `libgcc` / `xorg-lib*` / `cachetools` / `click` …），
+    所以 `micromamba list` 是 272 而不是 235。**yml 里的 235 条一条不少**，多出来的是闭包。
+
+    这个事实直接决定 `L5-4b`（`condaListCount + pipListCount == 712`）能不能成立：
+    只有在 `micromamba create --explicit`（不求解、按 URL 装）下才可能等于 235。
+    """
+    import json
+
+    sectioned = split_sections(src.read_text(encoding="utf-8"))
+    pinned = {package_name(entry) for entry in sectioned.conda_items}
+    installed = {item["name"] for item in json.loads(installed_json.read_text(encoding="utf-8"))}
+
+    missing = sorted(pinned - installed)
+    closure = sorted(installed - pinned)
+
+    print(f"condaListCount={len(installed)}  (yml pin {len(pinned)} + 闭包 {len(closure)})")
+    print(f"闭包: {', '.join(closure) if closure else '(无)'}")
+    if missing:
+        print(f"IS_PASS: NO —— yml 列出但未装：{', '.join(missing)}")
+        return 1
+    print(f"IS_PASS: YES —— {len(pinned)} 条 pin 全部装上；额外 {len(closure)} 条为传递依赖闭包")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__, file=sys.stderr)
@@ -301,6 +329,8 @@ def main(argv: list[str]) -> int:
     if command == "manifest" and len(argv) == 3:
         write_manifest(Path(argv[2]))
         return 0
+    if command == "check-installed" and len(argv) == 4:
+        return check_installed(Path(argv[2]), Path(argv[3]))
     if command == "selftest":
         return selftest(Path(argv[2]))
     print(__doc__, file=sys.stderr)

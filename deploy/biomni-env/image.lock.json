@@ -20,17 +20,19 @@
     "measuredBy": "docker image inspect python:3.11.13-slim-bookworm --format '{{index .RepoDigests 0}}'（2026-12-05, gcp-build runner）"
   },
   "layerSizes": {
-    "base": 165943150,
+    "base": 1215234329,
     "conda": null,
     "pysci": null,
     "r": null,
     "final": null
   },
   "diskUsage": {
-    "//": "对 DESIGN schema 的唯一字段扩展（已在 PR 与 IMAGE-BUILD-STATUS.md 说明并申请补进 DESIGN §11）。理由：Docker 29 + containerd snapshotter 下 `docker image inspect .Size` 与真实占盘差 4.00 倍，15 GB 目标 / 18 GB 硬顶判的是盘上字节，只记 sizeBytes 会把预算判成「看起来还很宽」。",
-    "baseStageTotalBytes": 664000000,
-    "baseStageUniqueBytes": 516900000,
-    "inspectOverDiskRatio": 4.0,
+    "//": "对 DESIGN schema 的唯一字段扩展（已在 PR 与 IMAGE-BUILD-STATUS.md 说明并申请补进 DESIGN §11）。理由：Docker 29 + containerd snapshotter 下 `docker image inspect .Size` 与真实占盘差 3.88–4.00 倍，15 GB 目标 / 18 GB 硬顶判的是盘上字节，只记 sizeBytes 会把预算判成「看起来还很宽」。base 一栏的 1.215 GB 是 **B0+B1 累计镜像** 的 inspect .Size（Docker 只给整镜像，不给单层）。",
+    "basePlusCondaStageTotalBytes": 4710000000,
+    "basePlusCondaStageUniqueBytes": 4566000000,
+    "basePlusCondaStageSharedBytes": 147300000,
+    "inspectOverDiskRatio": 3.88,
+    "cumulativeOverEstimateRatio": 1.31,
     "source": "docker images --format '{{.Size}}' + docker system df -v（实测，非估算）"
   },
   "environment": {
@@ -51,7 +53,7 @@
     "recordedAt": "2026-12-05T08:45:08Z"
   },
   "bundledPins": {
-    "//": "三口径分开写，不许合并成「718±5」那类窗口（DESIGN §11.3）。712 是**装成数**，来自 714 − 2 个同模块文件冲突排除。",
+    "//": "三口径分开写，不许合并成「718±5」那类窗口（DESIGN §11.3）。712 是**声明口径的期望装成数**（714 − 2 个同模块文件冲突排除）。⚠️ 实测该期望**在求解器路径下不成立**：conda 侧求解器额外装 37 条传递依赖 → condaListCount=272，见 measuredInstallCounts。712 只在 `micromamba create --explicit`（不求解）下可达。",
     "envDefinition": "deploy/biomni-env/fixed_env.yml",
     "packageLines": 714,
     "exactPins": 711,
@@ -63,6 +65,25 @@
     "pipDeliberatelyUnpinned": ["aiobotocore", "boto3", "botocore"],
     "sameModuleConflictExclusions": ["opencv-python", "rdkit-pypi"],
     "verifiedBy": "scripts/check-biomni-env-counts.py（17 条断言全 PASS，2026-12-05）"
+  },
+  "measuredInstallCounts": {
+    "//": "实测，不是声明。B1 层建完后 `micromamba list -n base --json` 的真实输出。",
+    "condaListCount": 272,
+    "condaPinnedFromYml": 235,
+    "condaTransitiveClosure": 37,
+    "condaMissingFromPins": 0,
+    "transitiveClosureNames": [
+      "_openmp_mutex", "alsa-lib", "brotli", "cachetools", "click", "gawk", "keyutils",
+      "ld_impl_linux-64", "libcups", "libgcc", "libgcc-ng", "libglvnd", "libgomp", "libnsl",
+      "libopengl", "libopengl-devel", "libstdcxx", "libstdcxx-ng", "libuuid", "libxcb",
+      "libxcrypt", "numpy", "pthread-stubs", "scipy", "xorg-libice", "xorg-libsm",
+      "xorg-libx11", "xorg-libxau", "xorg-libxdmcp", "xorg-libxext", "xorg-libxfixes",
+      "xorg-libxi", "xorg-libxrandr", "xorg-libxrender", "xorg-libxt", "xorg-libxtst",
+      "zstandard"
+    ],
+    "verdict": "yml 的 235 条 pin **全部装上**（missing=0），额外 37 条是传递依赖闭包。集合关系是 235 ⊂ 272，不是 235 == 272。",
+    "impactOnAcceptance": "ACCEPTANCE L5-4b 的 `condaListCount + pipListCount == 712` 在求解器路径下不可达。要满足它必须先导出 explicit lock（`micromamba list --explicit`）并用 `micromamba create --explicit` 重建；或把判据改成「235 ⊂ installed 且闭包由 explicit lock 钉住」。需 ACCEPTANCE 侧裁决。",
+    "verifiedBy": "python deploy/env-images/render-env.py check-installed deploy/biomni-env/fixed_env.yml <conda-list.json>"
   },
   "condaListCount": null,
   "pipListCount": null,
@@ -86,7 +107,7 @@
     "verdict": "pending — 未产出 final 镜像，无法判定；B0 层实测已把估算从 0.30–0.45 GB 修正到 0.52 GB 独有占盘"
   },
   "measuredStages": {
-    "//": "本次实际建成的层。digest 是**层产物**的 digest，不是 env-biomni 的 digest —— 后者在 final 建成前必须是 null，不许拿它顶上（DESIGN §4.6 机制上不允许并存）。",
+    "//": "本次实际建成的层。digest 是**层产物**的 digest，不是 env-biomni 的 digest —— 后者在 final 建成前必须是 null，不许拿它顶上（DESIGN §4.6 机制上不允许并存）。B1 未打 tag（校验步骤先失败过一次），故 digest=null，只有体积与包数是实测。",
     "base": {
       "tag": "biomni/env-biomni-base:b0-20261205",
       "digest": "sha256:718a18b426bc8cc30add21a65e8d529bffbf9bbead5cd2840f9c81f451ac5ed8",
@@ -98,16 +119,35 @@
       "layerSumBytes": 498059800,
       "builtAt": "2026-12-05T08:45:08Z",
       "host": "gcp-build runner"
+    },
+    "conda": {
+      "tag": null,
+      "digest": null,
+      "sizeBytesInspect": 1215234329,
+      "cumulativeOnDiskBytes": 4710000000,
+      "cumulativeUniqueBytes": 4566000000,
+      "condaLayerOnDiskBytes": 4046000000,
+      "condaListCount": 272,
+      "estimatedLayerBytesPerDesign": 3200000000,
+      "overEstimateRatio": 1.26,
+      "downloadSizeReported": 727000000,
+      "buildDurationSeconds": 526,
+      "builtAt": "2026-12-05T09:31:00Z",
+      "host": "gcp-build runner",
+      "note": "inspect .Size 是 B0+B1 累计镜像的值（Docker 不给单层字节）；condaLayerOnDiskBytes = 4.71 GB 累计 − 0.664 GB B0 累计。"
     }
   },
   "blockers": [
-    "digest=null：`--target final` 未执行。冷构建整条链的峰值需求按 DESIGN §5.2 公式为 20.6 GB，本机运行时 df 实测空闲 17.35 GB（17,349,083,136 B），缺口 ≥3.3 GB；且 B0 实测独有占盘 0.52 GB（估算 0.30–0.45 GB）意味着后续层同样偏上界，真实缺口大于该值。",
-    "sizeBytes=null / layerSizes.{conda,pysci,r,final}=null：对应层未构建，无实测值。拒绝用 DESIGN §2.1 的估算值冒充实测。",
-    "condaListCount/pipListCount=null：需要 `micromamba list -n base --json` 与 `pip list --format=json` 的真实输出，只有 final 层存在时才可得。",
+    "digest=null：`--target final` 未执行。冷构建整条链的峰值需求按 DESIGN §5.2 公式为 20.6 GB，本机运行时 df 实测空闲 17.35 GB（17,349,083,136 B），缺口 ≥3.3 GB；且 B0 实测独有占盘 0.5169 GB（估算 0.30–0.45 GB）、B1 实测 4.046 GB（估算 3.2 GB，**超 1.26 倍**）意味着后续层同样偏上界，真实缺口大于该值。",
+    "体积预算可能撞硬顶（独立于磁盘的第二条风险）：按 B0+B1 的实测/估算比 1.31 外推，DESIGN §2.1 的 13.8 GB 全量估算 → **≈18.1 GB**，正好越过 18 GB 硬顶。是「可能」，因为后几层的比例未必相同；但这意味着 R1-a（全量单镜像 ≤15 GB）的可行性必须在 B2 实测后立刻复判，不能等到 final。若确认超顶，须启用 R1-b 分层方案并成文 docs/env-images/LAYERING.md。",
+    "condaListCount=272 而非 235：求解器给 235 条 pin 额外装了 37 条传递依赖（yml 列出的 235 条一条不少，missing=0）。由此 `L5-4b` 的 `condaListCount + pipListCount == 712` 在求解器路径下**不可达**。要满足它须先导出 explicit lock 再 `micromamba create --explicit`；或由 ACCEPTANCE 侧把判据改成「235 ⊂ installed 且闭包由 explicit lock 钉住」。",
+    "sizeBytes=null / layerSizes.{pysci,r,final}=null：对应层未构建，无实测值。拒绝用 DESIGN §2.1 的估算值冒充实测。",
+    "pipListCount=null：需要 final 层里 `pip list --format=json` 的真实输出。注意 pip 侧同样会有传递依赖闭包（flynt/frozenlist 之类），大概率也不是 477。",
     "assetsManifestSha256=null：`deploy/biomni-assets/ASSETS.lock.json` 尚未落盘（资产线 software-engineer 在产），镜像层不依赖它，但 DESIGN §11 视缺该字段为「不完整」。",
-    "buildLogSha256=null：构建日志未归档到仓库；本次只在 runner 上留 /tmp/b0-err.log，未提交。",
-    "deterministic=null：未按 DESIGN §10.1 G-DET 跑第二遍比对，判定「同 tag 重建是否同 digest」需两次构建。",
+    "buildLogSha256=null：构建日志未归档到仓库；本次只在 runner 上留 /tmp/b1*-err.log，未提交。",
+    "deterministic=null：未按 DESIGN §10.1 G-DET 跑第二遍比对，判定「同 tag 重建是否同 digest」需两次构建。已知不可复现因素：apt 时间戳、micromamba solver 的 build string 选择、pip 元数据。",
     "recordedBy.workflow_run_id=null：本次是直接 ssh 到 runner 手工 `docker build`，未经 GitHub Actions，故无 run id。这不冒充 workflow 产物 —— 它是一次真实构建，但不是 CI 产物。",
-    "runner 无 buildx 插件（`docker buildx` → unknown command，cli-plugins 只有 docker-trust / docker-compose），DESIGN §10.1 的 `docker buildx bake -f deploy/env-images/docker-bake.hcl` 在该宿主上不可执行。已改用多阶段 Dockerfile + `--target`，target 名与 bake 的 5 个 target 一一对应。"
+    "runner 无 buildx 插件（`docker buildx` → unknown command，cli-plugins 只有 docker-trust / docker-compose），DESIGN §10.1 的 `docker buildx bake -f deploy/env-images/docker-bake.hcl` 在该宿主上不可执行。已改用多阶段 Dockerfile + `--target`，target 名与 bake 的 5 个 target 一一对应。",
+    "runner 的 containerd snapshotter 在导出大层时不稳定：首次 `--target conda` 在 `failed to export layer: CreateDiff … failed to commit: rename … no such file or directory` 处失败，原样重跑即通过。属基础设施抖动，不是构建定义的问题；但意味着**大层构建需要重试预算**，不能把第一次失败当成定义错误去改 Dockerfile。"
   ]
 }
