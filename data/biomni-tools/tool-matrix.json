@@ -23,19 +23,19 @@
     "unregistered": 0,
     "native": 21,
     "routed": 234,
-    "runnable": 102,
+    "runnable": 136,
     "runnableUnknown": 5,
     "nativeCallable": 21,
     "planDraftable": 234,
     "testReferenced": 11,
-    "validated": 38,
+    "validated": 42,
     "oracleReceipts": 142,
     "oracleReceiptsStale": 0,
-    "oracleModulesCovered": 20,
+    "oracleModulesCovered": 22,
     "blocked": 234,
-    "workerRoutable": 107,
-    "workerBlocked": 148,
-    "workerRoutedUnblocked": 86,
+    "workerRoutable": 141,
+    "workerBlocked": 114,
+    "workerRoutedUnblocked": 120,
     "workerParamAligned": 255,
     "paramAlignmentAdapters": 17,
     "upstreamFunctionOnlyRegistered": 3,
@@ -378,7 +378,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -394,7 +394,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -406,8 +406,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -520,7 +520,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -536,7 +536,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -548,8 +548,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -558,7 +558,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -574,7 +574,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -586,8 +586,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -634,7 +634,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -650,7 +650,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -662,8 +662,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -748,7 +748,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -764,7 +764,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -776,8 +776,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -786,7 +786,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -802,7 +802,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -814,8 +814,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -850,7 +850,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -866,7 +866,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -878,8 +878,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -888,7 +888,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -904,7 +904,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -916,8 +916,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -926,7 +926,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -942,7 +942,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -954,8 +954,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -964,7 +964,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -980,7 +980,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -992,8 +992,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -1002,7 +1002,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -1018,7 +1018,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -1030,8 +1030,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -1040,7 +1040,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -1056,7 +1056,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -1068,8 +1068,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -1078,7 +1078,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -1094,7 +1094,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -1106,8 +1106,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -1116,7 +1116,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -1132,7 +1132,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -1144,8 +1144,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -1154,7 +1154,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -1170,7 +1170,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -1182,8 +1182,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -1360,7 +1360,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -1376,7 +1376,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -1388,8 +1388,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3273,7 +3273,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3298,7 +3298,7 @@
         "reason": "Routed plan contract is the strict necessary subset (hic_file_path, regulatory_elements_bed); output_dir is injected by the approved runtime."
       },
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3310,8 +3310,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3347,7 +3347,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3364,7 +3364,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3376,8 +3376,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3386,7 +3386,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3418,7 +3418,7 @@
         "reason": "Routed plan contract uses cluster_key instead of upstream cluster and drops data_dir/data_info/data_lake_path/llm/composition; the runtime injects paths and the LLM choice."
       },
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3430,8 +3430,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3495,7 +3495,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3521,7 +3521,7 @@
         "reason": "Routed plan contract omits data_dir; the approved runtime injects the data lake directory."
       },
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3533,8 +3533,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3625,7 +3625,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3657,7 +3657,7 @@
         "reason": "Routed plan contract takes sequence instead of upstream ensembl_gene_ids and drops model_name/layer/save_path/batch_size/max_sequence_length; those are fixed by the approved ESM pipeline."
       },
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3669,8 +3669,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3707,7 +3707,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3724,7 +3724,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3736,8 +3736,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3839,7 +3839,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3856,7 +3856,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3868,8 +3868,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -3878,7 +3878,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -3911,7 +3911,7 @@
         "reason": "Routed plan contract uses sample_files/control_files/output_dir instead of upstream chip_seq_file/control_file/output_name and drops genome_size/q_value; the runtime fixes the peak-calling parameters."
       },
       "oracleReceipt": {
-        "status": "skipped",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -3923,8 +3923,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -4100,7 +4100,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -4116,7 +4116,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -4128,8 +4128,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -4892,8 +4892,8 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -4908,20 +4908,20 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
-          "raises"
+          "exact"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": false,
-        "validated": false
+        "executed": true,
+        "validated": true
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -5006,8 +5006,8 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5022,20 +5022,20 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
-          "raises"
+          "exact"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": false,
-        "validated": false
+        "executed": true,
+        "validated": true
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -5925,8 +5925,8 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5941,20 +5941,20 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
-          "raises"
+          "exact"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": false,
-        "validated": false
+        "executed": true,
+        "validated": true
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -6395,7 +6395,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -6411,7 +6411,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -6423,8 +6423,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -6433,7 +6433,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -6449,7 +6449,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -6461,8 +6461,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -7011,8 +7011,8 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
-      "validated": false,
+      "runnable": true,
+      "validated": true,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -7027,20 +7027,20 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
-          "raises"
+          "exact"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": false,
-        "validated": false
+        "executed": true,
+        "validated": true
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -7163,7 +7163,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -7179,7 +7179,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -7191,8 +7191,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -7315,7 +7315,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -7331,7 +7331,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -7343,8 +7343,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
@@ -7678,7 +7678,7 @@
       "registered": true,
       "kind": "routed",
       "discoverable": false,
-      "runnable": false,
+      "runnable": true,
       "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
@@ -7694,7 +7694,7 @@
       "executionStatus": "static_function_present_not_executed",
       "paramParity": null,
       "oracleReceipt": {
-        "status": "fail",
+        "status": "pass",
         "parityModes": [
           "raises"
         ],
@@ -7706,8 +7706,8 @@
         "executed": false,
         "validated": false
       },
-      "workerRoutable": false,
-      "workerBlocked": true,
+      "workerRoutable": true,
+      "workerBlocked": false,
       "workerParamAligned": true
     },
     {
