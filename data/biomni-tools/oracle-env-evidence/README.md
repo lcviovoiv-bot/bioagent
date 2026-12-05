@@ -27,6 +27,11 @@ HOST_ADDRESS=35.201.147.195 IMAGE='127.0.0.1:5000/biomni-oracle@sha256:eff6cc57�
 `scripts/check-oracle-lock.py` 会断言 `wrapperSha256` 与仓库里那份脚本一致（改了脚本不重跑
 证据，校验就红）。
 
+`image` 块里 `digest` 与 `id` 两个都记：`digest` 是身份（`docker pull <ref>@sha256:…` 用它），
+`id` 是 `docker image inspect --format '{{.Id}}'` —— lock 的 `diskUsage.source` 写的是
+"按 image ID 匹配 `docker system df -v` 的行"，没有 `id` 就说不清那行是怎么对上的。
+两者不保证相等（本线两个 target 上恰好都相等），别互相替代。
+
 * 脚本把 `deploy/biomni-oracle/env-evidence.py` **只读挂载**进容器，用**镜像自带的 python** 执行；
 * 镜像身份（digest）从宿主的 `docker image inspect` 注入 `ORACLE_EVIDENCE_IMAGE_DIGEST` ——
   容器里读不到自己的 manifest digest，硬编一个就是伪造，所以没注入就记 `null`；

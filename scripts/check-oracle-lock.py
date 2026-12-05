@@ -408,6 +408,15 @@ def build_checks() -> list[Check]:
                 f"（证据 {str(generation.get('wrapperSha256'))[:12]}… vs 文件 {wrapper_sha[:12]}…）"
             )
             assert generation.get("command"), f"{name}: 证据里没有 generation.command（别人没法照着重跑）"
+            # image.id 也要对上：lock 的 diskUsage.source 写的是"按 image ID 匹配 df 行"，
+            # 证据里没有 id 就说明不了那条占盘是怎么量的。
+            recorded_id = (report.get("image") or {}).get("id")
+            assert recorded_id == row.get("imageId"), (
+                f"{name}: 证据里的 image.id={recorded_id!r} 与 lock 的 targets.{name}.imageId={row.get('imageId')!r} 不一致"
+            )
+            assert HEX64_RE.match(str(recorded_id or "").replace("sha256:", "")), (
+                f"{name}: image.id 不是 sha256:<64 hex>：{recorded_id!r}"
+            )
             freeze = report.get("pipFreeze") or {}
             assert freeze.get("count") == row["pipFreeze"]["count"], (
                 f"{name}: 证据 freeze 条数 {freeze.get('count')} != lock {row['pipFreeze']['count']}"

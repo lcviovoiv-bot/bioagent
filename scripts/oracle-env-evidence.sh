@@ -59,6 +59,7 @@ docker run --rm \
   -v "${scratch}:/evidence/out" \
   -e ORACLE_EVIDENCE_IMAGE_REF="${IMAGE}" \
   -e ORACLE_EVIDENCE_IMAGE_DIGEST="${digest}" \
+  -e ORACLE_EVIDENCE_IMAGE_ID="${image_id}" \
   -e ORACLE_EVIDENCE_TARGET="${TARGET}" \
   -e ORACLE_EVIDENCE_HOST_ADDRESS="${HOST_ADDRESS:-}" \
   -e ORACLE_EVIDENCE_DOCKER_VERSION="$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unknown)" \

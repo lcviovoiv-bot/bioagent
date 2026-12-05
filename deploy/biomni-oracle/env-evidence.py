@@ -38,8 +38,8 @@ trackpy / pykalman / statsmodels / scikit-image）。注意 `skimage` 是模块�
 `scikit-image` 是发行包名：两者必须都记，否则"缺 scikit-image"会被读成"缺 skimage 模块"
 （反之亦然）。所以每个 label 同时查模块与发行包，两条结果各自留证。
 
-镜像身份从**外部**注入（`ORACLE_EVIDENCE_IMAGE_DIGEST`）：容器里读不到自己的
-manifest digest，硬编一个就是伪造。没注入就如实记 null。
+镜像身份从**外部**注入（`ORACLE_EVIDENCE_IMAGE_DIGEST` / `ORACLE_EVIDENCE_IMAGE_ID`）：
+容器里读不到自己的 manifest digest，硬编一个就是伪造。没注入就如实记 null。
 
 退出码：0 产出报告；2 内部错误。
 """
@@ -178,10 +178,15 @@ def build_report(labels: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         "generatedAt": _utc_now(),
         "generator": {"path": str(Path(__file__).resolve()), "sha256": _self_hash()},
         # 镜像身份**只能**由宿主注入：容器里没有 manifest digest 这个东西。
+        # `id` 是宿主的 `docker image inspect --format '{{.Id}}'`。它和 digest 不一定相等
+        # （本线两个 target 上恰好相等），两个都记：lock 的 `diskUsage.source` 写的是
+        # "按 image ID 匹配 df 行"，没有这个字段，口径与字段就对不上。
         "image": {
             "ref": os.environ.get("ORACLE_EVIDENCE_IMAGE_REF") or None,
             "digest": os.environ.get("ORACLE_EVIDENCE_IMAGE_DIGEST") or None,
+            "id": os.environ.get("ORACLE_EVIDENCE_IMAGE_ID") or None,
             "digestSource": "host: docker image inspect <ref> --format '{{index .RepoDigests 0}}'（容器内不可自证）",
+            "idSource": "host: docker image inspect <ref> --format '{{.Id}}'（判身份用 digest，判 df 行用 id）",
             "targetName": os.environ.get("ORACLE_EVIDENCE_TARGET") or None,
         },
         "python": {

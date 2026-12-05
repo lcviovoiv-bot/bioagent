@@ -151,7 +151,10 @@
         "generatedIn": "同一次 `TARGET=baseline` 构建（classic builder 按 Dockerfile 文件顺序执行所有前置 stage：base → core → final → full → baseline）",
         "cacheHitRebuildSeconds": 1,
         "cacheHitRebuildNote": "11:24:36 → 11:24:37 用 `TARGET=final` 重建一次，全程 Using cache，digest 不变 —— 这证明 Dockerfile 拆层之后 final 可复现，不是靠本地残留层凑出来的新结果。"
-      }
+      },
+      "sizeBytes": 2570000000,
+      "sizeHumanOnDisk": "2.57GB",
+      "sizeBytesNote": "镜像自 diskUsage.sizeBytes（唯一真值来源），只为让按 target 读体积时与顶层同名键一致，勿据此另算。"
     },
     "baseline": {
       "targetName": "baseline",
@@ -247,7 +250,10 @@
       },
       "aptAdditions": [
         "libgl1（opencv-python 的 import 期依赖；final 用 headless wheel，不需要）"
-      ]
+      ],
+      "sizeBytes": 2490000000,
+      "sizeHumanOnDisk": "2.49GB",
+      "sizeBytesNote": "镜像自 diskUsage.sizeBytes（唯一真值来源），只为让按 target 读体积时与顶层同名键一致，勿据此另算。"
     }
   },
   "sizeBytes": 2570000000,
@@ -526,7 +532,7 @@
     "pull by digest": "两个 target 都 `docker pull 127.0.0.1:5000/biomni-oracle@sha256:…` → Status: Image is up to date"
   },
   "buildContext": {
-    "//": "构建上下文的逐文件 sha256（构建上下文 = deploy/biomni-oracle/ 本身，几 KB）。改了任何一个而不重建 = lock 不再描述这个镜像 —— scripts/check-oracle-lock.py 会判红。 哈希按 LF 归一化后的字节计算（Windows CRLF 工作区与 Linux checkout 得到同一个值）。",
+    "//": "构建上下文的逐文件 sha256（构建上下文 = deploy/biomni-oracle/ 本身，几 KB）。改了任何一个而不重建 = lock 不再描述这个镜像 —— scripts/check-oracle-lock.py 会判红。 哈希按 LF 归一化后的字节计算（Windows CRLF 工作区与 Linux checkout 得到同一个值）。 env-evidence.py **不在** files 里：它是工具而非构建输入 —— 生成证据时由 scripts/oracle-env-evidence.sh 只读挂载进容器执行（仓库当前那版），镜像里那份只是构建时的快照副本（见 tooling.embeddedInBaselineAtBuild）。改它不需要重建镜像，所以不该让 buildContext 判红；它的口径由 evidence.generator.sha256 与 generation.wrapperSha256 两处交叉校验承担。",
     "root": "deploy/biomni-oracle",
     "files": {
       "Dockerfile": "9e2cc9457a25ac8a8b951d13d89176d8bf3f360f20e22eafeec13e6cd3b51b8e",
@@ -535,8 +541,21 @@
       "oracle-baseline.txt": "f786c11d2938fc5cd434d6142f6fd395f0b04d0cf3e036a4479c7a1db2220e99",
       "oracle-closure.txt": "924f0a8557bed751244b8108c4c9c79a5e68c8c1e64fde4d7c4ac31dab7d5ce8",
       "oracle-besteffort.txt": "9cbe81738a2cb0972899e77a70356b98bcd75d873b21df35d26cfa214ea6f99c",
-      "probe.py": "c29bd5ce4b55351375f1076437f1fe77fcc077a1032dfb78d998337ece0ffa4c",
-      "env-evidence.py": "efc75fb9529318013227b0550f53082c10b48a14d6d1d5a3e88d3a447ed26d68"
+      "probe.py": "c29bd5ce4b55351375f1076437f1fe77fcc077a1032dfb78d998337ece0ffa4c"
+    },
+    "tooling": {
+      "envEvidence": {
+        "path": "deploy/biomni-oracle/env-evidence.py",
+        "sha256Now": "8e958035cf6c19ecadf366bf1a3758de51e3be7f4067ff49bc7dfd859228808e",
+        "embeddedInBaselineAtBuild": "efc75fb9529318013227b0550f53082c10b48a14d6d1d5a3e88d3a447ed26d68",
+        "embeddedInBaselineBlob": "git show e1459ae7:deploy/biomni-oracle/env-evidence.py | sha256sum（= 上面那个值）",
+        "note": "baseline 镜像内 /opt/oracle/env-evidence.py 是构建时的快照（efc75fb9，只作便捷入口）；实际产出证据的一定是仓库当前版本（挂载执行），其 sha256 记在每份证据的 generator.sha256 里。两者不一致是正常的、也是可见的，不要拿镜像里那份去生成正式证据。"
+      },
+      "wrapper": {
+        "path": "scripts/oracle-env-evidence.sh",
+        "sha256Now": "0b411b91496671e23db9af3e294216d79470feb02470582efb4c7f40d2db2f5f",
+        "note": "与每份证据的 generation.wrapperSha256 交叉校验（check-oracle-lock.py 断言相等）。"
+      }
     }
   },
   "implications": {

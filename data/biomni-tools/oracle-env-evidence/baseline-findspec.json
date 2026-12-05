@@ -210,24 +210,26 @@
       "module": "trackpy"
     }
   },
-  "generatedAt": "2026-12-05T11:42:06Z",
+  "generatedAt": "2026-12-05T11:47:56Z",
   "generation": {
     "command": "HOST_ADDRESS='35.201.147.195' IMAGE='127.0.0.1:5000/biomni-oracle@sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce' TARGET=baseline bash scripts/oracle-env-evidence.sh\n# 等价展开：docker run --rm -v <repo>/deploy/biomni-oracle/env-evidence.py:/evidence/env-evidence.py:ro -v <tmp>:/evidence/out -e ORACLE_EVIDENCE_IMAGE_REF='127.0.0.1:5000/biomni-oracle@sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce' -e ORACLE_EVIDENCE_IMAGE_DIGEST='sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce' -e ORACLE_EVIDENCE_TARGET=baseline --entrypoint python '127.0.0.1:5000/biomni-oracle@sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce' /evidence/env-evidence.py --out /evidence/out/report.json",
     "dockerVersion": "29.1.3",
-    "finishedAt": "2026-12-05T11:42:06Z",
+    "finishedAt": "2026-12-05T11:47:57Z",
     "host": "biomni-a1",
     "hostAddress": "35.201.147.195",
     "where": "容器内（镜像自带 python 执行 env-evidence.py；不在 runner/宿主的 venv 里）",
     "wrapperPath": "scripts/oracle-env-evidence.sh",
-    "wrapperSha256": "cb6ac1d7f54f4f9175e2496c8abf04daf57b914d448a3c166b0b40857c0286b7"
+    "wrapperSha256": "0b411b91496671e23db9af3e294216d79470feb02470582efb4c7f40d2db2f5f"
   },
   "generator": {
     "path": "/evidence/env-evidence.py",
-    "sha256": "efc75fb9529318013227b0550f53082c10b48a14d6d1d5a3e88d3a447ed26d68"
+    "sha256": "8e958035cf6c19ecadf366bf1a3758de51e3be7f4067ff49bc7dfd859228808e"
   },
   "image": {
     "digest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
     "digestSource": "host: docker image inspect <ref> --format '{{index .RepoDigests 0}}'（容器内不可自证）",
+    "id": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
+    "idSource": "host: docker image inspect <ref> --format '{{.Id}}'（判身份用 digest，判 df 行用 id）",
     "ref": "127.0.0.1:5000/biomni-oracle@sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
     "targetName": "baseline"
   },
