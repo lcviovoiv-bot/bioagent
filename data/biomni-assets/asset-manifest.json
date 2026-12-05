@@ -4,6 +4,7 @@
   "asset_root_default": "D:/biomni-assets",
   "hf_endpoint_default": "https://hf-mirror.com",
   "notes_on_endpoints": "huggingface.co 在本机被 DNS 投毒（解析到 2a03:2880:* / 208.43.237.140，握手失败），因此所有 HF 资产统一走 hf-mirror.com。zenodo.org 在本机网络层不可达（DNS 失败；直连 CERN IP 188.185.42.113 的 443 握手失败、80 返回代理 502）。cf.10xgenomics.com 与 www.10xgenomics.com 返回 403。www.synapse.org 返回 403 且需 SYNAPSE_AUTH_TOKEN。",
+  "status_semantics": "本文件的 status（verified/blocked/pending/failed）只回答「本条**列出的 artifact** 是否全部落盘并校验通过」，不回答「资产本体是否已复制」。对 external_service 组尤其如此：addgene/biomart 上游是实时服务（DESIGN §9.4 只留端点契约），archs4 只落了 42 KB 可达性快照而非 30 GB .h5 本体，cell_ranger 是 403 凭证阻塞——这些在 manifest 里因「列出的字节都到了」可能显示 verified/pending，但**资产级复制判定以 ASSETS.lock.json#status 为准**（它会按 delegated/blocked 重新裁定）。读「资产有没有复制齐」请看 lock，不要看本文件的 status。",
   "replication_policy": {
     "one_serialization_per_model": "同一权重的多种冗余序列化只取一种（例如 ESM-2 只取 model.safetensors，不取 pytorch_model.bin / tf_model.h5）。",
     "no_fake_hash": "sha256 只用两种来源：(a) 上游公开发布的哈希（HF LFS oid / anaconda.org 的 sha256 字段）；(b) 本机下载后实测。verify_basis 字段写明本条属于哪种。",
