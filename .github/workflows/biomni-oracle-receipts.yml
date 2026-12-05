@@ -69,13 +69,25 @@ jobs:
             echo "::error::空闲磁盘不足：需要 ${{ inputs.min_free_gb }}G，实测 ${free_gb}G。先清理 runner 再重跑，别把失败伪装成收据问题。"
             exit 1
           fi
-          python3 -VV
-          python3 -c "import sys; assert sys.version_info[:2]==(3,12), sys.version"
+          python3 -VV || true
+          # 2026-12-05 实测：PATH 里的 `python3` 是 3.10.12（3.12 只有 `python3.12`）。
+          # 用 3.10 建 venv 会让 scipy==1.17.1（Requires-Python>=3.11）解析失败，
+          # pip 静默回退 cp310 轮子，收据录制就变成一次「环境错误」而不是能力记录。
+          # 这里显式探测 3.12，找不到就 ::error:: 退出，绝不降级。
+          if ! PY312="$(command -v python3.12)"; then
+            echo "::error::gcp-build runner 上找不到 python3.12（本机 PATH 的 python3 是 $(command -v python3 || echo '<none>') $(python3 -V 2>&1 || true)）。收据录制要求 CPython 3.12：请在自托管镜像里装上 3.12 后重跑。"
+            exit 1
+          fi
+          echo "PY312=$PY312" >> "$GITHUB_ENV"
+          "$PY312" -VV
+          "$PY312" -c "import sys; assert sys.version_info[:2]==(3,12), f'需要 CPython 3.12，实测 {sys.version}'"
 
       - name: Build pinned oracle venv
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/oracle"
+          "$PY312" -m venv "$RUNNER_TEMP/oracle"
+          # venv 继承 PY312，再断言一次：收据里的 environment.python 就是这条实测值。
+          "$RUNNER_TEMP/oracle/bin/python" -c "import sys; assert sys.version_info[:2]==(3,12), f'venv 需要 3.12，实测 {sys.version}'"
           "$RUNNER_TEMP/oracle/bin/python" -m pip install -q --disable-pip-version-check -U pip setuptools wheel
           echo "$RUNNER_TEMP/oracle/bin" >> "$GITHUB_PATH"
 
