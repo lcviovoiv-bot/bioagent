@@ -1,5 +1,14 @@
 # 回滚上一版
 
+> **现状（2026-12-05 实测）：本文描述的是 `build-and-ship.sh` / `activate-release.sh` 那条链。**
+> 一键发版路径（`release-gcp.sh` → `prod-apply.sh`）**不产出**本文要求的
+> `releases/previous-release/{.next,node_modules,source-sha}`，它只留
+> `releases/pre-<short>-<ts>/`（`.next` + `source-sha` + `node_modules` 软链）。
+> 因此在一键路径上直接跑 `rollback-release.sh` 会在 `activate-release.sh:242`
+> 因为「没有完整的上一版源码、依赖和产物」而 die，**即使**手工补齐，`:181` 的
+> `git diff --quiet HEAD` 也会因为 app 目录是 tar 覆盖解压（`.git` 从不更新）而必然失败。
+> 一键路径能做的回退只有 `.next` + 数据库，命令见 `README.md` 的「回滚」一节。
+
 云主机不跑 `next build`。回滚切换已保留的 Git 源码、Node 依赖、`.next` 和发布标识。
 
 ## 发版时记下什么

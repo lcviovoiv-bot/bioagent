@@ -40,7 +40,11 @@
 #                          skip    = 完全不碰 worker / broker
 #   DB_PUSH              1 = 允许跑一次不带 --accept-data-loss 的 prisma db push，默认 0
 #   CHOWN_SCOPE          app | next，默认 app
-#   ALLOW_DEP_DRIFT      1 = 允许 package.json / package-lock.json 与线上不一致，默认 0
+#   ALLOW_DEP_DRIFT      1 = 允许依赖键（dependencies/devDependencies/optionalDependencies）
+#                        或 package-lock.json 与线上不一致，默认 0。
+#                        漂移判定只看这三个依赖键的规范化 sha + lock 整文件 sha，
+#                        scripts / version 这类非依赖字段变化不算漂移。
+#                        注意：放行不等于装依赖 —— 本脚本永远不跑 npm ci。
 #   ALLOW_MISSING_PRUNE  1 = 允许缺 prune-deleted-<SHORT>.sh，默认 0
 #   HTTP_LOCAL_RETRIES   本机 HTTP 复核重试次数，默认 12
 #   HTTP_LOCAL_SLEEP     每次间隔秒数，默认 5
@@ -88,9 +92,13 @@ emergency_stop() {
 
 rollback_hint() {
   cat >&2 <<EOF
-回滚（人工执行，本脚本不会自动回滚）：
-  sudo rsync -a --delete --exclude '/cache/' ${ROLLBACK_POINT:-<回滚点未创建>}/ ${APP:-/opt/biomni/app}/.next/
+回滚（人工执行，本脚本不会自动回滚；只能回退 .next，node_modules 不随版本切换）：
+  # 回滚点里的 source-sha 是这个 .next 对应的源码版本
+  sudo rsync -a --delete --exclude '/cache/' --exclude '/node_modules' --exclude '/source-sha' \\
+    ${ROLLBACK_POINT:-<回滚点未创建>}/ ${APP:-/opt/biomni/app}/.next/
   sudo chown -R ${RUN_USER:-biomni}:${RUN_USER:-biomni} ${APP:-/opt/biomni/app}/.next
+  # 版本戳要一起改回 source-sha，否则 VERSION 与实际产物不符（prod-smoke 会红）
+  sudo cat ${ROLLBACK_POINT:-<回滚点未创建>}/source-sha > ${APP:-/opt/biomni/app}/VERSION 2>/dev/null || true
   sudo systemctl start ${SVC_WEB:-biomni}
   # 库回滚（仅当本次改了库）：${DB_BACKUP:-<未备份>}，先停服再还原，见 SKILL.md §3
 EOF
@@ -161,6 +169,36 @@ tar_member_sha() {
 file_sha() {
   local f="$1"
   if [ -f "$f" ]; then sha256sum "$f" | cut -d' ' -f1; else printf 'absent'; fi
+}
+
+# P0-3(b)：依赖键的规范化 sha。
+# 只取 dependencies / devDependencies / optionalDependencies 三个键，键名排序后
+# 序列化再取 sha256 前 16 位 —— scripts、version 这类非依赖字段变化不计入。
+# stdin 收 package.json 内容；解析器优先 node（跑 Next 的机器必然有），其次 python3。
+# 两者都没有时返回非 0，调用方降级为整文件 sha 比较。
+dep_keys_sha() {
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+      const fs=require("fs"),crypto=require("crypto");
+      let j; try { j=JSON.parse(fs.readFileSync(0,"utf8")); } catch(e) { process.exit(3); }
+      const norm=o=>JSON.stringify(Object.keys(o||{}).sort().reduce((a,k)=>(a[k]=o[k],a),{}));
+      const sha=s=>crypto.createHash("sha256").update(s).digest("hex").slice(0,16);
+      process.stdout.write(["dependencies","devDependencies","optionalDependencies"]
+        .map(k=>k+"="+sha(norm(j[k]))).join(" "));
+    ' 2>/dev/null && return 0
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import sys, json, hashlib
+j = json.load(sys.stdin)
+def sha(o):
+    s = json.dumps({k: o[k] for k in sorted(o)}, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(s.encode()).hexdigest()[:16]
+sys.stdout.write(" ".join(k + "=" + sha(j.get(k) or {})
+                 for k in ("dependencies", "devDependencies", "optionalDependencies")))
+' 2>/dev/null && return 0
+  fi
+  return 1
 }
 
 verify_http_local() {
@@ -327,24 +365,53 @@ LOCK_DISK="$(file_sha "$APP/package-lock.json")"
 SCHEMA_DISK="$(file_sha "$APP/prisma/schema.prisma")"
 
 DEP_DRIFT=0
-if [ "$PKG_TAR" != "$PKG_DISK" ]; then DEP_DRIFT=1; fi
+# P0-3(b)：漂移判定从「package.json 整文件 sha」改成
+# 「三个依赖键的规范化 sha + package-lock.json 整文件 sha」。
+# 旧写法下 #842 只加了一个 npm script（guard:biomni-bootstrap）就让整文件 sha 变了，
+# 依赖一个都没动却 DEP_DRIFT=1 → exit 5，连带把 DRY_RUN 一起卡死（这段在 DRY_RUN 之前），
+# 日志里还看不到「依赖漂移」四个字。现在只改 scripts / version 不再算漂移，
+# 依赖真的变了、或 lock 变了仍然拦。
+PKG_KEYS_TAR=""
+PKG_KEYS_DISK=""
+# 先把产物里的 package.json 落到临时文件再解析：避免 tar 管道喂给解释器时
+# 在管道关闭 / pipefail 上出岔子（宁可多一次落盘，也不要静默降级）。
+# 成员名两种都试：打包端可能写成 package.json 也可能写成 ./package.json。
+DEP_PKG_TMP="/tmp/bg-pkg-$SHORT-$TS.json"
+for m in package.json ./package.json; do
+  if tar -xzOf "$SRC_TAR" "$m" > "$DEP_PKG_TMP" 2>/dev/null && [ -s "$DEP_PKG_TMP" ]; then
+    PKG_KEYS_TAR="$(dep_keys_sha < "$DEP_PKG_TMP" 2>/dev/null || true)"
+    break
+  fi
+done
+rm -f -- "$DEP_PKG_TMP" 2>/dev/null || true
+PKG_KEYS_DISK="$(dep_keys_sha < "$APP/package.json" 2>/dev/null || true)"
+
+if [ -n "$PKG_KEYS_TAR" ] && [ -n "$PKG_KEYS_DISK" ]; then
+  log "DEP_CHECK package.json keys(tar)  $PKG_KEYS_TAR"
+  log "DEP_CHECK package.json keys(disk) $PKG_KEYS_DISK"
+  [ "$PKG_KEYS_TAR" = "$PKG_KEYS_DISK" ] || DEP_DRIFT=1
+else
+  warn "拿不到依赖键 sha（node / python3 都不可用，或 package.json 缺失）—— 降级为整文件 sha 比较，script 变更可能误报"
+  log "DEP_CHECK package.json whole(tar)=${PKG_TAR:-absent} whole(disk)=$PKG_DISK"
+  [ "$PKG_TAR" = "$PKG_DISK" ] || DEP_DRIFT=1
+fi
 if [ "$LOCK_TAR" != "$LOCK_DISK" ]; then DEP_DRIFT=1; fi
-log "DEP_CHECK package.json tar=${PKG_TAR:-absent} disk=$PKG_DISK"
 log "DEP_CHECK package-lock.json tar=${LOCK_TAR:-absent} disk=$LOCK_DISK"
 log "DEP_CHECK prisma/schema.prisma tar=${SCHEMA_TAR:-absent} disk=$SCHEMA_DISK"
 
 if [ "$DEP_DRIFT" = "1" ]; then
   if [ "$ALLOW_DEP_DRIFT" = "1" ]; then
-    warn "package.json / package-lock.json 与线上不一致（ALLOW_DEP_DRIFT=1 已放行）"
+    warn "package.json 的依赖键 / package-lock.json 与线上不一致（ALLOW_DEP_DRIFT=1 已放行）"
     warn "产机是 2G 内存，本脚本不会跑 npm ci；请确认 node_modules 已单独就位"
+    warn "注意：$SVC_WORKER / $SVC_BROKER 用的那份 $APP/node_modules 本脚本不更新"
   else
-    echo "BLOCKER: package.json / package-lock.json 与线上不一致。" >&2
+    echo "BLOCKER: package.json 的依赖键 / package-lock.json 与线上不一致（DEP_DRIFT=1）。" >&2
     echo "         产机 2G 内存不能跑 npm ci（SKILL.md §0.1），本脚本不做依赖安装。" >&2
     echo "         请先在产机外准备好 node_modules，或设 ALLOW_DEP_DRIFT=1 明确放行。" >&2
     exit 5
   fi
 else
-  log "DEP_DRIFT=no（依赖未变，无需 npm ci）"
+  log "DEP_DRIFT=no（依赖键与 lock 均未变，无需 npm ci）"
 fi
 
 NEED_PRISMA=0
@@ -373,7 +440,7 @@ if [ "$DRY_RUN" = "1" ]; then
   cat <<EOF
 计划：
   1. 库备份      -> $BACKUPS_DIR/pre-deploy-$TS.db.gz
-  2. 回滚点      -> $RELEASES_DIR/pre-$SHORT-$TS   （cp -a $APP/.next）
+  2. 回滚点      -> $RELEASES_DIR/pre-$SHORT-$TS   （cp -a $APP/.next + source-sha + node_modules 软链）
   3. 停服        -> $SVC_WEB（WORKER_MODE=$WORKER_MODE，另含 $SVC_WORKER / $SVC_BROKER）
   4. 解压源码    -> $SRC_TAR 覆盖式解压到 $APP（保留 .env / $ENV_FILE / prisma/*.db*）
   5. 落位产物    -> $NEXT_TAR 解到临时目录，断言 0 软链，
@@ -422,7 +489,25 @@ log "PRESERVED=$PRESERVE"
 if [ -d "$APP/.next" ]; then
   ROLLBACK_POINT="$RELEASES_DIR/pre-$SHORT-$TS"
   cp -a "$APP/.next" "$ROLLBACK_POINT"
+  # P0-5：让「至少能手工回退」这条路有据可依。
+  #   source-sha   —— 这个回滚点对应的源码版本（此刻 $APP/VERSION 还是旧值）
+  #   node_modules —— 软链到产机上唯一那份。故意不拷：2G 内存装不了依赖，
+  #                   也不能为了回滚点再占一份约 1G 的空间。
+  # 注意：这**不是** activate-release.sh:242 要求的 previous-release 格式
+  #   （那里要求 .next / node_modules / source-sha 三者齐全，且 rollback 前还会
+  #    `git diff --quiet HEAD`，而本路径的 app 目录是 tar 覆盖解压、永不更新 .git，
+  #    所以永远「有 tracked 改动」）。完整回滚仍然不可用，见 README 的回滚一节。
+  PRE_SHA_FOR_ROLLBACK="$(cat "$APP/VERSION" 2>/dev/null | tr -d '\r\n' || true)"
+  if [ -n "$PRE_SHA_FOR_ROLLBACK" ]; then
+    printf '%s\n' "$PRE_SHA_FOR_ROLLBACK" > "$ROLLBACK_POINT/source-sha"
+  fi
+  if [ -d "$APP/node_modules" ]; then
+    ln -sfn "$APP/node_modules" "$ROLLBACK_POINT/node_modules" 2>/dev/null \
+      || warn "回滚点 node_modules 软链创建失败（只是回滚点少一个指针，不影响本次发布）"
+  fi
   log "ROLLBACK_POINT=$ROLLBACK_POINT"
+  log "ROLLBACK_POINT_SOURCE_SHA=${PRE_SHA_FOR_ROLLBACK:-unknown}"
+  log "ROLLBACK_POINT_NODE_MODULES=$(if [ -d "$APP/node_modules" ]; then echo 'symlink(产机唯一那份，不随版本切换)'; else echo absent; fi)"
 else
   warn "没有 $APP/.next，跳过回滚点（首次发版？）"
 fi

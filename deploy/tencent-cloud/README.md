@@ -280,8 +280,47 @@ node deploy/tencent-cloud/release-provenance.mjs verify
 
 ## 回滚
 
-上一版 `.next`、git SHA 和产物摘要的记录，以及一条命令回滚，见 [`ROLLBACK.md`](ROLLBACK.md)。
+**当前状态（2026-12-05 实测）：一键发版路径没有可用的「一条命令回滚」。**
+
+`release-gcp.sh` → `prod-apply.sh` 这条路只产出 `releases/pre-<short>-<ts>/`，内容是本次切换前的
+`.next`，外加 `source-sha`（这个回滚点对应的源码版本）和一个指向产机唯一那份 `node_modules`
+的软链。它**不产出** `rollback-release.sh` → `activate-release.sh rollback` 要求的
+`releases/previous-release/{.next,node_modules,source-sha}`：
+
+- `activate-release.sh:242` 要求 `.next`、`node_modules`、`source-sha` 三者齐全，而一键路径只保留 `.next`；
+- 即使补齐，`activate-release.sh:181` 还会在切服前跑 `git diff --quiet HEAD`；一键路径是 `tar`
+  覆盖式解压、从不更新 `app/.git`，工作区永远「有 tracked 改动」，于是在停服之前就 die。
+
+所以现在能说清楚的是：
+
+| | 能不能退 |
+|---|---|
+| `.next` | 能。用回滚点 rsync 回去（命令见下） |
+| 数据库 | 能。`/opt/biomni/backups/pre-deploy-*.db.gz`，先停服再还原 |
+| `node_modules` | **不能**。产机上只有一份，本路径从不更新也从不切换它；`package-lock.json` 变了以后，回退 `.next` 不会把依赖退回去 |
+| `releases/previous-release` | **不存在**。这个格式在一键路径上从未被创建过 |
+
+`ROLLBACK.md` 描述的是另一条链（`build-and-ship.sh` / `activate-release.sh` 的候选 worktree +
+依赖整体切换），不是一键路径。那条链的说明可以看，但别以为一键路径也有同样能力。
+
+手工回退 `.next`（发版失败后最常用的一条）：
 
 ```bash
-sudo bash /opt/biomni/app/deploy/tencent-cloud/rollback-release.sh
+RP=$(ls -d /opt/biomni/releases/pre-* | tail -1)
+sudo cat "$RP/source-sha"     # 这个回滚点对应的源码版本
+sudo rsync -a --delete --exclude '/cache/' --exclude '/node_modules' --exclude '/source-sha' \
+  "$RP/" /opt/biomni/app/.next/
+sudo chown -R biomni:biomni /opt/biomni/app/.next
+sudo cp "$RP/source-sha" /opt/biomni/app/VERSION
+sudo systemctl start biomni
 ```
+
+发版前额外做一次兜底快照（`prod-apply.sh` 的失败提示里也是这两条）：
+
+```bash
+sudo cp -a /opt/biomni/app/.next "/opt/biomni/releases/manual-$(date +%Y%m%d-%H%M%S)"
+sudo gzip -c /opt/biomni/app/prisma/dev.db > "/opt/biomni/backups/pre-manual-$(date +%Y%m%d-%H%M%S).db.gz"
+```
+
+> 补齐 `previous-release` 格式（让 `rollback-release.sh` 真能用）是结构性改动，需要在产机上演练，
+> 没有演练不上台。见 `ROLLBACK.md` 的现状说明。

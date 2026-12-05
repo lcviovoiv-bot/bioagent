@@ -24,6 +24,9 @@
 # 必须在有完整历史的一端跑：GCP 构建树是浅克隆，`git diff PREV..FULL` 会算成空的或者错的。
 # 本脚本会显式拒绝浅克隆。
 #
+# PREV == FULL（重放）：不报错。这是 release-gcp.sh 用来「修复半截发布」的入口，
+# 此时删除集为空，脚本打印 SAME_SHA_REPLAY 并提示先看 prod-smoke 的结果。
+#
 # 环境变量：
 #   REPO                 必填，git 仓库路径（必须同时含 PREV 与 FULL 两个提交）
 #   SHIP                 必填，产物目录（deleted-*.txt / prune-deleted-*.sh 写这里）
@@ -64,7 +67,20 @@ PREV="$3"
 [[ "$FULL"  =~ ^[0-9a-f]{40}$ ]] || die "FULL 必须是 40 位小写十六进制，拿到 '$FULL'" 2
 [[ "$PREV"  =~ ^[0-9a-f]{40}$ ]] || die "PREV 必须是 40 位小写十六进制，拿到 '$PREV'" 2
 [ "${FULL:0:8}" = "$SHORT" ] || die "SHORT($SHORT) 不是 FULL 的前 8 位(${FULL:0:8})" 2
-[ "$FULL" != "$PREV" ] || die "PREV 与 FULL 相同（$FULL），没有删除集可算" 2
+
+# P0-4：PREV == FULL 不是错误，而是「重放」——release-gcp.sh:67 明确写了这种用法
+# 用于修复半截发布。旧实现在这里 die 2，于是「唯一被设计为修复半截发布的入口」
+# 恰好在真正需要它的时候必然拒绝执行。
+# 现在的语义：不 die，删除集为空（PREV..FULL 的 diff 本来就是空的），
+# 并显式打印 SAME_SHA_REPLAY，把「产机可能已是半截状态」的风险讲清楚。
+SAME_SHA=0
+if [ "$FULL" = "$PREV" ]; then
+  SAME_SHA=1
+  note "SAME_SHA_REPLAY PREV==FULL（$FULL）—— 按「重放修复半截发布」处理，删除集为空"
+  note "产机 VERSION 已经是这个 SHA（release-gcp.sh 阶段 0 的 PREV 就是从产机 VERSION 读的）"
+  note "如果上一次发布是在落位 / prune / 起服中途失败的，产机可能已经是半截状态；"
+  note "重放之前先看 prod-smoke 的结果（或手工核对 .next/BUILD_ID 与 node_modules），再决定要不要重放"
+fi
 
 REPO="${REPO:-}"
 SHIP="${SHIP:-}"
@@ -188,7 +204,8 @@ OUT_SH="$SHIP/prune-deleted-$SHORT.sh"
 if [ -s "$SAFE_LIST" ]; then
   cat "$SAFE_LIST" > "$OUT_TXT"
 fi
-SAFE_N="$(grep -c . "$OUT_TXT" 2>/dev/null || echo 0)"
+SAFE_N="$(grep -c . "$OUT_TXT" 2>/dev/null || true)"
+SAFE_N="${SAFE_N:-0}"
 
 # ---------------------------------------------------------------------------
 # 4. 写 prune-deleted-<SHORT>.sh
@@ -328,4 +345,5 @@ note "RAW_DELETED=$RAW_N  DENYLISTED=$DENY_N  UNSAFE=$UNSAFE_N  KEPT=$SAFE_N"
 echo "DELETED_FILE=$OUT_TXT"
 echo "PRUNE_SCRIPT=$OUT_SH"
 echo "PRUNE_GENERATED deleted=$SAFE_N raw=$RAW_N denylisted=$DENY_N unsafe=$UNSAFE_N"
+if [ "$SAME_SHA" = "1" ]; then echo "SAME_SHA_REPLAY=1（删除集按空处理，这是重放不是升级）"; fi
 exit 0
