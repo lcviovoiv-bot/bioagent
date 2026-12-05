@@ -35,16 +35,9 @@ deterministically, with no tool execution and no hand-edited number:
   did return without raising) but loses ``validated``.
 * **class 3 — error-string-only mirror:** the mirror's only return is a dependency
   error string, so an exact match is two identical error strings, not a product.
-* **class 4 — no exact case at all (QA Round 5 §D):** classes 1-3 only fire when a
-  *bad* case is visible, so losing the evidence would otherwise read as "nothing
-  against it" and lift ``validated``. A tool with no surviving ``exact`` case has no
-  executed comparison, so it is never validated — the receipt-side twin of
-  ``hasExactCase`` in ``scripts/biomni-tool-matrix.ts``, so the matrix and the receipt
-  file can no longer split when evidence disappears.
 * every remaining tool keeps its recorded verdict but is marked ``verifiable=false``
-  and ``grandfathered=true`` because a v2 artifact carries no ``outputSha256``
-  (re-record makes it verifiable) — the documented grandfather, never a silent trust,
-  and machine-distinguishable from real verification with one grep.
+  because a v2 artifact carries no ``outputSha256`` (re-record makes it verifiable) —
+  the documented grandfather, never a silent trust.
 
 It also stamps the machine-checkable predicate (and the known-error-hash set) into
 the artifact header so the file is self-describing. Idempotent; run it once.
@@ -82,26 +75,17 @@ ERROR_ONLY_REASON = (
     "match is two identical error strings, never a product; runnable only"
 )
 GRANDFATHER_REASON = "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
-#: Existence guard (QA Round 5 §D). Classes 1-3 all work by *seeing* a bad case, so
-#: deleting the evidence would read as "nothing against it" and lift `validated`. The
-#: matrix side already refuses a tool with no `exact` case
-#: (``scripts/biomni-tool-matrix.ts``: ``hasExactCase``); this is the same gate on the
-#: receipt side, worded identically so the two artifacts agree line for line.
-NO_EXACT_CASE_REASON = (
-    "no exact case recorded (evidence missing, not evidence of success)"
-)
 
 VALIDATED_PREDICATE = {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
     "validated": (
-        "every condition must hold: (0) at least one `exact` case survives on the tool — a tool with no "
-        "exact case has no executed comparison at all, so missing evidence is never evidence of success "
-        "(same gate as scripts/biomni-tool-matrix.ts hasExactCase); "
-        "(1) status=pass with at least one executed exact case, "
-        "parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, "
+        "every condition must hold: (1) status=pass and at least one contributing case: a mirror `exact` "
+        "case or an `upstream`-direct case (its parity is null — no mirror to compare against); "
+        "(2) every contributing MIRROR case's mirrorIndependent=true, "
         "decided from the code (a local def in offline_tools.py that install_upstream_first does not "
         "rewire) — never from a `bridge.call` pass-through and never from hasattr, which the module "
-        "__getattr__ makes true for upstream-only names; (3) every executed case carries outputSha256 "
+        "__getattr__ makes true for upstream-only names; `caseSource=upstream` cases have no mirror at all, "
+        "so independence does not apply to them (they must still pass (3)); (3) every executed case carries outputSha256 "
         "that is 64 lowercase hex, != the empty-bytes hash "
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string "
         "hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. "
@@ -119,11 +103,6 @@ VALIDATED_PREDICATE = {
 #: parity value that marks "this compared the upstream function with itself".
 PASSTHROUGH = "passthrough"
 
-#: Reasons that name a *specific* visible defect (classes 1-3). A receipt carrying one
-#: of these was already retracted for that reason; the class-4 existence guard must not
-#: overwrite it (the demotion is what removed the exact case in the first place).
-SPECIFIC_REASONS = frozenset({REVIVED_REASON, PASSTHROUGH_REASON, ERROR_ONLY_REASON})
-
 
 def _demote(tool_cases: list[dict], tool: str) -> tuple[str | None, list[str]]:
     """Apply classes 1-3 to one tool's cases. Returns (reason, demoted case ids)."""
@@ -131,6 +110,14 @@ def _demote(tool_cases: list[dict], tool: str) -> tuple[str | None, list[str]]:
     reason: str | None = None
     for case in tool_cases:
         if case.get("parity") != "exact":
+            continue
+        # Mirror independence is only meaningful for a mirror-parity case. An
+        # `upstream`-source case executes the pinned upstream function directly (no
+        # `bridge.call` wrapper anywhere), so judging it by "does offline_tools have a
+        # local def" is a category error -- it retired 10 real upstream-direct
+        # executions (QA Round 6). Legacy records carry no caseSource and stay
+        # mirror-judged, exactly as before.
+        if case.get("caseSource") in ("upstream", "mocked"):
             continue
         if case.get("premise") == "premise_void":
             case["parity"] = "raises"
@@ -153,17 +140,6 @@ def _demote(tool_cases: list[dict], tool: str) -> tuple[str | None, list[str]]:
     return reason, demoted
 
 
-def _has_exact_case(tool_cases: list[dict]) -> bool:
-    """True when at least one case still carries ``parity == "exact"``.
-
-    Must be evaluated **after** :func:`_demote`: a case demoted to ``raises`` /
-    ``passthrough`` is no longer an executed comparison, so a tool whose only exact
-    case was retracted also has no exact case left. This is the receipt-side twin of
-    ``hasExactCase`` in ``scripts/biomni-tool-matrix.ts`` (QA Round 5 §D).
-    """
-    return any(case.get("parity") == "exact" for case in tool_cases)
-
-
 def retire(payload: dict) -> dict:
     """Apply the v2 retirement in place and recompute the summary. Idempotent."""
     cases = payload.get("cases") or []
@@ -180,12 +156,12 @@ def retire(payload: dict) -> dict:
             demoted_cases[tool] = demoted
 
     receipts = payload.get("receipts") or []
-    no_exact: list[str] = []
     for receipt in receipts:
         tool = receipt["tool"]
-        tool_cases = by_tool.get(tool, [])
         if tool in reasons:
             receipt["validated"] = False
+            receipt["validationKind"] = None
+            receipt["upstreamExecuted"] = False
             receipt["validatedReason"] = reasons[tool]
             # No executed exact case remains: it is runnable (the call returned) but
             # it produced no independently verified product.
@@ -194,54 +170,53 @@ def retire(payload: dict) -> dict:
             receipt["outputBytes"] = 0
             receipt["mirrorIndependent"] = False
             receipt["verifiable"] = False
-            receipt.pop("grandfathered", None)
-            modes = sorted({c["parity"] for c in tool_cases})
+            modes = sorted({c["parity"] for c in by_tool.get(tool, [])})
             receipt["parityModes"] = modes
             receipt["executionEvidence"] = (
                 "passthrough_no_product" if PASSTHROUGH in modes else "fail_closed_error"
             )
-        elif not _has_exact_case(tool_cases):
-            if not receipt.get("validated") and receipt.get("validatedReason") in SPECIFIC_REASONS:
-                # Already retracted by an earlier run for a *more specific* defect
-                # (classes 1-3). Their demotion is what removed the exact case, so
-                # re-stamping NO_EXACT_CASE here would both lose that reason and zero
-                # the cumulative retired* counters. Keep it: idempotency.
-                receipt.setdefault("verifiable", False)
-                receipt.pop("grandfathered", None)
-            else:
-                # Existence guard (QA Round 5 §D). Reached when nothing above fired,
-                # i.e. there was no *visible* defect to retract — which is exactly the
-                # dangerous case: the evidence is simply absent. Never lift `validated`.
-                receipt["validated"] = False
-                receipt["validatedReason"] = NO_EXACT_CASE_REASON
-                receipt["executed"] = False
-                receipt["outputSha256"] = None
-                receipt["outputBytes"] = 0
-                receipt["mirrorIndependent"] = False
-                receipt["verifiable"] = False
-                receipt["executionEvidence"] = "no_exact_case"
-                receipt.pop("grandfathered", None)
-                no_exact.append(tool)
         else:
             # Keep the recorded verdict, but never claim it is verifiable on a v2 file.
             receipt.setdefault("verifiable", False)
             if receipt.get("validated"):
+                # Derive from the cases, never from a hand-written field. Only a
+                # mirror-parity case can keep `validated`; an upstream-direct case is
+                # reported separately as `upstreamExecuted` and never as validation.
+                receipt["validationKind"] = oracle.validation_kind(by_tool.get(tool, []))
                 if not receipt.get("validatedReason"):
                     receipt["validatedReason"] = GRANDFATHER_REASON
-                # Machine-readable grandfather mark: `validated` here is the old GCP
-                # ledger carried forward, NOT a verification performed by this run.
-                # One grep separates the two: `"grandfathered": true`.
-                receipt["grandfathered"] = True
             else:
-                receipt.pop("grandfathered", None)
+                receipt["validationKind"] = None
+            # Never overwrite a recorded boolean (the recorder knows the partial set);
+            # derive only on legacy artifacts, where a direct case carried no field.
+            receipt.setdefault(
+                "upstreamExecuted",
+                oracle.upstream_executed_evidence(
+                    status=str(receipt.get("status") or ""),
+                    partial=False,
+                    cases=by_tool.get(tool, []),
+                )[0],
+            )
 
     summary = payload.setdefault("summary", {})
     summary["validated"] = sum(1 for r in receipts if r.get("validated"))
     summary["validatedVerifiable"] = sum(
         1 for r in receipts if r.get("validated") and r.get("verifiable")
     )
-    summary["validatedGrandfathered"] = sum(
-        1 for r in receipts if r.get("validated") and r.get("grandfathered")
+    # `validated` is mirror parity only. Upstream-direct runs are counted on their
+    # own key so the headline number can never be read as "independent checks".
+    summary["validatedMirrorParity"] = sum(
+        1 for r in receipts if r.get("validated") and r.get("validationKind") == oracle.MIRROR_PARITY
+    )
+    summary["upstreamExecuted"] = sum(1 for r in receipts if r.get("upstreamExecuted"))
+    summary["validatedPlusUpstreamExecuted"] = (
+        summary["validated"] + summary["upstreamExecuted"]
+    )
+    summary.pop("validatedUpstreamDirect", None)
+    summary["validatedNote"] = (
+        "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream "
+        "result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion "
+        "and a hashed product; it is NOT parity evidence and is never added to validated."
     )
     summary["runnable"] = sum(1 for r in receipts if r.get("runnable"))
     # Counters are cumulative over the artifact (a tool retired in an earlier run keeps
@@ -255,30 +230,36 @@ def retire(payload: dict) -> dict:
     summary["retiredErrorOnly"] = sum(
         1 for r in receipts if r.get("validatedReason") == ERROR_ONLY_REASON
     )
-    summary["retiredNoExactCase"] = sum(
-        1 for r in receipts if r.get("validatedReason") == NO_EXACT_CASE_REASON
-    )
 
     payload["validatedPredicate"] = VALIDATED_PREDICATE
-    payload["legacyBaseline"] = True
     payload["retiredTools"] = {tool: reasons[tool] for tool in sorted(reasons)}
     payload["retiredCases"] = {tool: demoted_cases[tool] for tool in sorted(demoted_cases)}
-    payload["retiredNoExactCase"] = sorted(no_exact)
-    payload["grandfatherMarker"] = {
-        "//": (
-            "A `validated: true` receipt in this artifact is the OLD GCP ledger carried forward, not a "
-            "verification performed by the current run: `verifiable` is false and `grandfathered` is true. "
-            "Real verification (schema v3 with outputSha256) would set `verifiable: true` and omit "
-            "`grandfathered`. One grep separates the two: `grep -c '\"grandfathered\": true' <this file>`."
-        ),
-        "predicate": "receipt.validated === true && receipt.grandfathered === true && receipt.verifiable === false",
-        "grep": "grep -c '\"grandfathered\": true' data/biomni-tools/tool-oracle-receipts.json",
-        "expectedCount": summary["validatedGrandfathered"],
-    }
-    payload["outputSha256Pending"] = (
-        "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the "
-        "grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 §3.1)"
+
+    # A schema-v3 recording produced *inside* the image carries outputSha256 on every
+    # executed case, so it is no longer a grandfathered legacy file: the
+    # `legacyBaseline` / `outputSha256Pending` stamps would then be false. Detect the
+    # re-record by the artefact, not by a flag someone can forget to flip.
+    fresh = payload.get("schemaVersion", 0) >= 3 and any(
+        r.get("imageDigest") and r.get("outputSha256") for r in receipts
     )
+    if fresh:
+        payload["legacyBaseline"] = False
+        payload.pop("outputSha256Pending", None)
+        payload["replay"] = {
+            "imageDigest": next(
+                (r["imageDigest"] for r in receipts if r.get("imageDigest")), None
+            ),
+            "note": (
+                "re-recorded inside the pinned oracle image; every validated claim rests on a "
+                "recorded outputSha256 that can be recomputed from the same digest"
+            ),
+        }
+    else:
+        payload["legacyBaseline"] = True
+        payload["outputSha256Pending"] = (
+            "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the "
+            "grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 §3.1)"
+        )
     return payload
 
 

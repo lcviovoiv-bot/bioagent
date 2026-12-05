@@ -101,6 +101,10 @@ type OracleReceiptSummary = {
   mirrorIndependent?: boolean | null;
   /** True only when `validated` rests on a real, recomputable output hash. */
   verifiable?: boolean;
+  /** "mirror-parity" only; upstream-direct is reported as `upstreamExecuted`. */
+  validationKind?: "mirror-parity" | null;
+  /** Upstream ran and produced a hashed product; never part of `validated`. */
+  upstreamExecuted?: boolean;
   validatedReason?: string;
 };
 
@@ -112,6 +116,11 @@ type OracleReceipt = {
   caseIds: string[];
   cases: number;
   parityModes: string[];
+  assertions?: string[];
+  caseSources?: string[];
+  validationKind?: "mirror-parity" | null;
+  upstreamExecuted?: boolean;
+  executionModes?: string[];
   status: string;
   runnable: boolean;
   validated: boolean;
@@ -132,7 +141,10 @@ type OracleReceipt = {
 type OracleReceiptCase = {
   case: string;
   tool: string;
-  parity: string;
+  /** null for an upstream-direct execution: there is no mirror to compare with. */
+  parity: string | null;
+  caseSource?: string;
+  assertion?: string;
   status: string;
   premise?: string | null;
   revivedParity?: string | null;
@@ -308,8 +320,19 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
     // so losing the evidence would otherwise read as "nothing against it" -> validated.
     // A tool with no `exact` case has no executed comparison at all: never validated.
     const hasExactCase = cases.some((c) => c.parity === "exact");
+    // Upstream-direct: the pinned upstream ran with a deterministic assertion. No
+    // mirror exists, so parity is null and independence is not applicable. This is
+    // NOT parity evidence and is reported under its own summary key.
+    const hasUpstreamCase = cases.some(
+      (c) => c.caseSource === "upstream" && c.status === "pass" && (c.parity ?? null) === null,
+    );
+    const kind: "mirror-parity" | null =
+      receipt.validationKind === "mirror-parity" || (!receipt.validationKind && hasExactCase)
+        ? "mirror-parity"
+        : null;
     let validated: boolean;
     let verifiable: boolean;
+    let upstreamExecuted = false;
     let reason = receipt.validatedReason ?? "";
     if (schemaVersion >= 3) {
       const sha = receipt.outputSha256;
@@ -317,6 +340,9 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
       // `=== true`, not `!== false`: an artifact that omits the field has not proven
       // independence, and "missing" must never mean "pass" (QA Round 5 §2).
       const independent = receipt.mirrorIndependent === true;
+      // `validated` is mirror parity ONLY. An upstream-direct run has no local
+      // implementation to compare with; it is reported as `upstreamExecuted` and is
+      // never added to this number.
       validated =
         baseValid &&
         outputOk &&
@@ -326,6 +352,12 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
         hasExactCase &&
         receipt.verifiable !== false;
       verifiable = validated;
+      upstreamExecuted =
+        receipt.upstreamExecuted === true &&
+        hasUpstreamCase &&
+        outputOk &&
+        !tautology &&
+        !passthrough;
       if (!validated && baseValid && !reason) {
         reason = !independent
           ? "rail: mirror is a bridge.call pass-through"
@@ -358,6 +390,8 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
       runnable: receipt.runnable && receipt.status === "pass",
       validated,
       verifiable,
+      validationKind: validated ? kind : null,
+      upstreamExecuted,
       validatedReason: reason,
       stale,
     });
@@ -383,6 +417,8 @@ function oracleEvidenceFor(
     outputSha256: receipt.outputSha256 ?? null,
     mirrorIndependent: receipt.mirrorIndependent ?? null,
     verifiable: receipt.verifiable === true,
+    validationKind: receipt.validationKind ?? null,
+    upstreamExecuted: receipt.upstreamExecuted === true,
     validatedReason: receipt.validatedReason,
   };
 }
@@ -539,7 +575,7 @@ function buildMatrix(): {
     const evidence = oracleEvidenceFor(row.module, row.name, oracleReceipts);
     if (!evidence) continue;
     const partial = partialOffline.has(key);
-    row.oracleReceipt = partial ? { ...evidence, validated: false } : evidence;
+    row.oracleReceipt = partial ? { ...evidence, validated: false, upstreamExecuted: false } : evidence;
     if (evidence.status === "pass" && !evidence.stale) {
       row.runnable = true;
       row.validated = evidence.validated && !partial;
@@ -573,6 +609,15 @@ function buildMatrix(): {
     testReferenced: matrix.filter((t) => t.testReferenced).length,
     validated: matrix.filter((t) => t.validated).length,
     validatedVerifiable: matrix.filter((t) => t.validated && t.oracleReceipt?.verifiable === true).length,
+    validatedMirrorParity: matrix.filter(
+      (t) => t.validated && t.oracleReceipt?.validationKind === "mirror-parity",
+    ).length,
+    upstreamExecuted: matrix.filter((t) => t.oracleReceipt?.upstreamExecuted === true).length,
+    validatedPlusUpstreamExecuted:
+      matrix.filter((t) => t.validated).length +
+      matrix.filter((t) => t.oracleReceipt?.upstreamExecuted === true).length,
+    validatedNote:
+      "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion and a hashed product; it is NOT parity evidence and is never added to validated.",
     oracleReceipts: matrix.filter((t) => t.oracleReceipt !== null).length,
     oracleReceiptsStale: matrix.filter((t) => t.oracleReceipt?.stale === true).length,
     oracleModulesCovered,
@@ -606,7 +651,7 @@ function main(): void {
       runnable:
         "runnable means the oracle call returned WITHOUT raising (measured, not inferred). A fail-closed return and a real product both count; null means unverified native runtime; false means no direct runtime route. Static presence is never runnable.",
       validated:
-        "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
+        "MACHINE-CHECKABLE PREDICATE — `validated` is mirror parity ONLY (upstream-direct runs are reported as `upstreamExecuted` and never counted here). Every condition must hold: (1) status=pass with at least one executed mirror `exact` case (an upstream-direct case has parity=null and never counts); (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
       parity:
         "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name), or names that only exist upstream, run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. Such a case is labelled parity=passthrough and can never lift validated; a `raises` case promoted to `exact` via revived_parity on a bridge is refused for the same reason. Machine check: mirrorIndependent must be true, revived_parity is refused on a bridge, and any `passthrough` case forces validated=false (defence in depth for legacy artifacts).",
       outputSha256:

@@ -5,7 +5,7 @@
     "nativeCallable": "static native registry entry; not evidence of successful execution",
     "planDraftable": "routed registry entry has a pipeline; this does not prove execution",
     "runnable": "runnable means the oracle call returned WITHOUT raising (measured, not inferred). A fail-closed return and a real product both count; null means unverified native runtime; false means no direct runtime route. Static presence is never runnable.",
-    "validated": "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
+    "validated": "MACHINE-CHECKABLE PREDICATE — `validated` is mirror parity ONLY (upstream-direct runs are reported as `upstreamExecuted` and never counted here). Every condition must hold: (1) status=pass with at least one executed mirror `exact` case (an upstream-direct case has parity=null and never counts); (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
     "parity": "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name), or names that only exist upstream, run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. Such a case is labelled parity=passthrough and can never lift validated; a `raises` case promoted to `exact` via revived_parity on a bridge is refused for the same reason. Machine check: mirrorIndependent must be true, revived_parity is refused on a bridge, and any `passthrough` case forces validated=false (defence in depth for legacy artifacts).",
     "outputSha256": "sha256 of the canonical (sorted-key, ascii, compact) serialisation of the normalised produced value, recorded per case in tool-oracle-receipts.json (schema v3). null when the product could not be captured, which forces validated=false.",
     "verifiable": "true only when validated rests on a real, present outputSha256 (schema v3). Legacy schema-v2 receipts are grandfathered from the GCP recording but marked verifiable=false until re-recorded.",
@@ -35,7 +35,11 @@
     "planDraftable": 234,
     "testReferenced": 11,
     "validated": 27,
-    "validatedVerifiable": 0,
+    "validatedVerifiable": 27,
+    "validatedMirrorParity": 27,
+    "upstreamExecuted": 10,
+    "validatedPlusUpstreamExecuted": 37,
+    "validatedNote": "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion and a hashed product; it is NOT parity evidence and is never added to validated.",
     "oracleReceipts": 142,
     "oracleReceiptsStale": 0,
     "oracleModulesCovered": 22,
@@ -71,9 +75,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "runnable": true,
       "validated": false
@@ -84,23 +90,23 @@
       "name": "clear_captured_plots",
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_support_tools.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "runnable": true,
-      "validated": true
+      "validated": false
     },
     {
       "tool": "support_tools.get_captured_plots",
@@ -108,23 +114,23 @@
       "name": "get_captured_plots",
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_support_tools.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
-        "outputSha256": null,
+        "executed": false,
+        "validated": false,
+        "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "runnable": true,
-      "validated": true
+      "validated": false
     }
   ],
   "extTools": [
@@ -310,10 +316,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "82118598b4e8fe6dea48d6bed65a753eeaa0fc169dcd6cdfacc007f5b22b156a",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -342,9 +350,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_biochemistry.py"
@@ -352,10 +358,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "6c5e216d6c2f5a7b22674036bc4f34cdbf8da001ad24d4bfd98b643e686de0b2",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -384,20 +392,20 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_biochemistry.py"
         ],
         "stale": false,
-        "executed": true,
+        "executed": false,
         "validated": false,
-        "outputSha256": null,
+        "outputSha256": "400bb67fca2ca78771b97c32885d5e259d9102ad611772a5ffbb24bda76b0389",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -437,9 +445,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -506,10 +516,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "b4ca1f938ae9c987cf7470eb7a936df10d167c95afb1ade86e221e669d0c87fa",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -549,9 +561,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -591,9 +605,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -633,9 +649,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -675,9 +693,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -717,9 +737,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -758,10 +780,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "6c5e67350cfc13bb852b5c6dc1842b966f766845a53880a7fed4670210211f1d",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -790,9 +814,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_bioengineering.py"
@@ -800,10 +822,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "33b2728c7cf94fd8fb4bdac32fcef65c2a41854f24d52384a3660a1305a6303d",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -843,9 +867,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -885,9 +911,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -953,9 +981,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -995,9 +1025,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1037,9 +1069,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1079,9 +1113,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1121,9 +1157,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1163,9 +1201,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1205,9 +1245,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1247,9 +1289,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1289,9 +1333,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1357,9 +1403,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1503,9 +1551,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1545,9 +1595,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1587,9 +1639,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1618,9 +1672,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_cell_biology.py"
@@ -1628,10 +1680,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "61fe23ae45f3123385423c89b85c38ed1425f64d58389b5d1916f9f6302173ae",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1671,9 +1725,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -1713,9 +1769,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1904,9 +1962,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2040,9 +2100,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2121,9 +2183,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2256,9 +2320,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2391,9 +2457,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2500,9 +2568,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2689,9 +2759,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2936,9 +3008,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3073,9 +3147,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3169,9 +3245,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3211,9 +3289,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3305,9 +3385,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3373,9 +3455,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3415,9 +3499,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3458,9 +3544,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3509,9 +3597,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3579,9 +3669,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3637,9 +3729,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3744,9 +3838,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3884,9 +3980,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3955,9 +4053,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3997,9 +4097,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4095,9 +4197,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4154,9 +4258,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4222,10 +4328,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "27d71f581c9263e65164335b3f123fd208eeaefbdea35b8c2d943f9b64ccc51e",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4264,10 +4372,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "c8eea2884760e62772c89d3de3a84c80b8d3ff0d2c98b31d81600e908ccc1d15",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4306,10 +4416,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "65b89cb38e712b21d7fc8b48d93e9318ba4d94885417c6b0222379c9b26a9b7d",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4375,9 +4487,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4406,9 +4520,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "structural"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_immunology.py"
@@ -4416,10 +4528,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "4f81fb433c3965d01d2b96f1b201abdcdeed9f7ae0ed23c148d3578681f0886f",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4448,9 +4562,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "structural"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_immunology.py"
@@ -4458,10 +4570,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "2380a5b98b94f3b162fe0479e746b81ea39e19320a83cdeca0409dade9f76a6e",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4501,9 +4615,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4532,9 +4648,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_immunology.py"
@@ -4542,10 +4656,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "0f6261c87af61343d84cea416f4af9c90f97954b037793e778d561b2e9ec2720",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4585,9 +4701,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4616,20 +4734,20 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_immunology.py"
         ],
         "stale": false,
-        "executed": true,
+        "executed": false,
         "validated": false,
-        "outputSha256": null,
+        "outputSha256": "2240434470243be122c8c64693c8b58c68aeb2b4db4f98cce36e154e0de002b4",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4669,9 +4787,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4711,9 +4831,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4753,9 +4875,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4884,9 +5008,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4928,9 +5054,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4999,9 +5127,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5051,9 +5181,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5094,9 +5226,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5162,10 +5296,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "141a2724e3eb358b97d0dac650bab3a70243ac4ca06cb6921b7c0df426a42bc9",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5231,9 +5367,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5273,9 +5411,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5304,9 +5444,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
@@ -5314,10 +5452,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "3c4bab56117b25b2340169462a8f2f624cd3386740bba6f087e7daf920a4bef0",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5357,9 +5497,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5401,9 +5543,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5442,10 +5586,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "e893035d041c8b143da911a47253ed6b7694b23b561c42c8ec8f2953e309f7f1",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5485,9 +5631,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5552,10 +5700,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "945acee89353dbc262b3245e09c206c55ec0f7bcee10936dee4c9b789bda538a",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5594,10 +5744,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "029646ca26c04ccb50fd96a3fb6425b98e8cdd59638ac3c5d68164d15c2b13c9",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5637,10 +5789,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "d8cf7a8aeba756d177c9b604f0b7ddffcaf8ea8eecd863906fcafefc2f9e763d",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5680,10 +5834,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "ad53106cc464e2c8dee59dc5416d2e3c1271bbbfba6156feeb012cbc2a99a2a6",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5750,10 +5906,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "fe488be783f0a170a27500c8c9bdece4eda290a88183a06eb64bbe224155f0d0",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5834,10 +5992,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "a77bb9a507e62e421ab6c8b63aa13cc57dd56e54b2efa7836e7d20d17c7cf135",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5877,10 +6037,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "018aa69f3217ffb1cedd25df885c2c5ec6c2e43cadb324d26dea2ccf2012a1db",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5920,10 +6082,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "89142f487b2b6b2dba3b2d39157d5b632e8246acfcce1c252196853de0dab174",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5964,9 +6128,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6005,10 +6171,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "471b6531f800547807e3cda9e43e30a78e9b357ded07ac1e418910671c323144",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6045,10 +6213,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "04abdbd8929bea866245388e932e2d024dc510c9f866a59e8de3d1bd696b1858",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6088,10 +6258,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "0c26c0aa1e26f5d03e1fa095e21c0d971a435e8808fc05e42c12ce46ee3181b1",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6159,10 +6331,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "d5aca25dae0b02527b8f8b17d8cf920ca5162e470ba90a8486e0f04a09285fcd",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6201,10 +6375,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "2fb5e6545a09a95303c795273c79bbab3061b4cf16059a4f06751677a1801132",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6271,10 +6447,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "9bb3da23f1d4d325cf0057320bae6bb784270af45030e58aee0f8b0dc16ae0c1",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6313,10 +6491,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "7da520ebdd4cd470b5e5d490f8faf1cdc552be93e9975e124c21bef83d171a90",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6356,9 +6536,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6397,10 +6579,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "27678c8165ebb4d441014be6b1f8bffa303a714a4faecba33896d140180c195f",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6440,9 +6624,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6482,9 +6668,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6524,9 +6712,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6566,9 +6756,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6608,9 +6800,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6649,10 +6843,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "7a473bd718a5325d04a853b51033d3763eb492ac1b9d2b79ff6b5f7a2fe4c3ba",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6744,9 +6940,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6775,20 +6973,20 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_pharmacology.py"
         ],
         "stale": false,
-        "executed": true,
+        "executed": false,
         "validated": false,
-        "outputSha256": null,
+        "outputSha256": "4af312bc244bd660e00dc7c66a53c7fc75a23843afdf710b4463420af445b02d",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6828,9 +7026,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6870,9 +7070,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6912,9 +7114,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7031,10 +7235,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "59270d1035dabea721d7dbbcd98cda594f093b2e0cf6468951dd09afc7b841ff",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7100,9 +7306,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -7167,10 +7375,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "af59fc0fbb426a335dcea208ac5ea5fc93b940279e61be0ea28603005d560aef",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7210,9 +7420,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7381,10 +7593,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "ad130f4d4e1d796c68d6da1712f3cfd37d0b968f14101a28c0b2852d08accf3d",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7475,10 +7689,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "b29ea7478973c7e7fb949445c60258be02f846752a8664f7055b9e43f1bb5520",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7518,9 +7734,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7549,20 +7767,20 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_physiology.py"
         ],
         "stale": false,
-        "executed": true,
+        "executed": false,
         "validated": false,
-        "outputSha256": null,
+        "outputSha256": "abcff1c409a83d300b6acbe16b6ed986cdcf62f54b2e2b5172efec5106b480d0",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7601,10 +7819,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "ee5470a5ad5ae18a2053e4e40fdd03170f01aabdeec5146c3ff5cb6bfc13c815",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7633,20 +7853,20 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_physiology.py"
         ],
         "stale": false,
-        "executed": true,
+        "executed": false,
         "validated": false,
-        "outputSha256": null,
+        "outputSha256": "d6371bddc00711d398e958319725dfd05b512d9266df36001bffe79b4f8e5eb0",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7686,9 +7906,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7728,9 +7950,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -7769,10 +7993,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "da1adda0a6c79153a424c606f08938512a78c0c091c9fefb1a2312f83bb6a532",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7812,9 +8038,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7854,9 +8082,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7895,10 +8125,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "e70b5ecca9a6cbfe5b440ea54bddcd572295df9d372a60c2ef58c9574e1b32b2",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7965,10 +8197,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "7779ab8ac3c217bebe5bce4b00c16e51883e8918dc189d5d45a00de0f7df1bbe",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8009,10 +8243,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "1b8450098c2bca1e46b367cf00f6e3ef240cbd9c23e91bc256190c8952240890",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8156,10 +8392,12 @@
         "stale": false,
         "executed": true,
         "validated": true,
-        "outputSha256": null,
-        "mirrorIndependent": null,
-        "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "outputSha256": "16aa045168b4f0442cfd05029ab8426847b722b724ca66431049529ccbbd784b",
+        "mirrorIndependent": true,
+        "verifiable": true,
+        "validationKind": "mirror-parity",
+        "upstreamExecuted": false,
+        "validatedReason": "all conditions met (mirror-parity)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8198,10 +8436,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8241,9 +8481,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8272,9 +8514,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_synthetic_biology.py"
@@ -8282,10 +8522,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "3fc10bf3164b65510d33932c9b2456bd4f5fe4a658f2cda2023cd50789010f6f",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8325,9 +8567,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -8367,9 +8611,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8409,9 +8655,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8476,10 +8724,12 @@
         "stale": false,
         "executed": true,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": null,
+        "outputSha256": "ce5bcf820136d5057be45a2728ebfe886767adb50d7a8c0180fe9088cc6afcb7",
+        "mirrorIndependent": true,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "offline mirror is matrix_coverage=partial"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8508,9 +8758,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_synthetic_biology.py"
@@ -8518,10 +8766,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "ef8722866d25d34e0afd96b5d72f241a18e7033cd84d6fe4574b3fb4b5efe891",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8552,20 +8802,20 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "exact"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
         ],
         "stale": false,
-        "executed": true,
+        "executed": false,
         "validated": false,
-        "outputSha256": null,
+        "outputSha256": "8ea231d28f5c5f8fb4e937811bdd455d04b37fef5bf8c975a73d2184e3ae26b3",
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8594,9 +8844,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
@@ -8604,10 +8852,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "29911001c5bc52cfe7849a9805f6401713610b575ebd1a46ad322f6e242f0622",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8647,9 +8897,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8715,9 +8967,11 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": false,
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
+        "validationKind": null,
+        "upstreamExecuted": false,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8746,9 +9000,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
@@ -8756,10 +9008,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "b0fe8cf42572be59a7c78284debb8585ed06947968740b5b7acf03a3e981873c",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8788,9 +9042,7 @@
       "paramParity": null,
       "oracleReceipt": {
         "status": "pass",
-        "parityModes": [
-          "passthrough"
-        ],
+        "parityModes": [],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
@@ -8798,10 +9050,12 @@
         "stale": false,
         "executed": false,
         "validated": false,
-        "outputSha256": null,
-        "mirrorIndependent": false,
+        "outputSha256": "d481289af0f66ca2a89325dd8bc6d36dc817b784dc133618c417ae9a2f9c44ad",
+        "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
+        "validationKind": null,
+        "upstreamExecuted": true,
+        "validatedReason": "not an executed pass"
       },
       "workerRoutable": true,
       "workerBlocked": false,
