@@ -518,7 +518,7 @@ def gate_definitions() -> list[dict]:
         },
         {
             # 链路门：只证「能提交作业、能取回产物」，**不证**任何 GPU 能力。
-            # 这条已首绿（slurmJobId=7373194），与下方 gpu-capacity 是两件事，
+            # 这条已首绿（slurmJobId=7373194），与下方 tianhe-gpu-first-run 是两件事，
             # 任何把本条绿当作 GPU 门绿的表述都属于伪造通过。
             "gateId": "tianhe-yhbatch-chain",
             "kind": "infrastructure",
@@ -526,7 +526,7 @@ def gate_definitions() -> list[dict]:
             "requires": ["TIANHE_ACCOUNT", "YHBATCH_SUBMIT"],
             "probe": "bash deploy/biomni-gate/tianhe/probe-yhbatch.sh",
             "expectFailClosedCode": "E_YHBATCH_SUBMIT_FAILED",
-            "expectSuccessSignal": "yhbatch 作业 COMPLETED 且 stdout 含 SMOKE_DONE（GPU 能力另由 gpu-capacity 判）",
+            "expectSuccessSignal": "yhbatch 作业 COMPLETED 且 stdout 含 SMOKE_DONE（GPU 能力另由 tianhe-gpu-first-run 判）",
             "gateJob": "tianhe/yhbatch",
             "evidence": ["slurmJobId", "artifact:smoke-<jobid>.out"],
             "slurmJobId": "7373194",
@@ -542,9 +542,11 @@ def gate_definitions() -> list[dict]:
                      "不是链路的失败。详见 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md §1.1"),
         },
         {
-            # 算力门：问「有没有可用于真实模型计算的 GPU」。2026-12-05 实测三处都没有。
-            # 它不是「待首绿」（那意味着等凭证/等排队），而是 blocked —— 缺的是机器本身。
-            "gateId": "gpu-capacity",
+            # GPU 门。命名跟 ACCEPTANCE §3.5 的 `nnunet-gpu-first-run` 同一族：
+            # 它描述的是「首次在真 GPU 上跑通」这件事。2026-12-05 实测三处都没有算力，
+            # 所以它连「能不能开始跑」都还不成立 —— 状态是 status=blocked，
+            # 不是「等凭证/等排队」的 firstGreenPending（两者含义不同，见 reason）。
+            "gateId": "tianhe-gpu-first-run",
             "kind": "infrastructure",
             "forTools": [
                 "toolchain_gpu.chain_uce", "toolchain_gpu.chain_state",
@@ -564,15 +566,18 @@ def gate_definitions() -> list[dict]:
             "lastGreenAt": None,
             "firstGreenPending": True,
             "status": "blocked",
-            "reason": ("blocked-by-capacity: tianhe=no-gpu-partition, "
+            "reason": ("blocked-by-cluster-no-gpu: tianhe=no-gpu-partition, "
                        "gcp=e2-standard-8(no gpu), local=MX250-2GB(smoke-only)"),
-            "unblockBy": "GCP n1-standard-8 + 1×T4/L4（需控制台+配额）或外部 GPU 租用",
+            "unblockBy": "GCP n1-standard-8 + 1×T4/L4（需控制台 + GPU 配额）或外部 GPU 租用",
             "owner": OWNER,
             "unblockTicket": None,
-            "note": ("2026-12-05 三处算力实测：天河 10 个分区 GRES 全 (null)、节点 0/320 有 GRES、"
-                     "作业内 nvidia-smi→NO_GPU 且 lspci→NO_PCI_GPU；GCP biomni-a1=e2-standard-8 "
-                     "（机型族不支持 GPU）；本机 MX250/2GB 只够接口冒烟。"
+            "note": ("2026-12-05 三处算力实测：天河 10 个分区（含隐藏）GRES 全 (null)、"
+                     "节点非 null GRES 0/320、作业内 nvidia-smi→NO_GPU 且 lspci→NO_PCI_GPU；"
+                     "GCP biomni-a1=e2-standard-8（机型族不支持挂 GPU，非「没装驱动」）；"
+                     "本机 MX250/2048MiB 只够接口冒烟。"
                      "证据 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md。"
+                     "blocked 的原因与 blocked-by-account 不同：本账号能正常提交并 COMPLETED"
+                     "（见 tianhe-yhbatch-chain 的 7373194），缺的是 GPU 硬件本身。"
                      "CPU 冒烟绿不等于本门绿。"),
         },
     ]

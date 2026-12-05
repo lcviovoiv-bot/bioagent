@@ -1,6 +1,6 @@
 # 三处算力实测结论（2026-12-05）
 
-**用途**：为 `biomni-gpu-gate.yml` 与 `deploy/biomni-assets/GATES.json#gpu-capacity` 提供
+**用途**：为 `biomni-gpu-gate.yml` 与 `deploy/biomni-assets/GATES.json#tianhe-gpu-first-run` 提供
 「我们手上到底有几分 GPU 算力」的一手证据。
 
 > **结论先写**：`gpuCapacity = none`。
@@ -217,12 +217,12 @@ regen 覆盖，所以本轮的门是**加进生成器**再重新生成的。新�
 | gate | 状态 | 依据 |
 |---|---|---|
 | `tianhe-yhbatch-chain` | **已首绿**，`slurmJobId="7373194"`，`firstGreenPending=false` | §1-D / §1.1 |
-| `gpu-capacity` | **`status:"blocked"`**，`reason:"blocked-by-capacity: …"` | §1 / §2 / §3 |
+| `tianhe-gpu-first-run` | **`status:"blocked"`**，`reason:"blocked-by-capacity: …"` | §1 / §2 / §3 |
 
 GPU 门的 `unblockBy`：`GCP n1-standard-8 + 1×T4/L4（需控制台+配额）或外部 GPU 租用`。
 
 **关键口径（防「顺手变绿」）**：
-`tianhe-yhbatch-chain` 绿 **不等于** `gpu-capacity` 绿。
+`tianhe-yhbatch-chain` 绿 **不等于** `tianhe-gpu-first-run` 绿。
 前者证明「能提交作业、能取回产物」，后者问「有没有 GPU 算力」。
 CPU 冒烟作业自己打印 `NO_GPU`，正是为了让这两件事在证据层就无法混淆。
 任何把「CPU 冒烟绿」当作「GPU 门绿」的表述都属于伪造通过。
@@ -250,4 +250,4 @@ ls /dev/nvidia* 2>/dev/null || echo NO_NVIDIA_DEV
 ```
 
 **判据作废条件**：§1 只要出现任一非 `(null)` 的 GRES 行，或 §2/§3 任一处出现真实可用的
-GPU，本结论即作废，必须重跑 §1-D / §2 / §3 重新定级，`GATES.json#gpu-capacity` 同步改。
+GPU，本结论即作废，必须重跑 §1-D / §2 / §3 重新定级，`GATES.json#tianhe-gpu-first-run` 同步改。

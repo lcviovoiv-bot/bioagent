@@ -5,14 +5,14 @@ name: biomni-gpu-gate
 # `deploy/biomni-assets/GATES.json` 里有两条与本线相关的门（该文件由
 # `scripts/build-assets-lock.py` 生成，门定义在 `gate_definitions()`）：
 #   * `tianhe-yhbatch-chain` —— 只问「能不能提交作业、能不能取回产物」
-#   * `gpu-capacity`        —— 只问「有没有可用于真实模型计算的 GPU」
+#   * `tianhe-gpu-first-run`        —— 只问「有没有可用于真实模型计算的 GPU」
 # 门不能只活在 JSON 里，必须有可重跑的 job 去真跑，并把证据写成 artifact，
 # 而不是让人手填一个 job id。
 #
 # 本 workflow 干四件事，按重要性排序：
 #   1. **能力诚实**：把三处执行侧的 GPU 能力写成 `gpu-capability.json` 落 artifact。
 #      2026-12-05 实测三处都不可用（天河无 GPU 分区 / GCP e2-standard-8 机型不支持 /
-#      本机 MX250-2GB 只够冒烟），故 `gpu-capacity` 标 **blocked-by-capacity**。
+#      本机 MX250-2GB 只够冒烟），故 `tianhe-gpu-first-run` 标 **blocked-by-capacity**。
 #   2. **证明提交链路**：提交 smoke.sbatch → 严格解析器取 job id → 轮询到结束 →
 #      拉回 stdout。这一段绿 = `tianhe-yhbatch-chain` 可复跑。
 #   3. **绝不混淆两件事**：CPU 冒烟绿 **不等于** GPU 门绿。作业自己打印 `NO_GPU`
@@ -22,7 +22,7 @@ name: biomni-gpu-gate
 # 判据码（与 GATES.json 的 expectFailClosedCode 必须逐字一致）
 # ------------------------------------------------------------
 #   E_YHBATCH_SUBMIT_FAILED  tianhe-yhbatch-chain：提交不上去（含不可达/超时）
-#   E_GPU_UNAVAILABLE        gpu-capacity：三处都没有可用 GPU 算力
+#   E_GPU_UNAVAILABLE        tianhe-gpu-first-run：三处都没有可用 GPU 算力
 # 这两个码是**精确匹配**判据，不是子串匹配——`grep -q` 会让
 # "E_GPU_UNAVAILABLE (stale)" 也通过，门就失去意义了。
 #
@@ -396,7 +396,7 @@ jobs:
                       "bearsOnGpu": False,
                   },
                   # 算力门：blocked 就是 blocked，不许被链路门的绿掩盖。
-                  "gpu-capacity": {
+                  "tianhe-gpu-first-run": {
                       "status": gpu,
                       "reason": None if reason == "null" else reason,
                       "unblockBy": None if unblock == "null" else unblock,
@@ -411,13 +411,13 @@ jobs:
           # ---- 放行条件 ----
           # 1) 算力可用 + 链路绿 → 全绿，可以给 GPU 门首绿。
           if [ "$CHAIN" = "green" ] && [ "$GPU" = "available" ]; then
-            echo "::notice::链路绿 + 算力可用：gpu-capacity 可首绿"
+            echo "::notice::链路绿 + 算力可用：tianhe-gpu-first-run 可首绿"
             exit 0
           fi
           # 2) 算力 blocked：这是**预期内的负结果**，不是工程失败。
           #    但默认仍要红——除非显式 allow_blocked_capacity=true（只验门骨架与链路）。
           if [ "$GPU" = "blocked" ]; then
-            echo "::warning::gpu-capacity = blocked-by-capacity。CPU 冒烟绿不等于 GPU 门绿。"
+            echo "::warning::tianhe-gpu-first-run = blocked-by-capacity。CPU 冒烟绿不等于 GPU 门绿。"
             if [ "${{ inputs.allow_blocked_capacity }}" = "true" ]; then
               if [ "$CHAIN" = "green" ] || [ "$CHAIN" = "unverified" ]; then
                 echo "::notice::allow_blocked_capacity=true：算力 blocked 已如实记录，放行骨架验证"
