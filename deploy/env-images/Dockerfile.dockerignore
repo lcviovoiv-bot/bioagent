@@ -1,0 +1,21 @@
+# 构建上下文白名单（Docker 20+ 的 `<Dockerfile>.dockerignore` 约定）。
+#
+# 为什么必须存在：DESIGN §5.2 的容量公式里 `C`（上下文 tar 后体积）系数是 **2.0**。
+# 仓库根没有 `.dockerignore` 时 `node_modules/`、`.git/`、`data/`、`upstream/` 全进上下文，
+# `C` 从 0.15 GB 变成 GB 量级，容量闸门会把"盘其实够"误判成"盘不够"。
+#
+# 这里用"全排 + 白名单"：只放 `deploy/biomni-env/` 里的 5 个构建输入。
+# 新增构建输入时必须同时加进这里，否则构建会在 `COPY` 处失败 —— 这是有意的：
+# 宁可构建当场失败，也不要静默把半份上下文打进去。
+
+*
+!deploy/
+!deploy/biomni-env/
+deploy/biomni-env/*
+!deploy/biomni-env/fixed_env.yml
+!deploy/biomni-env/r_packages.yml
+!deploy/biomni-env/cli_tools_config.json
+!deploy/biomni-env/install_cli_tools.sh
+!deploy/biomni-env/install_r_packages.R
+!deploy/biomni-env/setup.sh
+!deploy/biomni-env/new_software_v008.sh

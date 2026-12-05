@@ -1,0 +1,113 @@
+{
+  "//": "env-biomni 镜像的唯一口径。字段依据：design/env-image/DESIGN.md §11（schema）+ §4.5（环境身份三元组）+ §4.6（builderMode 枚举）+ §2.1（体积预算）。本文件**不是**第二份字段清单 —— 权威清单只认 ACCEPTANCE L5-3。不要把它写进 deploy/biomni-env/SHA256SUMS（DESIGN §10.5 红线）。",
+  "canonicalName": "biomni/env-biomni",
+  "tag": "20261205-77488682-stack",
+  "digest": null,
+  "sizeBytes": null,
+  "builtAt": "2026-12-05T08:45:08Z",
+  "builder": "gcp-build/runner（GCE，Linux 6.8.0-1070-gcp x86_64，Docker 29.1.3，单并发自托管 runner）",
+  "builderMode": "transitional",
+  "diskFreeAtBuild": 17349083136,
+  "buildCmd": "docker build -f deploy/env-images/Dockerfile --target final --build-arg BASE_IMAGE=python:3.11.13-slim-bookworm@sha256:86adf8dbadc3d6e82ee5dd2c74bec2e1c2467cdad47886280501df722372d2e1 --build-arg EXTRAS='' -t biomni/env-biomni:20261205-77488682-stack .  # cold-chain（冷构建整条链）",
+  "buildLogSha256": null,
+  "lockSha256": "3a04fc3ef0eec88e6129e2490d4e16303d9945622853bf45004c3c982d9131a2",
+  "assetsManifestSha256": null,
+  "deterministic": null,
+  "baseImage": {
+    "ref": "python:3.11.13-slim-bookworm@sha256:86adf8dbadc3d6e82ee5dd2c74bec2e1c2467cdad47886280501df722372d2e1",
+    "digest": "sha256:86adf8dbadc3d6e82ee5dd2c74bec2e1c2467cdad47886280501df722372d2e1",
+    "pythonVersion": "3.11.13",
+    "measuredBy": "docker image inspect python:3.11.13-slim-bookworm --format '{{index .RepoDigests 0}}'（2026-12-05, gcp-build runner）"
+  },
+  "layerSizes": {
+    "base": 165943150,
+    "conda": null,
+    "pysci": null,
+    "r": null,
+    "final": null
+  },
+  "diskUsage": {
+    "//": "对 DESIGN schema 的唯一字段扩展（已在 PR 与 IMAGE-BUILD-STATUS.md 说明并申请补进 DESIGN §11）。理由：Docker 29 + containerd snapshotter 下 `docker image inspect .Size` 与真实占盘差 4.00 倍，15 GB 目标 / 18 GB 硬顶判的是盘上字节，只记 sizeBytes 会把预算判成「看起来还很宽」。",
+    "baseStageTotalBytes": 664000000,
+    "baseStageUniqueBytes": 516900000,
+    "inspectOverDiskRatio": 4.0,
+    "source": "docker images --format '{{.Size}}' + docker system df -v（实测，非估算）"
+  },
+  "environment": {
+    "image": null,
+    "imageDigest": null,
+    "python": "3.11.13",
+    "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.36",
+    "requirements": {
+      "path": "services/biomni-worker/requirements-parity-science.txt",
+      "sha256": "6ef1343bfea759d7365d706080b5b200e2fe92d31cd27a011e72611ce07fb4c4"
+    },
+    "install": {
+      "pipFreezeSha256": null,
+      "pipPackageCount": null,
+      "extras": []
+    },
+    "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "recordedAt": "2026-12-05T08:45:08Z"
+  },
+  "bundledPins": {
+    "//": "三口径分开写，不许合并成「718±5」那类窗口（DESIGN §11.3）。712 是**装成数**，来自 714 − 2 个同模块文件冲突排除。",
+    "envDefinition": "deploy/biomni-env/fixed_env.yml",
+    "packageLines": 714,
+    "exactPins": 711,
+    "expectedInstalledCount": 712,
+    "condaPackageCount": 235,
+    "condaPinCount": 235,
+    "pipPackageCount": 479,
+    "pipPinCount": 476,
+    "pipDeliberatelyUnpinned": ["aiobotocore", "boto3", "botocore"],
+    "sameModuleConflictExclusions": ["opencv-python", "rdkit-pypi"],
+    "verifiedBy": "scripts/check-biomni-env-counts.py（17 条断言全 PASS，2026-12-05）"
+  },
+  "condaListCount": null,
+  "pipListCount": null,
+  "smoke": {
+    "pythonVersion": "3.11.13",
+    "cuda": "cpu",
+    "blastn": null,
+    "rVersion": null,
+    "micromambaListSha256": null,
+    "pipFreezeSha256": null,
+    "importsOk": null
+  },
+  "recordedBy": {
+    "host": "Linux 6.8.0-1070-gcp x86_64 / gcp-build（自托管 runner，单并发）",
+    "docker": "Docker version 29.1.3, build 29.1.3-0ubuntu3~22.04.2（**无 buildx 插件**）",
+    "workflow_run_id": null
+  },
+  "budget": {
+    "targetBytes": 15000000000,
+    "hardCapBytes": 18000000000,
+    "verdict": "pending — 未产出 final 镜像，无法判定；B0 层实测已把估算从 0.30–0.45 GB 修正到 0.52 GB 独有占盘"
+  },
+  "measuredStages": {
+    "//": "本次实际建成的层。digest 是**层产物**的 digest，不是 env-biomni 的 digest —— 后者在 final 建成前必须是 null，不许拿它顶上（DESIGN §4.6 机制上不允许并存）。",
+    "base": {
+      "tag": "biomni/env-biomni-base:b0-20261205",
+      "digest": "sha256:718a18b426bc8cc30add21a65e8d529bffbf9bbead5cd2840f9c81f451ac5ed8",
+      "imageId": "sha256:718a18b426bc8cc30add21a65e8d529bffbf9bbead5cd2840f9c81f451ac5ed8",
+      "sizeBytesInspect": 165943150,
+      "sizeBytesOnDisk": 664000000,
+      "uniqueBytesOnDisk": 516900000,
+      "layerCount": 22,
+      "layerSumBytes": 498059800,
+      "builtAt": "2026-12-05T08:45:08Z",
+      "host": "gcp-build runner"
+    }
+  },
+  "blockers": [
+    "digest=null：`--target final` 未执行。冷构建整条链的峰值需求按 DESIGN §5.2 公式为 20.6 GB，本机运行时 df 实测空闲 17.35 GB（17,349,083,136 B），缺口 ≥3.3 GB；且 B0 实测独有占盘 0.52 GB（估算 0.30–0.45 GB）意味着后续层同样偏上界，真实缺口大于该值。",
+    "sizeBytes=null / layerSizes.{conda,pysci,r,final}=null：对应层未构建，无实测值。拒绝用 DESIGN §2.1 的估算值冒充实测。",
+    "condaListCount/pipListCount=null：需要 `micromamba list -n base --json` 与 `pip list --format=json` 的真实输出，只有 final 层存在时才可得。",
+    "assetsManifestSha256=null：`deploy/biomni-assets/ASSETS.lock.json` 尚未落盘（资产线 software-engineer 在产），镜像层不依赖它，但 DESIGN §11 视缺该字段为「不完整」。",
+    "buildLogSha256=null：构建日志未归档到仓库；本次只在 runner 上留 /tmp/b0-err.log，未提交。",
+    "deterministic=null：未按 DESIGN §10.1 G-DET 跑第二遍比对，判定「同 tag 重建是否同 digest」需两次构建。",
+    "recordedBy.workflow_run_id=null：本次是直接 ssh 到 runner 手工 `docker build`，未经 GitHub Actions，故无 run id。这不冒充 workflow 产物 —— 它是一次真实构建，但不是 CI 产物。",
+    "runner 无 buildx 插件（`docker buildx` → unknown command，cli-plugins 只有 docker-trust / docker-compose），DESIGN §10.1 的 `docker buildx bake -f deploy/env-images/docker-bake.hcl` 在该宿主上不可执行。已改用多阶段 Dockerfile + `--target`，target 名与 bake 的 5 个 target 一一对应。"
+  ]
+}
