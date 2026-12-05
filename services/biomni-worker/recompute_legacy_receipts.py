@@ -35,6 +35,10 @@ deterministically, with no tool execution and no hand-edited number:
   did return without raising) but loses ``validated``.
 * **class 3 — error-string-only mirror:** the mirror's only return is a dependency
   error string, so an exact match is two identical error strings, not a product.
+* **class 4 — evidence deleted:** a receipt still claims ``validated`` (or
+  ``upstreamExecuted``) but its passed ``exact`` mirror case (or ``parity=null``
+  upstream case) is no longer in ``cases``. A replay must never keep trusting a
+  boolean whose executed evidence was removed.
 * every remaining tool keeps its recorded verdict but is marked ``verifiable=false``
   because a v2 artifact carries no ``outputSha256`` (re-record makes it verifiable) —
   the documented grandfather, never a silent trust.
@@ -75,6 +79,16 @@ ERROR_ONLY_REASON = (
     "match is two identical error strings, never a product; runnable only"
 )
 GRANDFATHER_REASON = "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+#: class 4 (existence gate, carried over from #836): a `validated` claim whose executed
+#: case has been removed from the artifact has no evidence behind it. Replay must not
+#: keep trusting the recorded boolean in that case.
+MISSING_CASE_REASON = (
+    "retracted: no passed exact mirror case remains in `cases` for this tool, so the recorded "
+    "`validated` has no executed evidence behind it"
+)
+MISSING_UPSTREAM_REASON = (
+    "retracted: no passed upstream-direct case (parity=null) remains in `cases` for this tool"
+)
 
 VALIDATED_PREDICATE = {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
@@ -140,6 +154,27 @@ def _demote(tool_cases: list[dict], tool: str) -> tuple[str | None, list[str]]:
     return reason, demoted
 
 
+def _has_executed_mirror_exact(tool_cases: list[dict]) -> bool:
+    """True when a still-passing independent mirror `exact` case exists for the tool."""
+    return any(
+        case.get("parity") == "exact"
+        and case.get("status") == "pass"
+        # A missing caseSource is a legacy mirror case -- never an upstream run.
+        and case.get("caseSource") not in ("upstream", "mocked")
+        for case in tool_cases
+    )
+
+
+def _has_executed_upstream(tool_cases: list[dict]) -> bool:
+    """True when a still-passing upstream-direct (parity=null) case exists."""
+    return any(
+        case.get("parity") is None
+        and case.get("status") == "pass"
+        and case.get("caseSource") == "upstream"
+        for case in tool_cases
+    )
+
+
 def retire(payload: dict) -> dict:
     """Apply the v2 retirement in place and recompute the summary. Idempotent."""
     cases = payload.get("cases") or []
@@ -156,8 +191,19 @@ def retire(payload: dict) -> dict:
             demoted_cases[tool] = demoted
 
     receipts = payload.get("receipts") or []
+    missing_evidence: list[str] = []
     for receipt in receipts:
         tool = receipt["tool"]
+        tool_cases = by_tool.get(tool, [])
+        # Class 4: never replay a boolean whose executed evidence is gone.
+        if receipt.get("validated") and not _has_executed_mirror_exact(tool_cases):
+            receipt["validated"] = False
+            receipt["verifiable"] = False
+            receipt["validatedReason"] = MISSING_CASE_REASON
+            missing_evidence.append(tool)
+        if receipt.get("upstreamExecuted") and not _has_executed_upstream(tool_cases):
+            receipt["upstreamExecuted"] = False
+            receipt["upstreamExecutedReason"] = MISSING_UPSTREAM_REASON
         if tool in reasons:
             receipt["validated"] = False
             receipt["validationKind"] = None
@@ -229,6 +275,9 @@ def retire(payload: dict) -> dict:
     )
     summary["retiredErrorOnly"] = sum(
         1 for r in receipts if r.get("validatedReason") == ERROR_ONLY_REASON
+    )
+    summary["retiredMissingCase"] = sum(
+        1 for r in receipts if r.get("validatedReason") == MISSING_CASE_REASON
     )
 
     payload["validatedPredicate"] = VALIDATED_PREDICATE
