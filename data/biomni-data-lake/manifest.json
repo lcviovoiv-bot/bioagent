@@ -423,7 +423,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gtex_tissue_gene_tpm.parquet",
       "sha256": "75e8f2d752412e8d4a8e0a509ada034e94d3543c1a7c7b9955c53be0e0afdbb0",
       "sizeBytes": 10873592,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "75e8f2d752412e8d4a8e0a509ada034e94d3543c1a7c7b9955c53be0e0afdbb0",
+      "vol8VerifiedAt": "2026-12-05T13:26:04Z"
     },
     {
       "id": "gwas_catalog.pkl",
@@ -881,9 +883,9 @@
     }
   ],
   "vol8Backfill": {
-    "backfilled": 57,
+    "backfilled": 58,
     "total": 76,
-    "updatedAt": "2026-12-05T13:21:13Z",
+    "updatedAt": "2026-12-05T13:31:27Z",
     "source": "journal:.tmp/tianhe-lake/journal.jsonl",
     "note": "sha256 是源侧(S3/GCP)哈希，sha256AtVol8 是落地侧(天河/vol8)哈希，两者独立记录、互不覆盖；相等即搬运无损的证据。sha256AtVol8=null 表示'尚未在天河侧实测'（分批回填、可续跑），不代表校验失败。"
   }

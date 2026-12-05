@@ -139,3 +139,51 @@ GCP 侧现场：`load average 20.00`（8 核）、`top` 里 `wa 24.8%`、`/proc/
 实测 load **20.00**，是门槛的 2 倍；且 GCP 腿单流已塌到 0.0086 MB/s。
 大件 11.09 GB 按 2 路 0.016 MB/s 推 ≈ **192 h**，并且会继续抢 GCP 磁盘、连带拖慢 CI。
 **故本轮不启动 `--phase big`**；门槛满足后再发，且先只搬 BindingDB 一个、盯 20 min 看 load 有无反弹 > 15。
+
+## 8. 已暂停（PAUSED，2026-12-05T13:30Z）—— 非放弃
+
+### 为什么停
+
+不是脚本坏了，也不是吞吐低到不能跑，而是**它在和 CI 抢同一台 GCP 机器的 IO**：
+
+- 实测 GCP `wa 24.8%`、`/proc/pressure/io` 的 `full avg10 = 8.54%`，同机他人 `python`（nice 19，200% CPU）
+  与 `npm ci`（150% CPU）已把 IO 压满；
+- 同期 CI 正在把该机 runner 槽位从 3 扩到 8（8 核满载），IO 只会更紧；
+- 结果是**搬运拖慢 CI、CI 拖慢搬运**，两边互相踩，而这条搬运本身不在关键路径上
+  （天河当前无 GPU，`tianhe-gpu-first-run` 仍 blocked，搬过去也跑不了）。
+
+### 四条腿都测过，没有更快的路
+
+| 腿 | 实测 | 15 GB 所需 |
+|---|---|---|
+| S3 公开源直连（`biomni-release.s3.amazonaws.com`） | **44 KB/s** | ≈95 h |
+| S3 经代理 | **11 KB/s** | ≈380 h |
+| GCP → 本机（ssh，3 路聚合） | **0.023–0.042 MB/s** | 小件 27–47 h / 大件 77–134 h |
+| 本机 → 天河（ssh，VPN 单流） | **1.53 MB/s**（健康，不是瓶颈） | — |
+| GCP ↔ 天河 直连 | **0 B/s**（双向，100% 丢包） | 不存在 |
+
+天河完全不出网（只监听 22），只能被推；所以「换条路就快」不成立。
+
+### 停在哪里（真资产，不会白干）
+
+- **58/76 文件 / 117,546,730 B** 已逐文件在天河侧实算 sha256 且与台账相等，journal 有据。
+- 天河目录实占 61 文件 / 136,486,634 B（含 **3 个冻结的半成品**，续跑时从已有偏移补缺口，不用重传）。
+- 剩余：**14 个小件 / 3,841.2 MB** + **4 个大件 / 11.09 GB** 未动。
+
+### 恢复条件（满足任一即可）
+
+1. 出现 **DTN / 专线**（GCP↔天河有非公网直连）；
+2. **天河 GPU 到位**、确实要跑 biomni 数据；
+3. 提供一个**境内外都快的对象存储中转**（如腾讯 COS / 阿里 OSS）：
+   只要 GCP→COS 与本机→COS 都 ≥ 1 MB/s，全程可压到 **~4 h**（15 GB / 1 MB/s ≈ 4.2 h）。
+
+### 恢复命令（原样，幂等，自动跳过已验证）
+
+```bash
+cd D:/bioagent-ops/repo
+nice -n 19 bash scripts/tianhe-lake-transfer.sh --phase small --parallel 3   # 续跑剩余 14 小件
+nice -n 19 bash scripts/tianhe-lake-transfer.sh --phase big   --parallel 2   # 小件齐了再搬 4 大件
+nice -n 19 python scripts/backfill-lake-vol8-hashes.py --journal .tmp/tianhe-lake/journal.jsonl
+```
+
+判定：journal 里 `outcome=verified` 且 `sha256AtVol8 == sha256Expected` 才算搬完。
