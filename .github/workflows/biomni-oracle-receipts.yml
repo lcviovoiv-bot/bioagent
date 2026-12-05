@@ -1,0 +1,137 @@
+name: biomni-oracle-receipts
+
+# 为什么要有这个 workflow：
+#   data/biomni-tools/tool-oracle-receipts.json 是「某个工具真的能跑出结果」的唯一证据。
+#   一条 receipt 只有在「录制时记下的 upstream 模块 SHA-256」与「offline_tools.py 的
+#   SHA-256」都还对得上当前树时，才会给工具点亮 runnable / validated。树一变，旧收据
+#   立即失效（2026-12-05 的 full 30 → 0 就是这个原因，不是能力退化）。
+#
+#   历史上那批收据是在一人一台 Windows 11 / CPython 3.12.10 的
+#   `local-oracle-venv-py312-a11` 上录的，那台 venv 已在 2026-12-04 的清理里删除，
+#   因此不可复现。这里把它改成「可重跑、可锁定」的口径：
+#
+#     oracle = gcp-build runner 镜像 + 用 requirements-parity-science.txt 钉版的 venv
+#              + 显式 extras（默认 simpleitk / gget / googlesearch-python）
+#
+#   收据里的 environment.platform 会从 Windows 变成 Linux，这是一次**正式换基线**
+#   （oracle v2），旧收据保留在 git 历史里做对照，而不是悄悄覆盖。
+#
+# 用法：
+#   gh workflow run biomni-oracle-receipts.yml --ref <branch> \
+#     -f oracle_image='gcp-build/py3.12-oracle-v2' -f extras='simpleitk gget'
+#   跑完下载 artifact，把 tool-oracle-receipts.json 提交，再本地跑
+#   `tsx scripts/biomni-tool-matrix.ts` 重算 runnable / validated 与 stale 数。
+
+on:
+  workflow_dispatch:
+    inputs:
+      oracle_image:
+        description: '写进收据 environment.image 的标识（换镜像必须换名字，便于逐条追溯）'
+        required: true
+        default: 'gcp-build/py3.12-oracle-v2'
+      extras:
+        description: '额外 pip 包（空格分隔）。装得越多 runnable 越高，但每个都要说得出用途'
+        required: false
+        default: 'simpleitk gget googlesearch-python'
+      min_free_gb:
+        description: '录制前要求的最小空闲磁盘（GB）。科学栈+venv 实测量级 1.5–2 GB'
+        required: false
+        default: '4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: biomni-oracle-receipts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    # 私有仓没有 hosted minutes，hosted 标签会永远排队且不报错。
+    # scripts/check-ci-runners.mjs 强制四标签齐全。
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    timeout-minutes: 60
+    env:
+      PYTHONUNBUFFERED: '1'
+      B2_WORKER_IMAGE: ${{ inputs.oracle_image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          clean: true
+
+      - name: Preflight — disk and interpreter
+        run: |
+          set -euo pipefail
+          free_gb=$(df -BG --output=avail "$RUNNER_TEMP" | tail -1 | tr -dc '0-9')
+          echo "RUNNER_TEMP free: ${free_gb}G (require >= ${{ inputs.min_free_gb }}G)"
+          if [ "$free_gb" -lt "${{ inputs.min_free_gb }}" ]; then
+            echo "::error::空闲磁盘不足：需要 ${{ inputs.min_free_gb }}G，实测 ${free_gb}G。先清理 runner 再重跑，别把失败伪装成收据问题。"
+            exit 1
+          fi
+          python3 -VV
+          python3 -c "import sys; assert sys.version_info[:2]==(3,12), sys.version"
+
+      - name: Build pinned oracle venv
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/oracle"
+          "$RUNNER_TEMP/oracle/bin/python" -m pip install -q --disable-pip-version-check -U pip setuptools wheel
+          echo "$RUNNER_TEMP/oracle/bin" >> "$GITHUB_PATH"
+
+      - name: Install required science stack (pinned)
+        run: |
+          set -euo pipefail
+          req=services/biomni-worker/requirements-parity-science.txt
+          awk '/^# --- best-effort/{exit} {print}' "$req" | grep -vE '^\s*#' | grep -v '^$' > /tmp/req-required.txt
+          python -m pip install --disable-pip-version-check -r /tmp/req-required.txt
+
+      - name: Install best-effort + extras (allowed to fail, reported)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          req=services/biomni-worker/requirements-parity-science.txt
+          awk 'f && /^# --- end best-effort/{f=0} f {print} /^# --- best-effort/{f=1}' "$req" \
+            | grep -v '^#' | grep -v '^$' > /tmp/req-besteffort.txt || true
+          if [ -s /tmp/req-besteffort.txt ]; then
+            python -m pip install --disable-pip-version-check -r /tmp/req-besteffort.txt || echo "::warning::best-effort 段未全装，收据会如实记缺"
+          fi
+          if [ -n "${{ inputs.extras }}" ]; then
+            # shellcheck disable=SC2086
+            python -m pip install --disable-pip-version-check ${{ inputs.extras }} \
+              || echo "::warning::extras 未全装：${{ inputs.extras }}（收据将如实记缺，不伪造）"
+          fi
+
+      - name: Record receipts
+        working-directory: services/biomni-worker
+        run: |
+          set -euo pipefail
+          python -B record_oracle_receipts.py --output "$GITHUB_WORKSPACE/data/biomni-tools/tool-oracle-receipts.json"
+
+      - name: Show result headline
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("data/biomni-tools/tool-oracle-receipts.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          print("environment:", json.dumps(d["environment"], ensure_ascii=False))
+          print("summary:", json.dumps(d["summary"], ensure_ascii=False))
+          stale = [r for r in d["receipts"] if not r.get("validated")]
+          print(f"receipts={len(d['receipts'])} validated={d['summary']['validated']} runnable={d['summary']['runnable']}")
+          PY
+
+      - name: Freeze fingerprint (for the PR description)
+        run: |
+          python -m pip freeze > "$RUNNER_TEMP/pip-freeze.txt"
+          python -VV > "$RUNNER_TEMP/python-vv.txt"
+
+      - name: Upload receipts + fingerprint
+        uses: actions/upload-artifact@v4
+        with:
+          name: biomni-oracle-receipts
+          path: |
+            data/biomni-tools/tool-oracle-receipts.json
+            ${{ runner.temp }}/pip-freeze.txt
+            ${{ runner.temp }}/python-vv.txt
+          retention-days: 14
+          if-no-files-found: error
