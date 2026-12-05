@@ -27,6 +27,7 @@ Run:
 from __future__ import annotations
 
 import contextlib
+import json
 import sys
 import types
 import unittest
@@ -36,6 +37,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import oracle_support as oracle  # noqa: E402
+import recompute_legacy_receipts as recompute  # noqa: E402
 
 #: Recorded as a non-matrix verification suite by `record_oracle_receipts.py`.
 ORACLE_SUITE_KIND = "assertion_contract"
@@ -480,6 +482,108 @@ class BridgeRevivalRefusedTests(unittest.TestCase):
         self.assertEqual(outcome["status"], "pass", outcome["detail"])
         self.assertEqual(outcome["parity"], "exact")
         self.assertTrue(outcome["mirrorIndependent"])
+
+
+class NoExactCaseGateTests(unittest.TestCase):
+    """QA Round 5 §D: losing the evidence must never read as "nothing against it".
+
+    Classes 1-3 in ``recompute_legacy_receipts`` all work by *seeing* a bad case, so a
+    tool whose cases were simply deleted/never recorded used to keep ``validated``. The
+    matrix side already refused it (``hasExactCase`` in ``scripts/biomni-tool-matrix.ts``);
+    these tests pin the same gate on the receipt side so the two artifacts cannot split.
+    """
+
+    def _payload(self, *, parity: str, validated: bool = True) -> dict:
+        return {
+            "schemaVersion": 2,
+            "cases": [
+                {
+                    "case": "c1",
+                    "tool": "demo.tool",
+                    "module": "demo",
+                    "function": "tool",
+                    "parity": parity,
+                    "status": "pass",
+                    "executed": parity == "exact",
+                    "premise": None,
+                    "detail": [],
+                }
+            ],
+            "receipts": [
+                {
+                    "tool": "demo.tool",
+                    "module": "demo",
+                    "status": "pass",
+                    "runnable": True,
+                    "executed": True,
+                    "validated": validated,
+                }
+            ],
+        }
+
+    def test_raises_only_tool_is_never_validated(self):
+        payload = recompute.retire(self._payload(parity="raises"))
+        receipt = payload["receipts"][0]
+        self.assertFalse(receipt["validated"])
+        self.assertEqual(receipt["validatedReason"], recompute.NO_EXACT_CASE_REASON)
+        self.assertFalse(receipt.get("grandfathered", False))
+        self.assertEqual(payload["summary"]["validated"], 0)
+        self.assertEqual(payload["summary"]["retiredNoExactCase"], 1)
+        self.assertEqual(payload["retiredNoExactCase"], ["demo.tool"])
+
+    def test_tool_with_no_cases_at_all_is_never_validated(self):
+        payload = self._payload(parity="raises")
+        payload["cases"] = []
+        payload = recompute.retire(payload)
+        receipt = payload["receipts"][0]
+        self.assertFalse(receipt["validated"])
+        self.assertEqual(receipt["validatedReason"], recompute.NO_EXACT_CASE_REASON)
+
+    def test_reason_is_the_matrix_wording_and_recomputable(self):
+        # Identical string to the matrix's `!hasExactCase` branch, so a reader comparing
+        # the two artifacts sees the same cause, not two spellings of it.
+        payload = recompute.retire(self._payload(parity="raises"))
+        self.assertEqual(
+            payload["receipts"][0]["validatedReason"],
+            "no exact case recorded (evidence missing, not evidence of success)",
+        )
+
+    def test_surviving_exact_case_keeps_validated_and_is_marked_grandfathered(self):
+        with mock.patch.object(
+            oracle, "mirror_independence", return_value=(True, "test mirror")
+        ):
+            payload = recompute.retire(self._payload(parity="exact"))
+        receipt = payload["receipts"][0]
+        self.assertTrue(receipt["validated"])
+        self.assertTrue(receipt["grandfathered"])
+        # The grandfather is never a silent trust: it is explicitly unverifiable.
+        self.assertFalse(receipt["verifiable"])
+        self.assertEqual(payload["summary"]["validatedGrandfathered"], 1)
+        self.assertEqual(payload["summary"]["retiredNoExactCase"], 0)
+        self.assertEqual(payload["grandfatherMarker"]["expectedCount"], 1)
+
+    def test_retracting_a_case_also_fires_the_gate_on_a_second_run(self):
+        # Idempotency: once class 1-3 has removed the only exact case, a re-run must
+        # keep that specific reason instead of relabelling it as "no exact case".
+        with mock.patch.object(
+            oracle, "mirror_independence", return_value=(False, "no local def (bridge.call)")
+        ):
+            once = recompute.retire(self._payload(parity="exact"))
+        self.assertFalse(once["receipts"][0]["validated"])
+        self.assertEqual(once["receipts"][0]["validatedReason"], recompute.PASSTHROUGH_REASON)
+        twice = recompute.retire(json.loads(json.dumps(once)))
+        # `retiredTools` / `retiredCases` record *this run's* demotions (they are empty
+        # in the committed artifact), so compare the stable parts only.
+        self.assertEqual(once["receipts"], twice["receipts"])
+        self.assertEqual(once["summary"], twice["summary"])
+        self.assertEqual(twice["summary"]["retiredPassthrough"], 1)
+        self.assertEqual(twice["summary"]["retiredNoExactCase"], 0)
+
+    def test_gate_is_idempotent(self):
+        once = recompute.retire(self._payload(parity="raises"))
+        twice = recompute.retire(json.loads(json.dumps(once)))
+        self.assertEqual(once["receipts"], twice["receipts"])
+        self.assertEqual(once["summary"], twice["summary"])
 
 
 if __name__ == "__main__":

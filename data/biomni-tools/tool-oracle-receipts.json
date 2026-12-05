@@ -49,7 +49,9 @@
     "validatedVerifiable": 0,
     "retiredTautologies": 4,
     "retiredPassthrough": 11,
-    "retiredErrorOnly": 0
+    "retiredErrorOnly": 0,
+    "validatedGrandfathered": 29,
+    "retiredNoExactCase": 86
   },
   "extensionSuites": [
     {
@@ -102,7 +104,8 @@
       "validated": true,
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "biochemistry.analyze_enzyme_kinetics_assay",
@@ -169,10 +172,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "biochemistry.analyze_rna_secondary_structure_features",
@@ -195,7 +202,8 @@
       "validated": true,
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "bioengineering.analyze_calcium_imaging_data",
@@ -214,10 +222,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioengineering.analyze_cell_migration_metrics",
@@ -236,10 +248,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioengineering.analyze_in_vitro_drug_release_kinetics",
@@ -258,10 +274,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioengineering.analyze_myofiber_morphology",
@@ -280,10 +300,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioengineering.decode_behavior_from_neural_trajectories",
@@ -302,10 +326,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioengineering.perform_crispr_cas9_genome_editing",
@@ -329,7 +357,8 @@
       "validated": true,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "bioengineering.simulate_whole_cell_ode_model",
@@ -374,10 +403,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.calculate_similarity_metrics",
@@ -396,10 +429,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.create_segmentation_visualization",
@@ -418,10 +455,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.prepare_input_for_nnunet",
@@ -440,10 +481,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.preprocess_image",
@@ -462,10 +507,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.quick_affine_registration",
@@ -484,10 +533,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.quick_deformable_registration",
@@ -506,10 +559,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.quick_rigid_registration",
@@ -528,10 +585,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.segment_with_nn_unet",
@@ -550,10 +611,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.split_modalities",
@@ -572,10 +637,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "biophysics.analyze_cell_morphology_and_cytoskeleton",
@@ -594,10 +663,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "biophysics.analyze_tissue_deformation_flow",
@@ -616,10 +689,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cancer_biology.analyze_cell_senescence_and_apoptosis",
@@ -638,10 +715,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cancer_biology.perform_gene_expression_nmf_analysis",
@@ -660,10 +741,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cell_biology.analyze_flow_cytometry_immunophenotyping",
@@ -682,10 +767,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cell_biology.analyze_mitochondrial_morphology_and_potential",
@@ -704,10 +793,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cell_biology.perform_facs_cell_sorting",
@@ -752,10 +845,14 @@
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cell_biology.quantify_cell_cycle_phases_from_microscopy",
@@ -774,10 +871,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.get_hpo_names",
@@ -796,10 +897,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_alphafold",
@@ -818,10 +923,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_clinvar",
@@ -840,10 +949,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_dbsnp",
@@ -862,10 +975,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_geo",
@@ -884,10 +1001,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_interpro",
@@ -906,10 +1027,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_kegg",
@@ -928,10 +1053,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_pdb",
@@ -950,10 +1079,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_stringdb",
@@ -972,10 +1105,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "database.query_uniprot",
@@ -994,10 +1131,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genetics.analyze_cas9_mutation_outcomes",
@@ -1016,10 +1157,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genetics.analyze_crispr_genome_editing",
@@ -1038,10 +1183,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genetics.fit_genomic_prediction_model",
@@ -1060,10 +1209,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genetics.liftover_coordinates",
@@ -1082,10 +1235,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genetics.perform_pcr_and_gel_electrophoresis",
@@ -1104,10 +1261,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genetics.simulate_demographic_history",
@@ -1126,10 +1287,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.analyze_chromatin_interactions",
@@ -1148,10 +1313,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.analyze_genomic_region_overlap",
@@ -1170,10 +1339,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.annotate_celltype_scRNA",
@@ -1192,10 +1365,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.create_scvi_embeddings_scRNA",
@@ -1214,10 +1391,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.generate_gene_embeddings_with_ESM_models",
@@ -1236,10 +1417,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.get_gene_set_enrichment_analysis_supported_database_list",
@@ -1258,10 +1443,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.get_rna_seq_archs4",
@@ -1280,10 +1469,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.map_to_ima_interpret_scRNA",
@@ -1302,10 +1495,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "genomics.perform_chipseq_peak_calling_with_macs2",
@@ -1324,10 +1521,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "glycoengineering.find_n_glycosylation_motifs",
@@ -1351,7 +1552,8 @@
       "validated": true,
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "glycoengineering.list_glycoengineering_resources",
@@ -1374,7 +1576,8 @@
       "validated": true,
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "glycoengineering.predict_o_glycosylation_hotspots",
@@ -1399,7 +1602,8 @@
       "validated": true,
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "immunology.analyze_bacterial_growth_curve",
@@ -1418,10 +1622,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.analyze_cfse_cell_proliferation",
@@ -1440,10 +1648,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.analyze_cns_lesion_histology",
@@ -1462,10 +1674,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.analyze_cytokine_production_in_cd4_tcells",
@@ -1484,10 +1700,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.analyze_ebv_antibody_titers",
@@ -1532,10 +1752,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.estimate_cell_cycle_phase_durations",
@@ -1576,10 +1800,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.track_immune_cells_under_flow",
@@ -1598,10 +1826,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "lab_automation.get_pylabrobot_documentation_liquid",
@@ -1620,10 +1852,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "cd93f22b8227d22438109a522881a7b0ae3d7fe14844819afecfb4fc8a4ecc7c",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "literature.extract_pdf_content",
@@ -1642,10 +1878,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "literature.extract_url_content",
@@ -1664,10 +1904,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "literature.query_arxiv",
@@ -1686,10 +1930,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "literature.query_pubmed",
@@ -1708,10 +1956,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "literature.query_scholar",
@@ -1730,10 +1982,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "mocked_http_contract",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "microbiology.analyze_arsenic_speciation_hplc_icpms",
@@ -1800,10 +2056,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "microbiology.model_bacterial_growth_dynamics",
@@ -1904,7 +2164,8 @@
       "validated": true,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "microbiology.segment_and_analyze_microbial_cells",
@@ -1923,10 +2184,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "microbiology.simulate_generalized_lotka_volterra_dynamics",
@@ -1993,7 +2258,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.annotate_open_reading_frames",
@@ -2017,7 +2283,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.design_golden_gate_oligos",
@@ -2040,7 +2307,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.design_primer",
@@ -2063,7 +2331,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.design_verification_primers",
@@ -2086,7 +2355,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.digest_sequence",
@@ -2128,10 +2398,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "molecular_biology.find_restriction_sites",
@@ -2176,7 +2450,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.get_bacterial_transformation_protocol",
@@ -2199,7 +2474,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.get_golden_gate_assembly_protocol",
@@ -2224,7 +2500,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.get_oligo_annealing_protocol",
@@ -2247,7 +2524,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.golden_gate_assembly",
@@ -2270,7 +2548,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "molecular_biology.pcr_simple",
@@ -2294,7 +2573,8 @@
       "validated": true,
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "pathology.analyze_aortic_diameter_and_geometry",
@@ -2343,7 +2623,8 @@
       "validated": true,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "pathology.analyze_bone_microct_morphometry",
@@ -2362,10 +2643,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pathology.analyze_intracellular_calcium_with_rhod2",
@@ -2384,10 +2669,14 @@
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pathology.analyze_thrombus_histology",
@@ -2406,10 +2695,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pathology.quantify_corneal_nerve_fibers",
@@ -2428,10 +2721,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pathology.segment_and_quantify_cells_in_multiplexed_images",
@@ -2450,10 +2747,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.analyze_accelerated_stability_of_pharmaceutical_formulations",
@@ -2476,7 +2777,8 @@
       "validated": true,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "pharmacology.analyze_pixel_distribution",
@@ -2495,10 +2797,14 @@
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.analyze_radiolabeled_antibody_biodistribution",
@@ -2539,10 +2845,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.analyze_xenograft_tumor_growth_inhibition",
@@ -2561,10 +2871,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.calculate_physicochemical_properties",
@@ -2583,10 +2897,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.estimate_alpha_particle_radiotherapy_dosimetry",
@@ -2609,7 +2927,8 @@
       "validated": true,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "pharmacology.find_roi_from_image",
@@ -2628,10 +2947,14 @@
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.grade_adverse_events_using_vcog_ctcae",
@@ -2672,10 +2995,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "pharmacology.run_3d_chondrogenic_aggregate_assay",
@@ -2698,7 +3025,8 @@
       "validated": true,
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "physiology.analyze_abr_waveform_p1_metrics",
@@ -2721,7 +3049,8 @@
       "validated": true,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "physiology.analyze_ciliary_beat_frequency",
@@ -2792,7 +3121,8 @@
       "validated": true,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "physiology.analyze_hemodynamic_data",
@@ -2833,10 +3163,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "physiology.calculate_brain_adc_map",
@@ -2855,10 +3189,14 @@
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "physiology.perform_cosinor_analysis",
@@ -2899,10 +3237,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "physiology.reconstruct_3d_face_from_mri",
@@ -2921,10 +3263,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "physiology.simulate_thyroid_hormone_pharmacokinetics",
@@ -2970,7 +3316,8 @@
       "validated": true,
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "protocols.read_local_protocol",
@@ -2995,7 +3342,8 @@
       "validated": true,
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "support_tools.clear_captured_plots",
@@ -3018,7 +3366,8 @@
       "validated": true,
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "support_tools.get_captured_plots",
@@ -3041,7 +3390,8 @@
       "validated": true,
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "support_tools.read_function_source_code",
@@ -3064,7 +3414,8 @@
       "validated": true,
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)",
+      "grandfathered": true
     },
     {
       "tool": "support_tools.run_python_repl",
@@ -3107,10 +3458,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "synthetic_biology.analyze_barcode_sequencing_data",
@@ -3155,10 +3510,14 @@
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "synthetic_biology.create_biochemical_network_sbml_model",
@@ -3177,10 +3536,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "synthetic_biology.engineer_bacterial_genome_for_therapeutic_delivery",
@@ -3199,10 +3562,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "synthetic_biology.optimize_codons_for_heterologous_expression",
@@ -3317,10 +3684,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "systems_biology.simulate_metabolic_network_perturbation",
@@ -3339,10 +3710,14 @@
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "fail_closed_error",
+      "executionEvidence": "no_exact_case",
       "validated": false,
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
-      "verifiable": false
+      "verifiable": false,
+      "validatedReason": "no exact case recorded (evidence missing, not evidence of success)",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "systems_biology.simulate_protein_signaling_network",
@@ -5627,7 +6002,7 @@
   ],
   "validatedPredicate": {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
-    "validated": "every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, decided from the code (a local def in offline_tools.py that install_upstream_first does not rewire) \u2014 never from a `bridge.call` pass-through and never from hasattr, which the module __getattr__ makes true for upstream-only names; (3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated.",
+    "validated": "every condition must hold: (0) at least one `exact` case survives on the tool \u2014 a tool with no exact case has no executed comparison at all, so missing evidence is never evidence of success (same gate as scripts/biomni-tool-matrix.ts hasExactCase); (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, decided from the code (a local def in offline_tools.py that install_upstream_first does not rewire) \u2014 never from a `bridge.call` pass-through and never from hasattr, which the module __getattr__ makes true for upstream-only names; (3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated.",
     "parity": "two-sided equality only proves independent evidence when the mirror is a real implementation. A pass-through mirror is labelled parity=passthrough (never exact): it runs the upstream function itself, so a byte-identical result is a tautology that can never validate.",
     "emptySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "knownErrorOutputSha256": [
@@ -5641,5 +6016,99 @@
   "legacyBaseline": true,
   "outputSha256Pending": "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 \u00a73.1)",
   "retiredTools": {},
-  "retiredCases": {}
+  "retiredCases": {},
+  "retiredNoExactCase": [
+    "biochemistry.analyze_protease_kinetics",
+    "bioengineering.analyze_calcium_imaging_data",
+    "bioengineering.analyze_cell_migration_metrics",
+    "bioengineering.analyze_in_vitro_drug_release_kinetics",
+    "bioengineering.analyze_myofiber_morphology",
+    "bioengineering.decode_behavior_from_neural_trajectories",
+    "bioimaging.batch_register_images",
+    "bioimaging.calculate_similarity_metrics",
+    "bioimaging.create_segmentation_visualization",
+    "bioimaging.prepare_input_for_nnunet",
+    "bioimaging.preprocess_image",
+    "bioimaging.quick_affine_registration",
+    "bioimaging.quick_deformable_registration",
+    "bioimaging.quick_rigid_registration",
+    "bioimaging.segment_with_nn_unet",
+    "bioimaging.split_modalities",
+    "biophysics.analyze_cell_morphology_and_cytoskeleton",
+    "biophysics.analyze_tissue_deformation_flow",
+    "cancer_biology.analyze_cell_senescence_and_apoptosis",
+    "cancer_biology.perform_gene_expression_nmf_analysis",
+    "cell_biology.analyze_flow_cytometry_immunophenotyping",
+    "cell_biology.analyze_mitochondrial_morphology_and_potential",
+    "cell_biology.quantify_and_cluster_cell_motility",
+    "cell_biology.quantify_cell_cycle_phases_from_microscopy",
+    "database.get_hpo_names",
+    "database.query_alphafold",
+    "database.query_clinvar",
+    "database.query_dbsnp",
+    "database.query_geo",
+    "database.query_interpro",
+    "database.query_kegg",
+    "database.query_pdb",
+    "database.query_stringdb",
+    "database.query_uniprot",
+    "genetics.analyze_cas9_mutation_outcomes",
+    "genetics.analyze_crispr_genome_editing",
+    "genetics.fit_genomic_prediction_model",
+    "genetics.liftover_coordinates",
+    "genetics.perform_pcr_and_gel_electrophoresis",
+    "genetics.simulate_demographic_history",
+    "genomics.analyze_chromatin_interactions",
+    "genomics.analyze_genomic_region_overlap",
+    "genomics.annotate_celltype_scRNA",
+    "genomics.create_scvi_embeddings_scRNA",
+    "genomics.generate_gene_embeddings_with_ESM_models",
+    "genomics.get_gene_set_enrichment_analysis_supported_database_list",
+    "genomics.get_rna_seq_archs4",
+    "genomics.map_to_ima_interpret_scRNA",
+    "genomics.perform_chipseq_peak_calling_with_macs2",
+    "immunology.analyze_bacterial_growth_curve",
+    "immunology.analyze_cfse_cell_proliferation",
+    "immunology.analyze_cns_lesion_histology",
+    "immunology.analyze_cytokine_production_in_cd4_tcells",
+    "immunology.analyze_immunohistochemistry_image",
+    "immunology.isolate_purify_immune_cells",
+    "immunology.track_immune_cells_under_flow",
+    "lab_automation.get_pylabrobot_documentation_liquid",
+    "literature.extract_pdf_content",
+    "literature.extract_url_content",
+    "literature.query_arxiv",
+    "literature.query_pubmed",
+    "literature.query_scholar",
+    "microbiology.enumerate_bacterial_cfu_by_serial_dilution",
+    "microbiology.segment_and_analyze_microbial_cells",
+    "molecular_biology.find_restriction_enzymes",
+    "pathology.analyze_bone_microct_morphometry",
+    "pathology.analyze_intracellular_calcium_with_rhod2",
+    "pathology.analyze_thrombus_histology",
+    "pathology.quantify_corneal_nerve_fibers",
+    "pathology.segment_and_quantify_cells_in_multiplexed_images",
+    "pharmacology.analyze_pixel_distribution",
+    "pharmacology.analyze_western_blot",
+    "pharmacology.analyze_xenograft_tumor_growth_inhibition",
+    "pharmacology.calculate_physicochemical_properties",
+    "pharmacology.find_roi_from_image",
+    "pharmacology.perform_mwas_cyp2c19_metabolizer_status",
+    "physiology.analyze_protein_colocalization",
+    "physiology.calculate_brain_adc_map",
+    "physiology.quantify_amyloid_beta_plaques",
+    "physiology.reconstruct_3d_face_from_mri",
+    "synthetic_biology.analyze_bacterial_growth_rate",
+    "synthetic_biology.analyze_bifurcation_diagram",
+    "synthetic_biology.create_biochemical_network_sbml_model",
+    "synthetic_biology.engineer_bacterial_genome_for_therapeutic_delivery",
+    "systems_biology.perform_flux_balance_analysis",
+    "systems_biology.simulate_metabolic_network_perturbation"
+  ],
+  "grandfatherMarker": {
+    "//": "A `validated: true` receipt in this artifact is the OLD GCP ledger carried forward, not a verification performed by the current run: `verifiable` is false and `grandfathered` is true. Real verification (schema v3 with outputSha256) would set `verifiable: true` and omit `grandfathered`. One grep separates the two: `grep -c '\"grandfathered\": true' <this file>`.",
+    "predicate": "receipt.validated === true && receipt.grandfathered === true && receipt.verifiable === false",
+    "grep": "grep -c '\"grandfathered\": true' data/biomni-tools/tool-oracle-receipts.json",
+    "expectedCount": 29
+  }
 }

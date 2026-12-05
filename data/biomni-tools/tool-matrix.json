@@ -71,7 +71,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -437,7 +437,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -549,7 +549,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -591,7 +591,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -633,7 +633,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -675,7 +675,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -717,7 +717,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -843,7 +843,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -885,7 +885,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -953,7 +953,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -995,7 +995,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1037,7 +1037,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1079,7 +1079,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1121,7 +1121,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1163,7 +1163,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1205,7 +1205,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1247,7 +1247,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1289,7 +1289,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1357,7 +1357,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1503,7 +1503,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1545,7 +1545,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1587,7 +1587,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1671,7 +1671,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1713,7 +1713,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -1904,7 +1904,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2040,7 +2040,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2121,7 +2121,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2256,7 +2256,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2391,7 +2391,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2500,7 +2500,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2689,7 +2689,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -2936,7 +2936,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3073,7 +3073,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3169,7 +3169,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3211,7 +3211,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3305,7 +3305,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3373,7 +3373,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3415,7 +3415,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3458,7 +3458,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3509,7 +3509,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3579,7 +3579,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3637,7 +3637,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3744,7 +3744,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3884,7 +3884,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3955,7 +3955,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -3997,7 +3997,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4095,7 +4095,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4154,7 +4154,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4375,7 +4375,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4417,7 +4417,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4459,7 +4459,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4501,7 +4501,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4585,7 +4585,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4669,7 +4669,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4711,7 +4711,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4753,7 +4753,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4884,7 +4884,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4928,7 +4928,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -4999,7 +4999,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -5051,7 +5051,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -5094,7 +5094,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -5273,7 +5273,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -5485,7 +5485,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -5964,7 +5964,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6440,7 +6440,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6482,7 +6482,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6524,7 +6524,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6566,7 +6566,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6608,7 +6608,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6744,7 +6744,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6828,7 +6828,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6870,7 +6870,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -6912,7 +6912,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -7100,7 +7100,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -7210,7 +7210,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -7686,7 +7686,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -7728,7 +7728,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -7812,7 +7812,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -7854,7 +7854,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -8241,7 +8241,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -8325,7 +8325,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -8367,7 +8367,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -8409,7 +8409,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -8647,7 +8647,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
@@ -8715,7 +8715,7 @@
         "executed": false,
         "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
         "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
