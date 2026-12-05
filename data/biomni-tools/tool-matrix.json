@@ -4,8 +4,11 @@
     "discoverable": "exposed by biomniToolSchemas() to model tool discovery",
     "nativeCallable": "static native registry entry; not evidence of successful execution",
     "planDraftable": "routed registry entry has a pipeline; this does not prove execution",
-    "runnable": "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
-    "validated": "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree. Tools with offline_tools.py matrix_coverage=partial never validate",
+    "runnable": "runnable means the oracle call returned WITHOUT raising (measured, not inferred). A fail-closed return and a real product both count; null means unverified native runtime; false means no direct runtime route. Static presence is never runnable.",
+    "validated": "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), never a `bridge.call` pass-through; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
+    "parity": "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name) run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. A `raises` case promoted to `exact` via revived_parity on such a bridge can never lift validated. Machine check: mirrorIndependent must be true and revived_parity is refused on a bridge.",
+    "outputSha256": "sha256 of the canonical (sorted-key, ascii, compact) serialisation of the normalised produced value, recorded per case in tool-oracle-receipts.json (schema v3). null when the product could not be captured, which forces validated=false.",
+    "verifiable": "true only when validated rests on a real, present outputSha256 (schema v3). Legacy schema-v2 receipts are grandfathered from the GCP recording but marked verifiable=false until re-recorded.",
     "oracleReceipt": "Oracle execution evidence recorded by services/biomni-worker/record_oracle_receipts.py (mirror parity, upstream direct execution, or mocked HTTP contract)",
     "workerRoutable": "true when native or when a routed tool has a fresh passing oracle receipt unblocking BioAgent worker execution",
     "workerBlocked": "registered tools with no worker route right now = matrixTools - workerRoutable; never a statement about upstream quality",
@@ -31,7 +34,8 @@
     "nativeCallable": 21,
     "planDraftable": 234,
     "testReferenced": 11,
-    "validated": 42,
+    "validated": 38,
+    "validatedVerifiable": 0,
     "oracleReceipts": 142,
     "oracleReceiptsStale": 0,
     "oracleModulesCovered": 22,
@@ -65,7 +69,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "runnable": true,
       "validated": false
@@ -85,7 +93,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "runnable": true,
       "validated": true
@@ -105,7 +117,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "runnable": true,
       "validated": true
@@ -293,7 +309,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -331,7 +351,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -369,7 +393,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -407,7 +435,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -473,7 +505,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -511,7 +547,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -549,7 +589,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -587,7 +631,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -625,7 +673,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -663,7 +715,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -701,7 +757,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -739,7 +799,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -777,7 +841,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -815,7 +883,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -879,7 +951,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -917,7 +993,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -955,7 +1035,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -993,7 +1077,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1031,7 +1119,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1069,7 +1161,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1107,7 +1203,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1145,7 +1245,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1183,7 +1287,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1247,7 +1355,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1389,7 +1501,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1427,7 +1543,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1465,7 +1585,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1503,7 +1627,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1541,7 +1669,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -1579,7 +1711,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1766,7 +1902,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1898,7 +2038,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1975,7 +2119,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2106,7 +2254,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2237,7 +2389,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2342,7 +2498,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2527,7 +2687,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2770,7 +2934,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2903,7 +3071,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2995,7 +3167,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3033,7 +3209,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3123,7 +3303,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3187,7 +3371,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3225,7 +3413,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3264,7 +3456,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3311,7 +3507,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3377,7 +3577,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3431,7 +3635,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3534,7 +3742,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3670,7 +3882,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3737,7 +3953,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3775,7 +3995,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3869,7 +4093,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3924,7 +4152,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3989,7 +4221,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4027,7 +4263,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4065,7 +4305,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4129,7 +4373,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4167,7 +4415,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4205,7 +4457,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4243,7 +4499,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4281,7 +4541,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4319,7 +4583,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4357,7 +4625,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4395,7 +4667,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4433,7 +4709,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4471,7 +4751,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4598,7 +4882,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4638,7 +4926,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4705,7 +4997,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4753,7 +5049,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4792,7 +5092,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4857,7 +5161,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4896,7 +5204,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -4913,15 +5221,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "raises"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true
+        "executed": false,
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": false,
+        "verifiable": false,
+        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4959,7 +5271,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4997,7 +5313,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5010,7 +5330,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5027,15 +5347,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "raises"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true
+        "executed": false,
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": false,
+        "verifiable": false,
+        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5075,7 +5399,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5113,7 +5441,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5151,7 +5483,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5215,7 +5551,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5253,7 +5593,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5292,7 +5636,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5331,7 +5679,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5397,7 +5749,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5477,7 +5833,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5516,7 +5876,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5555,7 +5919,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5594,7 +5962,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5632,7 +6004,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5668,7 +6044,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5707,7 +6087,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5774,7 +6158,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5812,7 +6200,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5878,7 +6270,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5916,7 +6312,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5929,7 +6329,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5946,15 +6346,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "raises"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true
+        "executed": false,
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": false,
+        "verifiable": false,
+        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5992,7 +6396,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6030,7 +6438,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6068,7 +6480,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6106,7 +6522,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6144,7 +6564,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6182,7 +6606,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6220,7 +6648,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6310,7 +6742,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6348,7 +6784,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6386,7 +6826,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6424,7 +6868,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6462,7 +6910,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6578,7 +7030,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6642,7 +7098,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6706,7 +7166,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6744,7 +7208,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6912,7 +7380,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7002,7 +7474,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7015,7 +7491,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -7032,15 +7508,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "raises"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_dependency_fail_closed.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true
+        "executed": false,
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": false,
+        "verifiable": false,
+        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7078,7 +7558,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7116,7 +7600,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7154,7 +7642,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7192,7 +7684,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7230,7 +7726,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -7268,7 +7768,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7306,7 +7810,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7344,7 +7852,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7382,7 +7894,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7448,7 +7964,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7488,7 +8008,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7631,7 +8155,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7669,7 +8197,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7707,7 +8239,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7745,7 +8281,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7783,7 +8323,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -7821,7 +8365,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7859,7 +8407,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7923,7 +8475,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7961,7 +8517,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8001,7 +8561,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8039,7 +8603,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8077,7 +8645,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8141,7 +8713,11 @@
         ],
         "stale": false,
         "executed": false,
-        "validated": false
+        "validated": false,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": ""
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8179,7 +8755,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8217,7 +8797,11 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": true,
+        "outputSha256": null,
+        "mirrorIndependent": null,
+        "verifiable": false,
+        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
       },
       "workerRoutable": true,
       "workerBlocked": false,

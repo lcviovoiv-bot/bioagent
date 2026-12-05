@@ -4534,9 +4534,9 @@
       "cases": 23,
       "assertionStaleName": 6,
       "assertionPremiseVoid": 11,
-      "environmentOrInputMissing": 6,
-      "stillFailing": 6,
-      "newlyValidated": 4
+      "environmentOrInputMissing": 10,
+      "stillFailing": 10,
+      "newlyValidated": 0
     },
     "packagesMissingInOracleImage": [
       {
@@ -4620,22 +4620,26 @@
       {
         "case": "dependency-microbiology-colonies-cv2",
         "declaredButInstalled": "cv2",
-        "executedAndValidated": true
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
       },
       {
         "case": "dependency-pathology-aortic-cv2",
         "declaredButInstalled": "cv2",
-        "executedAndValidated": true
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
       },
       {
         "case": "dependency-physiology-ciliary-cv2",
         "declaredButInstalled": "cv2",
-        "executedAndValidated": true
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
       },
       {
         "case": "dependency-microbiology-anaerobic-matplotlib",
         "declaredButInstalled": "matplotlib",
-        "executedAndValidated": true
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
       },
       {
         "case": "immunology-bacterial-growth-matplotlib-fail-closed",
@@ -4689,6 +4693,44 @@
         "needs": "2-D time-series matrix (the case passes a list of lists)",
         "upstreamError": "AttributeError: 'list' object has no attribute 'shape'",
         "verdict": "fail (honest)"
+      },
+      {
+        "case": "dependency-microbiology-colonies-cv2",
+        "needs": "image fixture plate.png (cv2.imread returned None) + mirror is a bridge.call pass-through",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      },
+      {
+        "case": "dependency-pathology-aortic-cv2",
+        "needs": "image fixture img.png (returned \"File img.png not found\") + bridge pass-through",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      },
+      {
+        "case": "dependency-physiology-ciliary-cv2",
+        "needs": "video fixture video.avi (returned \"Could not open video file\") + bridge pass-through",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      },
+      {
+        "case": "dependency-microbiology-anaerobic-matplotlib",
+        "needs": "no file input; unseeded differential_evolution + bridge pass-through — needs an independent mirror or a fixed seed",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      }
+    ],
+    "revivedParityRetracted": [
+      {
+        "case": "dependency-microbiology-colonies-cv2",
+        "reason": "image fixture plate.png (cv2.imread returned None) + mirror is a bridge.call pass-through"
+      },
+      {
+        "case": "dependency-pathology-aortic-cv2",
+        "reason": "image fixture img.png (returned \"File img.png not found\") + bridge pass-through"
+      },
+      {
+        "case": "dependency-physiology-ciliary-cv2",
+        "reason": "video fixture video.avi (returned \"Could not open video file\") + bridge pass-through"
+      },
+      {
+        "case": "dependency-microbiology-anaerobic-matplotlib",
+        "reason": "no file input; unseeded differential_evolution + bridge pass-through — needs an independent mirror or a fixed seed"
       }
     ]
   }

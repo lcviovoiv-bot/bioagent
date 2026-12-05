@@ -133,6 +133,16 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
         "detail": [],
         "upstream": {"ok": False, "errorType": None},
         "mirror": {"ok": False, "errorType": None},
+        # Output artefacts + independence, filled in only on the executed path so
+        # `validated` is recomputable. Upstream-direct cases have no bridge, so the
+        # mirror is trivially "independent" (there is nothing to tautologically wrap).
+        "mirrorIndependent": True,
+        "outputSha256": None,
+        "outputBytes": 0,
+        "outputKind": None,
+        "outputValid": False,
+        "outputValidityReason": "not executed",
+        "revivedParity": None,
     }
     sha = oracle.upstream_module_sha256(module_name)
     result["upstreamModuleSha256"] = sha
@@ -215,6 +225,14 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
                 return result
 
         result["mirror"] = {"ok": True, "errorType": None}
+        # Record the executed upstream product so `validated` is recomputable.
+        sha, nbytes, kind = oracle.output_sha256(value)
+        ok_shape, shape_reason = oracle.output_is_valid(value)
+        result["outputSha256"] = sha
+        result["outputBytes"] = nbytes
+        result["outputKind"] = kind
+        result["outputValid"] = bool(ok_shape)
+        result["outputValidityReason"] = shape_reason
         result["status"] = "pass"
         return result
 
@@ -234,6 +252,13 @@ def run_mocked_case(case: dict[str, Any]) -> dict[str, Any]:
         "upstream": {"ok": False, "errorType": None},
         "mirror": {"ok": False, "errorType": None},
         "upstreamModuleSha256": oracle.upstream_module_sha256(module_name),
+        "mirrorIndependent": True,
+        "outputSha256": None,
+        "outputBytes": 0,
+        "outputKind": None,
+        "outputValid": False,
+        "outputValidityReason": "mocked contract (never validated)",
+        "revivedParity": None,
     }
     runner = case.get("run_fn")
     if not callable(runner):
@@ -292,6 +317,14 @@ def _record_outcome(
         )[:5],
         "testFile": test_file,
         "upstreamModuleSha256": outcome.get("upstreamModuleSha256"),
+        # The recomputable evidence behind `validated` (null when no product was
+        # captured — a null outputSha256 can never validate).
+        "outputSha256": outcome.get("outputSha256"),
+        "outputBytes": outcome.get("outputBytes", 0),
+        "outputKind": outcome.get("outputKind"),
+        "outputValid": bool(outcome.get("outputValid")),
+        "mirrorIndependent": outcome.get("mirrorIndependent"),
+        "revivedParity": outcome.get("revivedParity"),
     }
     case_records.append(record)
     entry = per_tool.setdefault(
@@ -305,12 +338,14 @@ def _record_outcome(
             "executed": [],
             "caseIds": [],
             "testFiles": [],
+            "records": [],
         },
     )
     entry["parity"].append(outcome["parity"])
     entry["statuses"].append(outcome["status"])
     entry["executed"].append(executed)
     entry["caseIds"].append(outcome["id"])
+    entry["records"].append(record)
     if test_file not in entry["testFiles"]:
         entry["testFiles"].append(test_file)
 
@@ -408,11 +443,12 @@ def build_receipts(test_files: list[Path]) -> dict:
             flag for flag, mode in zip(entry["executed"], entry["parity"]) if mode == "exact"
         ]
         executed_exact = bool(exact_flags) and all(exact_flags)
-        validated = (
-            status == "pass"
-            and executed_exact
-            and set(parity_modes) <= validated_parities
-            and tool not in partial_tools
+        validated, validated_reason = oracle.validated_evidence(
+            status=status,
+            executed=executed_exact,
+            parity_modes=parity_modes,
+            partial=tool in partial_tools,
+            cases=entry["records"],
         )
         if executed_exact:
             evidence_kind = "executed_result"
@@ -420,6 +456,12 @@ def build_receipts(test_files: list[Path]) -> dict:
             evidence_kind = "mocked_http_contract"
         else:
             evidence_kind = "fail_closed_error"
+        # Aggregate the producing case's output artefacts onto the tool receipt so
+        # a reviewer can recompute `validated` from the tool row alone.
+        producer = next(
+            (r for r in entry["records"] if r["parity"] == "exact" and r["status"] == "pass"),
+            None,
+        )
         receipts.append(
             {
                 "tool": tool,
@@ -434,6 +476,12 @@ def build_receipts(test_files: list[Path]) -> dict:
                 "executed": executed_exact,
                 "executionEvidence": evidence_kind,
                 "validated": validated,
+                "validatedReason": validated_reason,
+                "outputSha256": (producer or {}).get("outputSha256"),
+                "outputBytes": (producer or {}).get("outputBytes", 0),
+                "outputKind": (producer or {}).get("outputKind"),
+                "mirrorIndependent": (producer or {}).get("mirrorIndependent"),
+                "verifiable": bool(validated and (producer or {}).get("outputSha256")),
                 "upstreamModuleSha256": modules.get(entry["module"]),
             }
         )
@@ -444,6 +492,7 @@ def build_receipts(test_files: list[Path]) -> dict:
         "tools": len(receipts),
         "runnable": sum(1 for item in receipts if item["runnable"]),
         "validated": sum(1 for item in receipts if item["validated"]),
+        "validatedVerifiable": sum(1 for item in receipts if item.get("verifiable")),
         "skipped": sum(1 for item in receipts if item["status"] == "skipped"),
         "failed": sum(1 for item in receipts if item["status"] == "fail") + ext_failures,
         "modulesCovered": len(modules),
@@ -451,7 +500,7 @@ def build_receipts(test_files: list[Path]) -> dict:
         "extensionTestsRun": sum(s["testsRun"] for s in extension_suites),
     }
     return {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "generatedBy": "services/biomni-worker/record_oracle_receipts.py",
         "method": (
             "Oracle execution receipts: (1) A-batch mirror parity (pinned upstream "
@@ -459,8 +508,29 @@ def build_receipts(test_files: list[Path]) -> dict:
             "(2) pinned upstream direct deterministic execution (exact -> validated; "
             "missing-dep raises -> runnable only), and (3) mocked-HTTP offline contract "
             "verification (mocked -> runnable only, never validated). "
-            "validated requires every case to pass in an exact/raises parity mode."
+            "validated is the machine-checkable predicate in `validatedPredicate`."
         ),
+        "validatedPredicate": {
+            "runnable": "the call returned without raising (a fail-closed return or a real product both count)",
+            "validated": (
+                "every condition must hold: (1) status=pass and at least one executed exact case, "
+                "parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true "
+                "(the offline mirror is an independent implementation, NOT a `bridge.call` pass-through); "
+                "(3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes "
+                "hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known "
+                "error-string hash set, and whose outputValid shape gate passed; (4) the offline mirror is not "
+                "matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated."
+            ),
+            "parity": (
+                "two-sided equality only proves independent evidence when the mirror is a real implementation. "
+                "A `raises` case promoted to `exact` via revived_parity on a FAIL_CLOSED_TOOLS name compares a "
+                "bridge.call pass-through against the very upstream function it wraps - a tautology that can "
+                "never validate. Machine check: mirrorIndependent must be true; run_case refuses to promote a "
+                "bridge and records the reason instead."
+            ),
+            "emptySha256": oracle.EMPTY_SHA256,
+            "knownErrorOutputSha256": sorted(oracle.KNOWN_ERROR_OUTPUT_HASHES),
+        },
         "environment": environment,
         "sourceHashes": {
             "offlineToolsSha256": oracle.mirror_sha256(),

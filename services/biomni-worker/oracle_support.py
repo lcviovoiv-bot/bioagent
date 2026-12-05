@@ -53,6 +53,7 @@ import ast
 import contextlib
 import hashlib
 import importlib.util
+import json
 import math
 import os
 import random
@@ -526,7 +527,245 @@ def compare(case: dict, expected, actual) -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
+# output artefacts + the *machine-checkable* `validated` predicate
+# --------------------------------------------------------------------------- #
+# Rationale: the A-batch receipts used to prove "upstream == mirror" by leaving a
+# one-line `detail` string and nothing a reviewer could recompute. QA Round 3
+# showed this lets a *tautology* (a `bridge.call` pass-through compared against
+# the very function it wraps) and a *missing-input error string* both read as
+# "validated". The predicate below replaces the prose with three conditions plus a
+# per-category shape check, all computable from the recorded artefacts.
+
+#: sha256 of the empty byte string. A naive "hash str(value)" implementation maps
+#: an empty return (`""`, and every other empty return after ``str``) to this
+#: value; a real result must never equal it.
+EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+#: Upstream strings that are *error messages dressed as successful returns*, not
+#: results: the tool never ran its real function because its input was missing.
+#: Each entry names the source line that produces it. A validated claim must
+#: exclude these, both by exact hash (below) and by signature (``output_is_valid``).
+_KNOWN_ERROR_OUTPUTS: dict[str, str] = {
+    "error: could not load image from plate.png. please check if the file exists and is a valid image format.": (
+        "upstream/biomni/biomni/tool/microbiology.py:426 (count_bacterial_colonies)"
+    ),
+    "error: file img.png not found": (
+        "upstream/biomni/biomni/tool/pathology.py:40 (analyze_aortic_diameter_and_geometry)"
+    ),
+    "error: could not open video file video.avi": (
+        "upstream/biomni/biomni/tool/physiology.py:258 (analyze_ciliary_beat_frequency)"
+    ),
+    "error: could not load image img.png": (
+        "upstream/biomni/biomni/tool/biophysics.py:357 (Could not load image family)"
+    ),
+}
+
+#: Substrings (case-insensitive) that mark a *returned* string as an error, not a
+#: product. The filename varies per case, so the hash table cannot enumerate every
+#: variant; this catches the family.
+ERROR_OUTPUT_SIGNATURES: tuple[str, ...] = (
+    "could not load image",
+    "could not open video",
+    "error: file",
+    " not found",
+    "no module named",
+)
+
+
+def normalize_for_comparison(value):
+    """Canonicalise *value* exactly as :func:`compare` does (roots rewritten, plain)."""
+    return _rewrite_roots(to_plain(value), _default_root_aliases())
+
+
+def serialize_output(value) -> bytes:
+    """Byte-stable canonical serialisation of a produced value, for hashing.
+
+    ``sort_keys`` removes dict-order noise, ``ensure_ascii`` removes locale noise,
+    and the compact separators make the two call paths comparable byte for byte.
+    Note this serialises the *typed* value via :func:`to_plain`, so an empty
+    string becomes ``b'""'`` (never the empty-bytes hash) while a genuinely empty
+    return is still caught by :func:`output_is_valid`.
+    """
+    plain = normalize_for_comparison(value)
+    return json.dumps(
+        plain, sort_keys=True, ensure_ascii=True, separators=(",", ":"), default=repr
+    ).encode("utf-8")
+
+
+def output_sha256(value) -> tuple[str | None, int, str | None]:
+    """Return ``(sha256, byte_len, kind)`` of *value*, or ``(None, 0, None)`` when None."""
+    if value is None:
+        return None, 0, None
+    payload = serialize_output(value)
+    return hashlib.sha256(payload).hexdigest(), len(payload), classify_output(value)
+
+
+#: Exact hashes of :data:`_KNOWN_ERROR_OUTPUTS`, keyed by hash. Built from the same
+#: canonical serialisation the recorder uses, so it can never drift from it.
+KNOWN_ERROR_OUTPUT_HASHES: dict[str, str] = {
+    hashlib.sha256(serialize_output(text).rstrip(b"\n")).hexdigest(): source
+    for text, source in _KNOWN_ERROR_OUTPUTS.items()
+}
+
+
+def classify_output(value) -> str:
+    """Name the shape family of a produced value: scalar / text / image / table / sequence."""
+    plain = to_plain(value)
+    if isinstance(plain, bool):
+        return "scalar"
+    if isinstance(plain, (int, float)):
+        return "scalar"
+    if isinstance(plain, str):
+        return "text"
+    if isinstance(plain, (bytes, bytearray)):
+        return "image"
+    if isinstance(plain, dict):
+        if any(key in plain for key in ("image", "shape", "array", "pixels")):
+            return "image"
+        return "table"
+    if isinstance(plain, (list, tuple)):
+        if plain and all(isinstance(item, (dict, list, tuple)) for item in plain):
+            return "table"
+        return "sequence"
+    return "text"
+
+
+def _is_empty_value(value) -> bool:
+    """True for returns that carry no product regardless of shape ("" / None / [] / {} / b"")."""
+    if value is None:
+        return True
+    plain = to_plain(value)
+    if isinstance(plain, (str, bytes, bytearray, list, tuple, dict, set)):
+        return len(plain) == 0
+    return False
+
+
+def output_is_valid(value) -> tuple[bool, str]:
+    """The per-category shape gate of the `validated` predicate.
+
+    Returns ``(ok, reason)``. A produced value is a valid *product* only when it is
+    non-empty, is not an error string, and meets its category's shape rule:
+
+    * scalar  -> a finite number (``nan``/``inf`` are not results);
+    * table   -> parses to >0 rows (a dict maps to >0 keys, a list-of-rows to >0);
+    * image   -> >0 bytes / >0 pixels (a decoded, non-empty image);
+    * text/sequence -> non-empty and not an error string.
+    """
+    if value is None:
+        return False, "output is None (no product)"
+    if _is_empty_value(value):
+        return False, "output is empty (\"\", [], {}, b\"\")"
+    kind = classify_output(value)
+    plain = to_plain(value)
+    if kind == "scalar":
+        if isinstance(plain, bool):
+            return True, "scalar bool"
+        if isinstance(plain, float) and not math.isfinite(plain):
+            return False, f"scalar is not finite ({plain!r})"
+        return True, "finite scalar"
+    if kind == "text":
+        text = plain if isinstance(plain, str) else str(plain)
+        lowered = text.strip().lower()
+        if lowered.startswith("error:"):
+            return False, f"text is an error message: {text[:60]!r}"
+        for signature in ERROR_OUTPUT_SIGNATURES:
+            if signature in lowered:
+                return False, f"text matches error signature {signature!r}: {text[:60]!r}"
+        return True, "text"
+    if kind == "image":
+        if isinstance(plain, (bytes, bytearray)):
+            return (len(plain) > 0, "image bytes" if plain else "empty image")
+        # dict-like image record: require a positive shape / non-empty array
+        shape = plain.get("shape") if isinstance(plain, dict) else None
+        if isinstance(shape, (list, tuple)) and shape:
+            if all(isinstance(dim, int) and dim > 0 for dim in shape):
+                return True, f"image shape {tuple(shape)}"
+            return False, f"image shape has a non-positive dimension: {tuple(shape)}"
+        return True, "image record"
+    if kind in ("table", "sequence"):
+        rows = len(plain)
+        if rows <= 0:
+            return False, f"{kind} has 0 rows"
+        return True, f"{kind} {rows} row(s)"
+    return True, kind
+
+
+def mirror_is_independent(function) -> bool:
+    """True when *function* is a real implementation, False for a bridge pass-through.
+
+    ``offline_tools.install_upstream_first`` (default ``auto``) replaces every
+    ``FAIL_CLOSED_TOOLS`` name with a wrapper that calls ``upstream_bridge.call(name)``
+    — the *same* upstream function. Those wrappers carry ``__bioagent_upstream_name__``.
+    Comparing such a wrapper against upstream is a tautology, so ``validated`` must
+    never be lifted by parity on them.
+    """
+    return getattr(function, "__bioagent_upstream_name__", None) is None
+
+
+def validated_evidence(
+    *,
+    status: str,
+    executed: bool,
+    parity_modes,
+    partial: bool,
+    cases,
+) -> tuple[bool, str]:
+    """The machine-checkable `validated` predicate over one tool's recorded cases.
+
+    A tool is ``validated`` iff **every** condition holds:
+
+    1. ``status == "pass"`` and it executed at least one ``exact`` case
+       (``executed``) with parity modes restricted to ``{exact, raises}``;
+    2. the mirror is an *independent* implementation for every contributing case
+       (never a ``bridge.call`` pass-through — ``mirrorIndependent``);
+    3. every executed case carries an ``outputSha256`` that is 64 lowercase hex,
+       is not :data:`EMPTY_SHA256`, is not in :data:`KNOWN_ERROR_OUTPUT_HASHES`, and
+       whose recorded ``outputValid`` flag is true (shape gate already applied);
+    4. the offline mirror is not ``matrix_coverage=partial``.
+
+    ``cases`` is the list of per-case records for this tool. Each may carry
+    ``outputSha256`` (``None`` when the product could not be captured),
+    ``mirrorIndependent`` and ``outputValid``. A legacy record that predates these
+    fields is treated as **unverifiable** (not validated), never silently trusted.
+    """
+    if status != "pass" or not executed:
+        return False, "not an executed pass"
+    if partial:
+        return False, "offline mirror is matrix_coverage=partial"
+    modes = set(parity_modes or [])
+    if not modes or not modes <= {"exact", "raises"} or "exact" not in modes:
+        return False, f"parity modes {sorted(modes)} are not executed-exact"
+    for case in cases or []:
+        if case.get("status") != "pass":
+            continue
+        if case.get("parity") not in ("exact",):
+            continue
+        if case.get("mirrorIndependent") is not True:
+            return False, f"{case.get('case')}: mirror is a pass-through bridge (tautology)"
+        if case.get("premise") == "premise_void" and case.get("parity") == "exact":
+            return False, f"{case.get('case')}: revived_parity tautology (bridge vs upstream)"
+        sha = case.get("outputSha256")
+        if sha is None:
+            return False, f"{case.get('case')}: no outputSha256 (unverifiable output)"
+        if not _is_lowercase_hex64(sha):
+            return False, f"{case.get('case')}: outputSha256 is not 64 lowercase hex"
+        if sha == EMPTY_SHA256:
+            return False, f"{case.get('case')}: output is the empty-bytes hash"
+        if sha in KNOWN_ERROR_OUTPUT_HASHES:
+            return False, f"{case.get('case')}: output is a known error string"
+        if case.get("outputValid") is not True:
+            return False, f"{case.get('case')}: output failed the shape gate"
+    return True, "all conditions met"
+
+
+def _is_lowercase_hex64(text) -> bool:
+    """64-character ``[0-9a-f]`` string check for a recorded sha256."""
+    return isinstance(text, str) and len(text) == 64 and all(c in "0123456789abcdef" for c in text)
+
+
+# --------------------------------------------------------------------------- #
 # fail-closed verdicts: measured on this interpreter, never a hard-coded name
+
 # --------------------------------------------------------------------------- #
 #: `No module named 'x'` - the only shape both CPython and the mirror use.
 _MISSING_NAME_RE = re.compile(r"No module named '([^']+)'")
@@ -778,6 +1017,16 @@ def run_case(case: dict) -> dict:
         # reached (premise void / stale package name) instead of staying silent.
         "note": None,
         "premise": None,
+        # Output artefacts + independence: the machine-checkable `validated`
+        # evidence. Defaults are the "not produced" shape so validated_evidence()
+        # never accidentally trusts an unset field.
+        "mirrorIndependent": None,
+        "outputSha256": None,
+        "outputBytes": 0,
+        "outputKind": None,
+        "outputValid": False,
+        "outputValidityReason": "case did not execute",
+        "revivedParity": case.get("revived_parity"),
     }
     try:
         upstream_module = load_upstream_module(case["module"])
@@ -796,6 +1045,11 @@ def run_case(case: dict) -> dict:
         result["status"] = "fail"
         result["detail"] = [f"cannot import offline_tools.py mirror: {type(exc).__name__}: {exc}"]
         return result
+
+    # Is the mirror a real implementation or a `bridge.call` pass-through? Recorded
+    # so a parity match against upstream is never mistaken for independent evidence.
+    mirror_independent = mirror_is_independent(mirror_function)
+    result["mirrorIndependent"] = mirror_independent
 
     with case_environment(case):
         upstream_result = _call(case, upstream_module, case["function"])
@@ -846,7 +1100,16 @@ def run_case(case: dict) -> dict:
             result["premise"] = verdict["premise"]
             result["note"] = verdict["note"]
             revived = case.get("revived_parity")
-            if verdict["ok"] and revived:
+            if verdict["ok"] and revived and not mirror_independent:
+                # The mirror is a `bridge.call` pass-through: comparing it against
+                # upstream is the same function twice, so a byte-identical result is
+                # a tautology, never validated evidence. Keep the case runnable-only.
+                result["note"] = (
+                    f"{result['note']}; revived_parity={revived} ignored: the mirror is a "
+                    "bridge.call pass-through (comparing upstream against itself), so this "
+                    "is runnable evidence only, not validated"
+                )
+            elif verdict["ok"] and revived:
                 differences = compare(
                     dict(case, parity=revived),
                     upstream_result["value"],
@@ -888,6 +1151,17 @@ def run_case(case: dict) -> dict:
         )
     else:
         result["detail"].extend(compare(case, upstream_result["value"], mirror_result["value"]))
+
+    # Record the produced artefact (BioAgent-side value) so `validated` is
+    # recomputable instead of resting on the `detail` prose.
+    mirror_value = mirror_result.get("value") if mirror_result.get("ok") else None
+    sha, nbytes, kind = output_sha256(mirror_value)
+    ok_shape, shape_reason = output_is_valid(mirror_value)
+    result["outputSha256"] = sha
+    result["outputBytes"] = nbytes
+    result["outputKind"] = kind
+    result["outputValid"] = bool(ok_shape)
+    result["outputValidityReason"] = shape_reason
 
     if not result["detail"]:
         result["status"] = "pass"
