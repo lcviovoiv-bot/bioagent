@@ -304,14 +304,27 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
     // upstream function with itself (no local mirror def, or a FAIL_CLOSED_TOOLS name
     // rewired to `bridge.call`). Never validated, whatever the artifact claims.
     const passthrough = cases.some((c) => c.parity === "passthrough");
+    // Existence guard (QA Round 5 §D): retraction above works by *seeing* a bad case,
+    // so losing the evidence would otherwise read as "nothing against it" -> validated.
+    // A tool with no `exact` case has no executed comparison at all: never validated.
+    const hasExactCase = cases.some((c) => c.parity === "exact");
     let validated: boolean;
     let verifiable: boolean;
     let reason = receipt.validatedReason ?? "";
     if (schemaVersion >= 3) {
       const sha = receipt.outputSha256;
       const outputOk = isLowerHex64(sha) && sha !== emptySha && !knownError.has(sha);
-      const independent = receipt.mirrorIndependent !== false;
-      validated = baseValid && outputOk && independent && !tautology && !passthrough && receipt.verifiable !== false;
+      // `=== true`, not `!== false`: an artifact that omits the field has not proven
+      // independence, and "missing" must never mean "pass" (QA Round 5 §2).
+      const independent = receipt.mirrorIndependent === true;
+      validated =
+        baseValid &&
+        outputOk &&
+        independent &&
+        !tautology &&
+        !passthrough &&
+        hasExactCase &&
+        receipt.verifiable !== false;
       verifiable = validated;
       if (!validated && baseValid && !reason) {
         reason = !independent
@@ -320,13 +333,15 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
             ? "rail: revived_parity tautology"
             : passthrough
               ? "rail: passthrough case (mirror is the upstream function itself)"
-              : "rail: missing/invalid outputSha256";
+              : !hasExactCase
+                ? "rail: no exact case recorded (evidence missing, not evidence of success)"
+                : "rail: missing/invalid outputSha256";
       }
     } else {
       // Legacy (schema < 3) receipts predate outputSha256: retract the provable
       // resurrected tautologies and pass-through cases, grandfather the rest but never
       // call them verifiable.
-      validated = baseValid && !tautology && !passthrough;
+      validated = baseValid && !tautology && !passthrough && hasExactCase;
       verifiable = false;
       reason = validated
         ? "legacy-v2 grandfathered (no outputSha256; re-record pending)"
@@ -334,7 +349,9 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
           ? "revived_parity tautology retracted"
           : passthrough
             ? "passthrough case retracted (mirror is the upstream function itself)"
-            : receipt.validatedReason ?? "";
+            : !hasExactCase
+              ? "no exact case recorded (evidence missing, not evidence of success)"
+              : receipt.validatedReason ?? "";
     }
     receipts.set(receipt.tool, {
       ...receipt,

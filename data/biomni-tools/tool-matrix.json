@@ -73,7 +73,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "runnable": true,
       "validated": false
@@ -439,7 +439,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -551,7 +551,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -593,7 +593,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -635,7 +635,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -677,7 +677,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -719,7 +719,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -845,7 +845,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -887,7 +887,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -955,7 +955,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -997,7 +997,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1039,7 +1039,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1081,7 +1081,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1123,7 +1123,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1165,7 +1165,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1207,7 +1207,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1249,7 +1249,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1291,7 +1291,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1359,7 +1359,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1505,7 +1505,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1547,7 +1547,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1589,7 +1589,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1673,7 +1673,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -1715,7 +1715,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1906,7 +1906,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2042,7 +2042,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2123,7 +2123,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2258,7 +2258,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2393,7 +2393,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2502,7 +2502,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2691,7 +2691,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -2938,7 +2938,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3075,7 +3075,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3171,7 +3171,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3213,7 +3213,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3307,7 +3307,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3375,7 +3375,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3417,7 +3417,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3460,7 +3460,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3511,7 +3511,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3581,7 +3581,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3639,7 +3639,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3746,7 +3746,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3886,7 +3886,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3957,7 +3957,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -3999,7 +3999,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4097,7 +4097,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4156,7 +4156,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4377,7 +4377,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4419,7 +4419,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4461,7 +4461,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4503,7 +4503,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4587,7 +4587,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4671,7 +4671,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4713,7 +4713,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4755,7 +4755,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4886,7 +4886,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4930,7 +4930,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5001,7 +5001,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5053,7 +5053,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5096,7 +5096,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5233,7 +5233,7 @@
         "outputSha256": null,
         "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5275,7 +5275,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5359,7 +5359,7 @@
         "outputSha256": null,
         "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5487,7 +5487,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5966,7 +5966,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6358,7 +6358,7 @@
         "outputSha256": null,
         "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6442,7 +6442,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6484,7 +6484,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6526,7 +6526,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6568,7 +6568,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6610,7 +6610,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6746,7 +6746,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -6830,7 +6830,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6872,7 +6872,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -6914,7 +6914,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7102,7 +7102,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -7212,7 +7212,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7520,7 +7520,7 @@
         "outputSha256": null,
         "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "revived_parity tautology retracted (QA Round 3): bridge pass-through + missing-input error string; runnable only"
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7688,7 +7688,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7730,7 +7730,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -7814,7 +7814,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -7856,7 +7856,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8243,7 +8243,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8327,7 +8327,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": false,
       "workerBlocked": true,
@@ -8369,7 +8369,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8411,7 +8411,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8649,7 +8649,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8717,7 +8717,7 @@
         "outputSha256": null,
         "mirrorIndependent": null,
         "verifiable": false,
-        "validatedReason": ""
+        "validatedReason": "no exact case recorded (evidence missing, not evidence of success)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
