@@ -401,7 +401,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genetic_interaction.parquet",
       "sha256": "98e9a6ce9d9b5e866510b0a139446869db4d1dfa22365a675d8d1fb1eae0228b",
       "sizeBytes": 8460950,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "98e9a6ce9d9b5e866510b0a139446869db4d1dfa22365a675d8d1fb1eae0228b",
+      "vol8VerifiedAt": "2026-12-05T13:13:17Z"
     },
     {
       "id": "go-plus.json",
@@ -441,7 +443,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/hp.obo",
       "sha256": "2260c921cd489108787aa0321ba10508b4e2dedfaf33f66448d3637a1041ab12",
       "sizeBytes": 10058110,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "2260c921cd489108787aa0321ba10508b4e2dedfaf33f66448d3637a1041ab12",
+      "vol8VerifiedAt": "2026-12-05T13:17:19Z"
     },
     {
       "id": "kg.csv",
@@ -837,7 +841,9 @@
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/variant_table.parquet",
       "sha256": "1dda609d6caf6e1c9e4159f583937695cd0eafa1991b9de65aef5a600aa2b5a2",
       "sizeBytes": 9220367,
-      "license": null
+      "license": null,
+      "sha256AtVol8": "1dda609d6caf6e1c9e4159f583937695cd0eafa1991b9de65aef5a600aa2b5a2",
+      "vol8VerifiedAt": "2026-12-05T13:17:46Z"
     },
     {
       "id": "Virus-Host_PPI_P-HIPSTER_2020.parquet",
@@ -875,9 +881,9 @@
     }
   ],
   "vol8Backfill": {
-    "backfilled": 54,
+    "backfilled": 57,
     "total": 76,
-    "updatedAt": "2026-12-05T13:11:32Z",
+    "updatedAt": "2026-12-05T13:21:13Z",
     "source": "journal:.tmp/tianhe-lake/journal.jsonl",
     "note": "sha256 是源侧(S3/GCP)哈希，sha256AtVol8 是落地侧(天河/vol8)哈希，两者独立记录、互不覆盖；相等即搬运无损的证据。sha256AtVol8=null 表示'尚未在天河侧实测'（分批回填、可续跑），不代表校验失败。"
   }
