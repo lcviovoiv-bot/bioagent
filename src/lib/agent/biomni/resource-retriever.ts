@@ -29,7 +29,7 @@
  */
 
 import inventoryJson from "../../../../data/biomni-tools/inventory.json";
-import { BIOMNI_DATA_LAKE_CATALOG } from "./data-lake";
+import { biomniDataLakeCatalog } from "./data-lake";
 import softwareJson from "../../../../data/biomni-retrieval/software.json";
 import softwareExclusionJson from "./software-commercial-exclusions.json";
 import knowHowJson from "../../../../data/biomni-retrieval/know-how.json";
@@ -94,10 +94,15 @@ function toolEntries(): ToolEntry[] {
   const src = doc.sources.find((s) => s.source?.label === "upstream/biomni");
   return src?.tools ?? [];
 }
-function dataLakeEntries(): DataLakeEntry[] {
+function dataLakeEntries(env: NodeJS.ProcessEnv = process.env): DataLakeEntry[] {
   // 用工具侧同一份生效目录（含 BIOMNI_COMMERCIAL_MODE 过滤）：检索若推荐了被排除的
   // 数据集，模型据此去读会撞许可闸，等于把不可用资源当成可用资源介绍给用户。
-  return BIOMNI_DATA_LAKE_CATALOG as unknown as DataLakeEntry[];
+  //
+  // 这里**必须**把 env 透传下去，不能读模块常量 `BIOMNI_DATA_LAKE_CATALOG`：那个常量
+  // 在模块加载时按 process.env 定了一次，测试注入 env 时它不会变，于是会出现
+  // 「数据湖 81 + 软件 111」这种自相矛盾的摘要 —— 与 data-lake.ts 里「工具、检索、状态
+  // 三处必须看到同一份」的约定直接冲突。
+  return biomniDataLakeCatalog(env) as unknown as DataLakeEntry[];
 }
 
 /**
@@ -273,8 +278,9 @@ const DEFAULT_LIMIT = 8;
 /**
  * 分源检索四类资源。空查询返回各源的空列表（不返回全量，避免噪音）。
  *
- * `env` 只用于解析 `BIOMNI_COMMERCIAL_MODE`（决定软件库 113/111、数据湖取模块级
- * 快照）；生产调用不传即用 `process.env`，测试可显式注入。
+ * `env` 用于解析 `BIOMNI_COMMERCIAL_MODE`，**软件库与数据湖两侧都受它控制**
+ * （软件 113/111、数据湖 81/45）；生产调用不传即用 `process.env`，测试可显式注入。
+ * 两侧必须用同一个 `env`，否则会出现「软件已过滤、数据湖没过滤」的分裂目录。
  */
 export function retrieveResources(
   query: string,
@@ -317,7 +323,7 @@ export function retrieveResources(
 
   // data_lake：id + description
   const dataLake: ResourceHit[] = [];
-  for (const r of dataLakeEntries()) {
+  for (const r of dataLakeEntries(options?.env)) {
     const { matchedTokens, score } = scoreAgainst(tokens, [r.id, r.description]);
     if (score === 0) continue;
     dataLake.push({
@@ -386,12 +392,14 @@ export function formatRetrievalAsSuggestions(result: ResourceRetrieval): string 
 /**
  * 分源资源规模摘要。
  *
- * 软件数随 `BIOMNI_COMMERCIAL_MODE` 变化（关 113 / 开 111），与检索看到的目录
- * 必须是同一份，否则摘要把被排除的条目算进库存。工具链 26 条与开关无关。
+ * 软件数随 `BIOMNI_COMMERCIAL_MODE` 变化（关 113 / 开 111），**数据湖数同样随它变化**
+ * （关 81 / 开 45：上游 76→41，平台补充 5→4）。两个数字必须来自同一个 `env`，否则会
+ * 出现「数据湖 81 + 软件 111」这种自相矛盾的摘要 —— 数据湖那侧漏传 env 时就是这个症状。
+ * 工具链 26 条与开关无关。
  */
 export function resourceIndexSummary(env: NodeJS.ProcessEnv = process.env): string {
   return (
-    `资源索引：工具 ${toolEntries().length}、数据湖 ${dataLakeEntries().length}、` +
+    `资源索引：工具 ${toolEntries().length}、数据湖 ${dataLakeEntries(env).length}、` +
     `软件 ${softwareEntries(env).length}、know-how ${knowHowEntries().length}、` +
     `工具链 ${TOOLCHAIN_ASSETS.length}`
   );
