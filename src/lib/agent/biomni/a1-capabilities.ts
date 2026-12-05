@@ -547,7 +547,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     {
       id: "data_lake",
       reason:
-        "The ~11 GB data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset); named datasets cannot be read offline.",
+        "The ~15 GB data lake is not mounted (BIOMNI_DATA_LAKE_PATH unset); named datasets cannot be read offline.",
       examples: [
         "IMA 图谱（缺图谱数据/端点）",
         "ARCHS4（缺 ~30GB .h5 矩阵）",

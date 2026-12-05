@@ -24,7 +24,7 @@
 | 层 | bioagent 文件 | 实测结果 |
 |---|---|---|
 | 1 运行时参数 | `src/lib/agent/biomni/upstream-config.ts` | 同名同默认值；保留上游布尔口径（`os.getenv(..).lower()=="true"`：大小写不敏感，`1`/`yes` 一律为假，所以 `BIOMNI_USE_TOOL_RETRIEVER=1` 等价 false）；非法值抛 `UpstreamConfigError`，不静默回落；`max_tokens=8192` 按 `source` 字面量区分 |
-| 2 数据湖 | `data/biomni-data-lake/manifest.json`、`src/lib/agent/biomni/data-lake-catalog.json` | **76/76**；id 集合相等，描述逐字一致（0 处 drift） |
+| 2 数据湖 | `data/biomni-data-lake/manifest.json`、`src/lib/agent/biomni/data-lake-catalog.json` | **76/76**；id 集合相等，描述逐字一致（0 处 drift）。体积实测 **15,050,945,988 B / 14.02 GiB**（76 个对象逐个流式 GET + sha256，76/76 全绿；实测来源：PR #835 的 `data/biomni-data-lake/evidence/lake-hashes-*.jsonl`）。原「11GB」为过时估算，已按实测更正。 |
 | 2 软件库 | `data/biomni-retrieval/software.json` | **113/113**；id 集合相等；描述去掉了 `[Python Package]` 前缀，改存 `type` 字段：python 72 / cli 18 / r 12 / other 11，与上游前缀分布 72/18/12/11 一一对应 → 等价改写，无信息丢失 |
 | 2' 商业模式 | `data-lake-commercial-exclusions.json` 35 条 | 数据湖 76→41 已接；**软件库 113→111 未接**（见第三节） |
 | 3 工具目录 | `data/biomni-tools/inventory.json`、`src/lib/agent/biomni/a1-tool-catalog.ts` | **22 模块 / 224 函数**；与 `tool_description` 逐条比对：(module,name) 集合相等，required/optional 参数名 **0 处不一致** |

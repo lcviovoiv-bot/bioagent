@@ -12,7 +12,9 @@ import manifestJson from "../../../../data/biomni-data-lake/manifest.json";
 /**
  * T11 — 数据湖版本路径与许可策略。
  *
- * 数据湖约 11GB 的受控参考文件存放在 `{BIOMNI_PATH}/biomni_data/data_lake/`，
+ * 数据湖 15.05 GB（76 个文件实测合计 15,050,945,988 B，2026-12-05 从 S3 流式实测，
+ * 证据见 `data/biomni-data-lake/evidence/lake-hashes-*.jsonl`）的受控参考文件存放在
+ * `{BIOMNI_PATH}/biomni_data/data_lake/`，
  * S3 源为 `biomni-release.s3.amazonaws.com/data_lake`。本模块提供三类保证：
  *
  * 1. hash 版本 / 路径映射：每个资源有 id + sourceUrl 路径 + format 分类 + 可选的

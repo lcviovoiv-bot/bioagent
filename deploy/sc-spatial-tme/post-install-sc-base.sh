@@ -7,7 +7,7 @@
 #
 # Honest constraints:
 #   - Requires network egress to the CellTypist model CDN.
-#   - Does NOT download Biomni NC data lakes (~11GB) or any other bulk datasets.
+#   - Does NOT download Biomni NC data lakes (~15.05 GB) or any other bulk datasets.
 #   - Safe to re-run; CellTypist skips already-present models.
 #
 # Usage (from deploy/sc-spatial-tme/):

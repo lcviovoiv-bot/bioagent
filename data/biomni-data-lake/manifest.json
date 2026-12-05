@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "source": "upstream/biomni/biomni/env_desc.py data_lake_dict (T01-locked)",
   "s3Root": "https://biomni-release.s3.amazonaws.com/data_lake",
-  "verified": false,
-  "note": "hash/size/license are null because the 11GB lake is not mounted locally; fill them by running computeLakeFileHash/verifyLakeManifest after mounting. Never fabricate hashes.",
+  "verified": true,
+  "note": "sha256/sizeBytes are measured, never invented: scripts/verify-biomni-lake.py --fill streams each object from the S3 origin and hashes it in flight (evidence: data/biomni-data-lake/evidence/lake-hashes-20261205T084803Z.jsonl). Coverage 76/76 resources; verified=true because every one is locked. verified only means 'the hash is locked', not 're-hashed on this disk' -- the on-disk comparison is verifyLakeManifest()/--verify against that evidence. license stays null on purpose: the upstream release bucket publishes no per-dataset license, so none is guessed -- the open question is tracked per dataset in LICENSE-PENDING.md.",
   "resources": [
     {
       "id": "affinity_capture-ms.parquet",
@@ -11,8 +11,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/affinity_capture-ms.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "96294734f011d9d435fef966b455631cb94c9338445d12cbd9ed4f75171d50b1",
+      "sizeBytes": 5587239,
       "license": null
     },
     {
@@ -21,8 +21,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/affinity_capture-rna.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "d9915b46fd073245b20c36901b904a1f26076952560bfafa6b01ff6f7515934a",
+      "sizeBytes": 42956,
       "license": null
     },
     {
@@ -31,8 +31,8 @@
       "format": "tsv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/BindingDB_All_202409.tsv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "3afad2aa92f72704f375d4c6ca11c58ecb66f457721356d8950356c02c954a95",
+      "sizeBytes": 6245551822,
       "license": null
     },
     {
@@ -41,8 +41,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/broad_repurposing_hub_molecule_with_smiles.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "9fe0c7ba22186a5b5c0284053589bd154b75560e5cc89bf64520697c9e1465b9",
+      "sizeBytes": 1142823,
       "license": null
     },
     {
@@ -51,8 +51,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/broad_repurposing_hub_phase_moa_target_info.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "2105e1a6f4ec6aa8d8c1cad23e9af498e3b280dc83425ede6cf5b01e07e82638",
+      "sizeBytes": 178149,
       "license": null
     },
     {
@@ -61,8 +61,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/co-fractionation.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "16b9e2291cd295132f6287529b554de14aec525fb8e77f869260f600ff9527d2",
+      "sizeBytes": 1488231,
       "license": null
     },
     {
@@ -71,8 +71,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/czi_census_datasets_v4.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "a99be951b8710616edc6ba5af1bc5c219d71f725a83bae74a12207ad0166b348",
+      "sizeBytes": 376421,
       "license": null
     },
     {
@@ -81,8 +81,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_CRISPRGeneDependency.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "ee06cd822e73c57fe3e648493e00686d21b011f64d33776676831f7a9c58c6af",
+      "sizeBytes": 422842760,
       "license": null
     },
     {
@@ -91,8 +91,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_CRISPRGeneEffect.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "3f69c065a2991f19673fb49fdddf174acf35f2f5bdec9d798dfc884f737efcc4",
+      "sizeBytes": 430424412,
       "license": null
     },
     {
@@ -101,8 +101,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_Model.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "b096e03bfefdc2679211545ddbf1bb7878d69ffde07ae335af5b968a7883733c",
+      "sizeBytes": 694278,
       "license": null
     },
     {
@@ -111,8 +111,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_OmicsExpressionProteinCodingGenesTPMLogp1.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "e0326e16eb23bea1be980fce315acb36b224dedd7af6b47e0ba37e7747dbcc47",
+      "sizeBytes": 521526607,
       "license": null
     },
     {
@@ -121,8 +121,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_alimentary_tract_metabolism.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "a22ca451d2b755ca2331886f7e00540c86f555f9f55704a59a19c691251f52e0",
+      "sizeBytes": 3343434,
       "license": null
     },
     {
@@ -131,8 +131,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_antineoplastic.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "f54f4486cc00344f8c86508c31c2ca3fad6d1d37ec3af5bcf609b4bbda5507ef",
+      "sizeBytes": 3885702,
       "license": null
     },
     {
@@ -141,8 +141,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_antiparasitic.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "83f8c0edb20d09ef29b8500b48f9623e208379525688ade9e70a7df2d8749d55",
+      "sizeBytes": 317460,
       "license": null
     },
     {
@@ -151,8 +151,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_blood_organs.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "76de5115a55587f0e822e1096b684fd3ddde058fbefcbb19896df58820ace130",
+      "sizeBytes": 867726,
       "license": null
     },
     {
@@ -161,8 +161,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_dermatological.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "c0627ec39965dbe27829e4934cd20d71eb079f4e373287678737bba9423a306a",
+      "sizeBytes": 1520704,
       "license": null
     },
     {
@@ -171,8 +171,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_hormonal.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "f0f925f0ba1ee68c4668d3e7a6732719b34623b22a0f5d017f9090e59f63c88e",
+      "sizeBytes": 705088,
       "license": null
     },
     {
@@ -181,8 +181,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_respiratory.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "1c39c3d4a6e41659b7a988538d7f363867592abc6f41a815de8746f6e2150574",
+      "sizeBytes": 1793766,
       "license": null
     },
     {
@@ -191,8 +191,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_various.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "353973fb300453946aea95733e8fb52338e4b59426d2ce6ca318363d4f84f10a",
+      "sizeBytes": 700777,
       "license": null
     },
     {
@@ -201,8 +201,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DisGeNET.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "061c90a2e44fb3a32cf5f22518f102bd9e21d2218c38c51091a9c466cc76a794",
+      "sizeBytes": 2951989,
       "license": null
     },
     {
@@ -211,8 +211,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/dosage_growth_defect.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "92b370148cd5ab310fa90154d73adfa623a7f170d3470fe22faf3230578012fe",
+      "sizeBytes": 21623,
       "license": null
     },
     {
@@ -221,8 +221,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/enamine_cloud_library_smiles.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "7c8047b71ab2325a9bf8ae62d45d118c7e2dba4d362b5d87154320f3d7930e66",
+      "sizeBytes": 15690,
       "license": null
     },
     {
@@ -231,8 +231,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_assay_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "898ff7e9d6abb6a50eb3e77605a8cef530a0e2b6bc544862e7a58931ca89cc7b",
+      "sizeBytes": 12588,
       "license": null
     },
     {
@@ -241,8 +241,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_bundle_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "9e299115cfdd86a7ed10e2085bed689f25804bbe99182bcdfebdafd0f6bbe3de",
+      "sizeBytes": 8211,
       "license": null
     },
     {
@@ -251,8 +251,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_compound_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "e813f99631415e6f0c7fbe1b96ce7e8bda5ce51651970025739d3c757bbbcda0",
+      "sizeBytes": 150488,
       "license": null
     },
     {
@@ -261,8 +261,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_control_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "466f8f7a4ab88c1e964cd4e7f1d8fcfd836e753d8877623df82aacb1ee2ab827",
+      "sizeBytes": 5477898,
       "license": null
     },
     {
@@ -271,8 +271,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_detailed_result_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "cbbfaea778ec57eed9b307e88bb3fb1abc28fabd7591a486bdd50ca9d30f9e68",
+      "sizeBytes": 48820614,
       "license": null
     },
     {
@@ -281,8 +281,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_observed_points_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "a828c2dffe6846be2759d9a0456bc2fe39938ffc5118f053ad146847eaf0ab44",
+      "sizeBytes": 175336052,
       "license": null
     },
     {
@@ -291,8 +291,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_summary_result_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "266a5ffd6cf8bafa31229af0d32967bccf15ae8dd99f9c07cabda2cab8567cab",
+      "sizeBytes": 24076309,
       "license": null
     },
     {
@@ -301,8 +301,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_target_table.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "d21dfd9f900815ae9db52f46039bc9dfa30cbba551222b1f35393b1eb608db46",
+      "sizeBytes": 4295,
       "license": null
     },
     {
@@ -311,8 +311,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genebass_missense_LC_filtered.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "b0aec44d89d05a75acc7d7b00152ca5ca8b1edba2395d707551539b873c917d8",
+      "sizeBytes": 1662521913,
       "license": null
     },
     {
@@ -321,8 +321,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genebass_pLoF_filtered.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "a0e8d0eb9931d42731591fd379d8566d83e4fb89b3dc2c705528293d5039ee64",
+      "sizeBytes": 1524965298,
       "license": null
     },
     {
@@ -331,8 +331,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genebass_synonymous_filtered.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "8482edb705eaae9715659027acbb0bcd3134499e0cfdb29bf07ab62e6ed923e5",
+      "sizeBytes": 1659139054,
       "license": null
     },
     {
@@ -341,8 +341,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gene_info.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "ab532b71eee49e114fd606cb6963fe8c58c2fe16152778fb147b3b2bdb2ac1b8",
+      "sizeBytes": 3945531,
       "license": null
     },
     {
@@ -351,8 +351,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genetic_interaction.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "98e9a6ce9d9b5e866510b0a139446869db4d1dfa22365a675d8d1fb1eae0228b",
+      "sizeBytes": 8460950,
       "license": null
     },
     {
@@ -361,8 +361,8 @@
       "format": "json",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/go-plus.json",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "2c3d7f6f42007858ba4055d52dca783b9a0fad9d368be04058a0e22e587ba5ac",
+      "sizeBytes": 129939533,
       "license": null
     },
     {
@@ -371,8 +371,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gtex_tissue_gene_tpm.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "75e8f2d752412e8d4a8e0a509ada034e94d3543c1a7c7b9955c53be0e0afdbb0",
+      "sizeBytes": 10873592,
       "license": null
     },
     {
@@ -381,8 +381,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gwas_catalog.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "d0ec229a3c98f7a4786ac7cfbb6ea19000878f782134968711a464b61d64b464",
+      "sizeBytes": 181492262,
       "license": null
     },
     {
@@ -391,8 +391,8 @@
       "format": "obo",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/hp.obo",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "2260c921cd489108787aa0321ba10508b4e2dedfaf33f66448d3637a1041ab12",
+      "sizeBytes": 10058110,
       "license": null
     },
     {
@@ -401,8 +401,8 @@
       "format": "csv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/kg.csv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "0a5a010fcd88dcec572a573d98c26c1c244a11567092b6161d3ded611cfb5c69",
+      "sizeBytes": 981751236,
       "license": null
     },
     {
@@ -411,8 +411,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/marker_celltype.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "853ab933fde75a673f9ea41d95b762d7dad19741d18821713ce46de08557d827",
+      "sizeBytes": 73416,
       "license": null
     },
     {
@@ -421,8 +421,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/McPAS-TCR.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "f2a41afdcced04e2fdd811dea07503ebe39e9b36fd0678079c8065e13017e5b7",
+      "sizeBytes": 1035297,
       "license": null
     },
     {
@@ -431,8 +431,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRDB_v6.0_results.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "2fd57f47787646ad45ee8006a0a4d074da2557c54732b204240157ee156a4c88",
+      "sizeBytes": 68651385,
       "license": null
     },
     {
@@ -441,8 +441,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRTarBase_microRNA_target_interaction.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "0b9d64149e15126f4f4f101e87a899bd024f4076b045602ef28084a80924ae38",
+      "sizeBytes": 4765587,
       "license": null
     },
     {
@@ -451,8 +451,8 @@
       "format": "txt",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRTarBase_microRNA_target_interaction_pubmed_abtract.txt",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "fa542eb5b6db303d4b3d428729706eb27658f928f12c52df44e0dd348b3114fd",
+      "sizeBytes": 1725217,
       "license": null
     },
     {
@@ -461,8 +461,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRTarBase_MicroRNA_Target_Sites.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "3c3ea5983567e746229c967d95ac97e05d4a49b6424978dd20b785d2c0df5c1d",
+      "sizeBytes": 285973,
       "license": null
     },
     {
@@ -471,8 +471,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m1_positional_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "0bd85f7c4e8f00267c7b8b12e4f3d1b68c8f08312a7304d6eccd958d4162222a",
+      "sizeBytes": 271199,
       "license": null
     },
     {
@@ -481,8 +481,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m2_curated_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "bb3c875208435c6d2d8e9dc72d823e0aaec7c9c9abfe136f78e360fa85f571a1",
+      "sizeBytes": 1052069,
       "license": null
     },
     {
@@ -491,8 +491,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m3_regulatory_target_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "3ef374e9a91bf367ea1a7a315d422c76081b56df2ed2a233df8f80c286a5c94d",
+      "sizeBytes": 1992605,
       "license": null
     },
     {
@@ -501,8 +501,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m5_ontology_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "ab5d5771cba0c9bef3f7e2311f21fd0455e51ba0f5b61f75487c368460637da1",
+      "sizeBytes": 4201180,
       "license": null
     },
     {
@@ -511,8 +511,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m8_celltype_signature_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "50e8563bd8d6fe4143a8ffdd1e07123446267e7a74fe767298358acb9edc77f6",
+      "sizeBytes": 232412,
       "license": null
     },
     {
@@ -521,8 +521,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_mh_hallmark_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "0973184e6dc280d28724372b86fcd0ba09f9224a4bd4631cc6ab1e343f0156ac",
+      "sizeBytes": 47205,
       "license": null
     },
     {
@@ -531,8 +531,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c1_positional_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "785bad9a815208d50d9059f65ea831157b4fc19e29cdf4747944d6238d60136f",
+      "sizeBytes": 269292,
       "license": null
     },
     {
@@ -541,8 +541,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c2_curated_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "eb02b751350771b8fefa898905ebb8fc0649e65aac3b9f253c3facc19d85c6a5",
+      "sizeBytes": 3031807,
       "license": null
     },
     {
@@ -551,8 +551,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c3_regulatory_target_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "54f710d3298c7c389f3076eb3141a0cc8433e69d4917fa0a29febb8ede270b25",
+      "sizeBytes": 4112233,
       "license": null
     },
     {
@@ -561,8 +561,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c3_subset_transcription_factor_targets_from_GTRD.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "03e1028278f13938ccf06e673ac3af5687be8ba7e0d6195905c96f1a32a97016",
+      "sizeBytes": 2158592,
       "license": null
     },
     {
@@ -571,8 +571,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c4_computational_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "a0c121dc4e5b7cd5c7e93b79568c95ea929b632f4a107a7c466934932e12574b",
+      "sizeBytes": 406170,
       "license": null
     },
     {
@@ -581,8 +581,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c5_ontology_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "3deaabb0f0c1616a6fa9215d1debbc2f442c65df41501e7fe59e6d22419016b3",
+      "sizeBytes": 6423126,
       "license": null
     },
     {
@@ -591,8 +591,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c6_oncogenic_signature_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "8c93d40c60ed249013a7feae2a94d0399f6914fd416c18221edc2fbda72d19e0",
+      "sizeBytes": 166656,
       "license": null
     },
     {
@@ -601,8 +601,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c7_immunologic_signature_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "520e168246882b9b63a36a56138d14f9f13867c8b5d138b6b2f3604cbc563206",
+      "sizeBytes": 5124930,
       "license": null
     },
     {
@@ -611,8 +611,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c8_celltype_signature_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "003af4ddd1c0f6ccda1e9af2216ccbb8b93b393daf4f312e4fe1864d124da471",
+      "sizeBytes": 762458,
       "license": null
     },
     {
@@ -621,8 +621,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_h_hallmark_geneset.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "27cdfd5252355041476c3f57b1b8412a20c127641344516d7c2100dc6b9195c4",
+      "sizeBytes": 45321,
       "license": null
     },
     {
@@ -631,8 +631,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/omim.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "6ed691351fefc44146bb5062896b47c937e8d61cda1c98ef32a65c446e949cff",
+      "sizeBytes": 2115285,
       "license": null
     },
     {
@@ -641,8 +641,8 @@
       "format": "tsv",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/proteinatlas.tsv",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "5f629a170520b747d12e2602471e0bbc2ee6a5c4968353f00143ffe26cec154a",
+      "sizeBytes": 36611106,
       "license": null
     },
     {
@@ -651,8 +651,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/proximity_label-ms.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "04d7aabb518a7e526765a271a2ddd9d49d1ffdc5725f17c2428e62279ba52f9f",
+      "sizeBytes": 856099,
       "license": null
     },
     {
@@ -661,8 +661,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/reconstituted_complex.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "3a1f9a3a13d4235cf8d0d102b14401cd20f1edd745be690dbb8984e4cc3f68ba",
+      "sizeBytes": 15137,
       "license": null
     },
     {
@@ -671,8 +671,8 @@
       "format": "txt",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/sgRNA_KO_SP_mouse.txt",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "4a97c95d30948aed93cc76485d9698076e717fdce1b3fe3b71b5d78a49576eda",
+      "sizeBytes": 372277534,
       "license": null
     },
     {
@@ -681,8 +681,8 @@
       "format": "txt",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/sgRNA_KO_SP_human.txt",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "047a99b2d6d5fc603b0c571c710674c700e88434b0ff6f8eeb9642b276485b10",
+      "sizeBytes": 379198983,
       "license": null
     },
     {
@@ -691,8 +691,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/synthetic_growth_defect.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "90fed4fd2b4ac7e5f6001401f64297f410d7b5fb1f1cc6b87442c261ca4d62cd",
+      "sizeBytes": 20585,
       "license": null
     },
     {
@@ -701,8 +701,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/synthetic_lethality.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "dac4f1cdb47bc8b7ff253bfa01265517b7f72c20678ff2638c7362d31948707d",
+      "sizeBytes": 42885,
       "license": null
     },
     {
@@ -711,8 +711,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/synthetic_rescue.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "123fc31634a558f87967fa24764a1eb4708311e0773bcbeb2f51c99c7e2de2f3",
+      "sizeBytes": 7170,
       "license": null
     },
     {
@@ -721,8 +721,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/two-hybrid.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "8525df0b0ad57c6bb0ee19e2fe24689b0252e882f4a69bf39cf637e0aa2f1041",
+      "sizeBytes": 49160,
       "license": null
     },
     {
@@ -731,8 +731,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/variant_table.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "1dda609d6caf6e1c9e4159f583937695cd0eafa1991b9de65aef5a600aa2b5a2",
+      "sizeBytes": 9220367,
       "license": null
     },
     {
@@ -741,8 +741,8 @@
       "format": "parquet",
       "untrusted": false,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/Virus-Host_PPI_P-HIPSTER_2020.parquet",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "79ed61700a239120dd3598a11af62ce2227c83e2e32c54f28c62874784255c4c",
+      "sizeBytes": 793066,
       "license": null
     },
     {
@@ -751,8 +751,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/txgnn_name_mapping.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "60db1966b5aba8b62f9daf1fad2676eee30c7867f47c4fcefea1cfa6963b4386",
+      "sizeBytes": 1618512,
       "license": null
     },
     {
@@ -761,8 +761,8 @@
       "format": "pkl",
       "untrusted": true,
       "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/txgnn_prediction.pkl",
-      "sha256": null,
-      "sizeBytes": null,
+      "sha256": "e3c99281acd97add26bea3ea484afef807066ea49681eea2f534353b410129b9",
+      "sizeBytes": 68272378,
       "license": null
     }
   ]

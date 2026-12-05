@@ -9,7 +9,7 @@
 | 平台 | 单位 | 数量（本仓库能核对到的） | 对实验室意味着什么 |
 | --- | --- | ---: | --- |
 | **智生云算 BioAgent** | 可点选的分析 SKU | 68（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioAgent 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 已呼叫 VCF 只汇总；FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK。`productionComputeWired` 对已注册目录为 true。 |
-| **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载约 11GB data lake。 |
+| **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载 15.05 GB data lake。 |
 | **BioMaster**（ai4nucleome/BioMaster 快照） | bioskills + 3 条种子路由 | 185 条技能（146 可检索 + 39 条 `openclaw-*` 专有槽）；3 条 `pipeline_routes` | SOP/索引知识。智生只检索 `SKILL.md`，**不把技能当独立可执行产品**。 |
 
 **成熟度（仅 BioAgent）**

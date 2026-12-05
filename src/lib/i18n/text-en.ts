@@ -421,7 +421,7 @@ export const TEXT_EN: Record<string, string> = {
   "类别": "Category",
   "类型": "Type",
   "系统先给出可读、可改的分析计划，你确认才提交。确认门挡在花积分之前，不是跑到一半才发现参数不对。": "The system first produces a readable, editable analysis plan; it is submitted only after you confirm. The confirmation gate comes before credits are spent — not halfway through a run when parameters turn out wrong.",
-  "约 11GB 的参考数据湖可直接检索。数据不必搬：登记超算侧路径就近读；网页上小文件直传、50MB–5GB 分片、更大走对象存储（上限 50GB）。PDF、Word、Excel、PPT 上传后智生可以直接读原文再回答。": "About 11GB of reference data-lake is directly searchable. Data need not be moved: register an HPC-side path for local reads; on the web, small files upload directly, 50MB–5GB in parts, and larger files via object storage (up to 50GB). After uploading PDF, Word, Excel or PPT, BioAgent can read the original text and answer.",
+  "约 15GB 的参考数据湖可直接检索。数据不必搬：登记超算侧路径就近读；网页上小文件直传、50MB–5GB 分片、更大走对象存储（上限 50GB）。PDF、Word、Excel、PPT 上传后智生可以直接读原文再回答。": "About 15GB of reference data-lake is directly searchable. Data need not be moved: register an HPC-side path for local reads; on the web, small files upload directly, 50MB–5GB in parts, and larger files via object storage (up to 50GB). After uploading PDF, Word, Excel or PPT, BioAgent can read the original text and answer.",
   "组织标识": "Organization ID",
   "终态：": "Final state:",
   "结果文件": "Result files",

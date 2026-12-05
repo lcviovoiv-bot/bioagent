@@ -546,7 +546,7 @@ FLOW-REVIEW 基线是 `f3814bf`，多条 P0 已在后续 PR 修复。下面以 *
 
 | | 本仓库怎么用 |
 | --- | --- |
-| **Biomni**（`upstream/biomni`，commit `400c1f36`） | 22 个 `read_module2api()` 学科桶 = 目录分组的 **唯一** 分类规则。`BIOMNI_TOOLS` 登记 **224** 个工具 id → 映射到产品 SKU。运行时 **不** import `biomni` Python 包，不默认拉 11GB data lake（`external-deps` 注释写明）。 |
+| **Biomni**（`upstream/biomni`，commit `400c1f36`） | 22 个 `read_module2api()` 学科桶 = 目录分组的 **唯一** 分类规则。`BIOMNI_TOOLS` 登记 **224** 个工具 id → 映射到产品 SKU。运行时 **不** import `biomni` Python 包，不默认拉 15.05 GB data lake（`external-deps` 注释写明）。 |
 | **BioMaster**（`upstream/biomaster`，`v2.0-alpha1` @ `6f98a63`） | **185** 条 bioskills：146 shipped 可检索 + 39 条 proprietary `openclaw-*` 只做 alias→SKU。产品 SKU **禁止** `openclaw-` 前缀。编排门（Plan/Confirm/Execute/Debug/Check）注释写「BioMaster L4」，是智生自己的 `gates.py` / `workflow/stages.ts`，不是把 BioMaster 进程嵌进来。 |
 | **vendor/biomni** | 独立论文多智能体（bioRxiv 10.1101/2025.01.23.634608，见 vendor README）。产品网关包一层 HTTP + 硬门 + Class-1 stub。Vendor README 宣称的「全自动 RNA-seq/ChIP/scRNA/Hi-C/交互 UI」是 **上游项目能力清单**，不等于智生 69 SKU 都已接通那些工具。 |
 
