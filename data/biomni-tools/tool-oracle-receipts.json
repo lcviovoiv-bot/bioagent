@@ -40,14 +40,16 @@
     "cases": 158,
     "tools": 146,
     "runnable": 140,
-    "validated": 40,
+    "validated": 29,
     "skipped": 0,
     "failed": 6,
     "modulesCovered": 22,
     "extensionSuites": 3,
     "extensionTestsRun": 39,
     "validatedVerifiable": 0,
-    "retiredTautologies": 4
+    "retiredTautologies": 4,
+    "retiredPassthrough": 11,
+    "retiredErrorOnly": 0
   },
   "extensionSuites": [
     {
@@ -114,16 +116,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "biochemistry.analyze_itc_binding_thermodynamics",
@@ -338,16 +343,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "bioimaging.batch_register_images",
@@ -713,16 +721,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "cell_biology.quantify_and_cluster_cell_motility",
@@ -1490,16 +1501,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "immunology.analyze_immunohistochemistry_image",
@@ -1803,16 +1817,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "microbiology.optimize_anaerobic_digestion_process",
@@ -1852,16 +1869,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "microbiology.quantify_biofilm_biomass_crystal_violet",
@@ -3104,16 +3124,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "synthetic_biology.analyze_bifurcation_diagram",
@@ -3215,16 +3238,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "systems_biology.compare_protein_structures",
@@ -3260,16 +3286,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "systems_biology.perform_flux_balance_analysis",
@@ -3327,16 +3356,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     },
     {
       "tool": "systems_biology.simulate_renin_angiotensin_system_dynamics",
@@ -3350,16 +3382,19 @@
       ],
       "cases": 1,
       "parityModes": [
-        "exact"
+        "passthrough"
       ],
       "status": "pass",
       "runnable": true,
-      "executed": true,
-      "executionEvidence": "executed_result",
-      "validated": true,
+      "executed": false,
+      "executionEvidence": "passthrough_no_product",
+      "validated": false,
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
       "verifiable": false,
-      "validatedReason": "legacy-v2 grandfathered from GCP recording (no outputSha256; re-record pending)"
+      "validatedReason": "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only",
+      "outputSha256": null,
+      "outputBytes": 0,
+      "mirrorIndependent": false
     }
   ],
   "cases": [
@@ -3394,13 +3429,19 @@
       "tool": "biochemistry.analyze_enzyme_kinetics_assay",
       "module": "biochemistry",
       "function": "analyze_enzyme_kinetics_assay",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
-      "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
+      "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "biochemistry-itc-binding-thermodynamics",
@@ -3461,13 +3502,19 @@
       "tool": "bioengineering.simulate_whole_cell_ode_model",
       "module": "bioengineering",
       "function": "simulate_whole_cell_ode_model",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
-      "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
+      "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "bioengineering-calcium-imaging-skimage-fail-closed",
@@ -3753,13 +3800,19 @@
       "tool": "cell_biology.perform_facs_cell_sorting",
       "module": "cell_biology",
       "function": "perform_facs_cell_sorting",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_cell_biology.py",
-      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
+      "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "cell-biology-flow-immunophenotyping-fail-closed",
@@ -4405,13 +4458,19 @@
       "tool": "immunology.analyze_ebv_antibody_titers",
       "module": "immunology",
       "function": "analyze_ebv_antibody_titers",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
-      "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
+      "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "immunology-cell-cycle-phase-durations",
@@ -4628,13 +4687,19 @@
       "tool": "microbiology.predict_rna_secondary_structure",
       "module": "microbiology",
       "function": "predict_rna_secondary_structure",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
-      "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
+      "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "microbiology-cfu-enumeration-structural",
@@ -4654,13 +4719,19 @@
       "tool": "microbiology.model_bacterial_growth_dynamics",
       "module": "microbiology",
       "function": "model_bacterial_growth_dynamics",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
-      "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
+      "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "microbiology-segment-cells-skimage-fail-closed",
@@ -5381,26 +5452,38 @@
       "tool": "synthetic_biology.analyze_barcode_sequencing_data",
       "module": "synthetic_biology",
       "function": "analyze_barcode_sequencing_data",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
-      "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
+      "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "synthetic-biology-gene-circuit-growth-feedback",
       "tool": "synthetic_biology.simulate_gene_circuit_with_growth_feedback",
       "module": "synthetic_biology",
       "function": "simulate_gene_circuit_with_growth_feedback",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
-      "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
+      "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "synthetic-biology-growth-rate-matplotlib-fail-closed",
@@ -5450,39 +5533,57 @@
       "tool": "systems_biology.model_protein_dimerization_network",
       "module": "systems_biology",
       "function": "model_protein_dimerization_network",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
-      "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
+      "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "systems-biology-protein-signaling-network",
       "tool": "systems_biology.simulate_protein_signaling_network",
       "module": "systems_biology",
       "function": "simulate_protein_signaling_network",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
-      "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
+      "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "systems-biology-ras-dynamics",
       "tool": "systems_biology.simulate_renin_angiotensin_system_dynamics",
       "module": "systems_biology",
       "function": "simulate_renin_angiotensin_system_dynamics",
-      "parity": "exact",
+      "parity": "passthrough",
       "status": "pass",
       "executed": true,
       "premise": null,
-      "detail": [],
+      "detail": [
+        "retracted (QA Round 4): the mirror is not an independent implementation (no local def in offline_tools.py -> module __getattr__ -> _bridge_first -> bridge.call), so the exact match compares the upstream function against itself; runnable only"
+      ],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
-      "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
+      "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40",
+      "mirrorIndependent": false,
+      "outputSha256": null,
+      "outputBytes": 0,
+      "outputValid": false
     },
     {
       "case": "systems-biology-compare-protein-structures",
@@ -5526,10 +5627,19 @@
   ],
   "validatedPredicate": {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
-    "validated": "every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true (the offline mirror is an independent implementation, NOT a `bridge.call` pass-through); (3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated.",
-    "parity": "two-sided equality only proves independent evidence when the mirror is a real implementation. A `raises` case promoted to `exact` via revived_parity on a FAIL_CLOSED_TOOLS name compares a bridge.call pass-through against the upstream function it wraps - a tautology that can never validate.",
-    "emptySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "validated": "every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, decided from the code (a local def in offline_tools.py that install_upstream_first does not rewire) \u2014 never from a `bridge.call` pass-through and never from hasattr, which the module __getattr__ makes true for upstream-only names; (3) every executed case carries outputSha256 that is 64 lowercase hex, != the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated.",
+    "parity": "two-sided equality only proves independent evidence when the mirror is a real implementation. A pass-through mirror is labelled parity=passthrough (never exact): it runs the upstream function itself, so a byte-identical result is a tautology that can never validate.",
+    "emptySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "knownErrorOutputSha256": [
+      "03032f2f75a5a5877e7271535157c716988b252fb68ecff791e1127da8bcd326",
+      "258209a7129c6b833384d00fcbb61f51aafc3c3be5f589371801bf069555752c",
+      "2d9b74882c7dc7616cc30631db5fb0d4a433f8f80634230cbc2a993db549ec47",
+      "7f9ac00bf09b36be42f4f367b5467e52292547bb58f15fe59892315c238515ab",
+      "c627c012beb56ba3ce168af86fa99e03dfe331da2115aa1b2dd2f4ade06085dc"
+    ]
   },
   "legacyBaseline": true,
-  "outputSha256Pending": "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 \u00a73.1)"
+  "outputSha256Pending": "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 \u00a73.1)",
+  "retiredTools": {},
+  "retiredCases": {}
 }

@@ -300,6 +300,10 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
     // whatever the recording said (defence-in-depth for legacy artifacts too).
     const cases = casesByTool.get(receipt.tool) ?? [];
     const tautology = cases.some((c) => c.premise === "premise_void" && c.parity === "exact");
+    // Pass-through guard (QA Round 4): a case labelled `passthrough` compared the
+    // upstream function with itself (no local mirror def, or a FAIL_CLOSED_TOOLS name
+    // rewired to `bridge.call`). Never validated, whatever the artifact claims.
+    const passthrough = cases.some((c) => c.parity === "passthrough");
     let validated: boolean;
     let verifiable: boolean;
     let reason = receipt.validatedReason ?? "";
@@ -307,25 +311,30 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
       const sha = receipt.outputSha256;
       const outputOk = isLowerHex64(sha) && sha !== emptySha && !knownError.has(sha);
       const independent = receipt.mirrorIndependent !== false;
-      validated = baseValid && outputOk && independent && !tautology && receipt.verifiable !== false;
+      validated = baseValid && outputOk && independent && !tautology && !passthrough && receipt.verifiable !== false;
       verifiable = validated;
       if (!validated && baseValid && !reason) {
         reason = !independent
           ? "rail: mirror is a bridge.call pass-through"
           : tautology
             ? "rail: revived_parity tautology"
-            : "rail: missing/invalid outputSha256";
+            : passthrough
+              ? "rail: passthrough case (mirror is the upstream function itself)"
+              : "rail: missing/invalid outputSha256";
       }
     } else {
       // Legacy (schema < 3) receipts predate outputSha256: retract the provable
-      // resurrected tautologies, grandfather the rest but never call them verifiable.
-      validated = baseValid && !tautology;
+      // resurrected tautologies and pass-through cases, grandfather the rest but never
+      // call them verifiable.
+      validated = baseValid && !tautology && !passthrough;
       verifiable = false;
       reason = validated
         ? "legacy-v2 grandfathered (no outputSha256; re-record pending)"
         : tautology
           ? "revived_parity tautology retracted"
-          : receipt.validatedReason ?? "";
+          : passthrough
+            ? "passthrough case retracted (mirror is the upstream function itself)"
+            : receipt.validatedReason ?? "";
     }
     receipts.set(receipt.tool, {
       ...receipt,
@@ -580,9 +589,9 @@ function main(): void {
       runnable:
         "runnable means the oracle call returned WITHOUT raising (measured, not inferred). A fail-closed return and a real product both count; null means unverified native runtime; false means no direct runtime route. Static presence is never runnable.",
       validated:
-        "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), never a `bridge.call` pass-through; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
+        "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
       parity:
-        "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name) run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. A `raises` case promoted to `exact` via revived_parity on such a bridge can never lift validated. Machine check: mirrorIndependent must be true and revived_parity is refused on a bridge.",
+        "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name), or names that only exist upstream, run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. Such a case is labelled parity=passthrough and can never lift validated; a `raises` case promoted to `exact` via revived_parity on a bridge is refused for the same reason. Machine check: mirrorIndependent must be true, revived_parity is refused on a bridge, and any `passthrough` case forces validated=false (defence in depth for legacy artifacts).",
       outputSha256:
         "sha256 of the canonical (sorted-key, ascii, compact) serialisation of the normalised produced value, recorded per case in tool-oracle-receipts.json (schema v3). null when the product could not be captured, which forces validated=false.",
       verifiable:
