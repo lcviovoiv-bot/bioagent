@@ -572,7 +572,10 @@ ERROR_OUTPUT_SIGNATURES: tuple[str, ...] = (
     "could not load image",
     "could not open video",
     "error: file",
-    " not found",
+    # NOT a bare "not found": a real research log can say "PAM: Not found"
+    # (bioengineering-crispr-cas9-hek293, 1086 bytes) and that is a product, not an
+    # error. Every known missing-input string starts with "Error:" (caught below) or
+    # matches one of the specific phrases here.
     "no module named",
     "package not installed",
 )
@@ -861,7 +864,8 @@ def validated_evidence(
     1. ``status == "pass"`` and it executed at least one ``exact`` case
        (``executed``) with parity modes restricted to ``{exact, raises}``;
     2. the mirror is an *independent* implementation for every contributing case
-       (never a ``bridge.call`` pass-through — ``mirrorIndependent``);
+       (never a ``bridge.call`` pass-through — ``mirrorIndependent``); an
+       ``upstream``-source case has no mirror and therefore cannot be a tautology;
     3. every executed case carries an ``outputSha256`` that is 64 lowercase hex,
        is not :data:`EMPTY_SHA256`, is not in :data:`KNOWN_ERROR_OUTPUT_HASHES`, and
        whose recorded ``outputValid`` flag is true (shape gate already applied);
@@ -884,7 +888,10 @@ def validated_evidence(
             continue
         if case.get("parity") not in ("exact",):
             continue
-        if case.get("mirrorIndependent") is not True:
+        # Independence is a mirror-parity requirement. `caseSource` is absent on
+        # legacy v2 records, which were mirror-parity by construction, so the check
+        # still applies to them (None != "upstream").
+        if case.get("caseSource") != "upstream" and case.get("mirrorIndependent") is not True:
             return False, f"{case.get('case')}: mirror is a pass-through bridge (tautology)"
         if case.get("premise") == "premise_void" and case.get("parity") == "exact":
             return False, f"{case.get('case')}: revived_parity tautology (bridge vs upstream)"
@@ -1161,6 +1168,12 @@ def run_case(case: dict) -> dict:
         # reached (premise void / stale package name) instead of staying silent.
         "note": None,
         "premise": None,
+        # Which path produced this record: a mirror-parity comparison (`mirror`),
+        # a pinned-upstream direct execution (`upstream`, no mirror involved), or a
+        # mocked-HTTP contract (`mocked`). The independence requirement only applies
+        # to `mirror`: an upstream-direct case never compares against its own
+        # wrapper, so it cannot be a tautology.
+        "caseSource": "mirror",
         # Output artefacts + independence: the machine-checkable `validated`
         # evidence. Defaults are the "not produced" shape so validated_evidence()
         # never accidentally trusts an unset field.

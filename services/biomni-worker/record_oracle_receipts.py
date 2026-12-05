@@ -129,6 +129,7 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
         "tool": case.get("tool") or f"{module_name}.{func_name}",
         "parity": mode,
         "status": "fail",
+        "caseSource": "upstream",
         "premise": None,
         "detail": [],
         "upstream": {"ok": False, "errorType": None},
@@ -248,6 +249,7 @@ def run_mocked_case(case: dict[str, Any]) -> dict[str, Any]:
         "tool": case.get("tool") or f"{module_name}.{func_name}",
         "parity": "mocked",
         "status": "fail",
+        "caseSource": "mocked",
         "detail": [],
         "upstream": {"ok": False, "errorType": None},
         "mirror": {"ok": False, "errorType": None},
@@ -300,6 +302,7 @@ def _record_outcome(
     modules: dict[str, str],
     per_tool: dict[str, dict[str, Any]],
     case_records: list[dict[str, Any]],
+    image_digest: str | None = None,
 ) -> None:
     tool = outcome["tool"]
     modules[outcome["module"]] = oracle.upstream_module_sha256(outcome["module"])
@@ -310,6 +313,7 @@ def _record_outcome(
         "function": outcome["function"],
         "parity": outcome["parity"],
         "status": outcome["status"],
+        "caseSource": outcome.get("caseSource"),
         "executed": executed,
         "premise": outcome.get("premise"),
         "detail": (
@@ -325,6 +329,11 @@ def _record_outcome(
         "outputValid": bool(outcome.get("outputValid")),
         "mirrorIndependent": outcome.get("mirrorIndependent"),
         "revivedParity": outcome.get("revivedParity"),
+        "caseSource": outcome.get("caseSource"),
+        # Which exact image produced the bytes above. A digest (not a tag) so the
+        # outputSha256 can be reproduced without guessing which build the tag pointed
+        # at on recording day.
+        "imageDigest": image_digest,
     }
     case_records.append(record)
     entry = per_tool.setdefault(
@@ -350,16 +359,26 @@ def _record_outcome(
         entry["testFiles"].append(test_file)
 
 
-def build_receipts(test_files: list[Path]) -> dict:
+def build_receipts(
+    test_files: list[Path],
+    *,
+    image: str | None = None,
+    image_digest: str | None = None,
+) -> dict:
     # Force local mirrors during mirror-parity checks so we genuinely compare
     # pinned upstream code vs offline_tools.py rather than upstream vs itself.
     os.environ.setdefault("BIOMNI_OFFLINE_TOOLS", "local")
 
     generated_at = datetime_module.datetime.now(datetime_module.UTC).replace(microsecond=0).isoformat()
+    image = image or os.environ.get("B2_WORKER_IMAGE", "local-oracle-venv-py312")
+    image_digest = image_digest or os.environ.get("B2_WORKER_IMAGE_DIGEST")
     environment = {
         "python": sys.version.split()[0],
         "platform": platform.platform(),
-        "image": os.environ.get("B2_WORKER_IMAGE", "local-oracle-venv-py312"),
+        "image": image,
+        # sha256:<64 hex> of the image the recorder actually ran inside. A tag is a
+        # moving pointer; only the digest makes outputSha256 reproducible later.
+        "imageDigest": image_digest,
         "upstreamCommit": UPSTREAM_COMMIT,
         "recordedAt": generated_at,
     }
@@ -394,6 +413,7 @@ def build_receipts(test_files: list[Path]) -> dict:
                 modules=modules,
                 per_tool=per_tool,
                 case_records=case_records,
+                image_digest=image_digest,
             )
 
         for case in upstream_cases:
@@ -406,6 +426,7 @@ def build_receipts(test_files: list[Path]) -> dict:
                 modules=modules,
                 per_tool=per_tool,
                 case_records=case_records,
+                image_digest=image_digest,
             )
 
         for case in mocked_cases:
@@ -418,6 +439,7 @@ def build_receipts(test_files: list[Path]) -> dict:
                 modules=modules,
                 per_tool=per_tool,
                 case_records=case_records,
+                image_digest=image_digest,
             )
 
     validated_parities = {"exact", "raises"}
@@ -471,6 +493,7 @@ def build_receipts(test_files: list[Path]) -> dict:
                 "caseIds": entry["caseIds"],
                 "cases": len(statuses),
                 "parityModes": parity_modes,
+                "caseSources": sorted({str(r.get("caseSource")) for r in entry["records"]}),
                 "status": status,
                 "runnable": status == "pass",
                 "executed": executed_exact,
@@ -482,6 +505,7 @@ def build_receipts(test_files: list[Path]) -> dict:
                 "outputKind": (producer or {}).get("outputKind"),
                 "mirrorIndependent": (producer or {}).get("mirrorIndependent"),
                 "verifiable": bool(validated and (producer or {}).get("outputSha256")),
+                "imageDigest": image_digest,
                 "upstreamModuleSha256": modules.get(entry["module"]),
             }
         )
@@ -547,6 +571,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument(
+        "--image",
+        default=None,
+        help="image reference the recorder ran inside (default: $B2_WORKER_IMAGE)",
+    )
+    parser.add_argument(
+        "--image-digest",
+        default=None,
+        help="sha256:<64 hex> of that image; stamped into environment and every case/receipt",
+    )
+    parser.add_argument(
         "--tests",
         nargs="+",
         default=None,
@@ -560,7 +594,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     if not test_files:
         raise SystemExit("no test_oracle_*.py files found")
-    payload = build_receipts(test_files)
+    payload = build_receipts(
+        test_files, image=args.image, image_digest=args.image_digest
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     summary = payload["summary"]

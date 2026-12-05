@@ -436,6 +436,100 @@ class ValidatedPredicateTests(unittest.TestCase):
         self.assertFalse(self._tool([self._case()], executed=False)[0])
 
 
+class UpstreamDirectSourceTests(unittest.TestCase):
+    """An upstream-direct case has no mirror, so independence cannot apply to it.
+
+    QA Round 6 found `recompute_legacy_receipts.py` retiring 10 tools whose only case
+    is an ``UPSTREAM_CASES`` direct execution: the name has no local def in
+    ``offline_tools.py`` (correct -- there is no mirror at all), which the legacy code
+    read as "bridge pass-through". A direct execution of the pinned upstream function
+    compared against nothing is not a tautology.
+    """
+
+    _HEX = "c" * 64
+
+    def test_upstream_case_without_independent_mirror_still_validates(self):
+        case = {
+            "case": "u1",
+            "status": "pass",
+            "parity": "exact",
+            "caseSource": "upstream",
+            "mirrorIndependent": False,
+            "outputSha256": self._HEX,
+            "outputValid": True,
+        }
+        ok, reason = oracle.validated_evidence(
+            status="pass",
+            executed=True,
+            parity_modes=["exact"],
+            partial=False,
+            cases=[case],
+        )
+        self.assertTrue(ok, reason)
+
+    def test_mirror_case_still_requires_independence(self):
+        case = {
+            "case": "m1",
+            "status": "pass",
+            "parity": "exact",
+            "caseSource": "mirror",
+            "mirrorIndependent": False,
+            "outputSha256": self._HEX,
+            "outputValid": True,
+        }
+        ok, reason = oracle.validated_evidence(
+            status="pass",
+            executed=True,
+            parity_modes=["exact"],
+            partial=False,
+            cases=[case],
+        )
+        self.assertFalse(ok)
+        self.assertIn("pass-through bridge", reason)
+
+    def test_upstream_case_without_output_sha_never_validates(self):
+        case = {
+            "case": "u2",
+            "status": "pass",
+            "parity": "exact",
+            "caseSource": "upstream",
+            "mirrorIndependent": True,
+            "outputSha256": None,
+            "outputValid": False,
+        }
+        ok, _ = oracle.validated_evidence(
+            status="pass",
+            executed=True,
+            parity_modes=["exact"],
+            partial=False,
+            cases=[case],
+        )
+        self.assertFalse(ok)
+
+
+class ErrorSignatureScopeTests(unittest.TestCase):
+    """A product that merely says "not found" is not an error string."""
+
+    def test_research_log_with_pam_not_found_is_a_product(self):
+        log = (
+            "CRISPR-Cas9 Genome Editing Research Log\n"
+            "STEP 2: Target Site Identification\n"
+            "  Guide 1: Found at position 4 (PAM: Not found)\n"
+        )
+        ok, reason = oracle.output_is_valid(log)
+        self.assertTrue(ok, reason)
+
+    def test_missing_input_error_strings_still_fail_the_gate(self):
+        for text in (
+            "Error: File img.png not found",
+            "Error: Could not load image from plate.png.",
+            "No module named 'trackpy'",
+        ):
+            with self.subTest(text=text):
+                ok, reason = oracle.output_is_valid(text)
+                self.assertFalse(ok, reason)
+
+
 class BridgeRevivalRefusedTests(unittest.TestCase):
     """A bridge pass-through must never be promoted to validated via revived_parity."""
 

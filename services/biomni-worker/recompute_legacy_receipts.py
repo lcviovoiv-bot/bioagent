@@ -83,7 +83,8 @@ VALIDATED_PREDICATE = {
         "parityModes subset of {exact,raises}; (2) every contributing case's mirrorIndependent=true, "
         "decided from the code (a local def in offline_tools.py that install_upstream_first does not "
         "rewire) — never from a `bridge.call` pass-through and never from hasattr, which the module "
-        "__getattr__ makes true for upstream-only names; (3) every executed case carries outputSha256 "
+        "__getattr__ makes true for upstream-only names; `caseSource=upstream` cases have no mirror at all, "
+        "so independence does not apply to them (they must still pass (3)); (3) every executed case carries outputSha256 "
         "that is 64 lowercase hex, != the empty-bytes hash "
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known error-string "
         "hash set, and passed the per-category shape gate; (4) the offline mirror is not matrix_coverage=partial. "
@@ -108,6 +109,14 @@ def _demote(tool_cases: list[dict], tool: str) -> tuple[str | None, list[str]]:
     reason: str | None = None
     for case in tool_cases:
         if case.get("parity") != "exact":
+            continue
+        # Mirror independence is only meaningful for a mirror-parity case. An
+        # `upstream`-source case executes the pinned upstream function directly (no
+        # `bridge.call` wrapper anywhere), so judging it by "does offline_tools have a
+        # local def" is a category error -- it retired 10 real upstream-direct
+        # executions (QA Round 6). Legacy records carry no caseSource and stay
+        # mirror-judged, exactly as before.
+        if case.get("caseSource") in ("upstream", "mocked"):
             continue
         if case.get("premise") == "premise_void":
             case["parity"] = "raises"
@@ -188,13 +197,34 @@ def retire(payload: dict) -> dict:
     )
 
     payload["validatedPredicate"] = VALIDATED_PREDICATE
-    payload["legacyBaseline"] = True
     payload["retiredTools"] = {tool: reasons[tool] for tool in sorted(reasons)}
     payload["retiredCases"] = {tool: demoted_cases[tool] for tool in sorted(demoted_cases)}
-    payload["outputSha256Pending"] = (
-        "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the "
-        "grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 §3.1)"
+
+    # A schema-v3 recording produced *inside* the image carries outputSha256 on every
+    # executed case, so it is no longer a grandfathered legacy file: the
+    # `legacyBaseline` / `outputSha256Pending` stamps would then be false. Detect the
+    # re-record by the artefact, not by a flag someone can forget to flip.
+    fresh = payload.get("schemaVersion", 0) >= 3 and any(
+        r.get("imageDigest") and r.get("outputSha256") for r in receipts
     )
+    if fresh:
+        payload["legacyBaseline"] = False
+        payload.pop("outputSha256Pending", None)
+        payload["replay"] = {
+            "imageDigest": next(
+                (r["imageDigest"] for r in receipts if r.get("imageDigest")), None
+            ),
+            "note": (
+                "re-recorded inside the pinned oracle image; every validated claim rests on a "
+                "recorded outputSha256 that can be recomputed from the same digest"
+            ),
+        }
+    else:
+        payload["legacyBaseline"] = True
+        payload["outputSha256Pending"] = (
+            "schema-v2 GCP recording predates outputSha256; a GCP oracle re-record is required to make the "
+            "grandfathered validated tools verifiable (oracle image cleaned up per QA Round 3 §3.1)"
+        )
     return payload
 
 
