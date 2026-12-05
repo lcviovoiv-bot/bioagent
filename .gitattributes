@@ -21,6 +21,9 @@ scripts/gpu-smoke-local.py text eol=lf
 # These must stay byte-identical in local checkouts: sqlite-additive.test.ts
 # asserts the SQL file's content equals the TS constant on Windows too.
 deploy/tencent-cloud/*.sh text eol=lf
+# 运维脚本（从仓库外的孤儿目录收编）：它们被 scp 到 GCP / 产机后由 bash 直接执行，
+# CRLF 会让第一行变成 `\r: command not found`，所以钉死 LF。
+deploy/tencent-cloud/ops/*.sh text eol=lf
 deploy/tencent-cloud/biomni-isolation-check/** text eol=lf
 src/lib/sqlite-additive.ts text eol=lf
 prisma/sql/20261009_analysis_plan_species.sql text eol=lf
