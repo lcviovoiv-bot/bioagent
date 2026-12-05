@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "note": "本文件由 2026-12-05 天河 GPU 门可行性线建立。schemaVersion 与字段形状照抄 docs/biomni-parity/ACCEPTANCE-*.md §3.5，不多一个不少一个；额外字段只允许是说明性的 blocker/note，不得参与判据。",
+    "probeEvidence": "docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md",
+    "parseContract": "slurmJobId 只能由 scripts/parse-yhbatch-job-id.py 从 'Submitted batch job <id>' 解析，禁止手填。该解析器解析不到即抛异常/退出 2，绝不返回 null。"
+  },
+  "gates": [
+    {
+      "gateId": "tianhe-yhbatch-chain",
+      "kind": "infrastructure",
+      "forTools": [],
+      "requires": ["tianhe-account", "yhbatch-submit"],
+      "probe": "bash deploy/biomni-gate/tianhe/probe-yhbatch.sh",
+      "expectFailClosedCode": "E_YHBATCH_UNAVAILABLE:tianhe",
+      "expectSuccessSignal": "yhbatch 作业 COMPLETED 且 stdout 含 SMOKE_DONE",
+      "gateJob": "tianhe/yhbatch",
+      "evidence": ["slurmJobId", "artifact:smoke-<jobId>.out"],
+      "slurmJobId": "7373154",
+      "returnedArtifact": "smoke-7373154.out",
+      "lastGreenAt": "2026-12-05T16:53:00",
+      "firstGreenPending": false,
+      "owner": "software-engineer-5",
+      "unblockTicket": null,
+      "blocker": null,
+      "note": "只证明『提交 -> 运行 -> 取回产物』三段通，不证明任何 GPU 能力。slurmJobId=7373154 对应的 smoke.sbatch sha256 = e2a3194c963c4f36839da85c1615349788013df85dadf06b7518f909e4d5acf0，与仓内 commit 字节一致（见证据文档 §5.1）。节点 cn6186 / 分区 ft_test / ExitCode 0:0 / stderr 0 字节。"
+    },
+    {
+      "gateId": "tianhe-gpu-first-run",
+      "kind": "infrastructure",
+      "forTools": [
+        "bio.uce_embeddings",
+        "bio.state_embeddings",
+        "bio.transcriptformer_embeddings",
+        "bio.esm_gene_embeddings",
+        "bio.scgpt_annotate",
+        "bio.chatnt_query",
+        "bio.txgnn_repurposing",
+        "bioimaging.segment_with_nn_unet",
+        "bio.diffdock_docking",
+        "bio.vina_docking"
+      ],
+      "requires": ["tianhe-account", "gpu-partition"],
+      "probe": "bash deploy/biomni-gate/tianhe/probe-gpu.sh",
+      "expectFailClosedCode": "E_GPU_UNAVAILABLE:tianhe",
+      "expectSuccessSignal": "yhbatch 作业在 GPU 分区 COMPLETED 且 stdout 含 GPU_PRESENT",
+      "gateJob": "tianhe/yhbatch",
+      "evidence": ["slurmJobId", "artifact:smoke-<jobId>.out"],
+      "slurmJobId": null,
+      "returnedArtifact": null,
+      "lastGreenAt": null,
+      "firstGreenPending": true,
+      "owner": "software-engineer-5",
+      "unblockTicket": null,
+      "blocker": "blocked-by-cluster-no-gpu",
+      "blockerEvidence": "docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md",
+      "note": "2026-12-05 实测：天河 csns-th（Slurm ynhpc）全部 10 个分区（含隐藏 all/ft3k/ft_module/mt_module 等）GRES 均为 (null)；scontrol show config 的 GresTypes=(null)；320 条节点 GRES 非 null 计数为 0；作业 7373154 在 cn6186 上 nvidia-smi -> NO_GPU、lspci -> NO_PCI_GPU。故 blocker 是 blocked-by-cluster-no-gpu，不是 blocked-by-account——本账号已能正常提交并完成作业，缺的是 GPU 资源本身。此门在本集群不可首绿；出路是换执行侧（另一集群/站点 GPU 机/云 GPU），不是申请权限。GPU 能力一律用正向哨兵表达，禁止用 null 或空串。"
+    }
+  ]
+}
