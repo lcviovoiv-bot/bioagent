@@ -117,7 +117,9 @@ RUN set -eux; \
 
 
 # =============================================================================
-# B1 conda —— 235 条 conda pin（目标 2.8–3.6 GB，点估 3.2）
+# B1 conda —— 235 条 conda pin
+# 体积：DESIGN §2.1 估算 2.8–3.6 GB；**实测本层净增占盘 4.05 GB**（累计 4.71 GB，含 B0 0.664 GB），
+# 超估算 1.26 倍。全量外推因此可能撞 18 GB 硬顶，见 IMAGE-BUILD-STATUS.md §2.2。
 # =============================================================================
 FROM base AS conda
 # 全局 ARG 在每个 stage 都要重新引入一次（ARG 按 stage 生效，见文件头）。
@@ -184,8 +186,11 @@ ARG EXTRAS=""
 
 # 必装段：从 fixed_env.yml 的 pip 子块抽出全部条目，**排除 2 个同模块文件冲突对**
 # （DESIGN §2.3 / §11.3）：opencv-python（保留 opencv-python-headless）/
-# rdkit-pypi（保留 rdkit）。排除后 479 − 2 = 477，加 235 conda = 712 ——
-# 这就是 `L5-4b` 断言的那个 712。切分逻辑与原因见 render-env.py 模块注释。
+# rdkit-pypi（保留 rdkit）。排除后 479 − 2 = 477 条。
+#
+# ⚠️ 注意别把它读成「477 + 235 = 712 就是 L5-4b 断言的数」——B1 实测 conda 侧是 **272**
+# 而不是 235（求解器补 37 条传递依赖），pip 侧同样会被 pip 解析器补上传递依赖。
+# 712 只在 `micromamba create --explicit` 路径下才可能成立。见 IMAGE-BUILD-STATUS.md §2.3。
 #
 # `--no-build-isolation` 不给：上游若干包（rdkit-pypi / simpleitk）没有 cp311 wheel 时
 # 需要联网取 build 依赖，隔离环境反而是好事。

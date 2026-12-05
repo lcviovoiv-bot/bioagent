@@ -10,6 +10,18 @@
   * **精确 pin 711** = 235 conda（全部 `pkg=ver`）+ 476 pip（`pkg==ver`）；
     479 − 476 = 3 条**有意不锁**的 pip 条目（`aiobotocore` / `boto3` / `botocore`）
   * **装成 712** = 235 conda + 477 pip；479 − 2 个**同模块文件冲突对**的排除
+
+⚠️ **上面三个是「声明侧」的数，不是「实测侧」的数。** 2026-12-05 在 gcp-build 上真建 B1 层后
+`micromamba list -n base --json` 是 **272**：235 条 pin 全部装上（missing=0），求解器另补
+**37 条传递依赖闭包**（`_openmp_mutex` / `libgcc` / `xorg-lib*` / `cachetools` / `click` …）。
+集合关系是 `235 ⊂ 272`，不是 `235 == 272`。
+
+⇒ ACCEPTANCE `L5-4b` 的 `condaListCount + pipListCount == 712` 在**求解器路径下不可达**；
+   712 只在 `micromamba create --explicit`（不求解、按 URL 装）下才可能。
+⇒ 实测侧的正确断言看 `deploy/env-images/render-env.py check-installed`
+   （它断言「235 ⊂ installed」，这是求解器路径下唯一成立的强判据）。
+   本脚本仍然有用：它保证**声明侧**自洽（改了一条 pin 之后 714/711/712 会一起漂移），
+   而且实测侧的漂移必须先过这一关才好归因。
     （`opencv-python` 让位给 `opencv-python-headless`、`rdkit-pypi` 让位给 `rdkit`）
 
 三个数必须同时成立，而且必须来自**同一份文件**。本脚本把三者的推导过程全部打印出来，
@@ -285,7 +297,7 @@ def check_counts(env_dir: Path) -> list[Check]:
     )
     checks.append(
         Check(
-            "装成合计 == 712（714 − 2 个同模块冲突排除）",
+            "声明侧装成数 == 712（714 − 2；注意实测侧是 272，见模块 docstring）",
             installed_total == EXPECTED_INSTALLED_TOTAL,
             f"实测 {installed_total} = {pkg_total} − {len(CONFLICT_PAIRS)}；"
             f"排除对 {[a for a, _ in CONFLICT_PAIRS]}",
@@ -323,6 +335,17 @@ def check_counts(env_dir: Path) -> list[Check]:
     checks.append(Check("env 名读到", bool(parsed.name) or None, f"name: {parsed.name!r}"))
     checks.append(
         Check("channel 数读到", len(parsed.channels) > 0 or None, f"{parsed.channels}")
+    )
+    # 记录一个**不判定**的实测事实：声明侧 712 与实测侧 272 的差不是错误，是求解器闭包。
+    # 用 ok=None（INFO）而不是 PASS/FAIL —— 它的真值取决于构建路径（solver vs --explicit），
+    # 本脚本无法在不看 runner 的情况下判它。
+    checks.append(
+        Check(
+            "实测侧 condaListCount（INFO record，不判定）",
+            None,
+            "2026-12-05 gcp-build 实测 272 = 235 pin + 37 传递依赖闭包；"
+            "声称「装成 712」的判据在求解器路径下不成立（ACCEPTANCE L5-4b 待裁决）",
+        )
     )
     return checks
 
