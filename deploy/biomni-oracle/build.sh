@@ -7,13 +7,19 @@
 # 每个值都从 `docker` 现场读出来，才有下一次。
 #
 # 用法（构建上下文 = 本目录；脚本会自己 cd 过去）：
-#   bash deploy/biomni-oracle/build.sh                 # 默认 EXTRAS，--target final
+#   bash deploy/biomni-oracle/build.sh                        # 默认 EXTRAS，--target final
+#   TARGET=baseline bash deploy/biomni-oracle/build.sh        # v2 的 87 包基线（重录用这一个）
 #   TARGET=core EXTRAS='' bash deploy/biomni-oracle/build.sh   # 最小可用层
 #   TAG=biomni-oracle:dev bash deploy/biomni-oracle/build.sh
 #
+# 两个正式 target 的用途（为什么不是"一个镜像搞定"）见 Dockerfile 文件头「两个 target」
+# 与 README 同名一节：baseline = 复刻 v2 的 87 包（重录那 23 条 fail-closed 期望值必须先
+# 用这个），final（别名 full）= 117 包、覆盖 22 个域模块。tag 里因此**必须带 target**
+# 名字，否则第二次构建会把第一次的 tag 顶掉 —— 那正是"tag 当身份"的老毛病。
+#
 # 产物：
 #   * 本机镜像（tag 只是把手，**不是**身份 → 身份是证据里的 manifestDigest / imageId）
-#   * `<本目录>/build-evidence.json` —— 实测证据（lock 的机器可读来源）
+#   * `<本目录>/build-evidence-<target>.json` —— 实测证据（lock 的机器可读来源）
 #
 # 退出码：0 成功；3 容量 preflight 失败（**报缺口，不硬跑**）；4 镜像里没有 pip freeze；
 # 其它 = docker 构建失败。
@@ -28,13 +34,24 @@ BASE_DIGEST="${BASE_IMAGE##*@}"
 
 TARGET="${TARGET:-final}"
 EXTRAS="${EXTRAS-simpleitk gget googlesearch-python}"
-TAG="${TAG:-biomni-oracle:$(date -u +%Y%m%d)-${BASE_DIGEST:7:8}}"
+# target 名进 tag：两个 target 各有各的 digest，共用一个 tag 就是"tag 当身份"。
+TAG="${TAG:-biomni-oracle:${TARGET}-$(date -u +%Y%m%d)-${BASE_DIGEST:7:8}}"
 MIN_FREE_GB="${MIN_FREE_GB:-3}"
 DOCKER_ROOT="${DOCKER_ROOT:-/var/lib/docker}"
 WORKFLOW_RUN_ID="${GITHUB_RUN_ID:-}"
 SCRATCH_REGISTRY="${SCRATCH_REGISTRY:-127.0.0.1:5000}"
 
 log() { printf '[build-biomni-oracle] %s\n' "$*" >&2; }
+
+case "${TARGET}" in
+  base|core|final|full|baseline) ;;
+  *) log "ERROR: 未知 TARGET='${TARGET}'（允许：base / core / final / full / baseline）"; exit 2 ;;
+esac
+if [ "${TARGET}" = "full" ] && [ -z "${TAG_EXPLICIT:-}" ]; then
+  # `full` 是 `final` 的别名（Dockerfile 里 `FROM final AS full`），digest 相同；
+  # 不要为它产第二份 evidence/lock 条目，否则同一个 digest 会出现两行。
+  log "NOTE: TARGET=full 与 final 是同一镜像（别名），evidence 仍按 final 记录"
+fi
 
 # ---------------------------------------------------------------------------
 # 1. 容量 preflight —— 不够就报缺口，别把"缺盘"伪装成"构建失败"
@@ -105,11 +122,12 @@ fi
 # ---------------------------------------------------------------------------
 python3 "${CONTEXT_DIR}/measure-image.py" \
   --tag "${TAG}" \
+  --target "${TARGET}" \
   --base-image "${BASE_IMAGE}" \
   --registry-ref "${registry_ref}" \
   --extras "${EXTRAS}" \
   --requirements-path "${REPO_ROOT}/services/biomni-worker/requirements-parity-science.txt" \
-  --out "${CONTEXT_DIR}/build-evidence.json"
+  --out "${CONTEXT_DIR}/build-evidence-${TARGET}.json"
 
-log "done. Next: 把 build-evidence.json 的值回填 deploy/biomni-oracle/oracle.lock.json，"
-log "      再跑 python3 scripts/check-oracle-lock.py 自检。"
+log "done. Next: 把 build-evidence-${TARGET}.json 的值回填 deploy/biomni-oracle/oracle.lock.json"
+log "      的 targets.${TARGET} 段，再跑 python3 scripts/check-oracle-lock.py 自检。"

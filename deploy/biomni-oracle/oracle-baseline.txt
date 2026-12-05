@@ -1,0 +1,54 @@
+# biomni-oracle 的 **baseline** 安装输入 —— 忠实复刻 v2（`gcp-build/py3.12-oracle-v2`）
+# 那个 87 包环境。
+#
+# 为什么这份清单是"钉死的 v2"，而不是"再挑一遍版本"
+# -------------------------------------------------
+# v2 那次的安装来源是可查的：`.github/workflows/biomni-oracle-receipts.yml` 的三步
+# （`Install required science stack` / `Install best-effort + extras`）装的就是
+# `services/biomni-worker/requirements-parity-science.txt` 的 required 段 + best-effort 段，
+# 再 `pip install ${{ inputs.extras }}`（默认 `simpleitk gget googlesearch-python`）。
+# `docs/biomni-parity/ORACLE-V2-20261205.md` §3 记着那次的 freeze 是 87 行，节选里有
+# `opencv-python==5.0.0.93` 与 `rdkit==2026.9.2` —— 正好是 required 段之外的那两个。
+#
+# 于是 baseline 的钉版集 = required 段（16 条，逐条与 requirements-parity-science.txt
+# 一致）+ 这两个。**没有第三条来源**，也没有本文件自己发明的版本号：
+# 每一条都能在 requirements-parity-science.txt 里 grep 到（check-oracle-lock.py 会断言）。
+#
+# 与 final 的差别只有一件事：**不装 import 闭包**（closure 段：skimage / statsmodels /
+# networkx / bs4+lxml / reportlab / python-louvain）。v2 的 87 包里没有它们，而这几个
+# 恰好就是 23 条 fail-closed 用例"期望缺 X"里的 X —— 装上它们，那批期望值立刻从
+# `raises` 变成 mismatch（ORACLE-V2 §5 的 7 + 5 条）。所以重录前必须用 baseline，
+# 不能用 final。这是两个 target 存在的全部理由。
+#
+# 纪律
+# ----
+# * 这份文件里**不许出现** requirements-parity-science.txt 之外的版本号；
+# * 想改它 = 先改 v2 的结论（ORACLE-V2 §3 的 87 行），那属于"换基线"，要单独评审；
+# * 不加 `-r` 引用、不写注释掉的备选包：baseline 的可读性靠本文件本身。
+
+# --- required 段（与 oracle-requirements.txt 逐条相同）--------------------------
+numpy==2.1.0
+pandas==2.3.3
+scipy==1.17.1
+scikit-learn==1.9.1
+biopython==1.88
+matplotlib==3.11.2
+# v2 装的是**带 GUI 依赖**的 opencv-python（final 换成了同版本 headless，理由见
+# oracle-closure.txt）。两者模块名同为 cv2、版本同为 5.0.0.93；baseline 这一层额外装了
+# libgl1 来满足这个 wheel 的 import 期依赖。
+opencv-python==5.0.0.93
+PyPDF2==3.0.1
+pymed==0.8.9
+nibabel==5.5.0
+requests==2.34.2
+tqdm==4.70.1
+langchain-core==1.9.0
+
+# --- best-effort 段里 v2 实际装成了的那一条 ------------------------------------
+# requirements-parity-science.txt 的 best-effort 段只有 rdkit；v2 的 freeze 里有
+# `rdkit==2026.9.2`，说明它装成了。baseline 必须装它：pharmacology 模块在函数体内
+# import rdkit，缺它会让一批 case 从"跑通"变成"缺包"。
+# 其它 best-effort 包（trackpy / pykalman / FlowCytometryTools / gseapy / nilearn /
+# pybiomart）**不在 v2 的 87 包里**，所以这里不列 —— 这是本文件与 oracle-besteffort.txt
+# 的关键区别，别把两份混用。
+rdkit==2026.9.2

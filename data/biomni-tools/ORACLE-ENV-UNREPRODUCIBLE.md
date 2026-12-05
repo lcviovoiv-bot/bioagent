@@ -138,10 +138,12 @@ TARGET=final EXTRAS='simpleitk gget googlesearch-python' \
 python3 scripts/check-oracle-lock.py   # 自检 lock
 ```
 
-镜像的**唯一身份**记在 `deploy/biomni-oracle/oracle.lock.json`：
-`imageDigest`（可被 `docker pull <ref>@sha256:…` 解析的 manifest digest）、
-`baseImageDigest`、`pipFreezeSha256` + `pipFreezeCount`、`sizeBytes`（`docker system df -v`
-实测占盘，**不是** `inspect .Size` —— 后者在 Docker 29 + containerd 下低报约 4 倍）。
+镜像的**唯一身份**记在 `deploy/biomni-oracle/oracle.lock.json`，schemaVersion 2 起**分 target**
+（`targets.final` / `targets.baseline`），每份都有：`imageDigest`（可被 `docker pull <ref>@sha256:…`
+解析的 manifest digest）、`diskUsage.sizeBytes`（`docker system df -v` 实测占盘，**不是**
+`inspect .Size` —— 后者在 Docker 29 + containerd 下低报约 4 倍）、`pipFreeze.sha256` + `count`、
+`expectedPresent` / `expectedAbsent`（与 `data/biomni-tools/oracle-env-evidence/` 的容器内
+find_spec 证据互相校验）。顶层的 `image` / `environment` / `sizeBytes` 仍指向 final。
 
 ### 5.0 已实测（2026-12-05，gcp-build）
 
@@ -159,30 +161,49 @@ python3 scripts/check-oracle-lock.py   # 自检 lock
 
 > 2.57 GB vs env-biomni 的 13 GB+：这正是"oracle 镜像不是产品环境"的量化证明。
 
-### 5.0.1 🔴 本镜像**不是** v2 环境的等价复刻（117 包 vs 87 包）
+### 5.0.1 🔴 `final` **不是** v2 环境的等价复刻（117 包 vs 87 包）—— 用 `baseline` 才是
 
 `docs/biomni-parity/ORACLE-V2-20261205.md` §3 记着 v2 那次的 `pip-freeze.txt` 是 **87 行**，
-且**明确没有** `scikit-image / trackpy / pykalman / statsmodels`。本镜像是 **117 行**，
+且**明确没有** `scikit-image / trackpy / pykalman / statsmodels`。`--target final` 是 **117 行**，
 把这几个装上了（因为实测 8/22 个域模块在模块级就 `import skimage`，不装的话 probe() 覆盖不到）。
 
-后果必须写清楚：**用本镜像重录收据会改变数字。** 那 23 条 fail-closed 用例的期望是
+后果必须写清楚：**用 `final` 重录收据会改变数字。** 那 23 条 fail-closed 用例的期望是
 "缺 X 时按 raises 比"，X 现在装上了 → 上游会成功、mirror 仍抛错 → 从 `raises` 变成 mismatch。
-所以重录前必须先**单独评审** ORACLE-V2 §5 那 23 条期望值（那份文档当时就是这么要求的），
-不能拿本镜像直接覆盖 v2 的 105/40。
 
-要"忠实复刻 v2 的 87 包环境"，需要新增 `--target baseline`（= 钉版段 + extras，不含 import 闭包），
-属下一批工作（见 §7 待办 1）。**这一条不写清楚，下一个人就会以为 digest 一换就等于环境复原了。**
+**这条缺口已补**：`--target baseline` 已实现并实测（见 §5.0.2），它只装钉版段 + v2 那批 extras + rdkit，
+并把 `skimage/trackpy/pykalman/statsmodels` 的缺席做成**构建期断言**（`find_spec() is None`，
+不满足就构建失败）。重录请用 baseline，不要用 final；重录前仍须**单独评审** ORACLE-V2 §5 那 23 条期望值。
+
+### 5.0.2 已实测：`--target baseline`（2026-12-05，gcp-build）
+
+| 项 | 实测值 | 取得方式 |
+|---|---|---|
+| image digest（manifest） | **`sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce`** | `docker images --digests` + `docker pull 127.0.0.1:5000/biomni-oracle@sha256:eff6cc57…` → `Status: Image is up to date` |
+| `pip freeze` | **87 条**（与 v2 同口径！），sha256 `327834f8…`（sorted；该镜像的冻结文件已排序，fileOrder 同值） | 镜像内 `/opt/oracle/pip-freeze.txt` |
+| 真实占盘 | **2.49 GB**（独有 2.122 GB，与 base 共享 0.366 GB） | `docker system df -v`（按 image ID 匹配）；`inspect .Size` 只有 579,971,786 B（低报 **4.29×**） |
+| 构建耗时 | 701 s（整场 session：base → core → final → full → baseline 顺序执行） | 日志时间戳 |
+| 构建期负向断言 | `skimage / trackpy / pykalman / statsmodels` 的 `find_spec` **全为 None** | 构建日志 `baseline negative assertion ok: absent …` |
+| probe() | 87 包，`requiredFailed = ['skimage','networkx','statsmodels','reportlab']`（这正是 final 口径下的"缺什么"） | 镜像内 `probe.json` |
+| 容器内 find_spec 证据 | `data/biomni-tools/oracle-env-evidence/baseline-findspec.json` + `baseline-pip-freeze.txt` | `scripts/oracle-env-evidence.sh`（容器内执行） |
+
+> `final` 也在同一轮重建了（Dockerfile 增加 baseline 层与 target label）：新 digest
+> `sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66`，
+> **包集合未变**（117 条、sorted freeze sha256 同样是 `ae245342…`）。旧 digest `cd0174a0…`
+> 记在 `oracle.lock.json#targets.final.supersededImage`，镜像仍留在宿主上。
+> 两个 target 的数字与出处见 `oracle.lock.json#targets`。
 
 ### 5.1 重建之后，收据要**重新录**，不能"追认"
 
 ```bash
 # 在镜像里跑录制器（必须用 digest 引用，不能用 tag）
-IMG="$(python3 -c 'import json;print(json.load(open("deploy/biomni-oracle/oracle.lock.json"))["imageDigest"])')"
+# **用 baseline，不要用 final**：v2 那批数字是在 87 包环境下产生的（§5.0.1 / §5.0.2），
+# final 是 117 包，重录会把 23 条 fail-closed 期望打掉。
+IMG="$(python3 -c 'import json;print(json.load(open("deploy/biomni-oracle/oracle.lock.json"))["targets"]["baseline"]["imageDigest"])')"
 docker run --rm \
   -v "$PWD:/workspace" -w /workspace/services/biomni-worker \
-  -e B2_WORKER_IMAGE="biomni-oracle" \
+  -e B2_WORKER_IMAGE="biomni-oracle-baseline" \
   -e B2_WORKER_IMAGE_DIGEST="${IMG}" \
-  "biomni-oracle@${IMG}" \
+  "127.0.0.1:5000/biomni-oracle@${IMG}" \
   python -B record_oracle_receipts.py \
     --output /workspace/data/biomni-tools/tool-oracle-receipts.json
 
@@ -222,7 +243,7 @@ node node_modules/tsx/dist/cli.mjs scripts/biomni-tool-matrix.ts
 
 | # | 事项 | 建议归属 |
 |---|---|---|
-| 1 | 先新增 `--target baseline`（钉版段 + extras，**不含** import 闭包 = 忠实复刻 v2 的 87 包），再在 `biomni-oracle@sha256:…` 里**重录一次**收据（§5.1），把 146 条换成带 digest 的一批。直接拿 `final`（117 包）重录会改变数字，见 §5.0.1 | 下一轮 oracle 线 |
+| 1 | ~~先新增 `--target baseline`（钉版段 + v2 extras + rdkit，**不含** import 闭包 = 忠实复刻 v2 的 87 包）~~ **已完成 2026-12-05**：digest `sha256:eff6cc57…`、87 包、构建期负向断言、容器内 find_spec 证据齐备（§5.0.2）。**仍待做**：评审 ORACLE-V2 §5 那 23 条期望值，然后在 baseline 里重录一次收据（§5.1），把 146 条换成带 digest 的一批 | 下一轮 oracle 线 |
 | 2 | `biomni-oracle-receipts.yml` 改为**在容器里**录制（现在是在 runner 宿主 venv 里录） | 与 1 同批 |
 | 3 | 镜像推到持久 registry（ghcr 或私有 registry），让 digest 在宿主之外也可解析 —— 当前 digest 的可解析性依赖宿主上的 `127.0.0.1:5000` scratch registry | 需要 registry 凭证 |
 | 4 | `tool-execution-receipts.json` 的 `image` 字段有同样的问题（只有名字，没有 digest） | 待核对 |

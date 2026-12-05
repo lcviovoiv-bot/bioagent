@@ -1,13 +1,16 @@
-# 构建上下文 = `deploy/biomni-oracle/`（本目录）。Dockerfile 只 COPY 本目录里的三份
-# 清单 + probe.py，所以这里只需要排除"不小心被加进来的东西"。
+# 构建上下文 = `deploy/biomni-oracle/`（本目录）。Dockerfile 只 COPY 本目录里的几份
+# 清单 + probe.py（+ baseline 层的 env-evidence.py），所以这里只需要排除"不小心被
+# 加进来的东西"。
 #
 # 为什么构建上下文不是仓库根：`node_modules/`（数百 MB）+ `upstream/biomni/`（数千文件）
-# 会让上下文 tar 从几 KB 涨到 GB 量级，在 gcp-build 宿主（22 GB 可用、swap 紧张）上
+# 会让上下文 tar 从几 KB 涨到 GB 量级，在 gcp-build 宿主（约 15–22 GB 可用、swap 紧张）上
 # 直接改变容量闸门的判定。env-biomni 用的是"仓库根 + .dockerignore"，本镜像的依赖集
 # 小得多，用"子目录做上下文"更省也更不容易被误伤。
 *
 !Dockerfile
 !oracle-requirements.txt
+!oracle-baseline.txt
 !oracle-closure.txt
 !oracle-besteffort.txt
 !probe.py
+!env-evidence.py

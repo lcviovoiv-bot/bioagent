@@ -1,0 +1,414 @@
+{
+  "findSpec": {
+    "cv2": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": false,
+            "name": "opencv-python",
+            "version": null
+          },
+          {
+            "found": true,
+            "name": "opencv-python-headless",
+            "version": "5.0.0.93"
+          }
+        ],
+        "installed": [
+          "opencv-python-headless"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/cv2/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/cv2"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "5.0.0"
+      },
+      "module": "cv2"
+    },
+    "matplotlib": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "matplotlib",
+            "version": "3.11.2"
+          }
+        ],
+        "installed": [
+          "matplotlib"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/matplotlib/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/matplotlib"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "3.11.2"
+      },
+      "module": "matplotlib"
+    },
+    "nibabel": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "nibabel",
+            "version": "5.4.2"
+          }
+        ],
+        "installed": [
+          "nibabel"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/nibabel/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/nibabel"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "5.4.2"
+      },
+      "module": "nibabel"
+    },
+    "pykalman": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "pykalman",
+            "version": "0.11.2"
+          }
+        ],
+        "installed": [
+          "pykalman"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/pykalman/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/pykalman"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "0.11.2"
+      },
+      "module": "pykalman"
+    },
+    "scikit-image": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "scikit-image",
+            "version": "0.26.0"
+          }
+        ],
+        "installed": [
+          "scikit-image"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/skimage/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/skimage"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "0.26.0"
+      },
+      "module": "skimage"
+    },
+    "skimage": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "scikit-image",
+            "version": "0.26.0"
+          }
+        ],
+        "installed": [
+          "scikit-image"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/skimage/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/skimage"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "0.26.0"
+      },
+      "module": "skimage"
+    },
+    "statsmodels": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "statsmodels",
+            "version": "0.15.0"
+          }
+        ],
+        "installed": [
+          "statsmodels"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/statsmodels/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/statsmodels"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "0.15.0"
+      },
+      "module": "statsmodels"
+    },
+    "trackpy": {
+      "distributions": {
+        "candidates": [
+          {
+            "found": true,
+            "name": "trackpy",
+            "version": "0.7"
+          }
+        ],
+        "installed": [
+          "trackpy"
+        ]
+      },
+      "findSpec": {
+        "error": null,
+        "found": true,
+        "origin": "/usr/local/lib/python3.12/site-packages/trackpy/__init__.py",
+        "searchLocations": [
+          "/usr/local/lib/python3.12/site-packages/trackpy"
+        ]
+      },
+      "import": {
+        "error": null,
+        "ok": true,
+        "version": "0.7"
+      },
+      "module": "trackpy"
+    }
+  },
+  "generatedAt": "2026-12-05T11:28:31Z",
+  "generator": {
+    "path": "/evidence/env-evidence.py",
+    "sha256": "efc75fb9529318013227b0550f53082c10b48a14d6d1d5a3e88d3a447ed26d68"
+  },
+  "image": {
+    "digest": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+    "digestSource": "host: docker image inspect <ref> --format '{{index .RepoDigests 0}}'（容器内不可自证）",
+    "ref": "127.0.0.1:5000/biomni-oracle@sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+    "targetName": "final"
+  },
+  "pipFreeze": {
+    "count": 117,
+    "fileOrderSha256": "8dac0a719ef296c0809f05bb0c5e130a1895eda56fa954131ab532728cdefa97",
+    "fileOrderSha256Definition": "文件原始行序的同一归一化（measure-image.py 第一版口径；顺序不稳定，只作对照）",
+    "fileSha256": "8dac0a719ef296c0809f05bb0c5e130a1895eda56fa954131ab532728cdefa97",
+    "lines": [
+      "annotated-types==0.8.0",
+      "anyio==4.16.0",
+      "asttokens==3.0.2",
+      "attrs==26.1.0",
+      "beautifulsoup4==4.15.0",
+      "biopython==1.88",
+      "cattrs==26.2.1",
+      "certifi==2026.11.20",
+      "charset-normalizer==3.5.3",
+      "cloudpickle==3.1.3",
+      "comm==0.2.3",
+      "contourpy==1.3.3",
+      "cycler==0.12.1",
+      "decorator==5.3.2",
+      "distro==1.9.0",
+      "executing==2.3.0",
+      "fcsparser==0.2.8",
+      "FlowCytometryTools==0.5.1",
+      "fonttools==4.69.1",
+      "formulaic==1.2.2",
+      "future==1.0.0",
+      "gget==0.30.8",
+      "googlesearch-python==1.3.0",
+      "gseapy==1.3.2",
+      "h11==0.16.0",
+      "httpcore==1.0.9",
+      "httpcore2==2.18.0",
+      "httpx==0.29.0",
+      "httpx2==2.18.0",
+      "idna==3.21",
+      "ImageIO==2.38.2",
+      "interface_meta==2.0.1",
+      "ipython==9.19.1",
+      "ipython_pygments_lexers==1.2.0",
+      "ipywidgets==8.1.9",
+      "jedi==0.20.1",
+      "Jinja2==3.1.6",
+      "joblib==1.6.0",
+      "jsonpatch==1.48",
+      "jsonpointer==3.12",
+      "jupyterlab_widgets==3.0.17",
+      "kiwisolver==1.5.1",
+      "langchain-core==1.9.0",
+      "langchain-protocol==0.0.22",
+      "langsmith==0.16.8",
+      "lazy-loader==0.6",
+      "looseversion==1.3.0",
+      "lxml==6.2.1",
+      "MarkupSafe==3.0.4",
+      "matplotlib==3.11.2",
+      "matplotlib-inline==0.2.2",
+      "mysql-connector-python==26.10.0",
+      "narwhals==2.30.0",
+      "networkx==3.7",
+      "nibabel==5.4.2",
+      "nilearn==0.14.1",
+      "numpy==1.26.4",
+      "opencv-python-headless==5.0.0.93",
+      "orjson==3.13.0",
+      "packaging==26.4",
+      "pandas==2.3.3",
+      "parso==0.8.7",
+      "patsy==1.0.3",
+      "pexpect==4.9.0",
+      "pillow==13.0.0",
+      "platformdirs==4.14.9",
+      "prompt_toolkit==3.0.53",
+      "psutil==7.2.2",
+      "ptyprocess==0.7.0",
+      "pure_eval==0.2.4",
+      "pybiomart==0.2.0",
+      "pydantic==2.14.4",
+      "pydantic_core==2.50.5",
+      "Pygments==2.21.0",
+      "pykalman==0.11.2",
+      "pymed==0.8.9",
+      "pyparsing==3.3.3",
+      "PyPDF2==3.0.1",
+      "python-dateutil==4.0.0",
+      "python-louvain==0.16",
+      "pytz==2026.6",
+      "PyYAML==6.0.4",
+      "rdkit==2026.9.2",
+      "reportlab==5.1.3",
+      "requests==2.34.2",
+      "requests-cache==1.3.3",
+      "requests-toolbelt==1.0.0",
+      "scikit-base==0.13.2",
+      "scikit-image==0.26.0",
+      "scikit-learn==1.9.1",
+      "scipy==1.17.1",
+      "setuptools==84.2.1",
+      "simpleitk==2.5.8",
+      "sniffio==1.3.1",
+      "soupsieve==4.1.4",
+      "stack-data==0.6.3",
+      "statsmodels==0.15.0",
+      "tenacity==9.2.1",
+      "threadpoolctl==3.8.0",
+      "tifffile==2026.11.26",
+      "tqdm==4.70.1",
+      "trackpy==0.7",
+      "traitlets==5.16.1",
+      "truststore==0.10.5",
+      "typing-inspection==0.4.5",
+      "typing_extensions==4.16.0",
+      "tzdata==2026.6",
+      "url-normalize==4.0.0",
+      "urllib3==2.8.0",
+      "uuid_utils==0.20.0",
+      "wcwidth==0.9.6",
+      "websockets==17.4",
+      "wheel==0.48.0",
+      "widgetsnbextension==4.0.16",
+      "wrapt==2.5.2",
+      "xxhash==4.1.0",
+      "zstandard==0.26.0"
+    ],
+    "path": "/opt/oracle/pip-freeze.txt",
+    "present": true,
+    "sha256": "ae245342f4471bbb1cf869106a0d8e96eb0c41d78e251474a32ea8bda68caad5",
+    "sha256Definition": "sorted(pip freeze lines) joined with \\n + trailing \\n（与 probe.py 同口径）"
+  },
+  "python": {
+    "full": "3.12.16 (main, Nov 24 2026, 05:00:45) [GCC 12.2.0]",
+    "implementation": "CPython",
+    "libc": "glibc 2.36",
+    "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.36",
+    "version": "3.12.16"
+  },
+  "schema": "biomni-oracle-env-evidence/v1",
+  "summary": {
+    "labels": [
+      "matplotlib",
+      "cv2",
+      "nibabel",
+      "skimage",
+      "trackpy",
+      "pykalman",
+      "statsmodels",
+      "scikit-image"
+    ],
+    "moduleAbsent": [],
+    "moduleFound": [
+      "matplotlib",
+      "cv2",
+      "nibabel",
+      "skimage",
+      "trackpy",
+      "pykalman",
+      "statsmodels",
+      "scikit-image"
+    ],
+    "moduleImportOk": [
+      "matplotlib",
+      "cv2",
+      "nibabel",
+      "skimage",
+      "trackpy",
+      "pykalman",
+      "statsmodels",
+      "scikit-image"
+    ]
+  }
+}

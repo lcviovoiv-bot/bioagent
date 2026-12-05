@@ -20,10 +20,20 @@ Checks, grouped by what they protect:
 6. `environment.python` agrees with the pinned base image's python.
 7. `deploy/biomni-oracle/oracle-requirements.txt` pins are a **subset** of
    `services/biomni-worker/requirements-parity-science.txt` — the oracle image is not
-   allowed to invent its own version numbers.
+   allowed to invent its own version numbers. `oracle-baseline.txt` is checked the same
+   way, and it must be a superset of `oracle-requirements.txt` (baseline = pins + two).
 8. `data/biomni-tools/tool-oracle-receipts.json` never claims a digest that is not a
    digest; a `null` there is acceptable only while
    `data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md` exists and registers it.
+9. `targets` carries **one entry per build target** (`final` + alias `full`, `baseline`),
+   each with its own digest / on-disk usage / pip freeze — one tag for two images is the
+   defect this file exists to prevent.
+10. The committed container-measured evidence in
+    `data/biomni-tools/oracle-env-evidence/` agrees with the lock: same image digest, same
+    freeze count/sha256, same generator sha256; and the `expectedAbsent` list of each
+    target matches `findSpec` reality (baseline must NOT have skimage/trackpy/pykalman/
+    statsmodels; final must have them). This is what makes QA's "A 类无法独立复验"
+    answerable from the repo alone.
 
 Usage:
     python3 scripts/check-oracle-lock.py            # human readable
@@ -47,7 +57,10 @@ LOCK_PATH = REPO_ROOT / "deploy" / "biomni-oracle" / "oracle.lock.json"
 RECEIPTS_PATH = REPO_ROOT / "data" / "biomni-tools" / "tool-oracle-receipts.json"
 UNREPRODUCIBLE_DOC = REPO_ROOT / "data" / "biomni-tools" / "ORACLE-ENV-UNREPRODUCIBLE.md"
 ORACLE_PINS = REPO_ROOT / "deploy" / "biomni-oracle" / "oracle-requirements.txt"
+BASELINE_PINS_FILE = REPO_ROOT / "deploy" / "biomni-oracle" / "oracle-baseline.txt"
 BASELINE_PINS = REPO_ROOT / "services" / "biomni-worker" / "requirements-parity-science.txt"
+EVIDENCE_DIR = REPO_ROOT / "data" / "biomni-tools" / "oracle-env-evidence"
+EVIDENCE_GENERATOR = REPO_ROOT / "deploy" / "biomni-oracle" / "env-evidence.py"
 
 DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -55,6 +68,19 @@ UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 BUILDER_MODES = ("transitional", "reproducible")
 
 Check = tuple[str, Callable[[], str]]
+
+
+def sha256_lf(path: Path) -> str:
+    """sha256 of a text file's **LF-normalized** bytes.
+
+    Why normalize: this repo's Windows working tree has ``core.autocrlf=true``, so the same
+    file hashes to two different values depending on where you run the check. Measured
+    2026-12-05: ``services/biomni-worker/requirements-parity-science.txt`` hashes to
+    ``6ef1343b…`` as CRLF and ``46c8394e…`` as LF (the committed blob is LF). A hash that
+    depends on the checkout platform is not an identity — it is a property of the machine
+    that happened to run the check.
+    """
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def load_json(path: Path) -> Any:
@@ -107,6 +133,7 @@ def build_checks() -> list[Check]:
             "builtAt",
             "builderMode",
             "recordedBy",
+            "targets",
         )
         missing = [key for key in required if key not in lock]
         assert not missing, f"missing keys: {missing}"
@@ -215,19 +242,28 @@ def build_checks() -> list[Check]:
 
     @check("oracle pin list is a subset of the repo's pinned baseline")
     def _pins() -> str:
-        oracle = parse_pins(ORACLE_PINS)
         baseline = parse_pins(BASELINE_PINS)
-        assert oracle, f"no pinned lines in {ORACLE_PINS.relative_to(REPO_ROOT)}"
-        drifted = {
-            name: version
-            for name, version in oracle.items()
-            if name not in baseline or baseline[name] != version
-        }
-        assert not drifted, (
-            "these pins are not in services/biomni-worker/requirements-parity-science.txt "
-            f"(or disagree with it): {drifted}"
-        )
-        return f"{len(oracle)} pin(s) all match the baseline"
+        notes = []
+        for path in (ORACLE_PINS, BASELINE_PINS_FILE):
+            pins = parse_pins(path)
+            assert pins, f"no pinned lines in {path.relative_to(REPO_ROOT)}"
+            drifted = {
+                name: version
+                for name, version in pins.items()
+                if name not in baseline or baseline[name] != version
+            }
+            assert not drifted, (
+                f"{path.relative_to(REPO_ROOT)} 里这些 pin 不在 "
+                f"services/biomni-worker/requirements-parity-science.txt 里（或版本不一致）：{drifted}"
+            )
+            notes.append(f"{path.name}={len(pins)}")
+        # baseline 必须是钉版段的**超集**：少了任何一条就不是 v2（v2 的 required 段全在）。
+        required = parse_pins(ORACLE_PINS)
+        baseline_file = parse_pins(BASELINE_PINS_FILE)
+        lost = sorted(set(required) - set(baseline_file))
+        assert not lost, f"oracle-baseline.txt 缺少钉版段里的这些包：{lost}（baseline 必须是 pinned 段的超集）"
+        extra = sorted(set(baseline_file) - set(required))
+        return f"{', '.join(notes)}; baseline 额外 {extra}"
 
     @check("build context hashes match the files in the repo")
     def _context() -> str:
@@ -241,7 +277,7 @@ def build_checks() -> list[Check]:
             if not path.is_file():
                 drift.append(f"{name}: missing")
                 continue
-            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            actual = sha256_lf(path)
             if actual != recorded:
                 drift.append(f"{name}: {actual[:12]}… != {recorded[:12]}…")
         assert not drift, (
@@ -281,12 +317,109 @@ def build_checks() -> list[Check]:
         path = REPO_ROOT / str(requirements.get("path", ""))
         assert recorded, "environment.requirements.sha256 is missing"
         assert path.is_file(), f"environment.requirements.path does not exist: {requirements.get('path')!r}"
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        actual = sha256_lf(path)
         assert actual == recorded, (
             f"{requirements['path']} sha256 is {actual} but the lock records {recorded}: "
             "the pinned baseline changed, so the lock no longer describes the image"
         )
         return f"{requirements['path']} {actual[:12]}…"
+
+    @check("every build target records its own digest, on-disk usage and freeze")
+    def _targets() -> str:
+        targets = lock.get("targets") or {}
+        assert isinstance(targets, dict) and targets, "lock.targets must be a non-empty object"
+        missing = [name for name in ("final", "baseline") if name not in targets]
+        assert not missing, (
+            f"lock.targets is missing {missing} —— 两个 target 各自要有一份 digest，"
+            "否则`只用 final 重录`会把 23 条 fail-closed 期望值打掉"
+        )
+        notes: list[str] = []
+        for name in ("final", "baseline"):
+            row = targets[name]
+            assert row.get("targetName") == name, f"targets.{name}.targetName must be {name!r}, got {row.get('targetName')!r}"
+            digest = row.get("imageDigest")
+            nested = (row.get("image") or {}).get("digest")
+            assert digest == nested, (
+                f"targets.{name}: imageDigest={digest!r} 与 image.digest={nested!r} 不一致（两处数字打架最容易被读成两个环境）"
+            )
+            if digest is None:
+                assert row.get("blockers"), f"targets.{name}.imageDigest is null but targets.{name}.blockers is empty"
+                notes.append(f"{name}:digest=null({len(row['blockers'])} blocker)")
+            else:
+                assert DIGEST_RE.match(str(digest)), f"targets.{name}.imageDigest is not a sha256 digest: {digest!r}"
+            disk = row.get("diskUsage") or {}
+            size = disk.get("sizeBytes")
+            assert isinstance(size, int) and size > 0, (
+                f"targets.{name}.diskUsage.sizeBytes must be a positive int "
+                f"(`docker system df -v` 实测), got {size!r}"
+            )
+            assert disk.get("source"), f"targets.{name}.diskUsage.source must say where the number came from"
+            freeze = row.get("pipFreeze") or {}
+            assert HEX64_RE.match(str(freeze.get("sha256"))), f"targets.{name}.pipFreeze.sha256 is not 64 hex"
+            count = freeze.get("count")
+            assert isinstance(count, int) and count > 0, f"targets.{name}.pipFreeze.count must be a positive int"
+            if digest is not None:
+                notes.append(f"{name}:{count}pkg/{size / 1e9:.2f}GB")
+        assert "full" in (targets["final"].get("aliases") or []), (
+            "targets.final.aliases must list `full`（Dockerfile 里 `FROM final AS full`，"
+            "别名与 final 同 digest；不列就没人知道这两个名字指同一个东西）"
+        )
+        assert targets["final"].get("imageDigest") == (lock.get("image") or {}).get("digest"), (
+            "顶层 image.digest 必须等于 targets.final.imageDigest（兼容旧消费方，且防止两处数字打架）"
+        )
+        baseline_count = (targets["baseline"].get("pipFreeze") or {}).get("count")
+        final_count = (targets["final"].get("pipFreeze") or {}).get("count")
+        if isinstance(baseline_count, int) and isinstance(final_count, int):
+            assert baseline_count < final_count, (
+                f"baseline 包数 {baseline_count} 不小于 final 的 {final_count} —— "
+                "baseline 的定义就是'少装 import 闭包'，反过来说明装错了"
+            )
+        return "; ".join(notes)
+
+    @check("container-measured evidence matches the lock and the expectedAbsent lists")
+    def _evidence() -> str:
+        assert EVIDENCE_GENERATOR.is_file(), f"missing generator {EVIDENCE_GENERATOR.relative_to(REPO_ROOT)}"
+        generator_sha = hashlib.sha256(EVIDENCE_GENERATOR.read_bytes()).hexdigest()
+        notes: list[str] = []
+        for name in ("final", "baseline"):
+            path = EVIDENCE_DIR / f"{name}-findspec.json"
+            assert path.is_file(), (
+                f"missing {path.relative_to(REPO_ROOT)} —— 容器内实测的 find_spec 证据；"
+                "缺它 QA 就无法独立复验（这正是上一轮的 A 类问题）"
+            )
+            report = json.loads(path.read_text(encoding="utf-8"))
+            row = lock["targets"][name]
+            recorded_sha = (report.get("generator") or {}).get("sha256")
+            assert recorded_sha == generator_sha, (
+                f"{name}: 证据不是当前 deploy/biomni-oracle/env-evidence.py 生成的"
+                f"（证据 {str(recorded_sha)[:12]}… vs 文件 {generator_sha[:12]}…），重跑 scripts/oracle-env-evidence.sh"
+            )
+            recorded_digest = (report.get("image") or {}).get("digest")
+            assert recorded_digest == row.get("imageDigest"), (
+                f"{name}: 证据里的 image.digest={recorded_digest!r} 与 lock 的 {row.get('imageDigest')!r} 不一致"
+            )
+            freeze = report.get("pipFreeze") or {}
+            assert freeze.get("count") == row["pipFreeze"]["count"], (
+                f"{name}: 证据 freeze 条数 {freeze.get('count')} != lock {row['pipFreeze']['count']}"
+            )
+            assert freeze.get("sha256") == row["pipFreeze"]["sha256"], (
+                f"{name}: 证据 freeze sha256 与 lock 不一致（sorted 口径）"
+            )
+            freeze_txt = EVIDENCE_DIR / f"{name}-pip-freeze.txt"
+            assert freeze_txt.is_file(), f"missing {freeze_txt.relative_to(REPO_ROOT)}"
+            txt_lines = [line for line in freeze_txt.read_text(encoding="utf-8").splitlines() if line.strip()]
+            assert txt_lines == freeze.get("lines"), f"{name}: {freeze_txt.name} 与 JSON 里的 freeze 行不一致"
+
+            find_spec = report.get("findSpec") or {}
+            found = {label for label, rec in find_spec.items() if (rec.get("findSpec") or {}).get("found")}
+            absent_expected = set(row.get("expectedAbsent") or [])
+            present_expected = set(row.get("expectedPresent") or [])
+            unexpected = sorted(absent_expected & found)
+            assert not unexpected, f"{name}: 断言应缺席却 find_spec 到了：{unexpected}"
+            missing_present = sorted(present_expected - found)
+            assert not missing_present, f"{name}: 断言应在场却 find_spec 不到：{missing_present}"
+            notes.append(f"{name}: {len(found)}/{len(find_spec)} found, absent={sorted(absent_expected) or '(none)'}")
+        return " | ".join(notes)
 
     return checks
 

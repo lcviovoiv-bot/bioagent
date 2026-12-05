@@ -12,7 +12,10 @@ The three numbers that are easy to get wrong, and what this script does about th
   containerd snapshotter it under-reports by ~4x.
 * ``sizeBytesOnDisk``    —— ``docker system df -v`` 的 Size 列（含共享层）。**判体积只看这个。**
 * ``pipFreezeSha256``    —— 从**镜像内**的 ``/opt/oracle/pip-freeze.txt`` 读出后 sha256，
-  不是在本机 `pip freeze` 一遍（那测的是宿主，不是镜像）。
+  不是在本机 `pip freeze` 一遍（那测的是宿主，不是镜像）。**口径 = 排序后**的行用 `\\n`
+  连接再加结尾 `\\n`：`pip freeze` 的输出顺序跟着 dist-info 目录遍历走，不排序就会让
+  同一批包在两个宿主上算出两个哈希（实测 final 的那 117 行就是不排序的，
+  sorted=`ae245342…` / fileOrder=`8dac0a7…`）。两个都记，判身份只认 sorted。
 
 Usage:
     python3 deploy/biomni-oracle/measure-image.py --tag biomni-oracle:x --out build-evidence.json
@@ -55,7 +58,7 @@ def in_image(tag: str, code: str) -> str:
     return docker("run", "--rm", "--entrypoint", "python", tag, "-c", code)
 
 
-def collect(tag: str, base_image: str, extras: list[str], registry_ref: str) -> dict[str, Any]:
+def collect(tag: str, base_image: str, extras: list[str], registry_ref: str, target: str = "") -> dict[str, Any]:
     """Collect every measured field for ``tag``."""
     image_id = docker("image", "inspect", tag, "--format", "{{.Id}}")
     inspect_size = int(docker("image", "inspect", tag, "--format", "{{.Size}}") or 0)
@@ -63,13 +66,16 @@ def collect(tag: str, base_image: str, extras: list[str], registry_ref: str) -> 
     python_version = in_image(tag, "import platform; print(platform.python_version())")
     platform_tag = in_image(tag, "import platform; print(platform.platform())")
 
+    # 两种归一化都算：sorted 是身份口径（顺序稳定），fileOrder 只为与上一版 lock 的
+    # `8dac0a71…` 对得上，便于追溯"是不是同一个镜像换了个哈希"。
     freeze_raw = in_image(
         tag,
         "import hashlib, json, pathlib;"
         "p = pathlib.Path('/opt/oracle/pip-freeze.txt');"
         "lines = [l for l in p.read_text(encoding='utf-8').splitlines() if l.strip()] if p.is_file() else [];"
-        "print(json.dumps({'sha256': hashlib.sha256(('\\n'.join(lines) + '\\n').encode()).hexdigest() if lines else None,"
-        "'count': len(lines), 'path': str(p)}))",
+        "print(json.dumps({'sha256': hashlib.sha256(('\\n'.join(sorted(lines)) + '\\n').encode()).hexdigest() if lines else None,"
+        "'sha256FileOrder': hashlib.sha256(('\\n'.join(lines) + '\\n').encode()).hexdigest() if lines else None,"
+        "'count': len(lines), 'path': str(p), 'isSorted': lines == sorted(lines)}))",
     )
     freeze = json.loads(freeze_raw)
 
@@ -120,6 +126,7 @@ def collect(tag: str, base_image: str, extras: list[str], registry_ref: str) -> 
     return {
         "schema": SCHEMA,
         "tag": tag,
+        "targetName": target or None,
         "registryRef": registry_ref or None,
         "imageId": image_id,
         "manifestDigest": repo_digest,
@@ -139,8 +146,11 @@ def collect(tag: str, base_image: str, extras: list[str], registry_ref: str) -> 
             "platform": platform_tag,
             "install": {
                 "pipFreezeSha256": freeze.get("sha256"),
+                "pipFreezeSha256Definition": "sorted(pip freeze lines) + \\n，与 probe.py / env-evidence.py 同口径",
+                "pipFreezeSha256FileOrder": freeze.get("sha256FileOrder"),
                 "pipFreezeCount": int(freeze.get("count") or 0),
                 "pipFreezePath": freeze.get("path"),
+                "pipFreezeFileIsSorted": freeze.get("isSorted"),
                 "extras": extras,
             },
             "probe": probe,
@@ -152,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     """Parse arguments, collect measurements, write evidence, print a short summary."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tag", required=True, help="locally built image tag (mentioning it is not identity)")
+    parser.add_argument("--target", default="", help="docker build --target that produced this image (final|baseline)")
     parser.add_argument("--base-image", required=True, help="base image ref including @sha256:…")
     parser.add_argument("--registry-ref", default="", help="pushed ref (registry/repo:tag) used to read the manifest digest")
     parser.add_argument("--extras", default="", help="space separated EXTRAS that were passed to the build")
@@ -160,15 +171,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="build-evidence.json")
     args = parser.parse_args(argv)
 
-    evidence = collect(args.tag, args.base_image, [e for e in args.extras.split() if e], args.registry_ref)
+    evidence = collect(args.tag, args.base_image, [e for e in args.extras.split() if e], args.registry_ref, args.target)
     evidence["environment"]["upstreamCommit"] = args.upstream_commit
     requirements = Path(args.requirements_path)
     if requirements.is_file():
         import hashlib
 
+        # LF 归一化后再算：Windows（core.autocrlf=true）与 Linux checkout 上同一个 blob
+        # 的原始字节不同（实测 6ef1343b… vs 46c8394e…），不归一化就等于"哈希取决于你
+        # 在哪台机器上跑"，那不是身份。与 scripts/check-oracle-lock.py 同口径。
         evidence["environment"]["requirements"] = {
             "path": args.requirements_path,
-            "sha256": hashlib.sha256(requirements.read_bytes()).hexdigest(),
+            "sha256": hashlib.sha256(requirements.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
+            "sha256Definition": "LF 归一化后的字节（不是工作区原始字节）",
         }
 
     out = Path(args.out)
