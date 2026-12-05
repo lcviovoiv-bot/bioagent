@@ -53,3 +53,8 @@ docs/biomni-rebuild/phylo-lab-app-20261106/** -text
 docs/biomni-parity/LEDGER-*.json linguist-generated=true
 docs/biomni-parity/EVIDENCE-*.json linguist-generated=true
 docs/biomni-parity/receipts-prod-*/** linguist-generated=true
+
+# env-biomni 构建定义：Dockerfile 的行尾续行符与 .dockerignore 白名单都是字节敏感的。
+# Windows checkout 上 core.autocrlf 会把它们改成 CRLF，导致 docker build 在 `COPY`
+# 处报 "no such file"，或把 `\r` 带进 RUN 的命令参数里。锚定为 LF。
+deploy/env-images/** text eol=lf
