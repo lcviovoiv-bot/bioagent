@@ -19,14 +19,17 @@ name: biomni-oracle-receipts
 # 用法：
 #   gh workflow run biomni-oracle-receipts.yml --ref <branch> \
 #     -f oracle_image='biomni-oracle' \
-#     -f oracle_image_digest='sha256:<oracle.lock.json#imageDigest>' -f extras='simpleitk gget'
+#     -f oracle_image_digest='sha256:<oracle.lock.json#targets.baseline.imageDigest>' -f extras='simpleitk gget'
 #   跑完下载 artifact，把 tool-oracle-receipts.json 提交，再本地跑
 #   `tsx scripts/biomni-tool-matrix.ts` 重算 runnable / validated 与 stale 数。
 #
 # ⚠️ `oracle_image_digest` 是**必填**（2026-12-05 起，默认空值会被 preflight 判红）：
 #   v2 基线只记了 tag `gcp-build/py3.12-oracle-v2`，那个 tag 被删之后 146 条收据的
 #   环境身份永久不可复现（登记见 data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md）。
-#   digest 的可信来源是 `deploy/biomni-oracle/oracle.lock.json#imageDigest`（build.sh 实测产出）。
+#   digest 的可信来源是 `deploy/biomni-oracle/oracle.lock.json#targets.baseline.imageDigest`（build.sh 实测产出）。
+#   **必须是 baseline 的那一份**：final（117 包）多装了 skimage/trackpy/pykalman/statsmodels，
+#   用它重录会把 23 条 fail-closed 期望值（ORACLE-V2 §5）从 raises 打成 mismatch。两个 target 的分工
+#   见 deploy/biomni-oracle/README.md 与 data/biomni-tools/oracle-env-evidence/README.md。
 
 on:
   workflow_dispatch:
@@ -36,7 +39,7 @@ on:
         required: true
         default: 'biomni-oracle'
       oracle_image_digest:
-        description: '写进收据 environment.imageDigest 的可解析 digest（sha256:<64 hex>，取自 deploy/biomni-oracle/oracle.lock.json#imageDigest；tag 不是身份）'
+        description: '写进收据 environment.imageDigest 的可解析 digest（sha256:<64 hex>，取自 deploy/biomni-oracle/oracle.lock.json#targets.baseline.imageDigest；tag 不是身份）'
         required: true
         default: ''
       extras:
@@ -78,7 +81,7 @@ jobs:
           set -euo pipefail
           digest='${{ inputs.oracle_image_digest }}'
           if [ -z "$digest" ]; then
-            echo "::error::oracle_image_digest 为空。tag 不是环境身份：v2 基线只记了 tag，tag 被删后 146 条收据永久不可复现（见 data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md）。请从 deploy/biomni-oracle/oracle.lock.json#imageDigest 复制 digest 后重跑。"
+            echo "::error::oracle_image_digest 为空。tag 不是环境身份：v2 基线只记了 tag，tag 被删后 146 条收据永久不可复现（见 data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md）。请从 deploy/biomni-oracle/oracle.lock.json#targets.baseline.imageDigest 复制 digest 后重跑。"
             exit 1
           fi
           if ! printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
