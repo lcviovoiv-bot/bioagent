@@ -398,6 +398,16 @@ def build_checks() -> list[Check]:
             assert recorded_digest == row.get("imageDigest"), (
                 f"{name}: 证据里的 image.digest={recorded_digest!r} 与 lock 的 {row.get('imageDigest')!r} 不一致"
             )
+            # 包装脚本也要能对上：证据里记了它的 sha256，改脚本不重跑证据就会被这条抓到。
+            wrapper_path = REPO_ROOT / "scripts" / "oracle-env-evidence.sh"
+            assert wrapper_path.is_file(), "missing scripts/oracle-env-evidence.sh"
+            wrapper_sha = sha256_lf(wrapper_path)
+            generation = report.get("generation") or {}
+            assert generation.get("wrapperSha256") == wrapper_sha, (
+                f"{name}: 证据是用另一版 scripts/oracle-env-evidence.sh 生成的"
+                f"（证据 {str(generation.get('wrapperSha256'))[:12]}… vs 文件 {wrapper_sha[:12]}…）"
+            )
+            assert generation.get("command"), f"{name}: 证据里没有 generation.command（别人没法照着重跑）"
             freeze = report.get("pipFreeze") or {}
             assert freeze.get("count") == row["pipFreeze"]["count"], (
                 f"{name}: 证据 freeze 条数 {freeze.get('count')} != lock {row['pipFreeze']['count']}"

@@ -17,14 +17,20 @@
 
 ```bash
 # 仓库根执行；IMAGE 必须带 digest（tag 不是身份，脚本会拒绝）
-IMAGE='127.0.0.1:5000/biomni-oracle@sha256:…' TARGET=final    bash scripts/oracle-env-evidence.sh
-IMAGE='127.0.0.1:5000/biomni-oracle@sha256:…' TARGET=baseline bash scripts/oracle-env-evidence.sh
+HOST_ADDRESS=35.201.147.195 IMAGE='127.0.0.1:5000/biomni-oracle@sha256:ea7b0cf6…' TARGET=final    bash scripts/oracle-env-evidence.sh
+HOST_ADDRESS=35.201.147.195 IMAGE='127.0.0.1:5000/biomni-oracle@sha256:eff6cc57…' TARGET=baseline bash scripts/oracle-env-evidence.sh
 ```
+
+每份 JSON 里都有一个 `generation` 块，把**这次生成的原话**记下来了 —— 包括
+`command`（含镜像 ref、digest、target）、`wrapperSha256`、`host` / `hostAddress` /
+`dockerVersion`、`finishedAt`。别人照 `generation.command` 重跑即可，不需要猜参数；
+`scripts/check-oracle-lock.py` 会断言 `wrapperSha256` 与仓库里那份脚本一致（改了脚本不重跑
+证据，校验就红）。
 
 * 脚本把 `deploy/biomni-oracle/env-evidence.py` **只读挂载**进容器，用**镜像自带的 python** 执行；
 * 镜像身份（digest）从宿主的 `docker image inspect` 注入 `ORACLE_EVIDENCE_IMAGE_DIGEST` ——
   容器里读不到自己的 manifest digest，硬编一个就是伪造，所以没注入就记 `null`；
-* 证据 JSON 里带 `generator.sha256`，可核对"这份证据是哪个版本的脚本生成的"
+* 证据 JSON 里带 `generator.sha256`，可核对"这份证据是哪个版本的 `env-evidence.py` 生成的"
   （`scripts/check-oracle-lock.py` 会比对它与仓库里那份文件的 sha256）。
 
 **不是**在 runner 宿主的 venv 里 `pip freeze` 一遍 —— 那正是 v2 那批收据不可复现的成因。
