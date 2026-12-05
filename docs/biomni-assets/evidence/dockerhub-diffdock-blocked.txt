@@ -1,0 +1,30 @@
+# 证据：DiffDock 权重只随 docker 镜像 rbgcsail/diffdock 分发；Docker Hub 在本机不可达
+
+采集时间: 2026-12-05 12:55:25
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+
+## DNS 解析
+
+- `auth.docker.io` -> ['2a03:2880:f10d:183:face:b00c:0:25de', '4.78.139.54']
+- `registry-1.docker.io` -> ['104.244.46.21', '2a03:2880:f11c:8183:face:b00c:0:25de']
+
+## HTTP 探测
+
+### `https://auth.docker.io/token?service=registry.docker.io&scope=repository:rbgcsail/diffdock:pull`
+
+- 状态码: **0**
+- 耗时: 10.17s
+- 传输层错误: `URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>`
+
+### `https://registry-1.docker.io/v2/`
+
+- 状态码: **0**
+- 耗时: 10.19s
+- 传输层错误: `URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>`
+
+### `https://github.com/gcorso/DiffDock/releases/download/v1.1/workdir.zip`
+
+- 状态码: **0**
+- 耗时: 5.37s
+- 传输层错误: `RemoteDisconnected: Remote end closed connection without response`
+

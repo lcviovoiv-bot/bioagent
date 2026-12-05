@@ -1,0 +1,24 @@
+# 证据：huggingface.co 在本机被 DNS 投毒（解析到 facebook IPv6 段），因此 HF 资产全部改走 hf-mirror.com
+
+采集时间: 2026-12-05 12:54:43
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+
+## DNS 解析
+
+- `huggingface.co` -> ['2a03:2880:f11a:83:face:b00c:0:25de', '31.13.88.169']
+- `hf-mirror.com` -> ['104.250.143.18', '104.250.143.19', '104.250.143.20', '104.250.143.21', '104.250.143.22']
+
+## HTTP 探测
+
+### `https://huggingface.co/arcinstitute/SE-600M/resolve/main/config.yaml`
+
+- 状态码: **0**
+- 耗时: 10.17s
+- 传输层错误: `URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>`
+
+### `https://hf-mirror.com/arcinstitute/SE-600M/resolve/main/config.yaml`
+
+- 状态码: **0**
+- 耗时: 31.49s
+- 传输层错误: `TimeoutError: The read operation timed out`
+
