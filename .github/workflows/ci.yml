@@ -63,7 +63,13 @@ jobs:
       - name: Safe storage (blocked storage must not crash the page)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/safe-storage.test.ts
       - name: Install numpy and matplotlib for publication figures
-        run: python -m pip install --disable-pip-version-check numpy matplotlib scikit-image
+        # requests 不是给图用的，是为了 `unittest discover -s services/biomni-worker`：
+        # discover 会递归 import 同目录的 ext_tools/，它 import requests（database_ext.py:18）。
+        # 老 runner 上 requests 是历次 job 残留装进解释器的，所以「能跑」是运气；
+        # 新加的 ci-runner-4 是干净解释器，这一步立刻报
+        # `ModuleNotFoundError: No module named 'requests'`。
+        # 把它显式声明成依赖，job 才与「runner 上装过什么」无关。
+        run: python -m pip install --disable-pip-version-check numpy matplotlib scikit-image requests
       - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/plot-publication-style.test.ts tests/plot-specialized-render.test.ts tests/delivery.test.ts tests/catalog.test.ts
       - name: A1 native tool-call guard (DSML text must never spin as think_only)
         run: npx tsx --import ./scripts/test-env.ts --test tests/a1-native-tool-call.test.ts
