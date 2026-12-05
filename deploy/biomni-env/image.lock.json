@@ -121,20 +121,23 @@
       "host": "gcp-build runner"
     },
     "conda": {
-      "tag": null,
-      "digest": null,
-      "sizeBytesInspect": 1215234329,
+      "tag": "biomni/env-biomni-conda:b1-20261205d",
+      "digest": "sha256:3985d3fcad92327a0a3f21fded7c661dec6ae8c0432f1ca928a79fd5e2115146",
+      "imageId": "sha256:3985d3fcad92327a0a3f21fded7c661dec6ae8c0432f1ca928a79fd5e2115146",
+      "sizeBytesInspect": 1215249911,
       "cumulativeOnDiskBytes": 4710000000,
       "cumulativeUniqueBytes": 4566000000,
       "condaLayerOnDiskBytes": 4046000000,
+      "layerCount": 31,
+      "layerSumBytes": 3498190500,
       "condaListCount": 272,
       "estimatedLayerBytesPerDesign": 3200000000,
       "overEstimateRatio": 1.26,
       "downloadSizeReported": 727000000,
       "buildDurationSeconds": 526,
-      "builtAt": "2026-12-05T09:31:00Z",
+      "builtAt": "2026-12-05T09:47:08Z",
       "host": "gcp-build runner",
-      "note": "inspect .Size 是 B0+B1 累计镜像的值（Docker 不给单层字节）；condaLayerOnDiskBytes = 4.71 GB 累计 − 0.664 GB B0 累计。"
+      "note": "inspect .Size 是 B0+B1 **累计镜像**的值（Docker 不给单层字节）；condaLayerOnDiskBytes = 4.71 GB 累计 − 0.664 GB B0 累计。同一 Dockerfile + 同一上下文先后建了 b1-20261205c 与 b1-20261205d，imageId 不同（6602f7b0c4e1 vs 3985d3fcad92）→ 不可复现的**迹象**；但 c 那次有并发构建干扰，不足以据此把 deterministic 判成 false，仍需 DESIGN §10.1 G-DET 的干净两遍比对。"
     }
   },
   "blockers": [
