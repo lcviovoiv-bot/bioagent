@@ -9,6 +9,9 @@
 #   注意：release-gcp.sh **不**用 sudo 跑本脚本（`bash prod-smoke.sh`），
 #   所以脚本以普通用户（ubuntu）身份执行，读不到的东西要能自己降级到 `sudo -n`。
 #   降级也读不到时，那一项按失败处理（无法证明「0 个错误」等于没证明）。
+#   唯一例外是 nginx access.log：日志没开 / 为空时无法证明 5xx 为 0，但也不该因此
+#   卡死发版 —— 这种情况只打 SMOKE_LOG_EMPTY=1 / NGINX_LOG_MISSING=1 明说「检查未生效」，
+#   需要严格时设 NGINX_5XX_STRICT=1。
 #
 # 检查项（SKILL.md §2.9）：
 #   1. 首页 / 登录页 / /api/bioskills 全 200
@@ -32,7 +35,8 @@
 #   APP                 默认 /opt/biomni/app
 #   SVC_WEB             默认 biomni
 #   SVC_MCP             默认 biomni-mcp
-#   MCP_BASE            默认 http://127.0.0.1:43128（MCP 自报服务的地址，判据是 / 返回 200）
+#   MCP_BASE            默认 http://127.0.0.1:43128（判据是 GET /healthz 返回 200）
+#   MCP_PORT            默认 43128（只用于失败信息里定位，不参与连接）
 #   BASE_URL            默认 https://bioagent.cloud
 #   LOCAL_BASE          默认 http://127.0.0.1:3000（只作证据，5xx 才判失败）
 #   NGINX_LOG           默认 /var/log/nginx/access.log
