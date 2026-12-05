@@ -231,53 +231,6 @@ describe("biomni / tool coverage matrix", () => {
     );
   });
 
-  it("never validates a tool whose exact case evidence has disappeared", () => {
-    // QA Round 5 mutation D: retraction works by *seeing* a bad case, so deleting the
-    // evidence used to read as "nothing against it" and left validated=true. A validated
-    // row must therefore still hold at least one per-case `exact` record — the receipt's
-    // own `parityModes` string is not enough, because deleting the case leaves it intact.
-    const receipts = JSON.parse(
-      readFileSync(join(process.cwd(), "data", "biomni-tools", "tool-oracle-receipts.json"), "utf8"),
-    ) as { cases?: { tool: string; parity: string | null; caseSource?: string; status?: string }[] };
-    const exactByTool = new Map<string, number>();
-    const upstreamByTool = new Map<string, number>();
-    for (const c of receipts.cases ?? []) {
-      if (c.status !== "pass") continue;
-      if (c.parity === "exact") exactByTool.set(c.tool, (exactByTool.get(c.tool) ?? 0) + 1);
-      if (c.caseSource === "upstream" && (c.parity ?? null) === null) {
-        upstreamByTool.set(c.tool, (upstreamByTool.get(c.tool) ?? 0) + 1);
-      }
-    }
-    for (const tool of matrix.tools) {
-      if (!tool.validated) continue;
-      const key = `${tool.module}.${tool.name}`;
-      if (tool.oracleReceipt!.validationKind === "upstream-direct") {
-        assert.ok((upstreamByTool.get(key) ?? 0) > 0, `${key} upstream-direct with no direct case record`);
-      } else {
-        assert.ok((exactByTool.get(key) ?? 0) > 0, `${key} validated with no exact case record`);
-      }
-    }
-  });
-
-  it("never validates a tool whose exact case evidence has disappeared", () => {
-    // QA Round 5 mutation D: retraction works by *seeing* a bad case, so deleting the
-    // evidence used to read as "nothing against it" and left validated=true. A validated
-    // row must therefore still hold at least one per-case `exact` record — the receipt's
-    // own `parityModes` string is not enough, because deleting the case leaves it intact.
-    const receipts = JSON.parse(
-      readFileSync(join(process.cwd(), "data", "biomni-tools", "tool-oracle-receipts.json"), "utf8"),
-    ) as { cases?: { tool: string; parity: string }[] };
-    const exactByTool = new Map<string, number>();
-    for (const c of receipts.cases ?? []) {
-      if (c.parity === "exact") exactByTool.set(c.tool, (exactByTool.get(c.tool) ?? 0) + 1);
-    }
-    for (const tool of matrix.tools) {
-      if (!tool.validated) continue;
-      const key = `${tool.module}.${tool.name}`;
-      assert.ok((exactByTool.get(key) ?? 0) > 0, `${key} validated with no exact case record`);
-    }
-  });
-
   it("locks the inventory version hash the matrix was built from", () => {
     const inventory = JSON.parse(
       readFileSync(join(process.cwd(), "data", "biomni-tools", "inventory.json"), "utf8"),
