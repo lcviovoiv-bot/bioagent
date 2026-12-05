@@ -213,19 +213,33 @@ def write_manifest(outdir: Path) -> None:
     # pipFreezeSha256 的定义（DESIGN §4.5）：**排序后**的 name==version 列表的 sha256。
     freeze = run_text([sys.executable, "-m", "pip", "freeze"])
     freeze_lines = sorted(line for line in freeze.splitlines() if line.strip())
+    # 空清单要**当场失败**，不能写下去：空文件也有合法的 64 位 sha256，
+    # 于是 `smoke.pipFreezeSha256` 的形状断言会 PASS 而值是垃圾 ——
+    # 这正是 DESIGN §12.8「形状对但值是假的」那一类陷阱。
+    if not freeze_lines:
+        raise SystemExit(
+            "pip freeze 返回空清单 —— 拒绝产出 smoke.json。"
+            "（空清单的 sha256 也是合法 64 hex，会让形状断言假绿）"
+        )
     freeze_path = outdir / "pip-freeze.txt"
     freeze_path.write_text("\n".join(freeze_lines) + "\n", encoding="utf-8")
     pip_count = len(freeze_lines)
     (outdir / "pipPackageCount.txt").write_text(f"{pip_count}\n", encoding="utf-8")
 
     # micromamba list --json（不是 conda list --json：micromamba 镜像里没有 conda，DESIGN §11.2）。
-    micromamba_list = run_text(["micromamba", "list", "-n", "base", "--json"]) or "[]"
+    micromamba_list = run_text(["micromamba", "list", "-n", "base", "--json"])
+    if not micromamba_list:
+        raise SystemExit(
+            "micromamba list --json 返回空 —— 拒绝产出 smoke.json（同 pip 的理由）"
+        )
     micromamba_path = outdir / "micromamba-list.json"
     micromamba_path.write_text(micromamba_list + "\n", encoding="utf-8")
     try:
         conda_count = len(json.loads(micromamba_list))
-    except (json.JSONDecodeError, TypeError):
-        conda_count = 0
+    except (json.JSONDecodeError, TypeError) as error:
+        raise SystemExit(f"micromamba list --json 不是合法 JSON：{error}") from error
+    if conda_count <= 0:
+        raise SystemExit(f"condaListCount={conda_count}，环境可能是空的 —— 拒绝产出 smoke.json")
 
     r_version_raw = run_text(["R", "--version"])
     r_version = ""
