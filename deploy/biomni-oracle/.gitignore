@@ -1,0 +1,4 @@
+# 构建产物，不入库：值已被 build.sh 汇总进 oracle.lock.json 的 targets.<name> 段
+# （见 README「文件」一节）。每个 target 一份，别把 baseline 的证据覆盖成 final 的。
+build-evidence.json
+build-evidence-*.json

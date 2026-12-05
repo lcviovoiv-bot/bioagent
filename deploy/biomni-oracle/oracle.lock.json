@@ -1,0 +1,597 @@
+{
+  "//": "biomni-oracle 镜像的唯一口径。字段依据：deploy/biomni-env/image.lock.json 的 schema（DESIGN §11 的入库形态）+ data/biomni-tools/ORACLE-ENV-UNREPRODUCIBLE.md §5（重建路径）。本文件只放机器判定的实测值；来历、缺口与处置写在 ORACLE-ENV-UNREPRODUCIBLE.md 与 deploy/biomni-oracle/README.md，不要在这里写故事。schemaVersion 2 起，**每个 build target 一份**：targets.final（别名 full）/ targets.baseline。顶层的 image/environment/sizeBytes/layerSizes 仍然指向 final（兼容旧消费方），值必须与之相等。校验脚本：scripts/check-oracle-lock.py。",
+  "schemaVersion": 2,
+  "canonicalName": "biomni-oracle",
+  "tag": "final-20261205-44cf1793",
+  "image": {
+    "ref": "biomni-oracle:final-20261205-44cf1793",
+    "digest": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+    "digestKind": "manifest",
+    "registryRef": "127.0.0.1:5000/biomni-oracle:final-20261205-44cf1793",
+    "resolvableRef": "127.0.0.1:5000/biomni-oracle@sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+    "measuredBy": "docker images --digests + docker image inspect --format '{{index .RepoDigests 0}}'（2026-12-05, gcp-build）；`docker pull <ref>@<digest>` 实测 Status: Image is up to date",
+    "resolvabilityScope": "host-local",
+    "resolvabilityNote": "digest 只能经由 gcp-build 宿主上的 scratch registry（127.0.0.1:5000, registry:2）解析。这是 builderMode=transitional 的直接原因：宿主没了就没有这个 registry，digest 也就不可解析了。持久化解法是推到 ghcr（见 blockers[0]）。"
+  },
+  "baseImage": {
+    "ref": "python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "digest": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "python": "3.12.16",
+    "measuredBy": "docker pull python:3.12.16-slim-bookworm 后 `docker image inspect --format '{{index .RepoDigests 0}}'`；容器内 `python -V` → Python 3.12.16（2026-12-05, gcp-build）"
+  },
+  "environment": {
+    "image": "biomni-oracle",
+    "imageDigest": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+    "python": "3.12.16",
+    "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.36",
+    "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+    "requirements": {
+      "path": "services/biomni-worker/requirements-parity-science.txt",
+      "sha256": "46c8394ead89eceb00b5c5c16fb4b44aec4532a5f395b8dc0245af401435a89e",
+      "note": "钉版段的唯一来源；oracle-requirements.txt 与 oracle-baseline.txt 都是它的子集（check-oracle-lock.py 做子集/超集校验）",
+      "sha256Note": "按 **LF 归一化**后的字节计算（46c8394ead89…）。上一版记的 6ef1343b… 是 Windows CRLF 工作区的哈希，同一个 blob 在 Linux checkout 上是 46c8394ead89…。哈希若随平台变就不是身份：脚本 scripts/check-oracle-lock.py 与 measure-image.py 均已改为 LF 归一化。⚠️ deploy/biomni-env/image.lock.json 里仍是旧的 CRLF 值（属 #836/#838 那条线），已报给主线，不在本 PR 改。"
+    },
+    "install": {
+      "pipFreezeSha256": "ae245342f4471bbb1cf869106a0d8e96eb0c41d78e251474a32ea8bda68caad5",
+      "pipFreezeSha256Definition": "sorted(pip freeze lines) joined with \\n + trailing \\n（probe.py / env-evidence.py 同口径；**唯一身份口径**）",
+      "pipFreezeSha256FileOrder": "8dac0a719ef296c0809f05bb0c5e130a1895eda56fa954131ab532728cdefa97",
+      "pipFreezeCount": 117,
+      "pipFreezePath": "/opt/oracle/pip-freeze.txt",
+      "extras": [
+        "simpleitk",
+        "gget",
+        "googlesearch-python"
+      ],
+      "measuredBy": "镜像内 /opt/oracle/pip-freeze.txt（构建期落盘，不由宿主 pip freeze 代填）"
+    },
+    "probe": {
+      "requiredFailed": [],
+      "requiredOk": true,
+      "optionalMissing": [
+        "FlowCytometryTools",
+        "torch",
+        "scanpy"
+      ],
+      "modulesChecked": 22,
+      "modulesImportable": 11,
+      "generatedAt": "2026-12-05T11:18:05Z",
+      "measuredBy": "构建期 `python /opt/oracle/probe.py --json`（final 带 requiredOk=true 断言；baseline 只断言形状，因为它的 REQUIRED 口径就是 final 的）"
+    },
+    "recordedAt": "2026-12-05T11:23:26Z"
+  },
+  "targets": {
+    "final": {
+      "targetName": "final",
+      "aliases": [
+        "full"
+      ],
+      "purpose": "覆盖 22 个域模块（probe() 的 REQUIRED 全绿，modulesImportable 11/22）：钉版段 + import 闭包 + best-effort。147/158 条 case 的量级在这里能做到，但它**不是** v2 的 87 包环境，不能直接拿来重录 v2 那批数字。",
+      "image": {
+        "ref": "biomni-oracle:final-20261205-44cf1793",
+        "digest": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+        "digestKind": "manifest",
+        "registryRef": "127.0.0.1:5000/biomni-oracle:final-20261205-44cf1793",
+        "resolvableRef": "127.0.0.1:5000/biomni-oracle@sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+        "measuredBy": "docker images --digests + docker image inspect --format '{{index .RepoDigests 0}}'（2026-12-05, gcp-build）；`docker pull <ref>@<digest>` 实测 Status: Image is up to date",
+        "resolvabilityScope": "host-local"
+      },
+      "imageId": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+      "imageDigest": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+      "diskUsage": {
+        "sizeBytes": 2570000000,
+        "sizeHuman": "2.57GB",
+        "sizeBytesInspect": 602421450,
+        "sizeBytesUnique": 2412000000,
+        "diskOverInspectRatio": 4.266,
+        "source": "docker system df -v --format '{{json .Images}}'（按 image ID 匹配，不按 repo:tag）"
+      },
+      "pipFreeze": {
+        "sha256": "ae245342f4471bbb1cf869106a0d8e96eb0c41d78e251474a32ea8bda68caad5",
+        "sha256Definition": "sorted(pip freeze lines) joined with \\n + trailing \\n（probe.py / env-evidence.py 同口径；**唯一身份口径**）",
+        "fileOrderSha256": "8dac0a719ef296c0809f05bb0c5e130a1895eda56fa954131ab532728cdefa97",
+        "fileOrderNote": "文件原始行序的同一归一化。上一版 lock 记的是这个值（8dac0a71…，同一个 final 镜像）；已降级为对照栏，不再当身份。",
+        "count": 117,
+        "path": "/opt/oracle/pip-freeze.txt",
+        "fileIsSorted": false,
+        "measuredBy": "镜像内 /opt/oracle/pip-freeze.txt（构建期落盘，不由宿主 pip freeze 代填）"
+      },
+      "extras": [
+        "simpleitk",
+        "gget",
+        "googlesearch-python"
+      ],
+      "installInputs": [
+        "oracle-requirements.txt",
+        "oracle-closure.txt",
+        "oracle-besteffort.txt"
+      ],
+      "probe": {
+        "requiredFailed": [],
+        "requiredOk": true,
+        "optionalMissing": [
+          "FlowCytometryTools",
+          "torch",
+          "scanpy"
+        ],
+        "modulesChecked": 22,
+        "modulesImportable": 11,
+        "generatedAt": "2026-12-05T11:18:05Z",
+        "measuredBy": "构建期 `python /opt/oracle/probe.py --json`（final 带 requiredOk=true 断言；baseline 只断言形状，因为它的 REQUIRED 口径就是 final 的）"
+      },
+      "evidence": {
+        "findspec": "data/biomni-tools/oracle-env-evidence/final-findspec.json",
+        "pipFreezeText": "data/biomni-tools/oracle-env-evidence/final-pip-freeze.txt",
+        "measuredBy": "scripts/oracle-env-evidence.sh → docker run <image> python /evidence/env-evidence.py（在容器内跑，不在宿主 venv）"
+      },
+      "expectedPresent": [
+        "matplotlib",
+        "cv2",
+        "nibabel",
+        "skimage",
+        "trackpy",
+        "pykalman",
+        "statsmodels",
+        "scikit-image"
+      ],
+      "expectedAbsent": [],
+      "supersededImage": {
+        "digest": "sha256:cd0174a044910ff744b3f5c0b7bd2b7035ad33305015ce94d28638e2d75f79cd",
+        "tags": [
+          "biomni-oracle:20261205-44cf1793",
+          "biomni-oracle:20261205-lf",
+          "127.0.0.1:5000/biomni-oracle:20261205-44cf1793",
+          "127.0.0.1:5000/biomni-oracle:20261205-lf"
+        ],
+        "why": "同一天更早那一版的 final。本轮 Dockerfile 增加了 baseline 层与 `org.biomni.oracle.target` label，重建后 image ID 与 manifest digest 都变了。**包集合完全相同**：两边 `pip freeze` 都是 117 条、排序口径 sha256 都是 ae245342…；差异是层字节（`du -sk /usr/local/lib/python3.12/site-packages` 1,678,544K → 1,679,224K，+680K）与 config（多一个 label）。旧镜像仍留在宿主上，方便核对上一轮的结论；它已不再被本 lock 引用。",
+        "packageSetIdentical": true,
+        "pipFreezeSha256": "ae245342f4471bbb1cf869106a0d8e96eb0c41d78e251474a32ea8bda68caad5",
+        "keptOnHost": true
+      },
+      "build": {
+        "generatedIn": "同一次 `TARGET=baseline` 构建（classic builder 按 Dockerfile 文件顺序执行所有前置 stage：base → core → final → full → baseline）",
+        "cacheHitRebuildSeconds": 1,
+        "cacheHitRebuildNote": "11:24:36 → 11:24:37 用 `TARGET=final` 重建一次：全程 `Using cache`、1 s、digest 不变。这条**只证明**拆层之后 final 的指令序列与旧版逐字一致（层内容未变、cache 命中），**不证明**冷重建可复现 —— 恰恰相反：那次本身就是 cache 复用，不是从零装出来的。build cache 被清空（eng-ci 腾盘后 cache=0B）之后冷重建，仍可能因传递依赖解析漂移得到不同 digest，那是 `builderMode=transitional` 的已知边界（传递依赖未钉版，见 blockers）。",
+        "cacheHitRebuildMeasured": {
+          "startedAt": "2026-12-05T11:24:36Z",
+          "finishedAt": "2026-12-05T11:24:37Z",
+          "seconds": 1,
+          "allStepsUsingCache": true,
+          "digestBefore": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+          "digestAfter": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+          "whatItProves": "Dockerfile 拆层（base/core/final/baseline）没有改变 final 的层内容 —— 是实测（日志时间戳 + 全程 Using cache），不是推理。",
+          "whatItDoesNotProve": "冷重建（无 cache）会得到同一 digest。这条**没有**验证过，也不该被读成已验证。"
+        }
+      },
+      "sizeBytes": 2570000000,
+      "sizeHumanOnDisk": "2.57GB",
+      "sizeBytesNote": "镜像自 diskUsage.sizeBytes（唯一真值来源），只为让按 target 读体积时与顶层同名键一致，勿据此另算。"
+    },
+    "baseline": {
+      "targetName": "baseline",
+      "aliases": [],
+      "purpose": "忠实复刻 v2 的 87 包环境（钉版段 + v2 extras + rdkit，**不含** import 闭包）。v2 的 158 条 case 与 ORACLE-V2 §5 那 23 条 fail-closed 期望值只有在这个包集合下才成立，所以重录必须用它。",
+      "image": {
+        "ref": "biomni-oracle:baseline-20261205-44cf1793",
+        "digest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
+        "digestKind": "manifest",
+        "registryRef": "127.0.0.1:5000/biomni-oracle:baseline-20261205-44cf1793",
+        "resolvableRef": "127.0.0.1:5000/biomni-oracle@sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
+        "measuredBy": "docker images --digests + docker image inspect --format '{{index .RepoDigests 0}}'（2026-12-05, gcp-build）；`docker pull <ref>@<digest>` 实测 Status: Image is up to date",
+        "resolvabilityScope": "host-local"
+      },
+      "imageId": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
+      "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
+      "diskUsage": {
+        "sizeBytes": 2490000000,
+        "sizeHuman": "2.49GB",
+        "sizeBytesInspect": 579971786,
+        "sizeBytesUnique": 2122000000,
+        "diskOverInspectRatio": 4.293,
+        "source": "docker system df -v --format '{{json .Images}}'（按 image ID 匹配，不按 repo:tag）"
+      },
+      "pipFreeze": {
+        "sha256": "327834f809fa7a425dd6d98fa17cecdad593252681cc9b8ad35268794e0a0864",
+        "sha256Definition": "sorted(pip freeze lines) joined with \\n + trailing \\n（probe.py / env-evidence.py 同口径；**唯一身份口径**）",
+        "fileOrderSha256": "327834f809fa7a425dd6d98fa17cecdad593252681cc9b8ad35268794e0a0864",
+        "fileOrderNote": "文件原始行序的同一归一化。上一版 lock 记的是这个值（8dac0a71…，同一个 final 镜像）；已降级为对照栏，不再当身份。",
+        "count": 87,
+        "path": "/opt/oracle/pip-freeze.txt",
+        "fileIsSorted": true,
+        "measuredBy": "镜像内 /opt/oracle/pip-freeze.txt（构建期落盘，不由宿主 pip freeze 代填）"
+      },
+      "extras": [
+        "simpleitk",
+        "gget",
+        "googlesearch-python"
+      ],
+      "installInputs": [
+        "oracle-baseline.txt"
+      ],
+      "probe": {
+        "requiredFailed": [
+          "skimage",
+          "networkx",
+          "statsmodels",
+          "reportlab"
+        ],
+        "requiredOk": false,
+        "optionalMissing": [
+          "trackpy",
+          "pykalman",
+          "FlowCytometryTools",
+          "gseapy",
+          "nilearn",
+          "pybiomart",
+          "torch",
+          "scanpy"
+        ],
+        "modulesChecked": 22,
+        "modulesImportable": 7,
+        "generatedAt": "2026-12-05T11:22:49Z",
+        "measuredBy": "构建期 `python /opt/oracle/probe.py --json`（final 带 requiredOk=true 断言；baseline 只断言形状，因为它的 REQUIRED 口径就是 final 的）"
+      },
+      "evidence": {
+        "findspec": "data/biomni-tools/oracle-env-evidence/baseline-findspec.json",
+        "pipFreezeText": "data/biomni-tools/oracle-env-evidence/baseline-pip-freeze.txt",
+        "measuredBy": "scripts/oracle-env-evidence.sh → docker run <image> python /evidence/env-evidence.py（在容器内跑，不在宿主 venv）"
+      },
+      "expectedPresent": [
+        "matplotlib",
+        "cv2",
+        "nibabel"
+      ],
+      "expectedAbsent": [
+        "skimage",
+        "trackpy",
+        "pykalman",
+        "statsmodels",
+        "scikit-image"
+      ],
+      "build": {
+        "startedAt": "2026-12-05T11:11:45Z",
+        "finishedAt": "2026-12-05T11:23:26Z",
+        "sessionSeconds": 701,
+        "note": "这个秒数是整场构建（含 base/core/final/full 前置 stage 的重建），不是 baseline 单独那几层；`nice -n 19` 降优先级，宿主同期还有别的构建在跑。"
+      },
+      "buildGate": {
+        "negativeAssertion": "构建期断言 skimage/trackpy/pykalman/statsmodels 的 find_spec 全为 None —— 这条是 machine-checkable 的“这真是 87 包基线”判据",
+        "positiveAssertion": "构建期断言 numpy/pandas/scipy/matplotlib/cv2/nibabel/sklearn/Bio 可 import（v2 里 cv2 来自 opencv-python==5.0.0.93，因此这一层额外装 libgl1）",
+        "observed": "baseline negative assertion ok: absent skimage/trackpy/pykalman/statsmodels；baseline probe shape ok: 87 packages; requiredFailed: ['skimage','networkx','statsmodels','reportlab']"
+      },
+      "aptAdditions": [
+        "libgl1（opencv-python 的 import 期依赖；final 用 headless wheel，不需要）"
+      ],
+      "sizeBytes": 2490000000,
+      "sizeHumanOnDisk": "2.49GB",
+      "sizeBytesNote": "镜像自 diskUsage.sizeBytes（唯一真值来源），只为让按 target 读体积时与顶层同名键一致，勿据此另算。"
+    }
+  },
+  "sizeBytes": 2570000000,
+  "sizeBytesInspect": 602421450,
+  "sizeBytesUnique": 2412000000,
+  "sizeHumanOnDisk": "2.57GB",
+  "diskUsage": {
+    "//": "sizeBytes = docker system df -v 的 Size（真实占盘，含共享层）；sizeBytesInspect = inspect .Size。Docker 29 + containerd 下后者只有前者的 1/4.27（env-biomni 实测 1/3.88–1/4.00）。判体积只看 sizeBytes。分 target 的数在 targets.*.diskUsage。",
+    "diskOverInspectRatio": 4.266,
+    "sharedWithBaseBytes": 154800000,
+    "source": "docker system df -v --format '{{json .Images}}'（按 image ID 匹配，不按 repo:tag）"
+  },
+  "layerSizes": {
+    "totalBytes": 1964895500,
+    "count": 45,
+    "note": "docker history 各层之和，小于 `docker system df -v` 的真实占盘（含 base 层重复计法与共享层口径差异）。两个数都记，别混用。",
+    "layers": [
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  CMD [\"python\" \"/opt/oracle/probe.py\" \"--json\"]"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ENTRYPOINT [\"/usr/bin/tini\" \"--\"]"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop) WORKDIR /home/oracle"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  USER oracle"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  LABEL org.opencontainers.image.title=biomni-oracle org.opencontainers.image.description=oracle 收据录制 / upstream_bridge.probe() 的最小充分环境（python 3.12.16） org.opencontainers.image.source"
+      },
+      {
+        "sizeBytes": 94200,
+        "sizeHuman": "94.2kB",
+        "createdBy": "|4 APP_GID=1000 APP_UID=1000 APP_USER=oracle EXTRAS=simpleitk gget googlesearch-python /bin/sh -c set -eux;     python -c 'import sys; assert sys.version.split()[0] == \"3.12.16\", sys.version';     pyt"
+      },
+      {
+        "sizeBytes": 894000000,
+        "sizeHuman": "894MB",
+        "createdBy": "|4 APP_GID=1000 APP_UID=1000 APP_USER=oracle EXTRAS=simpleitk gget googlesearch-python /bin/sh -c set -eux;     if ! python -m pip install -r ${ORACLE_HOME}/oracle-besteffort.txt; then       echo \"WAR"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  USER root"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ENV BUILD_HOST=biomni-a1 BUILD_DOCKER=29.1.3 BUILD_WORKFLOW_RUN_ID="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG BUILD_WORKFLOW_RUN_ID="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG BUILD_DOCKER="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG BUILD_HOST="
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG EXTRAS=simpleitk gget googlesearch-python"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_USER"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_GID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_UID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  USER oracle"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     python -c 'import sys; assert sys.version.split()[0] == \"3.12.16\", sys.version; print(\"python ok:\", sys.version.split()[0])';     "
+      },
+      {
+        "sizeBytes": 20500,
+        "sizeHuman": "20.5kB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     python -m pip freeze > ${ORACLE_HOME}/pip-freeze.txt;     python -V > ${ORACLE_HOME}/python-vv.txt;     chown -R \"${APP_UID}:${APP"
+      },
+      {
+        "sizeBytes": 916000000,
+        "sizeHuman": "916MB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     python -m pip install --upgrade pip setuptools wheel;     python -m pip install -r ${ORACLE_HOME}/oracle-requirements.txt;     pyt"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_USER"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_GID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_UID"
+      },
+      {
+        "sizeBytes": 24600,
+        "sizeHuman": "24.6kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:ea07db066dc7ad7e14f30c4bad38b32ecfd5a88a8f4339c7d10381de2b7b7a5c in /opt/oracle/probe.py"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:aad0acde956627ece6bc11094f22d02aa6ca2fc2dc6d23b54fba5e4f2a58641e in /opt/oracle/oracle-besteffort.txt"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:c4dafc91b997367463e7d9f15f426374c93a003c60b4a640f9ab321cd93e0e20 in /opt/oracle/oracle-closure.txt"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:f229f52a123d68cfbaf0b951ae50d6b377cb7436a479c0c95202efaa7f301d25 in /opt/oracle/oracle-baseline.txt"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "/bin/sh -c #(nop) COPY --chown=1000:1000 file:962ed8cd9e101709ab01ee55f71179fbcc1a987d372a530d3665fa0dc8322971 in /opt/oracle/oracle-requirements.txt"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop) WORKDIR /opt/oracle"
+      },
+      {
+        "sizeBytes": 77800,
+        "sizeHuman": "77.8kB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     groupadd --gid \"${APP_GID}\" \"${APP_USER}\";     useradd --uid \"${APP_UID}\" --gid \"${APP_GID}\" --create-home --shell /bin/bash \"${AP"
+      },
+      {
+        "sizeBytes": 14600000,
+        "sizeHuman": "14.6MB",
+        "createdBy": "|3 APP_GID=1000 APP_UID=1000 APP_USER=oracle /bin/sh -c set -eux;     apt-get update;     apt-get install -y --no-install-recommends         ca-certificates         curl         libgomp1         libgl"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1 ORACLE_HOME=/opt/oracl"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_USER"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_GID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "/bin/sh -c #(nop)  ARG APP_UID"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "CMD [\"python3\"]"
+      },
+      {
+        "sizeBytes": 16400,
+        "sizeHuman": "16.4kB",
+        "createdBy": "RUN /bin/sh -c set -eux;  for src in idle3 pip3 pydoc3 python3 python3-config; do   dst=\"$(echo \"$src\" | tr -d 3)\";   [ -s \"/usr/local/bin/$src\" ];   [ ! -e \"/usr/local/bin/$dst\" ];   ln -svT \"$src\" \""
+      },
+      {
+        "sizeBytes": 45000000,
+        "sizeHuman": "45MB",
+        "createdBy": "RUN /bin/sh -c set -eux;   savedAptMark=\"$(apt-mark showmanual)\";  apt-get update;  apt-get install -y --no-install-recommends   dpkg-dev   g++   gcc   gnupg   libbluetooth-dev   libbz2-dev   libc6-de"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV PYTHON_VERSION=3.12.16"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305"
+      },
+      {
+        "sizeBytes": 9680000,
+        "sizeHuman": "9.68MB",
+        "createdBy": "RUN /bin/sh -c set -eux;  apt-get update;  apt-get install -y --no-install-recommends   ca-certificates   netbase   tzdata  ;  rm -rf /var/lib/apt/lists/* # buildkit"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV LANG=C.UTF-8"
+      },
+      {
+        "sizeBytes": 0,
+        "sizeHuman": "0B",
+        "createdBy": "ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      },
+      {
+        "sizeBytes": 85300000,
+        "sizeHuman": "85.3MB",
+        "createdBy": "# debian.sh --arch 'amd64' out/ 'bookworm' '@1795392000'"
+      }
+    ]
+  },
+  "builtAt": "2026-12-05T11:23:26Z",
+  "buildStartedAt": "2026-12-05T11:11:45Z",
+  "buildDurationSeconds": 701,
+  "buildDurationNote": "整场构建（base → core → final → full → baseline 顺序执行）；随后 `TARGET=final` 纯 cache 命中重建 1 s、digest 不变。分 target 的构建事实见 targets.*.build。",
+  "buildCmd": "TARGET=baseline EXTRAS='simpleitk gget googlesearch-python' bash deploy/biomni-oracle/build.sh（构建上下文 = deploy/biomni-oracle，几 KB；base 带 digest；nice -n 19 降优先级）",
+  "builderMode": "transitional",
+  "blockers": [
+    "digest 的可解析性依赖 gcp-build 宿主上的 scratch registry（127.0.0.1:5000），两个 target 都没有推到持久 registry（ghcr / 私有 registry 都需要凭证，本轮没有）。宿主重装或 registry 被清 = digest 再次不可解析。",
+    "146 条历史收据的环境身份已永久不可复现（tag `gcp-build/py3.12-oracle-v2` 被删、无 digest 记录）。本 lock（含 baseline）不能也不许回填到那批收据上；要换成可复现的一批必须按 ORACLE-ENV-UNREPRODUCIBLE.md §5.1 在 **baseline** 镜像里重录。",
+    "biomni-oracle-receipts.yml 目前仍在自托管 runner 的宿主 venv 里录制，镜像没有参与执行；本轮只加了 digest 必填闸门，改成容器内录制仍属下一批（ORACLE-ENV-UNREPRODUCIBLE.md §7 待办 2）。",
+    "重录之前必须先评审 ORACLE-V2 §5 那 23 条 fail-closed 期望值 —— baseline 已经把这些包**缺着**复刻出来了，但期望值本身（断言里的模块名）还没改，直接重录会把 23 条 fail 原样搬过来。",
+    "「本 lock 里的 digest」只描述**某次确切构建**，不是「冷重建也会得到同一 digest」。已实测的只有一条：「拆分 base/core/final/baseline 没有改变 final 的层内容」（11:24:36→11:24:37 那次 `Using cache` 1 s 重建、digest 前后同为 `ea7b0cf6…`、且 `docker image inspect --format '{{.Created}}'` 侧证 仍停在 11:18:48Z 而非 11:24）。**未验证**的是：清空 build cache 后冷重建仍取得同一 digest —— 传递依赖没钉版，冷重建可能落出另一个 digest。当前 build cache 已是 0B（eng-ci 腾盘后），所以现在任何人重建出来的都是冷重建结果，**不能**拿本 lock 的 digest 对账。要真正把这条变成可复现，唯一路径是把 `pip freeze`（117 / 87 行）钉成安装输入，那等于放弃 `builderMode=transitional`，属产品决策而不是实现细节。原文同时记在 `targets.final.build.cacheHitRebuildMeasured.whatItDoesNotProve`。"
+  ],
+  "substitutions": [
+    "final: opencv-python==5.0.0.93 → opencv-python-headless==5.0.0.93（同版本、同模块名 cv2；省掉 libgl1/libxrender 一串 apt 包；与 deploy/biomni-env/image.lock.json#bundledPins.sameModuleConflictExclusions 的处置一致）。baseline 反其道而行：装 v2 那个 `opencv-python`，并补装上它 import 期需要的 libgl1。"
+  ],
+  "recordedBy": {
+    "host": "biomni-a1",
+    "hostAddress": "35.201.147.195",
+    "docker": "29.1.3",
+    "workflow_run_id": null,
+    "note": "本机直接跑 build.sh，不在 GitHub Actions 里，所以 workflow_run_id 如实记 null（不编）。"
+  },
+  "diskFreeAtBuild": 16000000000,
+  "diskFreeAtBuildNote": "preflight 实测 `df -BG /var/lib/docker` 报 16G；整场构建（含 final 前置 stage 重建）与本机两次 push 之后为 5G。同期宿主上还有别的 biomni 构建在跑，这个数字只作参考，不作预算依据。",
+  "smoke": {
+    "python -V": "Python 3.12.16",
+    "final core imports": "numpy pandas scipy matplotlib sklearn skimage Bio cv2 → ok",
+    "final probe": "requiredOk=true, modulesImportable 11/22",
+    "baseline imports": "numpy pandas scipy matplotlib cv2 nibabel sklearn Bio → ok",
+    "baseline negative assertion": "skimage/trackpy/pykalman/statsmodels → find_spec 全 None",
+    "baseline probe": "87 packages; requiredFailed=['skimage','networkx','statsmodels','reportlab']",
+    "pull by digest": "两个 target 都 `docker pull 127.0.0.1:5000/biomni-oracle@sha256:…` → Status: Image is up to date"
+  },
+  "buildContext": {
+    "//": "构建上下文的逐文件 sha256（构建上下文 = deploy/biomni-oracle/ 本身，几 KB）。改了任何一个而不重建 = lock 不再描述这个镜像 —— scripts/check-oracle-lock.py 会判红。 哈希按 LF 归一化后的字节计算（Windows CRLF 工作区与 Linux checkout 得到同一个值）。 env-evidence.py **不在** files 里：它是工具而非构建输入 —— 生成证据时由 scripts/oracle-env-evidence.sh 只读挂载进容器执行（仓库当前那版），镜像里那份只是构建时的快照副本（见 tooling.embeddedInBaselineAtBuild）。改它不需要重建镜像，所以不该让 buildContext 判红；它的口径由 evidence.generator.sha256 与 generation.wrapperSha256 两处交叉校验承担。",
+    "root": "deploy/biomni-oracle",
+    "files": {
+      "Dockerfile": "9e2cc9457a25ac8a8b951d13d89176d8bf3f360f20e22eafeec13e6cd3b51b8e",
+      ".dockerignore": "1fb0a4e4bed1fa7977dd49c66f9ac011005c157be6cf80fc60b49d9541f2e10b",
+      "oracle-requirements.txt": "d50c935f0ee04552e35c7aa5143a5e43d80b037de5e8600ef9b64a2eb342ffbe",
+      "oracle-baseline.txt": "f786c11d2938fc5cd434d6142f6fd395f0b04d0cf3e036a4479c7a1db2220e99",
+      "oracle-closure.txt": "924f0a8557bed751244b8108c4c9c79a5e68c8c1e64fde4d7c4ac31dab7d5ce8",
+      "oracle-besteffort.txt": "9cbe81738a2cb0972899e77a70356b98bcd75d873b21df35d26cfa214ea6f99c",
+      "probe.py": "c29bd5ce4b55351375f1076437f1fe77fcc077a1032dfb78d998337ece0ffa4c"
+    },
+    "tooling": {
+      "envEvidence": {
+        "path": "deploy/biomni-oracle/env-evidence.py",
+        "sha256Now": "8e958035cf6c19ecadf366bf1a3758de51e3be7f4067ff49bc7dfd859228808e",
+        "embeddedInBaselineAtBuild": "efc75fb9529318013227b0550f53082c10b48a14d6d1d5a3e88d3a447ed26d68",
+        "embeddedInBaselineBlob": "git show e1459ae7:deploy/biomni-oracle/env-evidence.py | sha256sum（= 上面那个值）",
+        "note": "baseline 镜像内 /opt/oracle/env-evidence.py 是构建时的快照（efc75fb9，只作便捷入口）；实际产出证据的一定是仓库当前版本（挂载执行），其 sha256 记在每份证据的 generator.sha256 里。两者不一致是正常的、也是可见的，不要拿镜像里那份去生成正式证据。",
+        "digestConsequence": "**因此 `targets.baseline` 的 digest `sha256:eff6cc57…` 对应 `efc75fb9` 版 env-evidence.py，不是当前树的那一版；用当前树重建 baseline 会得到另一个 digest。** 这是一条事实而不是缺陷：该文件只影响镜像里那份便捷副本（约 11 KB），不影响 87 个包、不影响 probe/freeze 指纹。`targets.final` 不受影响 —— final 层刻意不 COPY 这个文件（见 Dockerfile 里那段说明），所以 final 的 `sha256:ea7b0cf6…` 与当前树一一对应。判环境身份用 digest + pipFreeze.sha256 + 证据里的 find_spec，三者都与这条无关。",
+        "digestConsequenceAcknowledgedBy": "eng-qa（QA-ROUND5-20261205.md §2.4 裁决：不算松闸门，但必须写明这条后果；不要求重建/重签）"
+      },
+      "wrapper": {
+        "path": "scripts/oracle-env-evidence.sh",
+        "sha256Now": "0b411b91496671e23db9af3e294216d79470feb02470582efb4c7f40d2db2f5f",
+        "note": "与每份证据的 generation.wrapperSha256 交叉校验（check-oracle-lock.py 断言相等）。"
+      }
+    }
+  },
+  "implications": {
+    "reRecord": "重录要按 target 分开说：**baseline**（87 包）才是 v2 的包集合，用它重录才是“同一环境跑另一批代码”；**final**（117 包）多了 skimage/cv2/statsmodels/networkx/bs4+lxml/reportlab/python-louvain，用它重录会让那 23 条“期望缺 X”的 fail-closed 用例从 raises 变成 mismatch，runnable 会掉。两个 target 的 find_spec 证据都在 data/biomni-tools/oracle-env-evidence/：baseline 里 skimage/trackpy/pykalman/statsmodels/scikit-image 全部 absent，final 里全部 present。",
+    "whyTwoTargets": "一个镜像无法同时是“v2 的 87 包”和“覆盖 22 个域模块的 117 包”：前者要求那几个包缺席，后者要求它们在场。把它们做成两个 target（共用 base 层）而不是“一个镜像 + 手动 pip uninstall”，是为了让两种环境各自有 digest、有 freeze、有构建期负向断言 —— 手动卸载既没有身份也不可被 CI 检查。",
+    "digestReconciliation": "上一版 lock 的 final digest 是 cd0174a0（fileOrder freeze 哈希 8dac0a7）。本轮 Dockerfile 拆层并新增 baseline 目标后重建，image ID 变为 ea7b0cf，但包集合未变（117 条、sorted 哈希 ae2453 两边一致）。旧 digest 记在 targets.final.supersededImage 里，镜像仍在宿主上，不做删除。"
+  },
+  "duplicateTags": {
+    "//": "同 digest 的额外本地/registry tag，只是把手。registry 里删任何一个 tag 都会连带删掉这个 digest（manifest 共享），所以**不要**删；要清理就等下一次换 digest。",
+    "final": [
+      "biomni-oracle:final-20261205-44cf1793",
+      "127.0.0.1:5000/biomni-oracle:final-20261205-44cf1793"
+    ],
+    "baseline": [
+      "biomni-oracle:baseline-20261205-44cf1793",
+      "127.0.0.1:5000/biomni-oracle:baseline-20261205-44cf1793"
+    ],
+    "supersededFinal": [
+      "biomni-oracle:20261205-44cf1793",
+      "biomni-oracle:20261205-lf",
+      "127.0.0.1:5000/biomni-oracle:20261205-44cf1793",
+      "127.0.0.1:5000/biomni-oracle:20261205-lf"
+    ]
+  },
+  "blockersNote": "blockers[] 是**读 lock 的人第一眼会看的地方**（check-oracle-lock.py 在 digest 为 null 时也要求它非空）。凡是「读者可能把某项当成已验证」的事实，都要在这里引一次，而不是只写在 targets.*.build / tooling.* 里 —— QA 在 QA-ROUND5 §6 提的就是这一条（`whatItDoesNotProve` 原先只在 targets.final.build 下）。"
+}

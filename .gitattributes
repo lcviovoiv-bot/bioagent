@@ -69,3 +69,11 @@ docs/biomni-parity/receipts-prod-*/** linguist-generated=true
 # Windows checkout 上 core.autocrlf 会把它们改成 CRLF，导致 docker build 在 `COPY`
 # 处报 "no such file"，或把 `\r` 带进 RUN 的命令参数里。锚定为 LF。
 deploy/env-images/** text eol=lf
+
+# biomni-oracle 构建定义：同 deploy/env-images/**，Dockerfile 的行尾续行符与
+# .dockerignore 白名单是字节敏感的；Windows checkout 上 core.autocrlf 会把它们改成
+# CRLF，`COPY` 会找不到文件、`\r` 会进 RUN 参数。锚定为 LF。
+# oracle-env-evidence/ 下是容器内实测产物（JSON + pip freeze 纯文本），CRLF 会让
+# 文件级 sha256 与 docker 里量出来的值对不上，也锚定为 LF。
+deploy/biomni-oracle/** text eol=lf
+data/biomni-tools/oracle-env-evidence/** text eol=lf
