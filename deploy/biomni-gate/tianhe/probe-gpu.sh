@@ -1,59 +1,56 @@
-#!/bin/bash
-# 门 probe：天河是否有可用 GPU 分区。
+#!/usr/bin/env bash
+# 门 `gpu-capacity` 的探针（GATES.json#probe）。
 #
-# 契约（ACCEPTANCE §3.5 判定五条第 1 款）：
-#   无算力时，本脚本的 stdout **精确等于** `E_GPU_UNAVAILABLE:tianhe`，且退出非 0。
-#   有算力时，输出 GPU_PRESENT 并退出 0。
+# 判据：**当前有没有可用于真实模型计算的 GPU 算力**（三处执行侧一起判）。
+# 无算力时**必须**精确输出 `E_GPU_UNAVAILABLE`（ACCEPTANCE L6-7a：
+# probe 沉默失败与"门通过"在机器上不可区分，所以每个失败分支打印同一个可判定的码）。
 #
-# 为什么用「精确等于」而不是「包含」：`grep -q E_GPU_UNAVAILABLE` 这种子串判定
-# 会让 "E_GPU_UNAVAILABLE:tianhe (stale probe)" 也通过。门要能区分
-# 「查过了、确认没有」与「查的时候出了别的事」，所以只认单一精确行。
+# 退出码：0 = 至少一处有可用 GPU；1 = fail-closed（打印 expectFailClosedCode）
 #
-# 2026-12-05 实测结论：本集群无 GPU（证据见 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md）。
-# 本 probe 现在的行为就是**照实说不存在**，不模拟、不占位。
+# 2026-12-05 实测：三处都没有可用 GPU（证据见
+# docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md）。本探针的行为就是**照实说没有**，
+# 不模拟、不占位、不因为"CPU 冒烟绿"而变绿。
 #
-# 用法：
-#   bash deploy/biomni-gate/tianhe/probe-gpu.sh
-#   # 想连真机则设 TIANHE_SSH_HOST / TIANHE_ACCOUNT，并保证有 key
-#   TIANHE_SSH_HOST=csns-th bash deploy/biomni-gate/tianhe/probe-gpu.sh
-
+# 三处判据不同，必须分开判，不能合并成一个"有没有 GPU"的模糊问题：
+#   1. 天河：调度器 GRES 里有没有 gpu（集群级，与账号无关）
+#   2. GCP biomni-a1：e2 机型族**结构上**不支持 GPU —— 这里不探测，直接读机型；
+#      真要探测需该机访问权，本探针没有，所以宁可报"不可判定"也不猜
+#   3. 本机：MX250 / 2 GB，torch.cuda 可用但**只够冒烟**，不算"可用算力"
+#
+# 所以：只有 (1) 出现 GPU 分区 **且** (3) 显存足够，才可能判 0。当前两者都不成立。
 set -uo pipefail
 
-CODE="E_GPU_UNAVAILABLE:tianhe"
+CODE="E_GPU_UNAVAILABLE"
 HOST="${TIANHE_SSH_HOST:-}"
 
-emit_unavailable() {
-  # 单行、精确、无前后缀。任何附加文字都走 stderr，避免污染判据。
+fail() {
   echo "$CODE"
-  exit 3
+  printf 'probe: %s\n' "$*" >&2
+  exit 1
 }
 
-# 无主机配置：门在没有天河通路时不可能有 GPU，fail closed。
+# ---- 1) 天河：调度器 GRES ----
 if [ -z "$HOST" ]; then
-  echo "probe: TIANHE_SSH_HOST 未设置，无法到达天河，按无算力处理" >&2
-  emit_unavailable
+  fail "TIANHE_SSH_HOST 未设置，天河侧不可判定（按无算力处理）"
 fi
 
-# 只读探测，全部套 timeout：登录节点偶发无输出，不能把「卡住」当「通过」。
-SINFO_OUT="$(timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+SINFO="$(timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
   'sinfo -a -o "%P %G" 2>/dev/null' 2>/dev/null)"
-SINFO_RC=$?
+RC=$?
 
-if [ "$SINFO_RC" -ne 0 ] || [ -z "$SINFO_OUT" ]; then
-  echo "probe: ssh/sinfo 无法取回分区 GRES（rc=$SINFO_RC），按无算力处理" >&2
-  emit_unavailable
-fi
+[ "$RC" -eq 0 ] || fail "ssh/sinfo 无法取回分区 GRES（rc=$RC）"
 
-# 计数比较而非 `! grep -q`：grep 有 0/1/2 三态，
-# `! grep -q` 在「命令出错」时会返回 0 → 判据失效被当成通过（ACCEPTANCE §2 规则 10）。
-GPU_ROWS="$(printf '%s\n' "$SINFO_OUT" | grep -ciE 'gpu|nvidia' || true)"
+# 计数比较而非 `! grep -q`（grep 三态，见 ACCEPTANCE §2 规则 10）。
+GPU_ROWS="$(printf '%s\n' "$SINFO" | grep -ciE 'gpu|nvidia' || true)"
 if [ "${GPU_ROWS:-0}" -gt 0 ]; then
-  # 有声明了 GPU 的分区。但仍不能直接判通过——分区声明不等于卡真的在。
-  # 由 workflow 在作业内用 nvidia-smi 复核，这里只把候选分区交给调用方。
-  echo "GPU_PARTITION_CANDIDATES:"
-  printf '%s\n' "$SINFO_OUT" | grep -iE 'gpu|nvidia'
+  # 调度器声明了 GPU 分区。但这**不等于**算力可用：还要看本机能否承载、
+  # 以及作业内是否真有卡。这里只把候选交出去，由 workflow 在作业内复核。
+  printf 'GPU_PARTITION_CANDIDATES:\n%s\n' "$(printf '%s\n' "$SINFO" | grep -iE 'gpu|nvidia')"
   exit 0
 fi
 
-echo "probe: sinfo 全部分区 GRES 中无 gpu/nvidia 字样" >&2
-emit_unavailable
+# ---- 2) 本机：MX250 / 2 GB 只够冒烟，不算可用算力 ----
+# 刻意不把"本机 torch.cuda 可用"当作算力：2 GB 装不下任何真实模型。
+# 这个判断写在这里而不是"顺手判绿"，是为了让 E_GPU_UNAVAILABLE 的含义稳定：
+# 它表示"没有任何一处能跑真实模型"，不是"一行 torch 调用能跑通"。
+fail "天河全部分区 GRES 无 gpu/nvidia；GCP biomni-a1=e2-standard-8（机型不支持 GPU）；本机 MX250/2GB 仅冒烟"

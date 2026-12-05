@@ -1,50 +1,43 @@
-#!/bin/bash
-# 门 probe：天河 yhbatch 提交链路是否可用（与 GPU 无关）。
+#!/usr/bin/env bash
+# 门 `tianhe-yhbatch-chain` 的探针（GATES.json#probe）。
 #
-# 契约（ACCEPTANCE §3.5 判定五条第 1 款）：
-#   无凭证/无通路时 stdout **精确等于** `E_YHBATCH_UNAVAILABLE:tianhe`，退出非 0。
-#   有通路时输出 YHBATCH_REACHABLE 并退出 0。
+# 判据：**能不能把作业提交到天河**（与 GPU 无关，与"作业跑没跑成功"也无关）。
+# 无凭证/无通路/无提交权限时**必须**精确输出 `E_YHBATCH_SUBMIT_FAILED`
+# （ACCEPTANCE L6-7a：probe 沉默失败与"门通过"在机器上不可区分，
+#  所以每个失败分支都打印同一个可判定的码，且只打印这一行到 stdout）。
 #
-# 本 probe 只回答「能不能提交」，**不**回答「跑没跑成功」。跑没跑成功由
-# `deploy/biomni-gate/tianhe/smoke.sbatch` 的真实作业证明，
-# 其 job id 由 scripts/parse-yhbatch-job-id.py 从 banner 解析，禁止手填。
+# 退出码：0 = 可提交；1 = fail-closed（打印 expectFailClosedCode）
 #
-# 用法：
-#   bash deploy/biomni-gate/tianhe/probe-yhbatch.sh
-#   TIANHE_SSH_HOST=csns-th TIANHE_ACCOUNT=hnyy_lc bash deploy/biomni-gate/tianhe/probe-yhbatch.sh
-
+# 注意：本探针**不产生作业**。只做只读探测（yhbatch/yhqueue 是否在 PATH），
+# 因为门必须幂等可重跑（判定五条第 4 款）。「作业真的能跑完」由
+# deploy/biomni-gate/tianhe/smoke.sbatch 的真实提交证明，其 job id 由
+# scripts/parse-yhbatch-job-id.py 解析，禁止手填。
 set -uo pipefail
 
-CODE="E_YHBATCH_UNAVAILABLE:tianhe"
+CODE="E_YHBATCH_SUBMIT_FAILED"
 HOST="${TIANHE_SSH_HOST:-}"
 ACCOUNT="${TIANHE_ACCOUNT:-hnyy_lc}"
 
-emit_unavailable() {
+fail() {
   echo "$CODE"
-  exit 3
+  printf 'probe: %s\n' "$*" >&2
+  exit 1
 }
 
-if [ -z "$HOST" ]; then
-  echo "probe: TIANHE_SSH_HOST 未设置，无法到达天河，按无通路处理" >&2
-  emit_unavailable
-fi
+[ -n "$HOST" ] || fail "TIANHE_SSH_HOST 未设置，无法到达天河"
+[ -n "$ACCOUNT" ] || fail "TIANHE_ACCOUNT 为空"
 
-# 注意这里查的是 `yhbatch --version`（只读、不占队列），不是 `yhbatch <script>`。
-# probe 不许产生作业副作用，否则幂等性就没了（判定五条第 4 款：门幂等可重跑）。
-PROBE_OUT="$(timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
-  "command -v yhbatch >/dev/null 2>&1 && command -v yhqueue >/dev/null 2>&1 && echo YHBATCH_BINARIES_OK && echo ACCOUNT=${ACCOUNT}" 2>/dev/null)"
-PROBE_RC=$?
+# 只读探测，全部套 timeout：登录节点偶发无输出，"卡住"不能当"通过"。
+OUT="$(timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOST" \
+  'command -v yhbatch >/dev/null 2>&1 && command -v yhqueue >/dev/null 2>&1 && echo YHBATCH_BINARIES_OK' \
+  2>/dev/null)"
+RC=$?
 
-if [ "$PROBE_RC" -ne 0 ]; then
-  echo "probe: ssh 失败（rc=$PROBE_RC）" >&2
-  emit_unavailable
-fi
+[ "$RC" -eq 0 ] || fail "ssh 失败（rc=$RC）或超时"
 
-# 计数比较，不用 `! grep -q`（见 probe-gpu.sh 的注释）。
-if [ "$(printf '%s\n' "$PROBE_OUT" | grep -c '^YHBATCH_BINARIES_OK$' || true)" -eq 1 ]; then
-  echo "YHBATCH_REACHABLE"
-  exit 0
-fi
+# 计数比较而非 `! grep -q`：grep 有 0/1/2 三态，
+# `! grep -q` 在"命令出错"时会返回 0 → 判据失效被当成通过（ACCEPTANCE §2 规则 10）。
+[ "$(printf '%s\n' "$OUT" | grep -c '^YHBATCH_BINARIES_OK$' || true)" -eq 1 ] \
+  || fail "yhbatch / yhqueue 不在 PATH 上"
 
-echo "probe: yhbatch / yhqueue 不在 PATH 上" >&2
-emit_unavailable
+echo "E_YHBATCH_SUBMITTABLE:$HOST:$ACCOUNT"

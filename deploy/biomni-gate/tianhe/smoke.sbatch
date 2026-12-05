@@ -32,14 +32,13 @@ hostname
 
 echo "=== nvidia-smi ==="
 # 三态显式区分：命令缺失 / 命令存在但退出非 0 / 命令成功。
-if ! command -v nvidia-smi >/dev/null 2>&1; then
-  echo "NO_GPU"
+# `nvidia-smi || echo NO_GPU` 是团队约定的字面形态；外面再包一层 command -v，
+# 因为「命令不存在」和「命令存在但报错」是两件事，不能合并成同一个哨兵值。
+# 本机（天河计算节点）两条路径都落到 NO_GPU —— 这是**证据**，不是失败。
+if command -v nvidia-smi >/dev/null 2>&1; then
+  nvidia-smi || echo NO_GPU
 else
-  if nvidia-smi; then
-    echo "GPU_PRESENT"
-  else
-    echo "NO_GPU"
-  fi
+  echo NO_GPU
 fi
 
 echo "=== lspci GPU ==="

@@ -516,6 +516,65 @@ def gate_definitions() -> list[dict]:
             "unblockTicket": None,
             "note": "匿名 REST 403（evidence/synapse-403.txt）；注入 token 后 subtask 可直接复跑",
         },
+        {
+            # 链路门：只证「能提交作业、能取回产物」，**不证**任何 GPU 能力。
+            # 这条已首绿（slurmJobId=7373194），与下方 gpu-capacity 是两件事，
+            # 任何把本条绿当作 GPU 门绿的表述都属于伪造通过。
+            "gateId": "tianhe-yhbatch-chain",
+            "kind": "infrastructure",
+            "forTools": [],
+            "requires": ["TIANHE_ACCOUNT", "YHBATCH_SUBMIT"],
+            "probe": "bash deploy/biomni-gate/tianhe/probe-yhbatch.sh",
+            "expectFailClosedCode": "E_YHBATCH_SUBMIT_FAILED",
+            "expectSuccessSignal": "yhbatch 作业 COMPLETED 且 stdout 含 SMOKE_DONE（GPU 能力另由 gpu-capacity 判）",
+            "gateJob": "tianhe/yhbatch",
+            "evidence": ["slurmJobId", "artifact:smoke-<jobid>.out"],
+            "slurmJobId": "7373194",
+            "returnedArtifact": "smoke-7373194.out",
+            "lastGreenAt": "2026-12-05T17:08:00",
+            "firstGreenPending": False,
+            "owner": OWNER,
+            "unblockTicket": None,
+            "note": ("2026-12-05 首绿：job 7373194 / COMPLETED / ExitCode 0:0 / cn6186 / ft_test，"
+                     "stdout 230B、stderr 0B。对应 smoke.sbatch sha256 "
+                     "7bf738fff4f6ecd2b3a041c8c822619f29e19d592f7d17037506f70ad98bc86c，"
+                     "与仓内 commit 的 blob 一致。作业内打印 NO_GPU / NO_PCI_GPU —— 那是 GPU 证据，"
+                     "不是链路的失败。详见 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md §1.1"),
+        },
+        {
+            # 算力门：问「有没有可用于真实模型计算的 GPU」。2026-12-05 实测三处都没有。
+            # 它不是「待首绿」（那意味着等凭证/等排队），而是 blocked —— 缺的是机器本身。
+            "gateId": "gpu-capacity",
+            "kind": "infrastructure",
+            "forTools": [
+                "toolchain_gpu.chain_uce", "toolchain_gpu.chain_state",
+                "toolchain_gpu.chain_transcriptformer", "toolchain_gpu.chain_esm",
+                "toolchain_gpu.chain_scgpt", "toolchain_gpu.chain_chatnt",
+                "toolchain_gpu.chain_txgnn", "toolchain_gpu.chain_nnunet",
+                "toolchain_gpu.chain_diffdock", "toolchain_gpu.chain_vina",
+            ],
+            "requires": ["GPU_CAPACITY"],
+            "probe": "bash deploy/biomni-gate/tianhe/probe-gpu.sh",
+            "expectFailClosedCode": "E_GPU_UNAVAILABLE",
+            "expectSuccessSignal": "某处执行侧的作业内 nvidia-smi 返回 GPU 且显存足以加载目标权重",
+            "gateJob": "tianhe/yhbatch",
+            "evidence": ["slurmJobId", "artifact:smoke-<jobid>.out"],
+            "slurmJobId": None,
+            "returnedArtifact": None,
+            "lastGreenAt": None,
+            "firstGreenPending": True,
+            "status": "blocked",
+            "reason": ("blocked-by-capacity: tianhe=no-gpu-partition, "
+                       "gcp=e2-standard-8(no gpu), local=MX250-2GB(smoke-only)"),
+            "unblockBy": "GCP n1-standard-8 + 1×T4/L4（需控制台+配额）或外部 GPU 租用",
+            "owner": OWNER,
+            "unblockTicket": None,
+            "note": ("2026-12-05 三处算力实测：天河 10 个分区 GRES 全 (null)、节点 0/320 有 GRES、"
+                     "作业内 nvidia-smi→NO_GPU 且 lspci→NO_PCI_GPU；GCP biomni-a1=e2-standard-8 "
+                     "（机型族不支持 GPU）；本机 MX250/2GB 只够接口冒烟。"
+                     "证据 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md。"
+                     "CPU 冒烟绿不等于本门绿。"),
+        },
     ]
 
 
@@ -567,22 +626,41 @@ def build_gates(lock: dict) -> dict:
     """组装 GATES.json：门 + 当前值 + 红绿（由 lock 的 status 实测投影，不手填）。"""
     gates = gate_definitions()
     assets_by_id = {a["id"]: a for a in lock["assets"]}
+    # 资产门：颜色由 lock 里对应资产的 status 投影。
+    # 非资产门（链路门 / 算力门）不覆盖任何资产，颜色由门自己的实测状态投影 ——
+    # 两者判据不同，所以不能共用一个映射，也不能让非资产门「没有颜色」（那会缺失即 FAIL）。
+    asset_probe_ids = {
+        "assets-vol8-write": [i for i, a in assets_by_id.items() if a["placement"] == "volume"],
+        "gpu-nnunet-weights": ["nnunet"],
+        "assets-cellranger-credential": ["cell_ranger"],
+        "assets-synapse-credential": ["synapse"],
+    }
     for gate in gates:
         # 「当前值」不是门的属性，是本轮实测的观测值；写进 lastObserved 让红绿可判定。
-        probe_ids = {
-            "assets-vol8-write": [i for i, a in assets_by_id.items() if a["placement"] == "volume"],
-            "gpu-nnunet-weights": ["nnunet"],
-            "assets-cellranger-credential": ["cell_ranger"],
-            "assets-synapse-credential": ["synapse"],
-        }[gate["gateId"]]
-        observed = [assets_by_id[i] for i in probe_ids if i in assets_by_id]
+        if gate["gateId"] in asset_probe_ids:
+            probe_ids = asset_probe_ids[gate["gateId"]]
+            observed = [assets_by_id[i] for i in probe_ids if i in assets_by_id]
+            gate["lastObserved"] = {
+                "observedAt": lock["generatedAt"],
+                "assets": probe_ids,
+                "copied": sum(1 for a in observed if a["status"] == "copied"),
+                "blocked": sum(1 for a in observed if a["status"] == "blocked"),
+                "delegated": sum(1 for a in observed if a["status"] == "delegated"),
+                "colour": "green" if observed and all(a["status"] == "copied" for a in observed) else "red",
+            }
+            continue
+        # 非资产门。`status: "blocked"` 一律红（缺的是机器/权限，不是缺证据），
+        # 否则看「是否已首绿 + 有 slurmJobId」。两条都是显式事实，不推断。
+        blocked = gate.get("status") == "blocked"
+        first_green = gate.get("firstGreenPending") is False and bool(gate.get("slurmJobId"))
         gate["lastObserved"] = {
             "observedAt": lock["generatedAt"],
-            "assets": probe_ids,
-            "copied": sum(1 for a in observed if a["status"] == "copied"),
-            "blocked": sum(1 for a in observed if a["status"] == "blocked"),
-            "delegated": sum(1 for a in observed if a["status"] == "delegated"),
-            "colour": "green" if observed and all(a["status"] == "copied" for a in observed) else "red",
+            "assets": [],
+            "copied": 0,
+            "blocked": 0,
+            "delegated": 0,
+            "colour": "red" if blocked or not first_green else "green",
+            "colourBasis": "blocked-status" if blocked else ("first-green" if first_green else "not-first-green"),
         }
     green = [g["gateId"] for g in gates if g["lastObserved"]["colour"] == "green"]
     return {
