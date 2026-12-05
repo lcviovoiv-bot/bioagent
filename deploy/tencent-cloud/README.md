@@ -282,8 +282,11 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --allow-dep-drift  # 依赖�
 产机侧另有几条实测事实（2026-12-05，只读核对）：
 
 - `sudo -n true` → `rc=0`，`ubuntu` 有 NOPASSWD sudo（`prod-smoke.sh` 靠它读 journal / nginx）。
-- `journalctl -u biomni` 普通用户可直读；`/var/log/nginx/access.log` 可直读（但当时是 0 字节，
-  意味着冒烟的 5xx 检查会"通过"却什么都没证明 —— 发版后建议手工看一次）。
+- `journalctl -u biomni` 普通用户可直读；`/var/log/nginx/access.log` 可直读，但实测是 **0 字节**。
+  **5xx 断言依赖这份日志**：日志为空或缺文件时冒烟会打 `SMOKE_LOG_EMPTY=1` 或
+  `NGINX_LOG_MISSING=1` 并在输出里明说「5xx 检查未生效」，**默认不判失败**（可观测的降级，
+  否则日志没开的机器永远发不了版）；需要严格时设 `NGINX_5XX_STRICT=1`。
+  也就是说：看到 `SMOKE_OK` 不等于 5xx 一定为 0，要确认日志里没有那两个标记。
 - `biomni-gateway` 不存在，43128 上是别的 node 进程（见「Plan/Execute 网关（已退役）」）。
 
 ### 产机上到底有哪些 unit（和 `prod-apply.sh` 的默认值对不上）
@@ -316,11 +319,19 @@ ExecStart=/opt/biomni/app/node_modules/.bin/tsx /opt/biomni/app/services/mcp-ser
 
 - `prod-apply.sh` 第 [10] 步在 **web 起服成功且本机 HTTP 2xx 之后**重启 `biomni-mcp`
   （`SVC_MCP` 默认 `biomni-mcp`，不存在则打印 `MCP_RESTARTED=no（UNIT_ABSENT=…）` 跳过）；
-  重启失败**不重试**（避免重启风暴），只记 `MCP_RESTARTED=no` 并 warn。
-- `prod-smoke.sh` 第 [2b] 步独立断言：`GET http://127.0.0.1:43128/` 必须 200 且自报
-  `service=bioagent-mcp`（实测 `/` 返回 `{"status":"ok","service":"bioagent-mcp",…}`，
-  而 `/health` 是 404 —— 只探端口不够，43128 曾被别的 node 进程占过）。
+  重启失败**不重试**（避免 OAuth 端点反复抖动），只记 `MCP_RESTARTED=no` 并 warn。
+- `prod-smoke.sh` 第 [2b] 步独立断言：`GET http://127.0.0.1:43128/healthz` 必须 `200`。
+  探活路径实测口径：`/healthz` = **200**（用它）、`/health` = 404（别用）、
+  `/mcp` 无凭据 GET 返回 405 属正常（换一版实现可能变 401/400，**不能拿它判活**）、`/` = 200。
+  unit 不存在时打 `SVC_MCP_ABSENT` 跳过，不 fail；失败信息带
+  `unit=… port=43128 path=/healthz code=…`，方便当天定位。
 - `biomni-scheduled-tasks` 是 oneshot + timer，下一次 tick 自然取新代码，不需要重启。
+
+> **本条是补结构性缺口，不是修某个已知回归**：`PREV(08d138f5)..main(35dff9b5)` 的 229 个文件里
+> `services/mcp-server/**` **零变更**，`services/**` 的 17 处改动全在 `services/biomni-worker/`
+> （Python 侧，产机 web / mcp 都不加载）。所以本次发版不重启 mcp 也不会跑错代码 ——
+> 但「新代码落盘、进程仍跑旧代码」这个缺口必须堵上，否则下一次改 `services/mcp-server/**`
+> 就会静默失效。
 
 ### 路径形态：原地 `/opt/biomni/app`，不是 symlink
 

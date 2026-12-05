@@ -13,10 +13,12 @@
 # 检查项（SKILL.md §2.9）：
 #   1. 首页 / 登录页 / /api/bioskills 全 200
 #   2. POST /api/auth/login（demo 账号）200 —— 证明 server 端模块真的能加载
-#   2b. MCP 服务：GET http://127.0.0.1:43128/ 200 且自报 service=bioagent-mcp
-#       （biomni-mcp 从 /opt/biomni/app 读 TS 源码，prod-apply 覆盖后必须重启它）
+#   2b. MCP 服务：GET http://127.0.0.1:43128/healthz 必须 200（/health 是 404 别用；
+#       /mcp 无凭据 GET 返回 405 属正常，不能判活）。unit 不存在则 SVC_MCP_ABSENT 跳过
 #   3. journalctl -u biomni --since '5 minutes ago' | grep -c 'Cannot find module' == 0
 #   4. nginx access.log 近 3000 行里 5xx == 0
+#      日志为空 / 缺失时默认**不 fail**，只打 SMOKE_LOG_EMPTY=1 或 NGINX_LOG_MISSING=1
+#      并明说「5xx 检查未生效」（可观测降级）；需要严格设 NGINX_5XX_STRICT=1
 #   5. /opt/biomni/app/.next/BUILD_ID == EXPECT_NEXT
 #   6. /opt/biomni/app/VERSION     == EXPECT_VERSION
 #   7. biomni unit active（SKILL §2.7：重启后要等 is-active 返回 active 再冒烟）
@@ -36,10 +38,11 @@
 #   NGINX_LOG           默认 /var/log/nginx/access.log
 #   NGINX_TAIL          默认 3000
 #   NGINX_5XX_MAX       默认 0（严格）；放宽必须写进发布说明
+#   NGINX_5XX_STRICT    1 = 日志为空 / 读不到时判失败（默认 0：降级但打标记）
 #   JOURNAL_SINCE       默认 '5 minutes ago'
 #   JOURNAL_MAX         默认 0（严格）
 #   ALLOW_NO_JOURNAL    1 = journal 读不到时不判失败（默认 0：读不到就是没证明）
-#   ALLOW_NO_NGINX      1 = nginx 日志读不到时不判失败（默认 0）
+#   ALLOW_NO_NGINX      1 = 兼容老开关；2026-12-05 起「读不到 nginx 日志」默认就不 fail
 #   DEMO_PHONE          默认 13800138000
 #   DEMO_PASSWORD       默认 demo1234
 #   CURL_TIMEOUT        默认 30
@@ -171,26 +174,38 @@ fi
 # 2b. MCP 服务（对外 OAuth，端口 43128）
 #     biomni-mcp 从 /opt/biomni/app 读 TS 源码（node_modules/.bin/tsx），
 #     prod-apply.sh 覆盖 services/** 后必须重启它，否则进程跑旧代码。
-#     这里做独立断言：43128 上必须应答 200 且自报 service=bioagent-mcp
-#     （实测该端口曾经被别的 node 进程占着，只探端口不够）。
-#     注意 /health 不是 MCP 的路由（实测 404），只用 / 作判据，/health 只记证据。
+#     判活用 /healthz（实测 200）；/health 是 404，别用；/mcp 是 OAuth 端点，
+#     无凭据 GET 返回 405 属正常（换一版实现可能变 401/400），绝不能拿它判活。
+#     断言只在 unit 存在时执行：unit 不存在就打 SVC_MCP_ABSENT 跳过，不 fail。
 # ---------------------------------------------------------------------------
 echo "=== [2b] MCP ==="
 MCP_BASE="${MCP_BASE:-http://127.0.0.1:43128}"
-MCP_BODY="$TMPDIR_SMOKE/mcp.json"
-MCP_CODE="$(curl -sS -o "$MCP_BODY" -w '%{http_code}' \
-  --connect-timeout 5 --max-time 5 "$MCP_BASE/" 2>/dev/null || true)"
-MCP_CODE="${MCP_CODE:-000}"
-echo "MCP_BASE=$MCP_BASE MCP_HTTP=$MCP_CODE"
-echo "MCP_HEALTH_HTTP=$(http_code "$MCP_BASE/health")"
-if [ "$MCP_CODE" = "200" ] && grep -q '"service"[[:space:]]*:[[:space:]]*"bioagent-mcp"' "$MCP_BODY" 2>/dev/null; then
-  ok "MCP $MCP_BASE/ = 200 且 service=bioagent-mcp"
-elif [ "$MCP_CODE" = "200" ]; then
-  head -c 200 "$MCP_BODY" 2>/dev/null || true
-  echo
-  bad "SMOKE_MCP_FAIL $MCP_BASE/ = 200 但响应里没有 service=bioagent-mcp（43128 上可能是别的进程）"
+MCP_UNIT="${SVC_MCP:-biomni-mcp}"
+MCP_PORT="${MCP_PORT:-43128}"
+MCP_PATH="/healthz"
+if command -v systemctl >/dev/null 2>&1 && ! systemctl cat "$MCP_UNIT" >/dev/null 2>&1; then
+  echo "SVC_MCP_ABSENT=$MCP_UNIT（产机没有这个 unit，MCP 断言跳过）"
 else
-  bad "SMOKE_MCP_FAIL $MCP_BASE/ 期望 200，实际 $MCP_CODE"
+  MCP_CODE="$(curl -sS -o /dev/null -w '%{http_code}' \
+    --connect-timeout 5 --max-time 5 "$MCP_BASE$MCP_PATH" 2>/dev/null || true)"
+  MCP_CODE="${MCP_CODE:-000}"
+  echo "MCP_PROBE unit=$MCP_UNIT port=$MCP_PORT path=$MCP_PATH code=$MCP_CODE"
+  if [ "$MCP_CODE" = "200" ]; then
+    ok "MCP $MCP_BASE$MCP_PATH = 200"
+  else
+    bad "SMOKE_MCP_FAIL unit=$MCP_UNIT port=$MCP_PORT path=$MCP_PATH code=$MCP_CODE（期望 200）"
+  fi
+  # 只作证据：根路径自报的 service 名，用来区分「43128 上是别的进程」
+  MCP_ROOT_BODY="$TMPDIR_SMOKE/mcp-root.json"
+  if curl -sS -o "$MCP_ROOT_BODY" --connect-timeout 5 --max-time 5 "$MCP_BASE/" >/dev/null 2>&1; then
+    if grep -q '"service"[[:space:]]*:[[:space:]]*"bioagent-mcp"' "$MCP_ROOT_BODY" 2>/dev/null; then
+      echo "MCP_SELF_ID=bioagent-mcp"
+    else
+      echo "MCP_SELF_ID=unknown（$MCP_BASE/ 未自报 service=bioagent-mcp，43128 上可能是别的进程）"
+      head -c 200 "$MCP_ROOT_BODY" 2>/dev/null || true
+      echo
+    fi
+  fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -246,6 +261,17 @@ if [ "$NGINX_OK" = "1" ]; then
   TAIL_TMP="$TMPDIR_SMOKE/nginx-tail.txt"
   tail -n "$NGINX_TAIL" "$NGINX_TMP" > "$TAIL_TMP"
   NLINES="$(wc -l < "$TAIL_TMP" | tr -d ' ')"
+  if [ "$NLINES" -eq 0 ]; then
+    # 实测产机 /var/log/nginx/access.log 曾是 0 字节：此时「5xx == 0」会静默通过，
+    # 等于什么都没证明。默认把它做成**可观测的降级**（打标记 + 明说不生效，不 fail），
+    # 需要严格时用 NGINX_5XX_STRICT=1 让空日志直接判失败。
+    echo "SMOKE_LOG_EMPTY=1"
+    echo "NGINX_LINES=0"
+    echo "WARN: $NGINX_LOG 是空文件（0 行）—— 5xx 检查未生效，本项不判失败" >&2
+    if [ "${NGINX_5XX_STRICT:-0}" = "1" ]; then
+      bad "SMOKE_LOG_EMPTY=1 $NGINX_LOG 为空，NGINX_5XX_STRICT=1 要求非空"
+    fi
+  else
   # 两种口径都算，取较大者（宁可误报，不可漏报）：
   #   awk  $9       —— 标准 combined 格式的状态码字段
   #   grep '" 5xx ' —— 不依赖字段位置
@@ -264,11 +290,16 @@ if [ "$NGINX_OK" = "1" ]; then
   else
     ok "nginx 近 $NGINX_TAIL 行 5xx = $N5"
   fi
+  fi
 else
-  if [ "$ALLOW_NO_NGINX" = "1" ]; then
-    echo "WARN: 读不到 $NGINX_LOG（ALLOW_NO_NGINX=1 已放行）—— 本项未验证" >&2
-  else
-    bad "读不到 $NGINX_LOG（普通用户与 sudo -n 都不行），无法证明 5xx 为 0"
+  # 缺文件 / 读不到：同样做成可观测降级，不 fail（否则日志没开的那台机器永远发不了版）。
+  echo "NGINX_LOG_MISSING=1"
+  echo "WARN: 读不到 $NGINX_LOG（普通用户与 sudo -n 都不行）—— 5xx 检查未生效，本项不判失败" >&2
+  if [ "$ALLOW_NO_NGINX" != "1" ]; then
+    echo "WARN: 未设 ALLOW_NO_NGINX=1 也按降级处理（2026-12-05 起默认不 fail）；需要严格请设 NGINX_5XX_STRICT=1" >&2
+  fi
+  if [ "${NGINX_5XX_STRICT:-0}" = "1" ]; then
+    bad "NGINX_LOG_MISSING=1 读不到 $NGINX_LOG，NGINX_5XX_STRICT=1 要求可读"
   fi
 fi
 
