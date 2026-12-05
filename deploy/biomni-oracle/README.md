@@ -130,7 +130,10 @@ docker run --rm biomni-oracle@<imageDigest> python /opt/oracle/probe.py --json -
 输入"）。但要分清两个 target：
 
 * `final` 层**刻意不 COPY** 这个脚本（见 Dockerfile 里那段说明），所以 final 的
-  `sha256:ea7b0cf6…` 与当前树一一对应，按当前树重建（cache 命中）digest 不变。
+  `sha256:ea7b0cf6…` 与当前树一一对应。构建完当次立刻用 `TARGET=final` 重建过一次：
+  全程 `Using cache`、1 s、digest 不变 —— 这**实测**证明的是"Dockerfile 拆层没有改变 final
+  的层内容"，**不是**"冷重建能得到同一 digest"。build cache 被清空后冷重建仍可能因传递依赖
+  解析漂移得到另一个 digest，那是 `builderMode=transitional` 的已知边界。
 * `baseline` 层**有** `COPY env-evidence.py`，所以 **`baseline` 的 `sha256:eff6cc57…` 是用
   `efc75fb9` 版脚本（= 提交 `e1459ae7` 那一版）构建的，不是当前树；用当前树重建 baseline 会
   得到另一个 digest。**

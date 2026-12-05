@@ -150,7 +150,17 @@
       "build": {
         "generatedIn": "同一次 `TARGET=baseline` 构建（classic builder 按 Dockerfile 文件顺序执行所有前置 stage：base → core → final → full → baseline）",
         "cacheHitRebuildSeconds": 1,
-        "cacheHitRebuildNote": "11:24:36 → 11:24:37 用 `TARGET=final` 重建一次，全程 Using cache，digest 不变 —— 这证明 Dockerfile 拆层之后 final 可复现，不是靠本地残留层凑出来的新结果。"
+        "cacheHitRebuildNote": "11:24:36 → 11:24:37 用 `TARGET=final` 重建一次：全程 `Using cache`、1 s、digest 不变。这条**只证明**拆层之后 final 的指令序列与旧版逐字一致（层内容未变、cache 命中），**不证明**冷重建可复现 —— 恰恰相反：那次本身就是 cache 复用，不是从零装出来的。build cache 被清空（eng-ci 腾盘后 cache=0B）之后冷重建，仍可能因传递依赖解析漂移得到不同 digest，那是 `builderMode=transitional` 的已知边界（传递依赖未钉版，见 blockers）。",
+        "cacheHitRebuildMeasured": {
+          "startedAt": "2026-12-05T11:24:36Z",
+          "finishedAt": "2026-12-05T11:24:37Z",
+          "seconds": 1,
+          "allStepsUsingCache": true,
+          "digestBefore": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+          "digestAfter": "sha256:ea7b0cf68a468dda49329b546e1905656dfebcad83cab85b4f286f036b117d66",
+          "whatItProves": "Dockerfile 拆层（base/core/final/baseline）没有改变 final 的层内容 —— 是实测（日志时间戳 + 全程 Using cache），不是推理。",
+          "whatItDoesNotProve": "冷重建（无 cache）会得到同一 digest。这条**没有**验证过，也不该被读成已验证。"
+        }
       },
       "sizeBytes": 2570000000,
       "sizeHumanOnDisk": "2.57GB",
