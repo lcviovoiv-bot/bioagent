@@ -738,6 +738,64 @@ class LegacyReplayExistenceGateTests(unittest.TestCase):
         self.assertEqual(once["receipts"], twice["receipts"])
         self.assertEqual(once["summary"], twice["summary"])
 
+    # ---- the other claim: `upstreamExecuted` gets its own existence gate ----
+
+    def _upstream_case(self, **overrides) -> dict:
+        case = self._case(
+            parity=None,
+            caseSource="upstream",
+            assertionMode="exact",
+            mirrorIndependent=False,
+            outputSha256=self._HEX,
+            outputValid=True,
+        )
+        case.update(overrides)
+        return case
+
+    def _upstream_payload(self, *cases) -> dict:
+        payload = self._payload(*cases, validated=False)
+        payload["receipts"][0]["upstreamExecuted"] = True
+        return payload
+
+    def test_upstream_executed_without_its_case_is_withdrawn(self):
+        # The recorded `true` has no evidence left: same defect, other axis.
+        payload = recompute.retire(self._upstream_payload())
+        receipt = payload["receipts"][0]
+        self.assertFalse(receipt["upstreamExecuted"])
+        self.assertEqual(receipt["upstreamExecutedReason"], recompute.NO_UPSTREAM_CASE_REASON)
+        self.assertEqual(payload["retiredMissingUpstream"], ["demo.tool"])
+        self.assertEqual(payload["summary"]["upstreamExecuted"], 0)
+
+    def test_upstream_executed_with_its_case_survives(self):
+        # Anti-false-positive control for the upstream half.
+        payload = recompute.retire(self._upstream_payload(self._upstream_case()))
+        receipt = payload["receipts"][0]
+        self.assertTrue(receipt["upstreamExecuted"])
+        self.assertNotIn("upstreamExecutedReason", receipt)
+        self.assertEqual(payload["retiredMissingUpstream"], [])
+        self.assertEqual(payload["summary"]["upstreamExecuted"], 1)
+
+    def test_the_two_gates_are_disjoint(self):
+        # A tool can only ever claim `validated` off a mirror case, so give it one
+        # upstream case and *no* mirror case: the mirror gate must withdraw `validated`
+        # while leaving the upstream run (which that claim never rested on) intact.
+        payload = self._payload(self._upstream_case(), validated=True)
+        payload["receipts"][0]["upstreamExecuted"] = True
+        payload = recompute.retire(payload)
+        receipt = payload["receipts"][0]
+        self.assertFalse(receipt["validated"])
+        self.assertEqual(receipt["validatedReason"], recompute.NO_EXACT_MIRROR_REASON)
+        self.assertTrue(receipt["upstreamExecuted"])  # not dragged down
+        self.assertEqual(payload["retiredMissingUpstream"], [])
+        self.assertEqual(payload["summary"]["validated"], 0)
+        self.assertEqual(payload["summary"]["upstreamExecuted"], 1)
+
+    def test_an_absent_validated_claim_gets_no_reason_stamped(self):
+        # The gate withdraws a claim; it must not invent one. A tool that never claimed
+        # `validated` keeps no validatedReason from this path.
+        payload = recompute.retire(self._upstream_payload(self._upstream_case()))
+        self.assertNotIn("validatedReason", payload["receipts"][0])
+
 
 if __name__ == "__main__":
     unittest.main()

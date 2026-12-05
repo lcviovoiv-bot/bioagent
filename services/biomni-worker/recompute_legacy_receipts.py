@@ -44,8 +44,15 @@ deterministically, with no tool execution and no hand-edited number:
   validated. A tool keeps ``validated`` only while at least one of its cases is
   ``status=pass`` **and** ``parity=exact`` **and** ``mirrorIndependent is True`` (and is
   not an ``upstream``/``mocked`` case); otherwise it is demoted with that same reason
-  string, never a second wording. ``upstreamExecuted`` is left alone: an upstream-direct
-  run was never ``validated`` in the first place, so this gate must not touch it.
+  string, never a second wording.
+* **class 4b — no upstream-direct case at all:** the same reasoning applied to the
+  artifact's *other* claim. ``upstreamExecuted`` says a pinned-upstream run produced a
+  hashed product; if that case was deleted, replaying the recorded ``true`` is the
+  identical defect on the other axis, so it is withdrawn with the authority's own
+  wording (``oracle_support.upstream_executed_evidence`` ->
+  ``"no upstream-direct case with assertionMode=exact"``). The two halves are
+  **disjoint** existence checks: a missing mirror case never withdraws an upstream run,
+  and a missing upstream case never withdraws ``validated``.
 * every remaining tool keeps its recorded verdict but is marked ``verifiable=false``
   because a v2 artifact carries no ``outputSha256`` (re-record makes it verifiable) —
   the documented grandfather, never a silent trust.
@@ -90,6 +97,11 @@ GRANDFATHER_REASON = "legacy-v2 grandfathered from GCP recording (no outputSha25
 #: predicate returns, so the two paths cannot drift into two spellings of one cause:
 #: ``oracle_support.validated_evidence`` -> ``if not mirror: return False, NO_EXACT_...``
 NO_EXACT_MIRROR_REASON = "no executed exact mirror case (upstream-direct is not validated)"
+#: Same class for the other claim this artifact makes. `upstreamExecuted` asserts that a
+#: pinned-upstream run produced a hashed product, so replay must not keep it when that
+#: case is gone. Wording again lifted from the authority
+#: (``oracle_support.upstream_executed_evidence``), not invented here.
+NO_UPSTREAM_CASE_REASON = "no upstream-direct case with assertionMode=exact"
 
 VALIDATED_PREDICATE = {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
@@ -177,6 +189,24 @@ def _has_exact_mirror_case(tool_cases: list[dict]) -> bool:
     )
 
 
+def _has_executed_upstream(tool_cases: list[dict]) -> bool:
+    """True when the tool still holds a passing upstream-direct case.
+
+    The twin of :func:`_has_executed_mirror_case` for the *other* claim this artifact
+    makes. ``upstreamExecuted`` means "the pinned upstream ran here and left a hashed
+    product", so it needs its own evidence to still be present. The two gates are
+    deliberately disjoint: a missing mirror case says nothing about the upstream run
+    (and vice versa), and neither may be used to withdraw the other.
+    """
+    return any(
+        case.get("parity") is None
+        and case.get("status") == "pass"
+        and case.get("caseSource") == "upstream"
+        and case.get("assertionMode", "exact") == "exact"
+        for case in tool_cases
+    )
+
+
 def retire(payload: dict) -> dict:
     """Apply the v2 retirement in place and recompute the summary. Idempotent."""
     cases = payload.get("cases") or []
@@ -193,6 +223,7 @@ def retire(payload: dict) -> dict:
             demoted_cases[tool] = demoted
 
     receipts = payload.get("receipts") or []
+    missing_upstream: list[str] = []
     for receipt in receipts:
         tool = receipt["tool"]
         if tool in reasons:
@@ -257,6 +288,18 @@ def retire(payload: dict) -> dict:
                 )[0],
             )
 
+        # Same existence class, other claim. `upstreamExecuted` asserts a pinned-upstream
+        # run left a hashed product; if that case was removed, replaying the recorded
+        # `true` would be the identical defect the mirror gate fixes — just on the other
+        # axis. Disjoint by design: this fires on a missing *upstream* case only, so a
+        # missing mirror case can never withdraw an upstream run (or the reverse).
+        if receipt.get("upstreamExecuted") and not _has_executed_upstream(
+            by_tool.get(tool, [])
+        ):
+            receipt["upstreamExecuted"] = False
+            receipt["upstreamExecutedReason"] = NO_UPSTREAM_CASE_REASON
+            missing_upstream.append(tool)
+
     summary = payload.setdefault("summary", {})
     summary["validated"] = sum(1 for r in receipts if r.get("validated"))
     summary["validatedVerifiable"] = sum(
@@ -289,10 +332,18 @@ def retire(payload: dict) -> dict:
     summary["retiredErrorOnly"] = sum(
         1 for r in receipts if r.get("validatedReason") == ERROR_ONLY_REASON
     )
+    summary["retiredMissingCase"] = sum(
+        1 for r in receipts if r.get("validatedReason") == NO_EXACT_MIRROR_REASON
+    )
 
     payload["validatedPredicate"] = VALIDATED_PREDICATE
     payload["retiredTools"] = {tool: reasons[tool] for tool in sorted(reasons)}
     payload["retiredCases"] = {tool: demoted_cases[tool] for tool in sorted(demoted_cases)}
+    # Run-local, like `retiredTools`/`retiredCases` above — and it must be, because the
+    # recorder already writes NO_UPSTREAM_CASE_REASON onto every tool that simply has no
+    # upstream case (108 of them today). A reason-string counter would therefore count
+    # those instead of this run's demotions, so the demotions are listed explicitly.
+    payload["retiredMissingUpstream"] = sorted(missing_upstream)
 
     # A schema-v3 recording produced *inside* the image carries outputSha256 on every
     # executed case, so it is no longer a grandfathered legacy file: the

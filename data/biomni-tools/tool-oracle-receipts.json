@@ -82,7 +82,8 @@
     "validatedNote": "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion and a hashed product; it is NOT parity evidence and is never added to validated.",
     "retiredTautologies": 0,
     "retiredPassthrough": 0,
-    "retiredErrorOnly": 0
+    "retiredErrorOnly": 0,
+    "retiredMissingCase": 0
   },
   "extensionSuites": [
     {
@@ -10163,5 +10164,6 @@
   "replay": {
     "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
     "note": "re-recorded inside the pinned oracle image; every validated claim rests on a recorded outputSha256 that can be recomputed from the same digest"
-  }
+  },
+  "retiredMissingUpstream": []
 }
