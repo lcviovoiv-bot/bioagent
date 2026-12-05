@@ -25,6 +25,15 @@
 
 ARG BASE_IMAGE=python:3.11.13-slim-bookworm@sha256:86adf8dbadc3d6e82ee5dd2c74bec2e1c2467cdad47886280501df722372d2e1
 
+# 非 root 用户参数必须声明在**第一个 FROM 之前**的全局作用域，并在每个用到它的 stage
+# 里 `ARG` 重新引入一次。`ARG` 是**按 stage 生效**的：只在 `base` 里声明，`conda` 及之后
+# 的 `COPY --chown=${APP_UID}:${APP_GID}` 会展开成 `--chown=:` →
+# `unable to convert uid/gid chown string to host mapping: no such user:`。
+# 第一版就踩了这个，而且报错发生在 COPY 步，看起来像"文件的错"。
+ARG APP_UID=1000
+ARG APP_GID=1000
+ARG APP_USER=biomni
+
 # =============================================================================
 # B0 base —— python:3.11.13-slim + apt 运行时库 + micromamba（目标 0.30–0.45 GB）
 # =============================================================================
@@ -34,9 +43,10 @@ ARG BASE_IMAGE=python:3.11.13-slim-bookworm@sha256:86adf8dbadc3d6e82ee5dd2c74bec
 FROM ${BASE_IMAGE} AS base
 
 # 非 root 用户：上游 Biomni 的若干工具（snakemake / nextflow 包装）在 root 下会拒绝运行。
-ARG APP_UID=1000
-ARG APP_GID=1000
-ARG APP_USER=biomni
+# 全局 ARG 在这里**重新引入**（见文件头说明），否则本 stage 之后的 COPY --chown 会展开成空。
+ARG APP_UID
+ARG APP_GID
+ARG APP_USER
 
 # 运行时库清单来自 DESIGN §2.1 B0 行：libhdf5 / libgl1 / libgomp1 / libgfortran5 /
 # libxml2 / libbz2 / liblzma / procps / tini / ca-certificates。
@@ -110,59 +120,29 @@ RUN set -eux; \
 # B1 conda —— 235 条 conda pin（目标 2.8–3.6 GB，点估 3.2）
 # =============================================================================
 FROM base AS conda
+# 全局 ARG 在每个 stage 都要重新引入一次（ARG 按 stage 生效，见文件头）。
+ARG APP_UID
+ARG APP_GID
+ARG APP_USER
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # `fixed_env.yml` 是**上游原样整抄**的文件（`tests/biomni-env-parity.test.ts` 逐字节
-# 校验），所以不能为了"只取 conda 段"去手改它。这里在**构建期**切出 conda-only 视图：
-# `dependencies:` 里与 `- pip:` 同缩进（或更浅）的条目保留，深于它的 pip 条目丢掉，
-# 同时把 channels 收敛到 conda 能解的那几个（`bioconda` / `conda-forge`）。
-#
+# 校验），所以不能为了"只取 conda 段"去手改它。切分逻辑放在 `render-env.py` 里，
+# **不能**写成 `RUN python - <<'PY' … PY`：
+#   实测 classic builder（`DOCKER_BUILDKIT=0`）只把 `RUN` 的**第一行**交给 `/bin/sh -c`，
+#   heredoc 正文被丢掉 → `python -` 读空 stdin 正常退出 0 → 下一步才在
+#   `micromamba install -f /tmp/conda-only.yml` 报 "YAML spec file not found"。
+#   那是一个**静默失败**，所以这里的切分必须是文件 + 显式断言。
+COPY --chown=${APP_UID}:${APP_GID} deploy/env-images/render-env.py /opt/biomni/render-env.py
+
 # 不用 `micromamba create --explicit`：`--explicit` 要一份**含 URL 的**清单，而上游
 # 只给了 `name=version` 形态。用 `-f` 走 solver 是当前 pin 集合唯一可执行的路径；
 # DESIGN §2.1 里"`--explicit`（离线 URL 清单）"是**目标态**，需要先由一次成功构建
 # 导出 explicit lock，属于 T03 之后的工作。
 RUN set -eux; \
-    python - <<'PY'
-import re, pathlib
-src = pathlib.Path("/opt/biomni/fixed_env.yml").read_text(encoding="utf-8")
-out, in_dep, pip_indent, channels_done, channels = [], False, -1, False, []
-for raw in src.split("\n"):
-    line = raw.rstrip("\r")
-    if re.fullmatch(r"channels:\s*", line):
-        channels, channels_done, in_dep = [], True, False
-        out.append(line)
-        continue
-    if channels_done and re.fullmatch(r"dependencies:\s*", line):
-        channels_done = False
-    if channels_done and re.match(r"^[ ]+-[ ]+\S", line):
-        channels.append(line.split("-", 1)[1].strip())
-        continue
-    if re.fullmatch(r"dependencies:\s*", line):
-        in_dep, channels_done = True, False
-        out.append(line)
-        continue
-    if in_dep:
-        m = re.match(r"^([ ]+)-[ ]+(.+)$", line)
-        if m:
-            indent, content = len(m.group(1)), m.group(2).strip()
-            if content == "pip:":
-                pip_indent = indent
-                continue
-            if pip_indent >= 0 and indent > pip_indent:
-                continue  # pip 段：B2 处理
-            out.append(line)
-            continue
-        if line and not line.startswith(" "):
-            in_dep = False
-    out.append(line)
-pathlib.Path("/tmp/conda-only.yml").write_text("\n".join(out) + "\n", encoding="utf-8")
-print("channels:", channels)
-print("conda-only deps:", sum(1 for l in out if re.match(r"^[ ]+-[ ]+\S", l)) - len(channels))
-PY
-
-RUN set -eux; \
+    python /opt/biomni/render-env.py conda-only /opt/biomni/fixed_env.yml /tmp/conda-only.yml; \
     micromamba install -y -n base -f /tmp/conda-only.yml; \
     micromamba clean --all --yes
 
@@ -178,6 +158,10 @@ USER ${APP_USER}
 # B2 pysci —— pip 段 477 条 + best-effort extras（目标 ~6.5 GB）
 # =============================================================================
 FROM conda AS pysci
+# 全局 ARG 在每个 stage 都要重新引入一次（ARG 按 stage 生效，见文件头）。
+ARG APP_UID
+ARG APP_GID
+ARG APP_USER
 
 USER root
 
@@ -187,45 +171,15 @@ USER root
 # `image.lock.json#environment.install.extras` 与 `pipFreezeSha256` 记录，不靠日志。
 ARG EXTRAS=""
 
-# 必装段：从 fixed_env.yml 的 pip 子块抽出全部 `pkg==ver`。
-# **两条有意不装**（同模块文件冲突对，DESIGN §2.3 / §11.3）：
-#   opencv-python（保留 opencv-python-headless） / rdkit-pypi（保留 rdkit）
-# 排除后 479 − 2 = 477，加 235 conda = 712 —— 这就是 `L5-4b` 断言的那个 712。
-RUN set -eux; \
-    python - <<'PY'
-import re, pathlib
-EXCLUDE = {"opencv-python", "rdkit-pypi"}
-src = pathlib.Path("/opt/biomni/fixed_env.yml").read_text(encoding="utf-8")
-pins, in_dep, pip_indent = [], False, -1
-for raw in src.split("\n"):
-    line = raw.rstrip("\r")
-    if re.fullmatch(r"dependencies:\s*", line):
-        in_dep = True
-        continue
-    if in_dep:
-        m = re.match(r"^([ ]+)-[ ]+(.+)$", line)
-        if m:
-            indent, content = len(m.group(1)), m.group(2).strip()
-            if content == "pip:":
-                pip_indent = indent
-                continue
-            if pip_indent >= 0 and indent > pip_indent:
-                name = re.split(r"[=<>!~\[; ]", content, 1)[0].strip()
-                if name in EXCLUDE:
-                    print("excluded (same-module conflict):", content)
-                    continue
-                pins.append(content)
-            continue
-        if line and not line.startswith(" "):
-            in_dep = False
-pathlib.Path("/tmp/pip-required.txt").write_text("\n".join(pins) + "\n", encoding="utf-8")
-print("pip required entries:", len(pins))
-assert len(pins) == 477, f"expected 477 pip entries after 2 exclusions, got {len(pins)}"
-PY
-
-# `--no-build-isolation` 不给：上游若干包（rdkit / simpleitk）没有 cp311 wheel 时
+# 必装段：从 fixed_env.yml 的 pip 子块抽出全部条目，**排除 2 个同模块文件冲突对**
+# （DESIGN §2.3 / §11.3）：opencv-python（保留 opencv-python-headless）/
+# rdkit-pypi（保留 rdkit）。排除后 479 − 2 = 477，加 235 conda = 712 ——
+# 这就是 `L5-4b` 断言的那个 712。切分逻辑与原因见 render-env.py 模块注释。
+#
+# `--no-build-isolation` 不给：上游若干包（rdkit-pypi / simpleitk）没有 cp311 wheel 时
 # 需要联网取 build 依赖，隔离环境反而是好事。
 RUN set -eux; \
+    python /opt/biomni/render-env.py pip-required /opt/biomni/fixed_env.yml /tmp/pip-required.txt; \
     python -m pip install --upgrade pip setuptools wheel; \
     python -m pip install -r /tmp/pip-required.txt
 
@@ -248,6 +202,10 @@ USER ${APP_USER}
 # B3 r —— R 4.4+ 与 r_packages.yml（目标 3.2 GB）
 # =============================================================================
 FROM pysci AS r
+# 全局 ARG 在每个 stage 都要重新引入一次（ARG 按 stage 生效，见文件头）。
+ARG APP_UID
+ARG APP_GID
+ARG APP_USER
 
 USER root
 
@@ -287,6 +245,10 @@ USER ${APP_USER}
 # B4 final —— CLI 工具 + 冒烟 + 可复现性元数据（目标 0.35 GB）
 # =============================================================================
 FROM r AS final
+# 全局 ARG 在每个 stage 都要重新引入一次（ARG 按 stage 生效，见文件头）。
+ARG APP_UID
+ARG APP_GID
+ARG APP_USER
 
 USER root
 
@@ -302,73 +264,48 @@ RUN set -eux; \
       echo "WARNING: some CLI tools failed to install (recorded in image.lock.json#smoke)" >&2; \
     fi
 
-# 冒烟层：DESIGN §11 `smoke` 的每个键都在这里产出真实值。缺一个键就不算通过。
-RUN set -eux; \
-    mkdir -p /opt/biomni/manifest; \
-    python -c 'import sys; print(sys.version.split()[0])' > /opt/biomni/manifest/pythonVersion.txt; \
-    python -m pip freeze | sort > /opt/biomni/manifest/pip-freeze.txt; \
-    micromamba list -n base --json > /opt/biomni/manifest/micromamba-list.json; \
-    R --version | head -1 | sed -E 's/^R version ([0-9]+\.[0-9]+\.[0-9]+).*/\1/' > /opt/biomni/manifest/rVersion.txt; \
-    (blastn -version 2>/dev/null | head -1 | awk '{print $2}') > /opt/biomni/manifest/blastn.txt || true; \
-    python -m pip freeze | wc -l > /opt/biomni/manifest/pipPackageCount.txt; \
-    python - <<'PY'
-import hashlib, json, pathlib
-man = pathlib.Path("/opt/biomni/manifest")
-
-def sha(p):
-    return hashlib.sha256(p.read_bytes()).hexdigest()
-
-pip_freeze = man / "pip-freeze.txt"
-# pipFreezeSha256 的定义（DESIGN §4.5）：**排序后的** name==version 列表的 sha256。
-pip_freeze.write_text("\n".join(sorted(pip_freeze.read_text(encoding="utf-8").splitlines())) + "\n",
-                      encoding="utf-8")
-summary = {
-    "pythonVersion": (man / "pythonVersion.txt").read_text().strip(),
-    "rVersion": (man / "rVersion.txt").read_text().strip(),
-    "blastn": (man / "blastn.txt").read_text().strip() or None,
-    "pipPackageCount": int((man / "pipPackageCount.txt").read_text().strip()),
-    "pipFreezeSha256": sha(pip_freeze),
-    "micromambaListSha256": sha(man / "micromamba-list.json"),
-    # 负向断言必须"命名缺席"：哨兵字面量 "cpu"。不许用 null（DESIGN §11 smoke 注释）。
-    "cuda": "cpu",
-}
-import os
-if not os.environ.get("NVIDIA_VISIBLE_DEVICES"):
-    summary["cuda"] = "cpu"
-(man / "smoke.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-print(json.dumps(summary, indent=2))
-PY
-
-# 构建期元数据（**不含** python 版本 —— 那是 `environment.python` 的事，
-# DESIGN §4.4 / §4.5 明令 `recordedBy` 不写 python）。
+# 冒烟层：DESIGN §11 `smoke` 的每个键都在这里产出**真实值**（不是估算、不是占位）。
+# 形状约束见 render-env.py:write_manifest 的 docstring：cuda 用哨兵 "cpu" 而非 null，
+# recordedBy 不写 python。缺一个键就不算通过。
 ARG BUILD_WORKFLOW_RUN_ID=""
 ARG BUILD_HOST=""
 ARG BUILD_DOCKER=""
-RUN set -eux; \
-    python -c 'import json,os,sys; \
-json.dump({"host": os.environ.get("BUILD_HOST") or None, \
-           "docker": os.environ.get("BUILD_DOCKER") or None, \
-           "workflow_run_id": os.environ.get("BUILD_WORKFLOW_RUN_ID") or None}, \
-          open("/opt/biomni/manifest/recordedBy.json","w"), indent=2)' \
-      BUILD_HOST="${BUILD_HOST}" BUILD_DOCKER="${BUILD_DOCKER}" BUILD_WORKFLOW_RUN_ID="${BUILD_WORKFLOW_RUN_ID}" || true
+ENV BUILD_WORKFLOW_RUN_ID=${BUILD_WORKFLOW_RUN_ID} \
+    BUILD_HOST=${BUILD_HOST} \
+    BUILD_DOCKER=${BUILD_DOCKER}
 
-# OCI labels：让 `docker inspect` 也能读到 digest 之外的构建事实。
+RUN set -eux; \
+    python /opt/biomni/render-env.py manifest /opt/biomni/manifest; \
+    python -c 'import json; d = json.load(open("/opt/biomni/manifest/smoke.json")); \
+assert d["pythonVersion"] == "3.11.13", d; \
+assert d["cuda"] == "cpu", d; \
+assert len(d["pipFreezeSha256"]) == 64, d; \
+assert len(d["micromambaListSha256"]) == 64, d; \
+print("smoke shape ok")'
+
+# `cuda` 用的是"命名缺席"的哨兵 `"cpu"`，从构建参数覆盖也走同一个枚举，方便将来出 GPU 变体。
+ARG CUDA_SENTINEL="cpu"
 LABEL org.opencontainers.image.title="biomni/env-biomni" \
       org.opencontainers.image.description="Biomni 上游 fixed_env.yml 的复刻环境（python 3.11.13 + 235 conda + 477 pip + R 4.4）" \
       org.opencontainers.image.source="https://github.com/snap-stanford/Biomni" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.biomni.env.python="3.11.13" \
       org.biomni.env.builderMode="transitional" \
+      org.biomni.env.cuda="${CUDA_SENTINEL}" \
       org.biomni.env.baseDigest="sha256:86adf8dbadc3d6e82ee5dd2c74bec2e1c2467cdad47886280501df722372d2e1"
+
+# 最终冒烟：这一层必须过，否则镜像不许打 tag。
+# **必须在 `USER ${APP_USER}` 之前跑** —— `/opt/biomni/manifest` 是 root 建的，
+# 降权后写不进去。第一版把这段放在 `USER` 之后，会得到 `Permission denied`，
+# 而且因为 `set -eux` 在子 shell 里，症状是"构建成功但缺 importsOk.txt"。
+RUN set -eux; \
+    python -c 'import sys; assert sys.version.split()[0] == "3.11.13", sys.version'; \
+    python -c 'import numpy, pandas, scipy, biopython; print("importsOk")'; \
+    chown -R "${APP_UID}:${APP_GID}" /opt/biomni; \
+    cat /opt/biomni/manifest/smoke.json
 
 USER ${APP_USER}
 WORKDIR /home/${APP_USER}
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["python", "-c", "import sys; print(sys.version)"]
-
-# 最终冒烟：这一层必须过，否则镜像不许打 tag。
-RUN set -eux; \
-    python -c 'import sys; assert sys.version.split()[0] == "3.11.13", sys.version'; \
-    python -c 'import numpy, pandas, scipy, biopython; print("importsOk")' > /opt/biomni/manifest/importsOk.txt; \
-    cat /opt/biomni/manifest/smoke.json

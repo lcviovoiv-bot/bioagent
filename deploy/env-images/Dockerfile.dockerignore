@@ -19,3 +19,6 @@ deploy/biomni-env/*
 !deploy/biomni-env/install_r_packages.R
 !deploy/biomni-env/setup.sh
 !deploy/biomni-env/new_software_v008.sh
+!deploy/env-images/
+deploy/env-images/*
+!deploy/env-images/render-env.py

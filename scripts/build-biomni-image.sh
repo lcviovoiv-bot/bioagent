@@ -174,6 +174,14 @@ free_gb_at() {
   df -Pk "${path}" 2>/dev/null | awk 'NR==2 { printf "%d", int($4/1048576) }'
 }
 
+# 同一件事的**字节**版本。`image.lock.json#diskFreeAtBuild` 记字节：
+# DESIGN §11 的示例值是 `20600000000`（字节），而 `df -BG` 只给整数 GB —— 先取 GB
+# 再乘回去会引入 1 GB 量级的误差，所以这里直接换算 KB→B。
+free_bytes_at() {
+  local path="$1"
+  df -Pk "${path}" 2>/dev/null | awk 'NR==2 { printf "%.0f", $4 * 1024 }'
+}
+
 # §5.2 公式：NEED_KB = ceil(1.3×U) + ceil(2.0×C) + ceil(1.2×K) + 2_000_000，单位 GB。
 # 用 python 是为了拿到和 DESIGN 里那段 bash 片段**完全一致**的取整行为。
 need_gb() {
@@ -265,6 +273,8 @@ if [ ! -d "${root}" ]; then
 fi
 free_gb="$(free_gb_at "${root}")"
 free_gb="${free_gb:-0}"
+free_bytes="$(free_bytes_at "${root}")"
+free_bytes="${free_bytes:-0}"
 single_need="$(stage_need_gb "${target}")"
 retained="$(retained_gb_before "${target}")"
 # 冷构建整条链的峰值 = 已落盘层 + 本层增量。这个数是**警示口径**（DESIGN §5.2
@@ -504,11 +514,12 @@ payload="$(cat <<JSON
   "layerTotal": ${layer_total_json},
   "extras": ${extras_json},
   "buildCmd": "${build_cmd_desc}",
-  "diskFreeAtBuild": ${free_gb},
+  "diskFreeAtBuild": ${free_bytes},
   "dockerRoot": "${root}",
   "preflight": {
     "needGB": ${need_for_gate},
     "freeGB": ${free_gb},
+    "freeBytes": ${free_bytes},
     "basis": "${gate_basis}"
   },
   "smoke": ${smoke_json},
