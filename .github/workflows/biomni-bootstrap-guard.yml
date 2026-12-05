@@ -85,20 +85,23 @@ jobs:
         run: |
           set -euo pipefail
           req=services/biomni-worker/requirements-parity-science.txt
-          awk '/^# --- best-effort/{exit} {print}' "$req" > /tmp/req-required.txt
+          # 写 $RUNNER_TEMP 而不是 /tmp：本机三台 runner 是不同 Unix 账号，共用 /tmp 时
+          # 会撞上别人留下的同名文件，报 `/tmp/req-required.txt: Permission denied`
+          # （#837 首轮 guard 就是这么红的）。biomni-oracle-receipts.yml 已同因改过。
+          awk '/^# --- best-effort/{exit} {print}' "$req" > "$RUNNER_TEMP/req-required.txt"
           awk 'f && /^# --- end best-effort/{f=0} f {print} /^# --- best-effort/{f=1}' "$req" \
-            | grep -v '^#' | grep -v '^$' > /tmp/req-besteffort.txt
-          echo '--- required ---'; cat /tmp/req-required.txt | grep -v '^#' | grep -v '^$'
-          echo '--- best-effort ---'; cat /tmp/req-besteffort.txt
+            | grep -v '^#' | grep -v '^$' > "$RUNNER_TEMP/req-besteffort.txt"
+          echo '--- required ---'; cat "$RUNNER_TEMP/req-required.txt" | grep -v '^#' | grep -v '^$'
+          echo '--- best-effort ---'; cat "$RUNNER_TEMP/req-besteffort.txt"
 
       # 必装段：缺任何一个，编造检测就失去对照组（裸解释器无法区分编造与属实）。
       - name: Install pinned science stack (required)
-        run: python -m pip install --disable-pip-version-check -r /tmp/req-required.txt
+        run: python -m pip install --disable-pip-version-check -r "$RUNNER_TEMP/req-required.txt"
 
       # best-effort 段（当前只有 rdkit）：Linux 上可能没有轮子，装不上不影响守卫结论。
       - name: Install best-effort extras (allowed to fail)
         continue-on-error: true
-        run: python -m pip install --disable-pip-version-check -r /tmp/req-besteffort.txt
+        run: python -m pip install --disable-pip-version-check -r "$RUNNER_TEMP/req-besteffort.txt"
 
       - name: Show interpreter fingerprint
         run: |
