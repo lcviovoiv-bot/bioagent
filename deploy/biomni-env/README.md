@@ -1,5 +1,10 @@
 # biomni-env — 上游 Biomni 环境层整抄（全量，不再"部分重写"）
 
+> **本目录只是环境定义入库，不含镜像构建证据，未接入任何 docker-compose / Dockerfile。**
+> 没有在这里构建过镜像，也没有验证过"能一次构建成功"。
+> 体量参考：`fixed_env.yml` 约 **13 GB**；`setup.sh` 上游自述 **> 10 小时、≥ 30 GB**。
+> "文件与上游逐字节一致" **不等于** "镜像可用"——这两件事是分开的。
+
 本目录是 `snap-stanford/Biomni` 仓库 `biomni_env/` 的**文件级原样搬运**。里面每一个
 `*.yml` / `*.json` / `*.sh` / `*.R` 都是上游文件逐字节复制，**没有任何改写、没有做过
 "等价重排"、没有把精确 pin 换成版本范围**。
@@ -25,11 +30,26 @@ sha256sum -c SHA256SUMS
 （因为文件是 `cp` 复制的，不是生成的）。`tests/biomni-env-parity.test.ts` 会同时断言
 "新目录哈希 == SHA256SUMS" 与 "新目录内容 == 上游内容"，任何一侧漂移都会红。
 
+跑这个测试：
+
+```bash
+node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts \
+  --test --test-concurrency=1 tests/biomni-env-parity.test.ts
+# 期望：29 pass / 0 fail / 6 suites
+```
+
+> ⚠️ **tsx 转换缓存陷阱**：改过这个测试文件后，若看见
+> `ERROR: Invalid assignment target`（例如 `biomni-env-parity.test.ts:337:33`），
+> 但源码那一行明明正常，**先清 tsx 缓存再跑**，不要去改代码：
+> `rm -rf /tmp/tsx-$USER`（Linux/macOS）或 `rd /s /q %TEMP%\tsx-*`（Windows）。
+> 根因是 tsx 的磁盘转换缓存键没有随文件内容失效，`--test` 的子进程加载到了改之前的
+> 旧转换结果。自检：不走 `--test`（直接 `tsx tests/biomni-env-parity.test.ts`）通常能过。
+
 ## 文件清单与角色
 
 | 文件 | 上游角色 | 说明 |
 | --- | --- | --- |
-| `fixed_env.yml` | 精确 pin 的 conda 环境 | `name: biomni_e1`，channels = `bioconda` / `conda-forge` / `defaults`（顺序保留）。**711 条精确 pin**（235 条 conda `pkg=ver` + 476 条 pip `pkg==ver`），依赖行合计 718（含 3 条 channel、1 条 `pip:`、3 条有意不锁版本的 pip 包 `aiobotocore` / `boto3` / `botocore`）。上游口径"不含 R 与 CLI 工具的瘦身版"，约 13 GB |
+| `fixed_env.yml` | 精确 pin 的 conda 环境（**瘦身版**） | `name: biomni_e1`，channels = `bioconda` / `conda-forge` / `defaults`（**顺序必须保留**，conda solver 的优先级就是 channels 顺序，重排会解出不同 build）。**714 个包 / 711 条精确 pin**：conda 段 235 包全部 `pkg=ver` 精确 pin（235/235，无范围）；pip 段 479 包，其中 476 条 `pkg==ver`，3 条**有意不钉**（`aiobotocore` / `boto3` / `botocore` —— boto 三件套互相约束版本，锁死任一个都解不出可用组合）。约 13 GB。**不含 R，也不含 `install_cli_tools.sh` 那 7 个自建二进制** —— 见下方「分层」 |
 | `environment.yml` | 基础 agent 环境 | python 3.11 + langchain / langgraph 0.3.18 等 |
 | `bio_env.yml` | 生物信息工具层 | blast / samtools / bowtie2 / bwa / bedtools / fastqc / trimmomatic / mafft / gseapy / mageck / plannotate + 一批 pip 包 |
 | `bio_env_py310.yml` | Python 3.10 兼容环境 | `cnvkit` 等只支持 py3.10 的工具（copy number 分析用） |
@@ -39,6 +59,37 @@ sha256sum -c SHA256SUMS
 | `install_cli_tools.sh` | CLI 安装器 | 按 `cli_tools_config.json` 下载并放置二进制 |
 | `install_r_packages.R` | R 包安装器 | 读 `r_packages.yml` 的包清单 |
 | `new_software_v008.sh` | 增量补包脚本 | 上游版本化增量入口，保留以维持 `setup.sh` 引用链完整 |
+
+## 分层：建一个 env **≠** 齐了（运维必读）
+
+上游 README 把 `fixed_env.yml` 描述为 *"a reduced conda environment without R or CLI tools"*
+（约 13 GB）。**这句话的边界必须被理解对**，否则运维会以为 `conda env create -f fixed_env.yml`
+建完就什么都齐了：
+
+```
+setup.sh  ──>  >10 小时 / ≥30 GB   （全量 E1）
+  ├── environment.yml       基础 agent（python 3.11 + langchain/langgraph）+ pip 包
+  ├── bio_env.yml           生物信息工具层（blast/samtools/bwa/bowtie2/… + 一批 pip）
+  ├── r_packages.yml   +  install_r_packages.R       ← R 只从这里来
+  └── cli_tools_config.json + install_cli_tools.sh   ← 7 个 CLI 二进制只从这里来
+
+fixed_env.yml  ──>  ~13 GB          （瘦身版：把上面 python + bio 部分折叠成 714 条精确 pin）
+                                     ⊂ setup.sh 的软件集合，但**不含 R、不含 7 个 CLI 二进制**
+```
+
+| 你要的东西 | `fixed_env.yml` 够不够 | 必须走哪条路 |
+| --- | --- | --- |
+| Python 3.11 + 711 条精确 pin 的科学计算栈 | ✅ 够 | `conda env create -f fixed_env.yml` |
+| **R / `r-essentials` / `r-base>=4.4`** | ❌ 完全没有（`r-*` 包 0 条） | `r_packages.yml` + `install_r_packages.R`（或直接跑 `setup.sh`） |
+| **PLINK 2.0 / IQ-TREE / GCTA / FastTree / MUSCLE / HOMER** | ❌ 完全没有 | `cli_tools_config.json` + `install_cli_tools.sh`（或直接跑 `setup.sh`） |
+| **BWA** | ⚠️ 只有 conda 版 `bwa=0.7.19` | 若要 `install_cli_tools.sh` 那份**源码 build** 的 bwa，仍需跑该脚本 |
+
+最后一行是最容易误述的一条：上游说的 "without CLI tools" 指的是 `cli_tools_config.json`
+里那 **7 个自建二进制**，而 conda 生态的 `bwa=0.7.19` / `blast=2.16.0` / `samtools=1.22.1`
+**是**钉在 `fixed_env.yml` 里的。所以准确说法是「`fixed_env.yml` 里没有那 7 个自建 CLI」，
+而不是「`fixed_env.yml` 里没有 bwa」。这个区别已由
+`tests/biomni-env-parity.test.ts` 的 `fixed_env.yml is the REDUCED env` 一组断言锁住，
+防止文档说过头。
 
 ## 构建（不要在本仓库里跑，只在目标构建机上跑）
 
@@ -51,7 +102,7 @@ conda env create -f environment.yml
 # (b) 全量 E1（>10 小时，≥30 GB）
 bash setup.sh
 
-# (c) 精确 pin 的瘦身版（无 R、无 CLI，约 13 GB）
+# (c) 精确 pin 的瘦身版（714 包 / 711 pin，约 13 GB）—— 注意：不含 R，也不含 7 个自建 CLI
 conda env create -f fixed_env.yml
 
 # (d) Python 3.10 copy-number 兼容环境
