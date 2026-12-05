@@ -143,7 +143,7 @@ jobs:
       - name: npm ci
         run: |
           set -euo pipefail
-          log=/tmp/npm-ci.log
+          log="$RUNNER_TEMP/npm-ci.log"
           if npm ci --no-audit --no-fund 2>&1 | tee "$log"; then
             echo "npm ci 成功"
           else
@@ -183,7 +183,7 @@ jobs:
       - name: 断言 MANIFEST 口径（total / kernel.r 撤回声明 / evidence_conflict / 四数）
         run: |
           set -euo pipefail
-          cat > /tmp/parity-assert.mjs <<'NODE'
+          cat > "$RUNNER_TEMP/parity-assert.mjs" <<'NODE'
           import { readFileSync } from 'node:fs';
           const stamp = process.env.STAMP;
           // 这里刻意不用 createRequire(import.meta.url) + 相对路径：那会按脚本自身
@@ -261,7 +261,7 @@ jobs:
           }
           console.log('ALL MANIFEST CHECKS PASSED');
           NODE
-          node /tmp/parity-assert.mjs
+          node "$RUNNER_TEMP/parity-assert.mjs"
 
       # --b 必须显式传：audit 的默认值是硬编码的 MANIFEST-20261110.json（parity-ledger-audit.mjs:34），
       # 换了 as_of 却漏传的话，audit 会"绿着"审一份没有被重算的旧清单。
@@ -270,12 +270,12 @@ jobs:
       - name: parity:audit（11 条断言 + 末行 ALL CHECKS PASSED）
         run: |
           set -euo pipefail
-          log=/tmp/audit.log
+          log="$RUNNER_TEMP/audit.log"
           npm run parity:audit -- \
             --a docs/biomni-parity/MANIFEST-20261105.json \
             --b "docs/biomni-parity/MANIFEST-$STAMP.json" \
             --base docs/biomni-parity/MANIFEST-20261109.json \
-            --json /tmp/audit.json 2>&1 | tee "$log"
+            --json "$RUNNER_TEMP/audit.json" 2>&1 | tee "$log"
           if ! grep -q 'ALL CHECKS PASSED' "$log"; then
             echo "::error::audit 退出码是 0 但没打印 ALL CHECKS PASSED —— 不要放过这种不一致"
             exit 1
@@ -326,8 +326,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p parity-artifacts
-          cp /tmp/audit.json parity-artifacts/audit.json
-          cp /tmp/audit.log parity-artifacts/audit.log
+          cp "$RUNNER_TEMP/audit.json" parity-artifacts/audit.json
+          cp "$RUNNER_TEMP/audit.log" parity-artifacts/audit.log
           node > parity-artifacts/summary.txt <<'NODE'
           const { execSync } = require('node:child_process');
           const fs = require('node:fs');
@@ -341,7 +341,7 @@ jobs:
             unverified: bs.unverified || 0,
             na: bs['n/a'] || 0,
           };
-          const auditLog = fs.readFileSync('/tmp/audit.log', 'utf8').trimEnd().split('\n');
+          const auditLog = fs.readFileSync(process.env.RUNNER_TEMP + '/audit.log', 'utf8').trimEnd().split('\n');
           console.log('parity ledger regeneration summary');
           console.log('==================================');
           console.log('generated_at_utc   : ' + new Date().toISOString());
