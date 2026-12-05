@@ -20,11 +20,12 @@
     "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.36",
     "image": "biomni-oracle:baseline-20261205-44cf1793",
     "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
+    "imageIdFallback": false,
     "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-    "recordedAt": "2026-12-05T13:33:43+00:00"
+    "recordedAt": "2026-12-05T14:12:19+00:00"
   },
   "sourceHashes": {
-    "offlineToolsSha256": "de39740daa7935f4d13a3fcfef935e11ef7de57aa144265e0a42bac2dd043a57",
+    "offlineToolsSha256": "0dce9d4a86b6c4e2f7445c2fb9b3076f5cbb64c566615d2f519ac3858cf54344",
     "upstreamModules": {
       "biochemistry": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018",
       "bioengineering": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
@@ -54,15 +55,16 @@
     "cases": 158,
     "tools": 146,
     "runnable": 140,
-    "validated": 37,
-    "validatedVerifiable": 37,
+    "validated": 27,
+    "validatedVerifiable": 27,
     "validatedMirrorParity": 27,
-    "validatedUpstreamDirect": 10,
+    "upstreamExecuted": 10,
+    "validatedPlusUpstreamExecuted": 37,
     "skipped": 0,
     "failed": 6,
     "modulesCovered": 22,
     "extensionSuites": 3,
-    "extensionTestsRun": 68,
+    "extensionTestsRun": 71,
     "parityExactBySource": {
       "mirror-parity": 47,
       "upstream-direct": 20
@@ -77,7 +79,7 @@
       "mocked": 17,
       "upstream": 75
     },
-    "validatedNote": "validated = validatedMirrorParity + validatedUpstreamDirect. Mirror parity is two-implementation agreement; upstream-direct proves the pinned upstream can produce the artefact, NOT that a local implementation matches upstream (there is none).",
+    "validatedNote": "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion and a hashed product; it is NOT parity evidence and is never added to validated.",
     "retiredTautologies": 0,
     "retiredPassthrough": 0,
     "retiredErrorOnly": 0
@@ -86,7 +88,7 @@
     {
       "testFile": "services/biomni-worker/test_oracle_assertion_contract.py",
       "suiteKind": "assertion_contract",
-      "testsRun": 47,
+      "testsRun": 50,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
@@ -131,7 +133,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -167,18 +174,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "6c5e216d6c2f5a7b22674036bc4f34cdbf8da001ad24d4bfd98b643e686de0b2",
       "outputBytes": 692,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
     },
@@ -203,17 +215,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "offline mirror is matrix_coverage=partial",
+      "validatedReason": "not an executed pass",
       "outputSha256": "400bb67fca2ca78771b97c32885d5e259d9102ad611772a5ffbb24bda76b0389",
       "outputBytes": 855,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -241,17 +258,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -275,7 +297,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -313,17 +340,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -351,17 +383,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -389,17 +426,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -427,17 +469,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -465,17 +512,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -500,7 +552,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -536,18 +593,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "33b2728c7cf94fd8fb4bdac32fcef65c2a41854f24d52384a3660a1305a6303d",
       "outputBytes": 496,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
     },
@@ -574,17 +636,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -612,17 +679,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -650,17 +722,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -688,17 +765,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -726,17 +808,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -764,17 +851,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -802,17 +894,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -840,17 +937,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -878,17 +980,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -916,17 +1023,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -954,17 +1066,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127"
@@ -992,17 +1109,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127"
@@ -1030,17 +1152,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36"
@@ -1068,17 +1195,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36"
@@ -1106,17 +1238,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
@@ -1140,11 +1277,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1176,18 +1318,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "61fe23ae45f3123385423c89b85c38ed1425f64d58389b5d1916f9f6302173ae",
       "outputBytes": 517,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
     },
@@ -1210,11 +1357,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "not a passing tool",
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1244,11 +1396,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1280,11 +1437,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1316,11 +1478,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1352,11 +1519,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1388,11 +1560,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1424,11 +1601,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1460,11 +1642,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1496,11 +1683,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1532,11 +1724,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1568,11 +1765,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1604,11 +1806,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -1642,17 +1849,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1680,17 +1892,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1718,17 +1935,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1756,17 +1978,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1794,17 +2021,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1832,17 +2064,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -1870,17 +2107,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1908,17 +2150,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1946,17 +2193,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -1984,17 +2236,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -2022,17 +2279,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -2060,17 +2322,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -2096,11 +2363,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2134,17 +2406,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -2172,17 +2449,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -2207,7 +2489,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -2241,7 +2528,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -2277,7 +2569,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -2315,17 +2612,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2351,17 +2653,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": "4f81fb433c3965d01d2b96f1b201abdcdeed9f7ae0ed23c148d3578681f0886f",
       "outputBytes": 758,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2387,17 +2694,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": "2380a5b98b94f3b162fe0479e746b81ea39e19320a83cdeca0409dade9f76a6e",
       "outputBytes": 479,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2425,17 +2737,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2461,18 +2778,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "0f6261c87af61343d84cea416f4af9c90f97954b037793e778d561b2e9ec2720",
       "outputBytes": 1084,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
     },
@@ -2499,17 +2821,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2535,17 +2862,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "offline mirror is matrix_coverage=partial",
+      "validatedReason": "not an executed pass",
       "outputSha256": "2240434470243be122c8c64693c8b58c68aeb2b4db4f98cce36e154e0de002b4",
       "outputBytes": 1234,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -2569,11 +2901,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2603,11 +2940,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2639,11 +2981,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2675,11 +3022,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2711,11 +3063,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2747,11 +3104,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2783,11 +3145,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2819,11 +3186,16 @@
       "caseSources": [
         "mocked"
       ],
+      "executionModes": [
+        "mocked-http"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "mocked_http_contract",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2853,7 +3225,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -2887,7 +3264,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -2921,11 +3303,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -2957,18 +3344,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "3c4bab56117b25b2340169462a8f2f624cd3386740bba6f087e7daf920a4bef0",
       "outputBytes": 467,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
     },
@@ -2991,7 +3383,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3025,7 +3422,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3059,7 +3461,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3097,17 +3504,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -3131,7 +3543,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3165,7 +3582,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3199,7 +3621,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3234,7 +3661,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3268,7 +3700,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3302,7 +3739,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3336,7 +3778,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3371,7 +3818,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3405,11 +3857,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -3439,7 +3896,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3473,7 +3935,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3507,7 +3974,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3543,7 +4015,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3577,7 +4054,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3611,7 +4093,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3646,7 +4133,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3680,7 +4172,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -3714,7 +4211,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3752,17 +4254,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3786,11 +4293,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "not a passing tool",
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -3820,11 +4332,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -3854,11 +4371,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -3892,17 +4414,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3926,7 +4453,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -3964,11 +4496,16 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "not a passing tool",
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -4000,17 +4537,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "offline mirror is matrix_coverage=partial",
+      "validatedReason": "not an executed pass",
       "outputSha256": "4af312bc244bd660e00dc7c66a53c7fc75a23843afdf710b4463420af445b02d",
       "outputBytes": 794,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4038,17 +4580,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4076,17 +4623,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4114,17 +4666,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4148,7 +4705,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4186,11 +4748,16 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "not a passing tool",
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -4220,7 +4787,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4258,17 +4830,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4292,7 +4869,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4326,7 +4908,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4360,7 +4947,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
@@ -4396,17 +4988,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "offline mirror is matrix_coverage=partial",
+      "validatedReason": "not an executed pass",
       "outputSha256": "abcff1c409a83d300b6acbe16b6ed986cdcf62f54b2e2b5172efec5106b480d0",
       "outputBytes": 893,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4430,7 +5027,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4466,17 +5068,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "offline mirror is matrix_coverage=partial",
+      "validatedReason": "not an executed pass",
       "outputSha256": "d6371bddc00711d398e958319725dfd05b512d9266df36001bffe79b4f8e5eb0",
       "outputBytes": 421,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4504,17 +5111,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4538,11 +5150,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "not a passing tool",
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -4572,7 +5189,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4610,17 +5232,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4648,17 +5275,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4682,7 +5314,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4717,7 +5354,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4753,7 +5395,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4789,17 +5436,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "support-tools-clear-captured-plots: no outputSha256 (unverifiable output)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "support-tools-clear-captured-plots: no outputSha256 (unverifiable output)",
+      "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4825,17 +5477,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "support-tools-get-captured-plots-empty: output failed the shape gate",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "support-tools-get-captured-plots-empty: output failed the shape gate",
+      "validatedReason": "not an executed pass",
       "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "outputBytes": 2,
       "outputKind": "sequence",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4859,7 +5516,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": "mirror-parity",
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4895,7 +5557,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -4933,17 +5600,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -4969,18 +5641,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "3fc10bf3164b65510d33932c9b2456bd4f5fe4a658f2cda2023cd50789010f6f",
       "outputBytes": 650,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
     },
@@ -5007,11 +5684,16 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "not a passing tool",
       "status": "fail",
       "runnable": false,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -5041,11 +5723,16 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
@@ -5079,17 +5766,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5113,7 +5805,12 @@
       "caseSources": [
         "mirror"
       ],
+      "executionModes": [
+        "mirror-parity"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
       "executed": true,
@@ -5149,18 +5846,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "ef8722866d25d34e0afd96b5d72f241a18e7033cd84d6fe4574b3fb4b5efe891",
       "outputBytes": 767,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
     },
@@ -5185,17 +5887,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "offline mirror is matrix_coverage=partial",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
-      "validatedReason": "offline mirror is matrix_coverage=partial",
+      "validatedReason": "not an executed pass",
       "outputSha256": "8ea231d28f5c5f8fb4e937811bdd455d04b37fef5bf8c975a73d2184e3ae26b3",
       "outputBytes": 1105,
       "outputKind": "text",
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5221,18 +5928,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "29911001c5bc52cfe7849a9805f6401713610b575ebd1a46ad322f6e242f0622",
       "outputBytes": 390,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
     },
@@ -5259,17 +5971,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5297,17 +6014,22 @@
       "caseSources": [
         "upstream"
       ],
+      "executionModes": [
+        "upstream-direct"
+      ],
       "validationKind": null,
+      "upstreamExecuted": false,
+      "upstreamExecutedReason": "no upstream-direct case with assertionMode=exact",
       "status": "pass",
       "runnable": true,
       "executed": false,
-      "executionEvidence": "no_exact_case",
+      "executionEvidence": "fail_closed_error",
       "validated": false,
       "validatedReason": "not an executed pass",
       "outputSha256": null,
       "outputBytes": 0,
       "outputKind": null,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
       "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5333,18 +6055,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "b0fe8cf42572be59a7c78284debb8585ed06947968740b5b7acf03a3e981873c",
       "outputBytes": 660,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
     },
@@ -5369,18 +6096,23 @@
       "caseSources": [
         "upstream"
       ],
-      "validationKind": "upstream-direct",
+      "executionModes": [
+        "upstream-direct"
+      ],
+      "validationKind": null,
+      "upstreamExecuted": true,
+      "upstreamExecutedReason": "upstream-direct execution with 1 exact assertion(s)",
       "status": "pass",
       "runnable": true,
-      "executed": true,
+      "executed": false,
       "executionEvidence": "upstream_direct_result",
-      "validated": true,
-      "validatedReason": "all conditions met (upstream-direct)",
+      "validated": false,
+      "validatedReason": "not an executed pass",
       "outputSha256": "d481289af0f66ca2a89325dd8bc6d36dc817b784dc133618c417ae9a2f9c44ad",
       "outputBytes": 1431,
       "outputKind": "text",
-      "mirrorIndependent": true,
-      "verifiable": true,
+      "mirrorIndependent": null,
+      "verifiable": false,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
     }
@@ -5406,6 +6138,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5430,6 +6163,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5453,9 +6187,10 @@
       "outputBytes": 692,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5477,9 +6212,10 @@
       "outputBytes": 855,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5503,7 +6239,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5528,6 +6265,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5552,6 +6290,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5575,9 +6314,10 @@
       "outputBytes": 496,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -5599,7 +6339,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5625,7 +6366,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5651,7 +6393,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5675,7 +6418,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5701,7 +6445,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5727,7 +6472,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5753,7 +6499,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5779,7 +6526,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5805,7 +6553,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5831,7 +6580,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5857,7 +6607,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5883,7 +6634,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5909,7 +6661,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5935,7 +6688,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5961,7 +6715,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -5987,7 +6742,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6013,7 +6769,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6037,7 +6794,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6063,7 +6821,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6087,9 +6846,10 @@
       "outputBytes": 517,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -6111,7 +6871,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6135,7 +6896,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6159,7 +6921,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6183,7 +6946,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6207,7 +6971,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6231,7 +6996,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6255,7 +7021,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6279,7 +7046,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6303,7 +7071,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6327,7 +7096,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6351,7 +7121,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6378,6 +7149,7 @@
       "outputKind": "text",
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6402,6 +7174,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6428,6 +7201,7 @@
       "outputKind": "text",
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6454,6 +7228,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6478,6 +7253,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6504,6 +7280,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6530,6 +7307,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6556,6 +7334,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6580,6 +7359,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6606,6 +7386,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6632,6 +7413,7 @@
       "outputKind": "text",
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6658,6 +7440,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6681,7 +7464,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6705,7 +7489,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6729,7 +7514,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6753,7 +7539,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6777,7 +7564,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6801,7 +7589,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6827,7 +7616,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6853,7 +7643,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6879,7 +7670,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6905,7 +7697,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6931,7 +7724,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6957,7 +7751,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -6983,7 +7778,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7009,7 +7805,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7033,7 +7830,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7058,6 +7856,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7082,6 +7881,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7106,6 +7906,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7130,6 +7931,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7154,6 +7956,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7178,6 +7981,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7197,11 +8001,12 @@
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
-      "outputSha256": "140409fcad75f79c60579d1519325ba017275dca7b245ca8cf026b34b04a83bd",
+      "outputSha256": "93aabda248793d972a4b3088d1a563bba6055c88935f4849ffc6b211bb63d0f5",
       "outputBytes": 1709,
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7225,9 +8030,10 @@
       "outputBytes": 1084,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7249,9 +8055,10 @@
       "outputBytes": 1234,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7275,7 +8082,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7298,10 +8106,11 @@
       "outputSha256": "4f81fb433c3965d01d2b96f1b201abdcdeed9f7ae0ed23c148d3578681f0886f",
       "outputBytes": 758,
       "outputKind": "text",
-      "outputValid": false,
-      "mirrorIndependent": true,
+      "outputValid": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7323,7 +8132,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7347,9 +8157,10 @@
       "outputBytes": 479,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7371,7 +8182,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7395,7 +8207,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7419,7 +8232,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7443,7 +8257,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7467,7 +8282,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7491,7 +8307,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7515,7 +8332,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "mocked-http",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7540,6 +8358,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7564,6 +8383,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7588,6 +8408,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7612,6 +8433,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7638,6 +8460,7 @@
       "outputKind": "text",
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7662,6 +8485,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7685,9 +8509,10 @@
       "outputBytes": 467,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -7709,7 +8534,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7734,6 +8560,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7758,6 +8585,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7782,6 +8610,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7806,6 +8635,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7830,6 +8660,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7854,6 +8685,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7878,6 +8710,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7902,6 +8735,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7926,6 +8760,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7950,6 +8785,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7974,6 +8810,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -7998,6 +8835,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8022,6 +8860,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8046,6 +8885,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8070,6 +8910,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8094,6 +8935,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8118,6 +8960,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8142,6 +8985,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8166,6 +9010,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8189,7 +9034,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8213,7 +9059,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8238,6 +9085,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8262,6 +9110,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8286,6 +9135,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8310,6 +9160,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8333,9 +9184,10 @@
       "outputBytes": 794,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8359,7 +9211,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8385,7 +9238,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8411,7 +9265,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8437,7 +9292,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8461,7 +9317,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8485,7 +9342,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8510,6 +9368,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8534,6 +9393,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8558,6 +9418,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8582,6 +9443,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8605,9 +9467,10 @@
       "outputBytes": 893,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8629,9 +9492,10 @@
       "outputBytes": 421,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8655,7 +9519,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8681,7 +9546,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8705,7 +9571,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8730,6 +9597,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8754,6 +9622,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8778,6 +9647,7 @@
       "outputKind": "table",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8802,6 +9672,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8826,6 +9697,7 @@
       "outputKind": "text",
       "outputValid": false,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8850,6 +9722,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8874,6 +9747,7 @@
       "outputKind": "text",
       "outputValid": false,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8898,6 +9772,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8921,9 +9796,10 @@
       "outputBytes": 2,
       "outputKind": "sequence",
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8945,9 +9821,10 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -8970,6 +9847,7 @@
       "outputKind": "text",
       "outputValid": true,
       "mirrorIndependent": true,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": "mirror-parity",
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -8994,6 +9872,7 @@
       "outputKind": null,
       "outputValid": false,
       "mirrorIndependent": false,
+      "executionMode": "mirror-parity",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -9017,9 +9896,10 @@
       "outputBytes": 650,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -9041,9 +9921,10 @@
       "outputBytes": 767,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -9067,7 +9948,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -9093,7 +9975,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -9117,7 +10000,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -9141,9 +10025,10 @@
       "outputBytes": 390,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -9165,9 +10050,10 @@
       "outputBytes": 660,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -9189,9 +10075,10 @@
       "outputBytes": 1431,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -9213,9 +10100,10 @@
       "outputBytes": 1105,
       "outputKind": "text",
       "outputValid": true,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
-      "validationKind": "upstream-direct",
+      "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
     },
     {
@@ -9237,7 +10125,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
@@ -9261,7 +10150,8 @@
       "outputBytes": 0,
       "outputKind": null,
       "outputValid": false,
-      "mirrorIndependent": true,
+      "mirrorIndependent": null,
+      "executionMode": "upstream-direct",
       "revivedParity": null,
       "validationKind": null,
       "imageDigest": "sha256:eff6cc572e897c369c98bbdc760dc208a873110c18a596baff77d0fea185efce"
