@@ -295,6 +295,27 @@ ARTIFACT_KIND_ENUM = {
     "api-contract-snapshot", "cli-binary", "package", "external-program",
 }
 
+# 粗分类（artifactClass）：把 8 个 artifactKind 收敛到团队口径要的 4 个「是不是真权重」的桶
+# ——real_weights / source_snapshot / metadata_snapshot / sidecar_only——外加 program_distribution
+# 与 dataset 两个落地形态（这 33 条里有 conda 包、CLI 二进制与一张关系表，硬塞进 4 桶会失真）。
+# `sidecar_only` 保留在枚举里但本轮**没有条目属于它**：sidecar（config/tokenizer/.gitattributes）
+# 永远挂在某条主 artifact 下、由 `sidecarIncomplete` 单列，不单独成条。
+ARTIFACT_CLASS_OF_KIND: dict[str, str] = {
+    "model-weights": "real_weights",
+    "source-archive": "source_snapshot",
+    "pypi-metadata": "metadata_snapshot",
+    "api-contract-snapshot": "metadata_snapshot",
+    "package": "program_distribution",
+    "cli-binary": "program_distribution",
+    "external-program": "program_distribution",
+    "dataset": "dataset",
+}
+
+ARTIFACT_CLASS_ENUM = {
+    "real_weights", "source_snapshot", "metadata_snapshot", "sidecar_only",
+    "program_distribution", "dataset",
+}
+
 # `delegated` 的判定（本文件唯一的"判断"，所以写死在表里，不由状态推导）：# DESIGN §9.4「外部服务 7 ≈ 0 体积：只有客户端库与端点 → 镜像（库）+ manifest（端点）」。
 # 这 4 条的上游本体是**实时网络服务**，设计上就不复制字节，我们保留的是端点契约快照。
 DELEGATED_IDS: dict[str, str] = {
@@ -529,63 +550,76 @@ def sha256_basis(entry: dict, status: str, primary: dict | None = None) -> str:
 
 
 def measure_partials(entry: dict, root: Path) -> dict | None:
-    """现场测量该条还没下完的分片（`<artifact>.part`）的已下字节。
+    """现场测量该条每个 artifact 在盘上的字节（完整文件 / `.part` / 缺失），只测不算。
 
-    这是**测量**不是推断：manifest 里没有 progress 时，盘上 `x.safetensors.part`
-    真实存在多少字节，由生成器 stat 一次得到。测不到（文件不存在 / root 不可达）
-    就返回 None，台账里不写进度 —— 宁可少一个字段，也不编一个百分比。
+    这是**测量**不是推断：manifest 里没有 progress 时，盘上每个 artifact 真实有多少字节，
+    由生成器 stat 一次得到。测不到（文件不存在 / root 不可达）就不把该条记成"进行中"。
+
+    关键修正（上一轮的 bug）：旧的实现只累加 `.part` 文件，把**已经下完的大分片**漏掉了。
+    chatnt 有 4 个权重分片，第 1 片已经下完（完整文件、无 `.part`），旧实现就把它算成 0 字节，
+    于是把 44%（7.07/16.09 GB）误报成 12.9%。现在每个 artifact 都按实际状态取字节：
+    完整文件 = 声明大小、`.part` = 盘上大小、缺失 = 0，故"已完成分片 + 续传分片"都计入。
     """
-    arts = entry.get("artifacts") or []
+    arts = [a for a in (entry.get("artifacts") or []) if isinstance(a.get("size"), int)]
     if not arts:
         return None
-    shards: list[dict] = []
+    shards_detail: list[dict] = []
     on_disk = 0
-    expected = 0
+    expected_total = 0
+    any_progress = False
+    shards_complete = shards_partial = shards_missing = 0
     for art in arts:
         rel = art.get("path") or ""
         if not rel:
             continue
+        expected = art.get("size")
+        dest = root / rel
         part = root / (rel + ".part")
+        state = "missing"
+        got = 0
         try:
-            if not part.exists():
-                continue
-            size = part.stat().st_size
+            if dest.exists() and dest.stat().st_size == expected:
+                state, got = "complete", expected
+            elif part.exists() and part.stat().st_size > 0:
+                state, got = "partial", part.stat().st_size
+            elif dest.exists() and dest.stat().st_size > 0:
+                state, got = "partial", dest.stat().st_size
         except OSError:
-            continue
-        if size <= 0:
-            continue
-        declared = art.get("size") if isinstance(art.get("size"), int) else None
-        shards.append({"artifact": rel, "bytesOnDisk": size, "bytesExpected": declared})
-        on_disk += size
-        expected += declared or 0
-    if not shards:
+            state, got = "missing", 0
+        on_disk += got
+        expected_total += expected or 0
+        if got:
+            any_progress = True
+        # 大权重分片（.safetensors）与 config/tokenizer 小文件分开列，"4 片"与"20 个 artifact"不能混。
+        if rel.endswith(".safetensors"):
+            if state == "complete":
+                shards_complete += 1
+            elif state == "partial":
+                shards_partial += 1
+            else:
+                shards_missing += 1
+            shards_detail.append({
+                "artifact": rel,
+                "state": state,
+                "bytesOnDisk": got,
+                "bytesExpected": expected,
+                "sha256Expected": art.get("sha256"),
+                "sha256Verified": state == "complete" and bool(art.get("sha256")),
+            })
+    if not any_progress:
         return None
-    # 分母优先用「本条声明的总字节」（含尚未开始的分片），这样百分比是整条资产的进度，
-    # 而不是"正在下的那几个分片"的进度 —— 后者会把 4.7/16 GB 报成 100%。
-    declared_total = sum(a.get("size") or 0 for a in arts if isinstance(a.get("size"), int))
-    denom = declared_total or expected
-    # 大分片（权重本体）单独计数：`4 个分片` 与 `20 个 artifact` 是两件事，
-    # 混在一句里会让人把 config.json 也当成"分片"。
-    shard_arts = [a for a in arts
-                  if (a.get("path") or "").endswith(".safetensors") and isinstance(a.get("size"), int)]
-    shards_complete = 0
-    shards_partial = 0
-    for art in shard_arts:
-        dest = root / art["path"]
-        part = root / (art["path"] + ".part")
-        if dest.exists() and dest.stat().st_size == art.get("size"):
-            shards_complete += 1
-        elif part.exists() and part.stat().st_size > 0:
-            shards_partial += 1
+    denom = expected_total or 1
     return {
-        "artifactsOnDisk": shards,
-        "artifactsInProgress": len(shards),
-        "artifactsTotal": len([a for a in arts if isinstance(a.get("size"), int)]),
+        "shards": shards_detail,
+        "artifactsOnDisk": [s for s in shards_detail if s["bytesOnDisk"] > 0],
+        "artifactsInProgress": sum(1 for s in shards_detail if s["state"] == "partial"),
+        "artifactsTotal": len(arts),
         "shardsComplete": shards_complete,
         "shardsInProgress": shards_partial,
-        "shardsTotal": len(shard_arts),
+        "shardsMissing": shards_missing,
+        "shardsTotal": shards_complete + shards_partial + shards_missing,
         "bytesOnDisk": on_disk,
-        "bytesExpected": denom,
+        "bytesExpected": expected_total,
         "percent": round(on_disk * 100.0 / denom, 2) if denom else None,
         "measuredAt": root.as_posix(),
         "resumeCommand": "python scripts/fetch-biomni-assets.py --fetch " + entry["id"],
@@ -615,11 +649,13 @@ def build_asset(entry: dict, verified_at: str | None, asset_root: Path | None = 
             )
     status, basis = status_for(entry_id, entry, primary)
     if progress and status == "pending":
+        _on = progress.get("bytesOnDisk") or 0
+        _exp = progress.get("bytesExpected") or 0
         basis = (
             f"进行中：{progress.get('shardsComplete')}/{progress.get('shardsTotal')} 个权重大分片已完成，"
-            f"{progress.get('shardsInProgress')} 个 .part 在续传；"
-            f"已下 {progress.get('bytesOnDisk'):,}/{progress.get('bytesExpected'):,} B"
-            f"（{progress.get('percent')}%）；`{progress.get('resumeCommand')}` 可续传"
+            f"{progress.get('shardsInProgress')} 个 .part 在续传，{progress.get('shardsMissing')} 个未开始；"
+            f"已下 {_on:,}/{_exp:,} B（{progress.get('percent')}%），还缺 {max(_exp - _on, 0):,} B；"
+            f"`{progress.get('resumeCommand')}` 可续传"
         )
 
     # sha256 / sizeBytes 只从实测结果抄；没有实测就写 null —— 不补、不猜。
@@ -684,6 +720,7 @@ def build_asset(entry: dict, verified_at: str | None, asset_root: Path | None = 
         "evidence": EVIDENCE_FOR.get(entry_id, []),
         # —— artifactKind：回答"这条落盘的字节到底是什么"（不参与 §3.3 判据）——
         "artifactKind": ARTIFACT_KIND.get(entry_id),
+        "artifactClass": ARTIFACT_CLASS_OF_KIND.get(ARTIFACT_KIND.get(entry_id)),
         "artifactKindBasis": ARTIFACT_KIND_BASIS.get(entry_id),
         # —— sidecar：附属文件失败清单。主判定成立也不许丢掉这些名字 ——
         "sidecarIncomplete": list(entry.get("sidecarIncomplete") or []),
@@ -760,8 +797,15 @@ def gate_definitions() -> list[dict]:
             "firstGreenPending": True,
             "owner": OWNER,
             "unblockTicket": None,
-            "note": ("nnU-Net 预训练权重仅 Zenodo 分发（evidence/zenodo-nnunet-blocked.txt）；"
-                     "本机与天河的裸 curl 均 403/不可达，需要一个带浏览器 UA 的出网主机"),
+            "status": "blocked-by-not-in-scope",
+            "reason": ("nnU-Net 预训练权重（`Task*.zip`，全套十余个任务、合计几十 GB）**不在 33 条资产内**："
+                       "33 条里的 `nnunet` 只是 4.17 MB 的 GitHub 源码 tar（artifactKind=source-archive），"
+                       "不是权重。真权重只在 Zenodo `zenodo.org/record/4003545` 分发；"
+                       "本机 zenodo.org DNS 解析失败、直连 CERN IP TLS 握手失败（evidence/zenodo-nnunet-blocked.txt）。"
+                       "因此单独设门、单列，不并入 `assets-vol8-write`，避免被读成「33 条已齐 = nnU-Net 可跑」。"),
+            "note": ("本门不在 33 条内（33 条里 nnunet=源码 tar，非权重）。真权重仅 Zenodo record/4003545 分发、量级几十 GB；"
+                     "本机与天河的裸 curl 均 403/不可达，需要一个能访问 Zenodo 的出网主机。"
+                     "证据：evidence/zenodo-nnunet-blocked.txt"),
         },
         {
             "gateId": "assets-cellranger-credential",
@@ -880,6 +924,15 @@ def build_lock(manifest: dict, verified_at: str | None, asset_root: Path | None 
         kind = asset.get("artifactKind") or "unclassified"
         kind_counts[kind] = kind_counts.get(kind, 0) + 1
         kind_ids.setdefault(kind, []).append(asset["id"])
+    # 粗分类计数 + 每类的主 artifact 字节和：让"33 条里到底几个真权重、占多少字节"能被机器复算。
+    class_counts: dict[str, int] = {}
+    class_ids: dict[str, list[str]] = {}
+    class_bytes: dict[str, int] = {}
+    for asset in assets:
+        cls = asset.get("artifactClass") or "unclassified"
+        class_counts[cls] = class_counts.get(cls, 0) + 1
+        class_ids.setdefault(cls, []).append(asset["id"])
+        class_bytes[cls] = class_bytes.get(cls, 0) + (asset.get("sizeBytes") or 0)
     total_bytes = sum(a["sizeBytes"] or 0 for a in assets if a["status"] == "copied")
     # 「已落 GB」口径：copied/delegated 条目下**所有** verified artifact 的字节和，
     # 不只是主 artifact（state 一条就有 3.2 GB / 8 个文件，只算主文件会低报 0.3 GB）。
@@ -902,7 +955,7 @@ def build_lock(manifest: dict, verified_at: str | None, asset_root: Path | None 
         "extraFieldsRationale": (
             "ACCEPTANCE §3.3 之外，本文件只加这些字段：status / statusBasis / evidence"
             "（另加 localPath 的补充 deliveryPath + localPathHop）；"
-            "以及本轮为消除口径误读而加的 artifactKind / artifactKindBasis / sidecarIncomplete /"
+            "以及本轮为消除口径误读而加的 artifactKind / artifactClass / artifactKindBasis / sidecarIncomplete /"
             "sha256Basis / downloadProgress。"
             "理由：§3.3 只规定字段是否齐、形状是否对，没有承载本条现在 copied/pending/blocked/"
             "delegated 的位，也没有承载「这条落盘的字节到底是不是权重」的位；"
@@ -918,6 +971,16 @@ def build_lock(manifest: dict, verified_at: str | None, asset_root: Path | None 
         "counts": counts,
         "artifactKindCounts": kind_counts,
         "artifactKindIds": kind_ids,
+        "artifactClassCounts": class_counts,
+        "artifactClassIds": class_ids,
+        "artifactClassBytes": class_bytes,
+        "artifactClassSemantics": (
+            "`artifactClass` 是把 8 个 `artifactKind` 收敛到团队口径的粗分类："
+            "real_weights（真权重）/ source_snapshot（源码归档）/ metadata_snapshot（PyPI 元数据 + 端点契约）/ "
+            "program_distribution（conda 包 / CLI 二进制 / 外部程序）/ dataset（关系表本体）/ "
+            "sidecar_only（保留值，本轮 0 条：sidecar 永远挂在主 artifact 下、由 sidecarIncomplete 单列，不单独成条）。"
+            "`artifactClassBytes` 是每一类**主 artifact** 的 sizeBytes 之和（与 totalBytesCopied 同口径）。"
+        ),
         "artifactKindSemantics": (
             "`kind` 是 DESIGN §9.2 的交付形态枚举（五值，不变）；`artifactKind` 是描述字段，"
             "回答「这一条落盘的字节到底是什么」。两者刻意分开：`group=gpu_weights` 的 10 条里，"
@@ -1028,6 +1091,8 @@ def validate(lock: dict, gates: dict, matrix_names: set[str]) -> list[str]:
         # 不写清就会被人读成"10 个权重都复制完了"。
         if asset.get("artifactKind") not in ARTIFACT_KIND_ENUM:
             problems.append(f"{aid}: artifactKind {asset.get('artifactKind')!r} 不在八值枚举里")
+        if asset.get("artifactClass") not in ARTIFACT_CLASS_ENUM:
+            problems.append(f"{aid}: artifactClass {asset.get('artifactClass')!r} 不在六值枚举里")
         if not asset.get("artifactKindBasis"):
             problems.append(f"{aid}: artifactKindBasis 为空（必须说明真实权重/本体由谁分发）")
         if not isinstance(asset.get("sidecarIncomplete"), list):
@@ -1098,6 +1163,8 @@ def cmd_main(argv: list[str]) -> int:
     parser.add_argument("--asset-root",
                         help=f"实测资产根，只用于测量 .part 进度（默认 {ASSET_ROOT_DEFAULT}）")
     parser.add_argument("--json-report", help="把结果写到这个路径（机器可读）")
+    parser.add_argument("--sync-manifest", action="store_true",
+                        help="把 artifactKind / artifactClass 回写进 --manifest（单一真相源仍是本脚本的映射表）")
     args = parser.parse_args(argv)
 
     manifest_path = Path(args.manifest) if args.manifest else MANIFEST_PATH
@@ -1116,6 +1183,16 @@ def cmd_main(argv: list[str]) -> int:
     lock = build_lock(manifest, args.verified_at, Path(args.asset_root) if args.asset_root else Path(ASSET_ROOT_DEFAULT))
     gates = build_gates(lock)
     problems = validate(lock, gates, matrix_tool_names(matrix))
+
+    # 把分类字段回写进 manifest（团队要求 artifactKind / artifactClass 同时进 lock 与 manifest）。
+    # 映射的唯一来源是本脚本的 ARTIFACT_KIND / ARTIFACT_CLASS_OF_KIND，回写只是镜像，不引入第二份真相。
+    if args.sync_manifest:
+        for entry in manifest["entries"]:
+            entry["artifactKind"] = ARTIFACT_KIND.get(entry["id"])
+            entry["artifactClass"] = ARTIFACT_CLASS_OF_KIND.get(ARTIFACT_KIND.get(entry["id"]))
+        text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+        manifest_path.write_text(text, encoding="utf-8", newline="\n")
+        print(f"synced artifactKind/artifactClass -> {manifest_path}")
 
     report = {
         "generatedAt": lock["generatedAt"],

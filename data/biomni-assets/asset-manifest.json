@@ -43,7 +43,9 @@
           "status": "verified",
           "note": "downloaded 87.1 KiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot"
     },
     {
       "id": "state",
@@ -132,7 +134,9 @@
           "status": "verified",
           "note": "downloaded 1.5 KiB"
         }
-      ]
+      ],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights"
     },
     {
       "id": "transcriptformer",
@@ -173,7 +177,9 @@
           "sha256": "7844e6bd92838236fb020ee3addff7d017e9a900e485d1bcd11a23c6eb594b3c",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "pypi-metadata",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "esm",
@@ -204,7 +210,7 @@
           "size": 2609506392,
           "sha256": "a08adabb949fa67ad3c14b509d04fd60368b35007b0095e3358f81200c4f4db0",
           "status": "verified",
-          "note": "downloaded 2.4 GiB"
+          "note": "verified on disk: 2609506392 bytes, sha256 a08adabb949fa67a…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/config.json",
@@ -212,7 +218,7 @@
           "size": 724,
           "sha256": "539095c22efc52a09d6147074ba4ca119f76a890df5901213b2b55f7d2f96b2b",
           "status": "verified",
-          "note": "downloaded 724 B"
+          "note": "verified on disk: 724 bytes, sha256 539095c22efc52a0…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/tokenizer_config.json",
@@ -220,7 +226,7 @@
           "size": 95,
           "sha256": "7e9161ecdb548ec45a41cbc6b24aa4476fdd418461f491c4207baa99419a29ad",
           "status": "verified",
-          "note": "downloaded 95 B"
+          "note": "verified on disk: 95 bytes, sha256 7e9161ecdb548ec4…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/special_tokens_map.json",
@@ -228,7 +234,7 @@
           "size": 125,
           "sha256": "3aedcd4211c0d43aec4e607ff60a63255f3174ead795e997350f09a5f8cd9ee1",
           "status": "verified",
-          "note": "downloaded 125 B"
+          "note": "verified on disk: 125 bytes, sha256 3aedcd4211c0d43a…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/vocab.txt",
@@ -236,7 +242,7 @@
           "size": 93,
           "sha256": "0b82cc0a7c7cf9e567b1e5892d793285b9fbae822c964ca48696f7db44598e03",
           "status": "verified",
-          "note": "downloaded 93 B"
+          "note": "verified on disk: 93 bytes, sha256 0b82cc0a7c7cf9e5…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/README.md",
@@ -244,7 +250,7 @@
           "size": 1705,
           "sha256": "462a2f24724e19c6be0efab926315c294a863c9a9770e2c8b3d859b2d81a07de",
           "status": "verified",
-          "note": "downloaded 1.7 KiB"
+          "note": "verified on disk: 1705 bytes, sha256 462a2f24724e19c6…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/.gitattributes",
@@ -252,10 +258,12 @@
           "size": 1438,
           "sha256": "20cb01c2bd9b0ae0863422f9da41b20f10f93e009e657f411a41402f51ccf391",
           "status": "verified",
-          "note": "gave up after 3 attempts (last: network/TLS failure)"
+          "note": "verified on disk: 1438 bytes, sha256 20cb01c2bd9b0ae0…"
         }
       ],
-      "sidecarIncomplete": []
+      "sidecarIncomplete": [],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights"
     },
     {
       "id": "scgpt",
@@ -296,7 +304,9 @@
           "sha256": "aafa4ac8dcb5a3d7b81ab71f136baf324b7dc6d83109781340ba601fd236759f",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "pypi-metadata",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "chatnt",
@@ -326,14 +336,16 @@
           "path": "chatnt/model-00001-of-00004.safetensors",
           "size": 4998275134,
           "sha256": "08ad2c4dfd29e6d52694c7a6e2888d8904bad60eb7bf8979832dbc14802c6988",
-          "status": "pending"
+          "status": "verified",
+          "note": "verified on disk: 4998275134 bytes, sha256 08ad2c4dfd29e6d5… (match upstream LFS oid)"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00002-of-00004.safetensors",
           "path": "chatnt/model-00002-of-00004.safetensors",
           "size": 4890784808,
           "sha256": "187615f3a8661430364e2e824d5b0a0363c9cf5b3d8512f33c44015b0be27343",
-          "status": "pending"
+          "status": "pending",
+          "note": "partial: .part 2378170368 / 4890784808 bytes on disk (resumable; measured 2026-12-05 19:15 local)"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00003-of-00004.safetensors",
@@ -461,7 +473,9 @@
           "sha256": null,
           "status": "pending"
         }
-      ]
+      ],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights"
     },
     {
       "id": "txgnn",
@@ -502,7 +516,9 @@
           "sha256": "353ef228398ec0132cf0ef7a3b214b2f7ae3866c9a18e10e12f5b410cd975ad9",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "pypi-metadata",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "nnunet",
@@ -545,7 +561,9 @@
           "status": "verified",
           "note": "downloaded 10.3 KiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot"
     },
     {
       "id": "diffdock",
@@ -580,7 +598,9 @@
           "status": "verified",
           "note": "downloaded 1.2 MiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot"
     },
     {
       "id": "vina",
@@ -613,7 +633,9 @@
           "status": "verified",
           "note": "downloaded 3.9 MiB"
         }
-      ]
+      ],
+      "artifactKind": "external-program",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "ima",
@@ -648,7 +670,9 @@
           "status": "verified",
           "note": "downloaded 110.2 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "synapse",
@@ -683,7 +707,9 @@
           "status": "verified",
           "note": "downloaded 194.0 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "addgene",
@@ -724,7 +750,9 @@
           "status": "verified",
           "note": "downloaded 89.1 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "archs4",
@@ -766,7 +794,9 @@
           "status": "verified",
           "note": "downloaded 17.4 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "biomart",
@@ -808,7 +838,9 @@
           "status": "verified",
           "note": "downloaded 438 B"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot"
     },
     {
       "id": "ddinter",
@@ -905,7 +937,9 @@
           "status": "verified",
           "note": "downloaded 13.6 KiB"
         }
-      ]
+      ],
+      "artifactKind": "dataset",
+      "artifactClass": "dataset"
     },
     {
       "id": "celltypist",
@@ -946,7 +980,9 @@
           "status": "verified",
           "note": "downloaded 2.7 MiB"
         }
-      ]
+      ],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights"
     },
     {
       "id": "macs2",
@@ -979,7 +1015,9 @@
           "status": "verified",
           "note": "downloaded 1.4 MiB"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "homer",
@@ -1019,7 +1057,9 @@
           "sha256": "ccdaa3004a0e0df0882634671d4a1acc88364761e0e6c7ea329ebbf1eb729537",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cell_ranger",
@@ -1045,7 +1085,9 @@
         "10x Genomics 账号 + 接受 Cell Ranger EULA：https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz 与 7.2.0 均返回 403（含浏览器 UA），下载页 https://www.10xgenomics.com/support/software/cell-ranger/downloads 返回 429。无账号无令牌，纯凭证阻塞。"
       ],
       "post_install_note": "凭证到手后一条命令：curl -L -b 'session=<10x 登录 cookie>' -o cellranger-8.0.0.tar.gz https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz。参考转录组 refdata-gex-GRCh38-2024-A 另需同样授权。已落地 403 响应体作为证据。",
-      "artifacts": []
+      "artifacts": [],
+      "artifactKind": "external-program",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "bismark",
@@ -1078,7 +1120,9 @@
           "status": "verified",
           "note": "downloaded 3.1 MiB"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "juicer",
@@ -1113,7 +1157,9 @@
           "status": "verified",
           "note": "downloaded 844.8 KiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot"
     },
     {
       "id": "cnvkit",
@@ -1146,7 +1192,9 @@
           "status": "verified",
           "note": "downloaded 234.7 KiB"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "ascat",
@@ -1181,7 +1229,9 @@
           "status": "verified",
           "note": "downloaded 30.6 MiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot"
     },
     {
       "id": "lumpy",
@@ -1213,7 +1263,9 @@
           "sha256": "5d07bd452566c1f4ba6673855dc68d9026dd79903e3ec9f34cb7ca9200d04f04",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "snpeff",
@@ -1245,7 +1297,9 @@
           "sha256": "5ead855c12f72646e3e88afa6bb296e098cfe2228ed7258b9adc57a55988ff0b",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_plink2",
@@ -1277,7 +1331,9 @@
           "sha256": "979d33601e5e979139a2c4ef843442830368942a35c8326e4b8b8668df2b6c21",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_iqtree",
@@ -1317,7 +1373,9 @@
           "sha256": "1d0d70adf65482bb40145e963d31a2838861e993fa8d9e1d70f5efb150ceced7",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_gcta",
@@ -1357,7 +1415,9 @@
           "sha256": "8be7f419e57de1453422cb512d073388aa000672a28149af81121043d0cebbee",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_bwa",
@@ -1390,7 +1450,9 @@
           "status": "verified",
           "note": "downloaded 638.9 KiB"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_fasttree",
@@ -1432,7 +1494,9 @@
           "status": "verified",
           "note": "downloaded 193.3 KiB"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_muscle",
@@ -1474,7 +1538,9 @@
           "status": "verified",
           "note": "downloaded 567.7 KiB"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     },
     {
       "id": "cli_homer",
@@ -1514,7 +1580,9 @@
           "sha256": "4630e258837c8959492df7384add4d9238823f09fb8c857b8c1819dbdabba184",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution"
     }
   ]
 }

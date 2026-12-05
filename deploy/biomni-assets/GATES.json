@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/build-assets-lock.py",
-  "generatedAt": "2026-12-05T10:43:26Z",
+  "generatedAt": "2026-12-05T11:15:55Z",
   "colourSemantics": "green = 该门覆盖的资产本轮全是 copied（bytes+实测 sha256 到位）；red = 至少一条不是 copied。颜色由 lock 的实测 status 投影，不手填、不设阈值。",
   "firstGreenPendingSemantics": "DESIGN §9.6：显式布尔，缺失即 FAIL（`jq -e 'all(.gates[]; has(\"firstGreenPending\"))'`）。true = 门已定义未首跑（M3 允许）；false = 已首跑并留下 lastGreenAt/slurmJobId",
   "gateCount": 6,
@@ -51,7 +51,7 @@
       "unblockTicket": null,
       "note": "ACCEPTANCE M2 ⑥ 的前置：`hnyy_lc` 账号 2026-12-01 起暂停原生态用户体系（deploy/gcp-a1/sync-data-lake.sh:13-16），写入账号未确认前本门必须保持红",
       "lastObserved": {
-        "observedAt": "2026-12-05T10:43:26Z",
+        "observedAt": "2026-12-05T11:15:55Z",
         "assets": [
           "uce",
           "state",
@@ -97,9 +97,11 @@
       "firstGreenPending": true,
       "owner": "software-engineer",
       "unblockTicket": null,
-      "note": "nnU-Net 预训练权重仅 Zenodo 分发（evidence/zenodo-nnunet-blocked.txt）；本机与天河的裸 curl 均 403/不可达，需要一个带浏览器 UA 的出网主机",
+      "status": "blocked-by-not-in-scope",
+      "reason": "nnU-Net 预训练权重（`Task*.zip`，全套十余个任务、合计几十 GB）**不在 33 条资产内**：33 条里的 `nnunet` 只是 4.17 MB 的 GitHub 源码 tar（artifactKind=source-archive），不是权重。真权重只在 Zenodo `zenodo.org/record/4003545` 分发；本机 zenodo.org DNS 解析失败、直连 CERN IP TLS 握手失败（evidence/zenodo-nnunet-blocked.txt）。因此单独设门、单列，不并入 `assets-vol8-write`，避免被读成「33 条已齐 = nnU-Net 可跑」。",
+      "note": "本门不在 33 条内（33 条里 nnunet=源码 tar，非权重）。真权重仅 Zenodo record/4003545 分发、量级几十 GB；本机与天河的裸 curl 均 403/不可达，需要一个能访问 Zenodo 的出网主机。证据：evidence/zenodo-nnunet-blocked.txt",
       "lastObserved": {
-        "observedAt": "2026-12-05T10:43:26Z",
+        "observedAt": "2026-12-05T11:15:55Z",
         "assets": [
           "nnunet"
         ],
@@ -136,7 +138,7 @@
       "unblockTicket": null,
       "note": "10x CDN 无凭证一律 403（evidence/cellranger-403.txt），需账号 + 接受 EULA",
       "lastObserved": {
-        "observedAt": "2026-12-05T10:43:26Z",
+        "observedAt": "2026-12-05T11:15:55Z",
         "assets": [
           "cell_ranger"
         ],
@@ -173,7 +175,7 @@
       "unblockTicket": null,
       "note": "匿名 REST 403（evidence/synapse-403.txt）；注入 token 后 subtask 可直接复跑",
       "lastObserved": {
-        "observedAt": "2026-12-05T10:43:26Z",
+        "observedAt": "2026-12-05T11:15:55Z",
         "assets": [
           "synapse"
         ],
@@ -208,7 +210,7 @@
       "unblockTicket": null,
       "note": "2026-12-05 首绿：job 7373194 / COMPLETED / ExitCode 0:0 / cn6186 / ft_test，stdout 230B、stderr 0B。对应 smoke.sbatch sha256 7bf738fff4f6ecd2b3a041c8c822619f29e19d592f7d17037506f70ad98bc86c，与仓内 commit 的 blob 一致。作业内打印 NO_GPU / NO_PCI_GPU —— 那是 GPU 证据，不是链路的失败。详见 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md §1.1",
       "lastObserved": {
-        "observedAt": "2026-12-05T10:43:26Z",
+        "observedAt": "2026-12-05T11:15:55Z",
         "assets": [],
         "copied": 0,
         "blocked": 0,
@@ -255,7 +257,7 @@
       "unblockTicket": null,
       "note": "2026-12-05 三处算力实测：天河 10 个分区（含隐藏）GRES 全 (null)、节点非 null GRES 0/320、作业内 nvidia-smi→NO_GPU 且 lspci→NO_PCI_GPU；GCP biomni-a1=e2-standard-8（机型族不支持挂 GPU，非「没装驱动」）；本机 MX250/2048MiB 只够接口冒烟。证据 docs/biomni-parity/TIANHE-GPU-PROBE-20261205.md。blocked 的原因与 blocked-by-account 不同：本账号能正常提交并 COMPLETED（见 tianhe-yhbatch-chain 的 7373194），缺的是 GPU 硬件本身。CPU 冒烟绿不等于本门绿。",
       "lastObserved": {
-        "observedAt": "2026-12-05T10:43:26Z",
+        "observedAt": "2026-12-05T11:15:55Z",
         "assets": [],
         "copied": 0,
         "blocked": 0,
