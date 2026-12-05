@@ -95,8 +95,11 @@ jobs:
         run: |
           set -euo pipefail
           req=services/biomni-worker/requirements-parity-science.txt
-          awk '/^# --- best-effort/{exit} {print}' "$req" | grep -vE '^\s*#' | grep -v '^$' > /tmp/req-required.txt
-          python -m pip install --disable-pip-version-check -r /tmp/req-required.txt
+          # 不用 /tmp：2026-12-05 实跑（run 47481316535）在 gcp-build runner 上撞到
+          # `/tmp/req-required.txt: Permission denied`（/tmp 里有别的账号留下的同名文件）。
+          # $RUNNER_TEMP 是每个 job 私有的临时目录，天然不会跨 job 撞名。
+          awk '/^# --- best-effort/{exit} {print}' "$req" | grep -vE '^\s*#' | grep -v '^$' > "$RUNNER_TEMP/req-required.txt"
+          python -m pip install --disable-pip-version-check -r "$RUNNER_TEMP/req-required.txt"
 
       - name: Install best-effort + extras (allowed to fail, reported)
         continue-on-error: true
@@ -104,9 +107,9 @@ jobs:
           set -euo pipefail
           req=services/biomni-worker/requirements-parity-science.txt
           awk 'f && /^# --- end best-effort/{f=0} f {print} /^# --- best-effort/{f=1}' "$req" \
-            | grep -v '^#' | grep -v '^$' > /tmp/req-besteffort.txt || true
-          if [ -s /tmp/req-besteffort.txt ]; then
-            python -m pip install --disable-pip-version-check -r /tmp/req-besteffort.txt || echo "::warning::best-effort 段未全装，收据会如实记缺"
+            | grep -v '^#' | grep -v '^$' > "$RUNNER_TEMP/req-besteffort.txt" || true
+          if [ -s "$RUNNER_TEMP/req-besteffort.txt" ]; then
+            python -m pip install --disable-pip-version-check -r "$RUNNER_TEMP/req-besteffort.txt" || echo "::warning::best-effort 段未全装，收据会如实记缺"
           fi
           if [ -n "${{ inputs.extras }}" ]; then
             # shellcheck disable=SC2086
