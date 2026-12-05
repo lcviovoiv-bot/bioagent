@@ -7,7 +7,7 @@
 # 不能拿 Python 模块路径凑字面——否则"校验命令可复跑"这句话是假的。
 #
 # 本脚本把参数原样交给 scripts/verify-biomni-assets.py，并保持它的退出码语义：
-#   0 = 该条 ok / 1 = 缺失或哈希不符 / 3 = blocked / 2 = lock 不可读
+#   0 = 该条 ok / 1 = 缺失或哈希不符 / 3 = blocked 或 pending（未完成，非失败） / 2 = lock 不可读
 #
 # 用法：
 #   bash deploy/biomni-assets/verify-assets.sh --require image                 # 镜像内全集

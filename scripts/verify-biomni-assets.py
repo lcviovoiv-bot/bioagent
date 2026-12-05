@@ -21,11 +21,12 @@
     --require volume   只校验 placement == volume 的条目（在天河计算节点跑）
     --all              校验全部 33 条（在 staging 主机上跑）
 
-为什么 `blocked` 不等于 PASS
-----------------------------
+为什么 `blocked` / `pending` 不等于 PASS
+----------------------------------------
 `copied` 的条目必须真算哈希通过；`blocked` 的条目按定义没有完整字节，
-所以 `--all` 在存在 blocked 条目时必然非零退出。这是**故意的**：
-M2 的"33 条全部 vendored"只有在 blocked 归零之后才可能绿（ACCEPTANCE M2 ①）。
+`pending` 的条目还在下（`.part` 可续传）。两者都让 `--all` 非零退出。这是**故意的**：
+M2 的"33 条全部 vendored"只有在 blocked 与 pending 都归零之后才可能绿（ACCEPTANCE M2 ①）。
+二者语义不同、退出码同为 3：blocked 是"拿不到"，pending 是"还在拿"。
 
 退出码
 ------
@@ -54,7 +55,7 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 LOCALPATH_RE = re.compile(r"^/.*biomni-assets/")
 PLACEMENTS = {"image", "volume", "object-store", "object-store+volume", "oci"}
 ROLES = {"tool", "oracle", "runtime"}
-STATUSES = {"copied", "blocked", "delegated"}
+STATUSES = {"copied", "blocked", "delegated", "pending"}
 
 CHUNK = 1 << 20
 
@@ -126,6 +127,12 @@ def verify_asset(asset: dict, mode: str) -> dict:
         return {"id": aid, "placement": placement, "status": "blocked", "verdict": "blocked",
                 "detail": (asset.get("statusBasis") or "")[:200]}
 
+    if asset["status"] == "pending":
+        # pending = 复制仍在进行（.part 已保留、可续传）。语义上属"未完成"而非"失败"，
+        # 所以给 blocked 同族的退出码 3，但 detail 明确指出这是进行中、不是拿不到。
+        return {"id": aid, "placement": placement, "status": "pending", "verdict": "pending",
+                "detail": (asset.get("statusBasis") or "")[:200]}
+
     if asset["status"] == "delegated":
         # delegated 的判据不是字节，是"端点契约快照在位"。用 localPath 是否存在代理。
         path = host_prefix_to_local(asset["localPath"])
@@ -194,7 +201,9 @@ def main(argv: list[str]) -> int:
     matrix_names = {f"{r['module']}.{r['name']}" for r in matrix.get("tools", [])}
     for asset in assets:
         found = shape_problems(asset)
-        if asset.get("status") == "blocked":
+        # pending 与 blocked 一样"没有完整字节 → 没有可信 sha256/sizeBytes"，
+        # 它们的形状缺口单独归类，不混进"台账写错了"的 problems 里。
+        if asset.get("status") in ("blocked", "pending"):
             blocked_gaps.extend(found)
         else:
             problems.extend(found)
@@ -225,7 +234,7 @@ def main(argv: list[str]) -> int:
         width = max((len(r["id"]) for r in results), default=8)
         for row in results:
             mark = {"ok": "OK  ", "skipped": "SKIP", "missing": "MISS",
-                    "mismatch": "BAD ", "blocked": "BLK "}[row["verdict"]]
+                    "mismatch": "BAD ", "blocked": "BLK ", "pending": "PEND"}[row["verdict"]]
             print(f"[{mark}] {row['id']:<{width}s} {row['placement']:<8s} {row['detail']}")
 
     report = {
@@ -235,6 +244,7 @@ def main(argv: list[str]) -> int:
         "assetCount": len(assets),
         "counts": counts,
         "blockedCount": sum(1 for a in assets if a.get("status") == "blocked"),
+        "pendingCount": sum(1 for a in assets if a.get("status") == "pending"),
         "problems": problems,
         "blockedShapeGaps": blocked_gaps,
         "results": results,
@@ -246,6 +256,7 @@ def main(argv: list[str]) -> int:
                       encoding="utf-8", newline="\n")
 
     print(f"mode={mode} ok={counts.get('ok', 0)} blocked={counts.get('blocked', 0)} "
+          f"pending={counts.get('pending', 0)} "
           f"missing={counts.get('missing', 0)} mismatch={counts.get('mismatch', 0)} "
           f"skipped={counts.get('skipped', 0)}")
     if problems:
@@ -260,7 +271,7 @@ def main(argv: list[str]) -> int:
 
     if problems or counts.get("missing") or counts.get("mismatch"):
         return 1
-    if counts.get("blocked"):
+    if counts.get("blocked") or counts.get("pending"):
         return 3
     return 0
 

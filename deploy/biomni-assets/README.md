@@ -9,6 +9,42 @@
 | `verify-assets.sh` | `verifyCmd` 的落点：`--require image|volume` + `--id <id>`，透传给 `scripts/verify-biomni-assets.py` |
 | `probes/*.sh` | 每条门一个探针；无凭证/无配额时**精确**输出该门的 `expectFailClosedCode` |
 
+## 33 条资产分类（artifactKind 细类 / artifactClass 粗类，条数 + 主 artifact 字节和）
+
+`group=gpu_weights` 的 10 条**不都是权重**。为避免「10 个权重都复制完了」的误读，每条都标了
+`artifactKind`（落盘的字节到底是什么）与 `artifactClass`（收敛到「是不是真权重」的粗类）。
+逐条映射见 `ASSETS.lock.json#artifactKindIds` / `#artifactClassIds`，下表由生成器现算、不手填。
+
+| 粗类 `artifactClass` | 条数 | 主 artifact 字节和 | 包含的 id |
+|---|---:|---:|---|
+| `real_weights`（真权重） | 4 | 9.8 GiB | state, esm, chatnt, celltypist |
+| `source_snapshot`（源码归档，非权重） | 5 | 36.7 MiB | uce, nnunet, diffdock, juicer, ascat |
+| `metadata_snapshot`（PyPI 元数据 + 端点契约） | 8 | 607.8 KiB | transcriptformer, scgpt, txgnn, ima, synapse, addgene, archs4, biomart |
+| `program_distribution`（conda 包 / CLI 二进制 / 外部程序） | 15 | 87.4 MiB | vina, macs2, homer, cell_ranger, bismark, cnvkit, lumpy, snpeff, cli_plink2, cli_iqtree, cli_gcta, cli_bwa, cli_fasttree, cli_muscle, cli_homer |
+| `dataset`（可直接加载的数据本体） | 1 | 3.7 MiB | ddinter |
+| `sidecar_only`（附属文件单独成条） | 0 | 0 | —（sidecar 永远挂在主 artifact 下、由 `sidecarIncomplete` 单列） |
+
+细类 `artifactKind` 分布：model-weights 4 / source-archive 5 / pypi-metadata 3 /
+api-contract-snapshot 5 / package 6 / cli-binary 7 / external-program 2 / dataset 1。
+
+**关键口径**：`group=gpu_weights` 的 10 条里只有 **3 条是真权重**（state / esm / chatnt）。
+本表 `real_weights` 是 4 条，多出的 `celltypist` 属 `external_service` 组（小模型，2.8 MB）。
+字节和按各条**主 artifact** 的 `sizeBytes` 计（chatnt 取已完成的第 1 片 4.998 GB，非全量 16.1 GB）。
+
+## 本轮收口要点（2026-12-05）
+
+- **esm 判据**：主 artifact `esm/model.safetensors`（2,609,506,392 B，sha256 `a08adabb…f4db0`）实测完整 → `status=copied`。
+  6 个附属文件本轮也已全部落盘并校验（`.gitattributes` 1438 B，sha256 `20cb01c2…` 匹配），`sidecarIncomplete=[]`。
+  判据只认主 artifact：以后某个 sidecar 再失败，只进 `sidecarIncomplete`，**不把主权重降级为 blocked**。
+- **chatnt**：4 片权重只完成 1 片 —— shard1 4,998,275,134 B（sha256 `08ad2c4d…` 实测匹配）、
+  shard2 `.part` 2,378,170,368 B、shard3/4 未开始；本轮续传后已下 7,376,445,502 / 16,089,866,448 B（45.85%），
+  仍缺 8,713,420,946 B → `status=pending`，`.part` 保留可续传。**残片不当完成**。
+- **nnU-Net 口径**：33 条里的 `nnunet` 只是 4,171,411 B 的 GitHub 源码 tar（`artifactKind=source-archive`），
+  **不是预训练权重**。真权重（`Task*.zip`，几十 GB）仅在 Zenodo `record/4003545` 分发，属独立门
+  `gpu-nnunet-weights`，**不在这 33 条内**——否则会被读成「33 条已齐 = nnU-Net 可跑」。
+- **门数**：本轮**没有新增门**。`gpu-nnunet-weights` 已在 #832 登记为第 6 门；GATES 仍 6 门（不是 6→7）。
+- **status 单一事实源**：status 只在 `ASSETS.lock.json` 定义（copied/blocked/delegated/pending）。`asset-manifest.json` 的 `status` 是 lock 的**派生视图**，由 `build-assets-lock.py --sync-manifest` 回写，**禁止手改**。`--check` 会断言两者逐条相同（`manifest.status == lock.status`），否则不通过。
+
 ## 字段出处（不许自创字段名）
 
 | 字段 | 出处 |
@@ -21,10 +57,12 @@
 | `gates[]` 全部字段（`gateId` `kind` `requires` `probe` `expectFailClosedCode` `gateJob` `evidence` `slurmJobId` `returnedArtifact` `lastGreenAt` `firstGreenPending` `owner` `unblockTicket`） | ACCEPTANCE §3.5 + DESIGN §9.6 |
 | `firstGreenPending` 缺失即 FAIL；`kind=infrastructure ⇒ gateJob == "tianhe/yhbatch"` | ACCEPTANCE L6-7a |
 
-本实现**额外**只加 4 个字段，理由写在 `ASSETS.lock.json#extraFieldsRationale` 里：
+本实现**额外**加的字段（理由写在 `ASSETS.lock.json#extraFieldsRationale` 里）：
 
-- `status` ∈ `copied|blocked|delegated` + `statusBasis`（一句话原因，不许为空）；
+- `status` ∈ `copied|blocked|delegated|pending` + `statusBasis`（一句话原因，不许为空）；
 - `evidence`（证据文件路径列表，DESIGN §9.6 的同名概念）；
+- `artifactKind`（8 值细类）+ `artifactClass`（6 值粗类）+ `artifactKindBasis`（这条字节到底是什么、真权重由谁分发）；
+- `sidecarIncomplete`（附属文件失败清单；主判定成立也保留可见）、`sha256Basis`（哈希是上游发布值还是本机实测）、`downloadProgress`（pending 条目的可复算进度）；
 - `deliveryPath` + `localPathHop`（`staging|delivery`）：DESIGN §9.6 要求 `localPath` 直接写
   计算节点路径，但那以"第 2 跳已完成"为前提。第 2 跳没做完就把 `/vol8/...` 写进 `localPath`
   会让"没落盘"看起来像"已落盘"（ACCEPTANCE §2 硬规则 7）。所以 `localPath` 只写**实测发生处**，
@@ -42,7 +80,8 @@ python scripts/fetch-biomni-assets.py --verify --json-report .tmp/verify.json   
 python scripts/fetch-biomni-assets.py --fetch all --dest /opt/biomni-assets --json-report .tmp/fetch.json
 
 # 2) 投影：manifest → lock + gates（本脚本不推断任何哈希）
-python scripts/build-assets-lock.py --verified-at "$(python -c 'import json;print(json.load(open(".tmp/verify.json"))["generatedAt"])')"
+#    --sync-manifest 会把 artifactKind / artifactClass 回写进 manifest（映射唯一来源在本脚本）
+python scripts/build-assets-lock.py --sync-manifest --verified-at "$(python -c 'import json;print(json.load(open(".tmp/verify.json"))["generatedAt"])')"
 
 # 3) 判定：离线算哈希（ACCEPTANCE §3.3 的判定器）
 python scripts/verify-biomni-assets.py --all      # staging 主机
