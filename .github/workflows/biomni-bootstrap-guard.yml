@@ -14,6 +14,8 @@ name: biomni-bootstrap-guard
 
 on:
   push:
+    # 只跟 main：否则每次往分支推都会和 pull_request 各触发一次，白占 gcp 队列。
+    branches: [main]
     paths:
       - 'upstream/biomni/**'
       - 'services/biomni-worker/**'
