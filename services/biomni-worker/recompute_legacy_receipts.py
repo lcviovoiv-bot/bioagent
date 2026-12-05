@@ -97,11 +97,24 @@ GRANDFATHER_REASON = "legacy-v2 grandfathered from GCP recording (no outputSha25
 #: predicate returns, so the two paths cannot drift into two spellings of one cause:
 #: ``oracle_support.validated_evidence`` -> ``if not mirror: return False, NO_EXACT_...``
 NO_EXACT_MIRROR_REASON = "no executed exact mirror case (upstream-direct is not validated)"
-#: Same class for the other claim this artifact makes. `upstreamExecuted` asserts that a
-#: pinned-upstream run produced a hashed product, so replay must not keep it when that
-#: case is gone. Wording again lifted from the authority
-#: (``oracle_support.upstream_executed_evidence``), not invented here.
-NO_UPSTREAM_CASE_REASON = "no upstream-direct case with assertionMode=exact"
+#: Same class for the other claim, but a **deliberately different** string, and the
+#: asymmetry is not sloppiness — it is forced by the recorded data:
+#:
+#: * the mirror wording is safe to reuse because it appears nowhere in the artifact
+#:   (measured: 0 of 146 receipts), so a hit unambiguously means "this replay withdrew
+#:   a claim", which is what lets ``summary.retiredMissingCase`` be a simple
+#:   reason-based count like the three ``retired*`` counters beside it;
+#: * the authority's *upstream* wording
+#:   (``"no upstream-direct case with assertionMode=exact"``) is NOT safe to reuse: the
+#:   recorder already stamps exactly that sentence into ``upstreamExecutedReason`` on
+#:   **108** receipts — the ones that simply never had an upstream case. Reusing it
+#:   made a first-draft counter read 108 instead of the real demotion count, so this
+#:   path uses its own sentence and records demotions as a run-local list instead of a
+#:   reason-based summary count.
+#:
+#: Anyone redoing this gate will hit the same trap; that is why it is written down here
+#: rather than only in review notes.
+NO_UPSTREAM_CASE_REASON = "no executed upstream case (case removed or not reproducible)"
 
 VALIDATED_PREDICATE = {
     "runnable": "the oracle call returned without raising (a fail-closed return or a real product both count)",
@@ -339,10 +352,12 @@ def retire(payload: dict) -> dict:
     payload["validatedPredicate"] = VALIDATED_PREDICATE
     payload["retiredTools"] = {tool: reasons[tool] for tool in sorted(reasons)}
     payload["retiredCases"] = {tool: demoted_cases[tool] for tool in sorted(demoted_cases)}
-    # Run-local, like `retiredTools`/`retiredCases` above — and it must be, because the
-    # recorder already writes NO_UPSTREAM_CASE_REASON onto every tool that simply has no
-    # upstream case (108 of them today). A reason-string counter would therefore count
-    # those instead of this run's demotions, so the demotions are listed explicitly.
+    # Run-local, like `retiredTools`/`retiredCases` above, and it must stay run-local:
+    # the recorder already writes the authority's upstream sentence onto the 108
+    # receipts that never had an upstream case, so any reason-based *summary* count on
+    # this axis would report those instead of this run's demotions (see the long note on
+    # NO_UPSTREAM_CASE_REASON). The mirror axis has no such collision, which is why
+    # only that one gets a `retired*` counter.
     payload["retiredMissingUpstream"] = sorted(missing_upstream)
 
     # A schema-v3 recording produced *inside* the image carries outputSha256 on every
@@ -376,17 +391,31 @@ def retire(payload: dict) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--receipts", type=Path, default=DEFAULT_RECEIPTS)
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="compute and report, but do not write the file (use twice to prove idempotency)",
+    )
     args = parser.parse_args(argv)
-    payload = json.loads(args.receipts.read_text(encoding="utf-8"))
+    original = args.receipts.read_text(encoding="utf-8")
+    payload = json.loads(original)
     before = payload.get("summary", {}).get("validated")
     payload = retire(payload)
-    args.receipts.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    rendered = json.dumps(payload, indent=2) + "\n"
     summary = payload["summary"]
-    print(f"wrote {args.receipts}")
+    if args.dry_run:
+        # Report whether a real run would change any byte, so idempotency is observable
+        # without touching the tracked artifact.
+        print(f"dry-run: {args.receipts} would be {'CHANGED' if rendered != original else 'UNCHANGED'}")
+    else:
+        args.receipts.write_text(rendered, encoding="utf-8")
+        print(f"wrote {args.receipts}")
     print(json.dumps(summary, indent=2))
     print(f"validated: {before} -> {summary['validated']}")
     for tool, reason in payload["retiredTools"].items():
         print(f"  retired: {tool} :: {reason.split(':')[0]}")
+    for tool in payload.get("retiredMissingUpstream") or []:
+        print(f"  upstream evidence gone: {tool}")
     return 0
 
 
