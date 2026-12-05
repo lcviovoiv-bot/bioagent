@@ -437,39 +437,61 @@ class ValidatedPredicateTests(unittest.TestCase):
 
 
 class UpstreamDirectSourceTests(unittest.TestCase):
-    """An upstream-direct case has no mirror, so independence cannot apply to it.
+    """An upstream-direct run is `upstreamExecuted`, never `validated`.
 
-    QA Round 6 found `recompute_legacy_receipts.py` retiring 10 tools whose only case
-    is an ``UPSTREAM_CASES`` direct execution: the name has no local def in
-    ``offline_tools.py`` (correct -- there is no mirror at all), which the legacy code
-    read as "bridge pass-through". A direct execution of the pinned upstream function
-    compared against nothing is not a tautology.
+    QA Round 6 confirmed the 10 tools retired in 38->27 are real upstream-direct
+    executions (no mirror is loaded; each case has its own assert_fn). That makes
+    them *evidence*, but not *parity* evidence: there is no local implementation to
+    compare with. They therefore must never enter the `validated` number.
     """
 
     _HEX = "c" * 64
 
-    def test_upstream_case_without_independent_mirror_still_validates(self):
+    def _case(self, **overrides):
         case = {
             "case": "u1",
             "status": "pass",
-            # No parity: there is no mirror to compare against. A fabricated "exact"
-            # here is exactly the label QA rejected.
             "parity": None,
             "assertion": "deterministic",
+            "assertionMode": "exact",
             "caseSource": "upstream",
-            "mirrorIndependent": False,
+            "mirrorIndependent": None,
             "outputSha256": self._HEX,
             "outputValid": True,
         }
+        case.update(overrides)
+        return case
+
+    def test_upstream_direct_is_executed_evidence(self):
+        ok, reason = oracle.upstream_executed_evidence(status="pass", partial=False, cases=[self._case()])
+        self.assertTrue(ok, reason)
+
+    def test_upstream_direct_is_never_validated(self):
         ok, reason = oracle.validated_evidence(
             status="pass",
             executed=True,
             parity_modes=["exact"],
             partial=False,
-            cases=[case],
+            cases=[self._case()],
         )
-        self.assertTrue(ok, reason)
-        self.assertIn(oracle.UPSTREAM_DIRECT, reason)
+        self.assertFalse(ok)
+        self.assertIn("upstream-direct is not validated", reason)
+
+    def test_upstream_direct_without_output_sha_is_not_executed_evidence(self):
+        ok, _ = oracle.upstream_executed_evidence(
+            status="pass", partial=False, cases=[self._case(outputSha256=None, outputValid=False)]
+        )
+        self.assertFalse(ok)
+
+    def test_structural_assertion_is_not_executed_evidence(self):
+        ok, _ = oracle.upstream_executed_evidence(
+            status="pass", partial=False, cases=[self._case(assertionMode="structural")]
+        )
+        self.assertFalse(ok)
+
+    def test_upstream_direct_on_a_partial_mirror_is_not_adopted(self):
+        ok, _ = oracle.upstream_executed_evidence(status="pass", partial=True, cases=[self._case()])
+        self.assertFalse(ok)
 
     def test_mirror_case_still_requires_independence(self):
         case = {
@@ -491,39 +513,20 @@ class UpstreamDirectSourceTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("pass-through bridge", reason)
 
-    def test_upstream_case_without_output_sha_never_validates(self):
-        case = {
-            "case": "u2",
-            "status": "pass",
-            "parity": None,
-            "caseSource": "upstream",
-            "mirrorIndependent": True,
-            "outputSha256": None,
-            "outputValid": False,
-        }
-        ok, _ = oracle.validated_evidence(
-            status="pass",
-            executed=True,
-            parity_modes=["exact"],
-            partial=False,
-            cases=[case],
-        )
-        self.assertFalse(ok)
-
 
 class ValidationKindTests(unittest.TestCase):
-    """The summary must never merge the two evidence classes."""
+    """`validationKind` is mirror-parity only; upstream is a separate count."""
 
-    def test_kind_is_mirror_parity_only_for_an_independent_exact_mirror(self):
+    def test_kind_is_mirror_parity_only_for_an_exact_mirror(self):
         cases = [
             {"status": "pass", "parity": "exact", "caseSource": "mirror"},
             {"status": "pass", "parity": "raises", "caseSource": "mirror"},
         ]
         self.assertEqual(oracle.validation_kind(cases), oracle.MIRROR_PARITY)
 
-    def test_kind_is_upstream_direct_for_a_direct_execution(self):
-        cases = [{"status": "pass", "parity": None, "caseSource": "upstream"}]
-        self.assertEqual(oracle.validation_kind(cases), oracle.UPSTREAM_DIRECT)
+    def test_kind_is_none_for_a_direct_execution(self):
+        cases = [{"status": "pass", "parity": None, "caseSource": "upstream", "assertionMode": "exact"}]
+        self.assertIsNone(oracle.validation_kind(cases))
 
     def test_kind_is_none_when_nothing_was_executed(self):
         cases = [{"status": "pass", "parity": "raises", "caseSource": "mirror"}]
@@ -531,22 +534,27 @@ class ValidationKindTests(unittest.TestCase):
 
 
 class ErrorSignatureScopeTests(unittest.TestCase):
-    """A product that merely says "not found" is not an error string."""
+    """Errors are matched at line start, never anywhere in a product."""
 
-    def test_research_log_with_pam_not_found_is_a_product(self):
-        log = (
-            "CRISPR-Cas9 Genome Editing Research Log\n"
-            "STEP 2: Target Site Identification\n"
-            "  Guide 1: Found at position 4 (PAM: Not found)\n"
-        )
-        ok, reason = oracle.output_is_valid(log)
-        self.assertTrue(ok, reason)
+    def test_research_logs_that_mention_not_found_stay_products(self):
+        for log in (
+            "CRISPR-Cas9 Genome Editing Research Log\nSTEP 2: Target Site Identification\n"
+            "  Guide 1: Found at position 4 (PAM: Not found)\n",
+            "ACR/EULAR Classification\n  Grade 1: 1 criterion not found in the record\n",
+        ):
+            with self.subTest(log=log.splitlines()[0]):
+                ok, reason = oracle.output_is_valid(log)
+                self.assertTrue(ok, reason)
 
-    def test_missing_input_error_strings_still_fail_the_gate(self):
+    def test_error_strings_are_rejected_even_without_an_error_prefix(self):
         for text in (
             "Error: File img.png not found",
             "Error: Could not load image from plate.png.",
             "No module named 'trackpy'",
+            # QA Round 6: these were accepted after the bare " not found" was dropped.
+            "File not found",
+            "image not found: img.png",
+            "Library file for human not found at path: /opt/lib/human.so",
         ):
             with self.subTest(text=text):
                 ok, reason = oracle.output_is_valid(text)

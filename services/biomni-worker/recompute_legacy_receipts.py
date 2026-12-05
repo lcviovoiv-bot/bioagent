@@ -161,6 +161,7 @@ def retire(payload: dict) -> dict:
         if tool in reasons:
             receipt["validated"] = False
             receipt["validationKind"] = None
+            receipt["upstreamExecuted"] = False
             receipt["validatedReason"] = reasons[tool]
             # No executed exact case remains: it is runnable (the call returned) but
             # it produced no independently verified product.
@@ -178,31 +179,44 @@ def retire(payload: dict) -> dict:
             # Keep the recorded verdict, but never claim it is verifiable on a v2 file.
             receipt.setdefault("verifiable", False)
             if receipt.get("validated"):
-                # Derive the kind from the cases, never from a hand-written field:
-                # mirror parity (two implementations) and upstream-direct (upstream
-                # ran with a deterministic assertion) are different evidence classes.
+                # Derive from the cases, never from a hand-written field. Only a
+                # mirror-parity case can keep `validated`; an upstream-direct case is
+                # reported separately as `upstreamExecuted` and never as validation.
                 receipt["validationKind"] = oracle.validation_kind(by_tool.get(tool, []))
                 if not receipt.get("validatedReason"):
                     receipt["validatedReason"] = GRANDFATHER_REASON
             else:
                 receipt["validationKind"] = None
+            # Never overwrite a recorded boolean (the recorder knows the partial set);
+            # derive only on legacy artifacts, where a direct case carried no field.
+            receipt.setdefault(
+                "upstreamExecuted",
+                oracle.upstream_executed_evidence(
+                    status=str(receipt.get("status") or ""),
+                    partial=False,
+                    cases=by_tool.get(tool, []),
+                )[0],
+            )
 
     summary = payload.setdefault("summary", {})
     summary["validated"] = sum(1 for r in receipts if r.get("validated"))
     summary["validatedVerifiable"] = sum(
         1 for r in receipts if r.get("validated") and r.get("verifiable")
     )
-    # 37 must never be read as "37 independent checks": split it, and say why.
+    # `validated` is mirror parity only. Upstream-direct runs are counted on their
+    # own key so the headline number can never be read as "independent checks".
     summary["validatedMirrorParity"] = sum(
         1 for r in receipts if r.get("validated") and r.get("validationKind") == oracle.MIRROR_PARITY
     )
-    summary["validatedUpstreamDirect"] = sum(
-        1 for r in receipts if r.get("validated") and r.get("validationKind") == oracle.UPSTREAM_DIRECT
+    summary["upstreamExecuted"] = sum(1 for r in receipts if r.get("upstreamExecuted"))
+    summary["validatedPlusUpstreamExecuted"] = (
+        summary["validated"] + summary["upstreamExecuted"]
     )
+    summary.pop("validatedUpstreamDirect", None)
     summary["validatedNote"] = (
-        "validated = validatedMirrorParity + validatedUpstreamDirect. Mirror parity is two-implementation "
-        "agreement; upstream-direct proves the pinned upstream can produce the artefact, NOT that a local "
-        "implementation matches upstream (there is none)."
+        "validated counts mirror parity only (an independent offline mirror reproduced the pinned upstream "
+        "result). upstreamExecuted counts pinned-upstream direct runs with a deterministic exact assertion "
+        "and a hashed product; it is NOT parity evidence and is never added to validated."
     )
     summary["runnable"] = sum(1 for r in receipts if r.get("runnable"))
     # Counters are cumulative over the artifact (a tool retired in an earlier run keeps

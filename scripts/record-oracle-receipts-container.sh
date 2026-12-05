@@ -57,12 +57,19 @@ OUT="${OUT:-$TARGET/data/biomni-tools/tool-oracle-receipts.json}"
 # Require a digest, not a tag: a tag can point at a different build tomorrow, and
 # then the recorded outputSha256 is not reproducible. Accept a digest-only id
 # (sha256:...) or resolve an image reference through the local docker daemon.
+FALLBACK=0
 if [[ "$IMAGE" == sha256:* ]]; then
   DIGEST="$IMAGE"
 elif docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" 2>/dev/null || true)"
-  if [[ "$DIGEST" != sha256:* ]]; then
+  REPO_DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" 2>/dev/null || true)"
+  if [[ "$REPO_DIGEST" == *@sha256:* ]]; then
+    DIGEST="sha256:${REPO_DIGEST##*@sha256:}"
+  else
+    # No registry digest (image built/loaded locally). The config id is still a
+    # content address, but it is not portable across daemons, so stamp it as a
+    # fallback instead of silently pretending the image identity is reproducible.
     DIGEST="sha256:$(docker image inspect --format '{{.Id}}' "$IMAGE" | sed 's/^sha256://')"
+    FALLBACK=1
   fi
 else
   echo "image not found locally: $IMAGE" >&2
@@ -93,7 +100,8 @@ DOCKER=(docker run --rm --network none
         --tmpfs /tmp:rw,exec,size=4g,mode=1777
         -v "$TARGET":/work -w /work
         -e B2_WORKER_IMAGE="${LABEL:-$IMAGE}"
-        -e B2_WORKER_IMAGE_DIGEST="$DIGEST")
+        -e B2_WORKER_IMAGE_DIGEST="$DIGEST"
+        -e B2_IMAGE_ID_FALLBACK="$FALLBACK")
 
 RUNNER=()
 if [[ -n "$CPUSET" ]]; then RUNNER=(taskset -c "$CPUSET"); fi
@@ -101,6 +109,7 @@ if command -v ionice >/dev/null 2>&1; then RUNNER=(ionice -c3 "${RUNNER[@]}"); f
 
 echo "image:  ${LABEL:-$IMAGE}"
 echo "digest: $DIGEST"
+if [[ "$FALLBACK" == "1" ]]; then echo "WARNING: no RepoDigest; using local image id (imageIdFallback=true)"; fi
 echo "target: $TARGET"
 echo "output: $OUT_ABS"
 echo "tests:  ${TESTS:-<all test_oracle_*.py>}"

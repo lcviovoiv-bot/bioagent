@@ -143,10 +143,12 @@ def run_upstream_case(case: dict[str, Any]) -> dict[str, Any]:
         "detail": [],
         "upstream": {"ok": False, "errorType": None},
         "mirror": {"ok": False, "errorType": None},
-        # Output artefacts + independence, filled in only on the executed path so
-        # `validated` is recomputable. Upstream-direct cases have no bridge, so the
-        # mirror is trivially "independent" (there is nothing to tautologically wrap).
-        "mirrorIndependent": True,
+        # Output artefacts filled in only on the executed path. `mirrorIndependent`
+        # is null, NOT true: this field means "the mirror is independent of upstream",
+        # and an upstream-direct case has no mirror at all. Writing true here made the
+        # field lie; the validation predicate branches on `caseSource` instead.
+        "mirrorIndependent": None,
+        "executionMode": "upstream-direct",
         "outputSha256": None,
         "outputBytes": 0,
         "outputKind": None,
@@ -264,7 +266,8 @@ def run_mocked_case(case: dict[str, Any]) -> dict[str, Any]:
         "upstream": {"ok": False, "errorType": None},
         "mirror": {"ok": False, "errorType": None},
         "upstreamModuleSha256": oracle.upstream_module_sha256(module_name),
-        "mirrorIndependent": True,
+        "mirrorIndependent": None,
+        "executionMode": "mocked-http",
         "outputSha256": None,
         "outputBytes": 0,
         "outputKind": None,
@@ -305,11 +308,11 @@ def _run_unittest_module(module: types.ModuleType, path: Path) -> dict[str, Any]
 
 
 def _case_validation_kind(outcome: dict[str, Any]) -> str | None:
-    """Classify one case's validation evidence: mirror parity vs upstream direct."""
+    """Only a passing mirror-parity case contributes to `validated`."""
     if outcome.get("status") != "pass":
         return None
-    if outcome.get("caseSource") == "upstream" and outcome.get("parity") is None:
-        return oracle.UPSTREAM_DIRECT
+    if outcome.get("caseSource") == "upstream" or outcome.get("caseSource") == "mocked":
+        return None
     if outcome.get("parity") == "exact":
         return oracle.MIRROR_PARITY
     return None
@@ -351,6 +354,7 @@ def _record_outcome(
         "outputKind": outcome.get("outputKind"),
         "outputValid": bool(outcome.get("outputValid")),
         "mirrorIndependent": outcome.get("mirrorIndependent"),
+        "executionMode": outcome.get("executionMode") or "mirror-parity",
         "revivedParity": outcome.get("revivedParity"),
         "caseSource": outcome.get("caseSource"),
         # Which kind of validation this single case contributes (null for raises /
@@ -415,6 +419,10 @@ def build_receipts(
         # sha256:<64 hex> of the image the recorder actually ran inside. A tag is a
         # moving pointer; only the digest makes outputSha256 reproducible later.
         "imageDigest": image_digest,
+        # True when the caller could only resolve a local image id (no RepoDigest):
+        # the id is content-addressed on that daemon but not portable, so a replayer
+        # must not treat it as a registry-verifiable identity.
+        "imageIdFallback": os.environ.get("B2_IMAGE_ID_FALLBACK") == "1",
         "upstreamCommit": UPSTREAM_COMMIT,
         "recordedAt": generated_at,
     }
@@ -505,11 +513,7 @@ def build_receipts(
         parity_modes = sorted({mode for mode in entry["parity"] if mode})
         assertions = sorted({str(rec.get("assertion")) for rec in entry["records"] if rec.get("assertion")})
         executed_evidence = any(
-            flag and rec.get("status") == "pass"
-            and (
-                rec.get("parity") == "exact"
-                or (rec.get("caseSource") == "upstream" and rec.get("assertionMode") == "exact")
-            )
+            flag and rec.get("status") == "pass" and rec.get("parity") == "exact"
             for flag, rec in zip(entry["executed"], entry["records"])
         )
         validated, validated_reason = oracle.validated_evidence(
@@ -519,11 +523,16 @@ def build_receipts(
             partial=tool in partial_tools,
             cases=entry["records"],
         )
+        upstream_executed, upstream_reason = oracle.upstream_executed_evidence(
+            status=status,
+            partial=tool in partial_tools,
+            cases=entry["records"],
+        )
         kind = oracle.validation_kind(entry["records"]) if validated else None
-        if kind == oracle.UPSTREAM_DIRECT:
-            evidence_kind = "upstream_direct_result"
-        elif kind == oracle.MIRROR_PARITY:
+        if kind == oracle.MIRROR_PARITY:
             evidence_kind = "executed_result"
+        elif upstream_executed:
+            evidence_kind = "upstream_direct_result"
         elif parity_modes == ["mocked"]:
             evidence_kind = "mocked_http_contract"
         else:
@@ -533,8 +542,13 @@ def build_receipts(
         producer = next(
             (
                 r for r in entry["records"]
-                if r["status"] == "pass"
-                and (r["parity"] == "exact" or r.get("caseSource") == "upstream")
+                if r["status"] == "pass" and r["parity"] == "exact"
+            ),
+            None,
+        ) or next(
+            (
+                r for r in entry["records"]
+                if r["status"] == "pass" and r.get("caseSource") == "upstream"
             ),
             None,
         )
@@ -552,7 +566,10 @@ def build_receipts(
                     {str(r.get("assertionMode")) for r in entry["records"] if r.get("assertionMode")}
                 ),
                 "caseSources": sorted({str(r.get("caseSource")) for r in entry["records"]}),
+                "executionModes": sorted({str(r.get("executionMode")) for r in entry["records"]}),
                 "validationKind": kind,
+                "upstreamExecuted": upstream_executed,
+                "upstreamExecutedReason": upstream_reason,
                 "status": status,
                 "runnable": status == "pass",
                 "executed": executed_evidence,
@@ -581,9 +598,14 @@ def build_receipts(
         "validatedMirrorParity": sum(
             1 for item in receipts if item["validated"] and item.get("validationKind") == oracle.MIRROR_PARITY
         ),
-        "validatedUpstreamDirect": sum(
-            1 for item in receipts if item["validated"] and item.get("validationKind") == oracle.UPSTREAM_DIRECT
-        ),
+        # NOT part of `validated`: upstream ran, but there is no local implementation
+        # to compare against. Reported on its own key so 37 can never be quoted as
+        # "37 independent checks".
+        "upstreamExecuted": sum(1 for item in receipts if item.get("upstreamExecuted")),
+        # A deliberate sum with a name that cannot be quoted as "N independent checks".
+        # Nothing downstream should read it as evidence strength; it is only a total.
+        "validatedPlusUpstreamExecuted": sum(1 for item in receipts if item["validated"])
+        + sum(1 for item in receipts if item.get("upstreamExecuted")),
         "skipped": sum(1 for item in receipts if item["status"] == "skipped"),
         "failed": sum(1 for item in receipts if item["status"] == "fail") + ext_failures,
         "modulesCovered": len(modules),
@@ -599,6 +621,11 @@ def build_receipts(
         },
         "assertionCounts": _count(case_records, "assertion"),
         "caseSourceCounts": _count(case_records, "caseSource"),
+        "validatedNote": (
+            "validated counts mirror parity only (an independent offline mirror reproduced the pinned "
+            "upstream result). upstreamExecuted counts pinned-upstream direct runs with a deterministic "
+            "exact assertion and a hashed product; it is NOT parity evidence and is never added to validated."
+        ),
     }
     return {
         "schemaVersion": 3,
@@ -614,14 +641,17 @@ def build_receipts(
         "validatedPredicate": {
             "runnable": "the call returned without raising (a fail-closed return or a real product both count)",
             "validated": (
-                "every condition must hold: (1) status=pass and at least one contributing case: a mirror "
-                "`exact` case or an `upstream`-direct case (its parity is null — there is no mirror to "
-                "compare against); (2) every contributing MIRROR case's mirrorIndependent=true "
-                "(an independent implementation, NOT a `bridge.call` pass-through); "
+                "every condition must hold: (1) status=pass and at least one executed mirror `exact` case "
+                "(an upstream-direct case has parity=null and NEVER counts here); (2) that mirror case's "
+                "mirrorIndependent=true (an independent implementation, NOT a `bridge.call` pass-through); "
                 "(3) every contributing case carries outputSha256 that is 64 lowercase hex, != the empty-bytes "
                 "hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, not in the known "
                 "error-string hash set, and whose outputValid shape gate passed; (4) the offline mirror is not "
                 "matrix_coverage=partial. A legacy receipt without outputSha256 is unverifiable, never validated."
+            ),
+            "upstreamExecuted": (
+                "pinned upstream ran with assertionMode=exact and produced a hashed product; there is no local "
+                "implementation, so this is NOT parity evidence and never lifts validated."
             ),
             "parity": (
                 "two-sided equality only proves independent evidence when the mirror is a real implementation. "
