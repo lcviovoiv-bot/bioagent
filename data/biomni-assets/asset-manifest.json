@@ -332,7 +332,7 @@
       "auth_env_var": null,
       "verify_basis": "hf_lfs_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify chatnt",
-      "status": "pending",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "模型本体是 4 个 safetensors 分片（合计约 16.1 GB），全部复制。不复制 jax_params/params.joblib（18.4 GB，JAX 运行时的同一模型另一种序列化），按 one_serialization_per_model 策略跳过。上游 query_chatnt 用 transformers pipeline(model='InstaDeepAI/ChatNT', trust_remote_code=True)，因此 chatNT.py 与两个 tokenizer 目录必须一起落地。",
@@ -343,146 +343,165 @@
           "size": 4998275134,
           "sha256": "08ad2c4dfd29e6d52694c7a6e2888d8904bad60eb7bf8979832dbc14802c6988",
           "status": "verified",
-          "note": "verified on disk: 4998275134 bytes, sha256 08ad2c4dfd29e6d5… (match upstream LFS oid)"
+          "note": "verified on disk: 4998275134 bytes, sha256 08ad2c4dfd29e6d5…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00002-of-00004.safetensors",
           "path": "chatnt/model-00002-of-00004.safetensors",
           "size": 4890784808,
           "sha256": "187615f3a8661430364e2e824d5b0a0363c9cf5b3d8512f33c44015b0be27343",
-          "status": "pending",
-          "note": "partial: .part 2378170368 / 4890784808 bytes on disk (resumable; measured 2026-12-05 19:15 local)"
+          "status": "verified",
+          "note": "verified on disk: 4890784808 bytes, sha256 187615f3a8661430…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00003-of-00004.safetensors",
           "path": "chatnt/model-00003-of-00004.safetensors",
           "size": 4985672264,
           "sha256": "916b86538557669e3a74c00d4d58ae44e494c4439aba8c2d6ee51baf05f62ebe",
-          "status": "pending"
+          "status": "verified",
+          "note": "verified on disk: 4985672264 bytes, sha256 916b86538557669e…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00004-of-00004.safetensors",
           "path": "chatnt/model-00004-of-00004.safetensors",
           "size": 1212565848,
           "sha256": "8524670292b2f477cd558fd76b3372840949dadd0b0a6c386519b05a82faebe6",
-          "status": "pending"
+          "status": "verified",
+          "note": "verified on disk: 1212565848 bytes, sha256 8524670292b2f477…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model.safetensors.index.json",
           "path": "chatnt/model.safetensors.index.json",
           "size": 79352,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "ff72556795bd28ec20114d1e35fc1744aa7f751d4f8b4f80f93454a4b6b9163e",
+          "status": "verified",
+          "note": "verified on disk: 79352 bytes, sha256 ff72556795bd28ec…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/config.json",
           "path": "chatnt/config.json",
           "size": 2359,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "f39567259e8676b833752fba222a90deade35e1bb6a68a21953c5690348ceb8a",
+          "status": "verified",
+          "note": "verified on disk: 2359 bytes, sha256 f39567259e8676b8…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/chatNT.py",
           "path": "chatnt/chatNT.py",
           "size": 69717,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "6c34a0c2735eb4c996b2c57454e99c279733c80cc231b129db894db295e3c368",
+          "status": "verified",
+          "note": "verified on disk: 69717 bytes, sha256 6c34a0c2735eb4c9…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/text_generation.py",
           "path": "chatnt/text_generation.py",
           "size": 5010,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "a45c6bb841599965ebf34aefddd4fc5d80f433f64c0e28f99df66ef982c6a001",
+          "status": "verified",
+          "note": "verified on disk: 5010 bytes, sha256 a45c6bb841599965…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/tokenizer.json",
           "path": "chatnt/english_tokenizer/tokenizer.json",
           "size": 1842973,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "51fc28478307d7a8e9aa1b152c678550b7929964ecb18c9d0751c32313e1282a",
+          "status": "verified",
+          "note": "verified on disk: 1842973 bytes, sha256 51fc28478307d7a8…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/tokenizer.model",
           "path": "chatnt/english_tokenizer/tokenizer.model",
           "size": 499723,
           "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
-          "status": "pending"
+          "status": "verified",
+          "note": "verified on disk: 499723 bytes, sha256 9e556afd44213b6b…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/tokenizer_config.json",
           "path": "chatnt/english_tokenizer/tokenizer_config.json",
           "size": 1207,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "9603fe4962947db22e7e76b188dddba93ed1dfaf741294f737e04c897a646c91",
+          "status": "verified",
+          "note": "verified on disk: 1207 bytes, sha256 9603fe4962947db2…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/special_tokens_map.json",
           "path": "chatnt/english_tokenizer/special_tokens_map.json",
           "size": 610,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "654b0289a791e6f22f32c42a0bae3ac0618c6149c13d2233f6e4bba4ff766a87",
+          "status": "verified",
+          "note": "verified on disk: 610 bytes, sha256 654b0289a791e6f2…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/english_tokenizer/added_tokens.json",
           "path": "chatnt/english_tokenizer/added_tokens.json",
           "size": 21,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "85a967ead657c13816ac4d84c6af228b4dda057650b251761023245d1b65bec2",
+          "status": "verified",
+          "note": "verified on disk: 21 bytes, sha256 85a967ead657c138…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/bio_tokenizer/vocab.txt",
           "path": "chatnt/bio_tokenizer/vocab.txt",
           "size": 28718,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "c00e0ad166d6ab3f7540ebc92270392e581bb3106763412f29034b49323e1052",
+          "status": "verified",
+          "note": "verified on disk: 28718 bytes, sha256 c00e0ad166d6ab3f…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/bio_tokenizer/tokenizer_config.json",
           "path": "chatnt/bio_tokenizer/tokenizer_config.json",
           "size": 928,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "08c3d7076196432fe94803dc28beb75bcffcff065776c173cef2bbc07bc283bd",
+          "status": "verified",
+          "note": "verified on disk: 928 bytes, sha256 08c3d7076196432f…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/bio_tokenizer/special_tokens_map.json",
           "path": "chatnt/bio_tokenizer/special_tokens_map.json",
           "size": 101,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "d6dc30bf018166daab248b0abf7efda6fd1b1e0a2d1bee5b31b23db2ebdaee77",
+          "status": "verified",
+          "note": "verified on disk: 101 bytes, sha256 d6dc30bf018166da…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/README.md",
           "path": "chatnt/README.md",
           "size": 8236,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "49c0b3e374bff0e04736222dc09cff5184b02970ca2525f6926900f31979318b",
+          "status": "verified",
+          "note": "verified on disk: 8236 bytes, sha256 49c0b3e374bff0e0…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/MODEL-LICENSE.md",
           "path": "chatnt/MODEL-LICENSE.md",
           "size": 9002,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "15a34793335f3db903be7048d0f00517a6a0699bcef2e439d0326f14810aca23",
+          "status": "verified",
+          "note": "verified on disk: 9002 bytes, sha256 15a34793335f3db9…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/Datasets_overview.csv",
           "path": "chatnt/Datasets_overview.csv",
           "size": 18918,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "7f3b965ef6cf1e8b66d8a9faf83c240d033b045c17f5e80bee1a0826122fd617",
+          "status": "verified",
+          "note": "verified on disk: 18918 bytes, sha256 7f3b965ef6cf1e8b…"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/.gitattributes",
           "path": "chatnt/.gitattributes",
           "size": 1519,
-          "sha256": null,
-          "status": "pending"
+          "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+          "status": "verified",
+          "note": "verified on disk: 1519 bytes, sha256 11ad7efa24975ee4…"
         }
       ],
       "artifactKind": "model-weights",
       "artifactClass": "real_weights",
-      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）",
+      "sidecarIncomplete": []
     },
     {
       "id": "txgnn",

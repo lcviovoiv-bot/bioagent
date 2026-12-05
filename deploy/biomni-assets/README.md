@@ -29,16 +29,22 @@ api-contract-snapshot 5 / package 6 / cli-binary 7 / external-program 2 / datase
 
 **关键口径**：`group=gpu_weights` 的 10 条里只有 **3 条是真权重**（state / esm / chatnt）。
 本表 `real_weights` 是 4 条，多出的 `celltypist` 属 `external_service` 组（小模型，2.8 MB）。
-字节和按各条**主 artifact** 的 `sizeBytes` 计（chatnt 取已完成的第 1 片 4.998 GB，非全量 16.1 GB）。
+字节和按各条**主 artifact** 的 `sizeBytes` 计（chatnt 取主 artifact 第 1 片 4.998 GB；
+四片全量 16.1 GB 记在 `chatnt.bytesBreakdown`，两者口径不同，故本表不把 16.1 GB 混进类内字节和）。
 
 ## 本轮收口要点（2026-12-05）
 
 - **esm 判据**：主 artifact `esm/model.safetensors`（2,609,506,392 B，sha256 `a08adabb…f4db0`）实测完整 → `status=copied`。
   6 个附属文件本轮也已全部落盘并校验（`.gitattributes` 1438 B，sha256 `20cb01c2…` 匹配），`sidecarIncomplete=[]`。
   判据只认主 artifact：以后某个 sidecar 再失败，只进 `sidecarIncomplete`，**不把主权重降级为 blocked**。
-- **chatnt**：4 片权重只完成 1 片 —— shard1 4,998,275,134 B（sha256 `08ad2c4d…` 实测匹配）、
-  shard2 `.part` 2,378,170,368 B、shard3/4 未开始；本轮续传后已下 7,376,445,502 / 16,089,866,448 B（45.85%），
-  仍缺 8,713,420,946 B → `status=pending`，`.part` 保留可续传。**残片不当完成**。
+- **chatnt**：4 片权重 + 16 个 sidecar 全部落盘并逐字节校验（合计 16,089,866,448 B）→ `status=copied`。
+  逐片实测 sha256 与上游 LFS oid（hf-mirror `X-Linked-Etag`）四片全相符：
+  shard1 4,998,275,134 B `08ad2c4d…c6988`、shard2 4,890,784,808 B `187615f3…27343`、
+  shard3 4,985,672,264 B `916b8653…62ebe`、shard4 1,212,565,848 B `85246702…aebe6`。
+  sidecar 亦全 verified（如 `english_tokenizer/tokenizer.model` 499,723 B `9e556afd…8d347` 与上游记录一致）。
+- **两栏字节口径**：`chatnt.bytesBreakdown` 把 `shardsBytesExpected`（4 片 = 16,087,298,054）与
+  `assetBytesExpected`（全部 20 个 artifact = 16,089,866,448，多出 16 个 sidecar 的 2,568,394 B）分开记。
+  只把四片当分母时 100% 才等于"权重齐"；混入 sidecar 会让四片下完也只显示 99.98%。
 - **nnU-Net 口径**：33 条里的 `nnunet` 只是 4,171,411 B 的 GitHub 源码 tar（`artifactKind=source-archive`），
   **不是预训练权重**。真权重（`Task*.zip`，几十 GB）仅在 Zenodo `record/4003545` 分发，属独立门
   `gpu-nnunet-weights`，**不在这 33 条内**——否则会被读成「33 条已齐 = nnU-Net 可跑」。
@@ -62,7 +68,10 @@ api-contract-snapshot 5 / package 6 / cli-binary 7 / external-program 2 / datase
 - `status` ∈ `copied|blocked|delegated|pending` + `statusBasis`（一句话原因，不许为空）；
 - `evidence`（证据文件路径列表，DESIGN §9.6 的同名概念）；
 - `artifactKind`（8 值细类）+ `artifactClass`（6 值粗类）+ `artifactKindBasis`（这条字节到底是什么、真权重由谁分发）；
-- `sidecarIncomplete`（附属文件失败清单；主判定成立也保留可见）、`sha256Basis`（哈希是上游发布值还是本机实测）、`downloadProgress`（pending 条目的可复算进度）；
+- `sidecarIncomplete`（附属文件失败清单；主判定成立也保留可见）、`sha256Basis`（哈希是上游发布值还是本机实测）、`downloadProgress`（pending 条目的可复算进度）、`bytesBreakdown`（多分片权重的两栏字节：`shards*` = `.safetensors` 四片、`asset*` = 含 sidecar 的整目录，复制完成后仍保留供复核）；
+- 顶层 `totalBytesCopied_definition` / `totalBytesOnDisk_definition`：两个总数各自一句口径。
+  `totalBytesCopied` 只算 copied 条目的**主 artifact**（台账口径）；`totalBytesOnDisk` 算**全部** verified artifact（占用口径），
+  两者差 = sidecar + 非主分片，**不可互相替代**；
 - `deliveryPath` + `localPathHop`（`staging|delivery`）：DESIGN §9.6 要求 `localPath` 直接写
   计算节点路径，但那以"第 2 跳已完成"为前提。第 2 跳没做完就把 `/vol8/...` 写进 `localPath`
   会让"没落盘"看起来像"已落盘"（ACCEPTANCE §2 硬规则 7）。所以 `localPath` 只写**实测发生处**，

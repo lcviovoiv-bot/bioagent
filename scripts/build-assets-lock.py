@@ -604,6 +604,11 @@ def measure_partials(entry: dict, root: Path) -> dict | None:
     shards_detail: list[dict] = []
     on_disk = 0
     expected_total = 0
+    # 两栏口径拆分：`shards*` 只算 `.safetensors` 权重大分片（16,087,298,054 B），
+    # `asset*` 算全部 artifact（含 16 个 config/tokenizer/license sidecar，共 2,568,394 B）。
+    # 混用会让「还差多少」凭空多出 2.5 MB，四片下完了百分比也不等于 100，故必须分栏。
+    shards_on_disk = 0
+    shards_expected_total = 0
     any_progress = False
     shards_complete = shards_partial = shards_missing = 0
     for art in arts:
@@ -630,6 +635,8 @@ def measure_partials(entry: dict, root: Path) -> dict | None:
             any_progress = True
         # 大权重分片（.safetensors）与 config/tokenizer 小文件分开列，"4 片"与"20 个 artifact"不能混。
         if rel.endswith(".safetensors"):
+            shards_on_disk += got
+            shards_expected_total += expected or 0
             if state == "complete":
                 shards_complete += 1
             elif state == "partial":
@@ -656,9 +663,21 @@ def measure_partials(entry: dict, root: Path) -> dict | None:
         "shardsInProgress": shards_partial,
         "shardsMissing": shards_missing,
         "shardsTotal": shards_complete + shards_partial + shards_missing,
+        "shardsBytesOnDisk": shards_on_disk,
+        "shardsBytesExpected": shards_expected_total,
+        "shardsPercent": (round(shards_on_disk * 100.0 / shards_expected_total, 2)
+                          if shards_expected_total else None),
+        "assetBytesOnDisk": on_disk,
+        "assetBytesExpected": expected_total,
         "bytesOnDisk": on_disk,
         "bytesExpected": expected_total,
         "percent": round(on_disk * 100.0 / denom, 2) if denom else None,
+        "bytesSemantics": (
+            "`shardsBytesExpected` = 4 个 `.safetensors` 权重大分片之和（本条 16,087,298,054）；"
+            "`assetBytesExpected` = 全部 20 个 artifact 之和，含 16 个 sidecar 的 2,568,394 B"
+            "（本条 16,089,866,448）。判断「权重下完没」看 shards*；判断「整个目录齐没」看 asset*。"
+            "`bytesOnDisk`/`bytesExpected` 保留为 asset* 的别名（向后兼容），不再当作纯权重口径。"
+        ),
         "measuredAt": root.as_posix(),
         "resumeCommand": "python scripts/fetch-biomni-assets.py --fetch " + entry["id"],
     }
@@ -687,12 +706,19 @@ def build_asset(entry: dict, verified_at: str | None, asset_root: Path | None = 
             )
     status, basis = status_for(entry_id, entry, primary)
     if progress and status == "pending":
-        _on = progress.get("bytesOnDisk") or 0
-        _exp = progress.get("bytesExpected") or 0
+        # 这里刻意用 shards* 报「权重还差多少」：四片是真正要等的东西；
+        # sidecar 的 2.5 MB 单列在 assetBytesExpected/assetBytesOnDisk，不混进这句话。
+        _on = progress.get("shardsBytesOnDisk")
+        _exp = progress.get("shardsBytesExpected")
+        if _on is None:
+            _on = progress.get("bytesOnDisk") or 0
+        if _exp is None:
+            _exp = progress.get("bytesExpected") or 0
         basis = (
             f"进行中：{progress.get('shardsComplete')}/{progress.get('shardsTotal')} 个权重大分片已完成，"
             f"{progress.get('shardsInProgress')} 个 .part 在续传，{progress.get('shardsMissing')} 个未开始；"
-            f"已下 {_on:,}/{_exp:,} B（{progress.get('percent')}%），还缺 {max(_exp - _on, 0):,} B；"
+            f"分片已下 {_on:,}/{_exp:,} B（{progress.get('shardsPercent')}%），还差分片 {max(_exp - _on, 0):,} B；"
+            f"含 sidecar 的整目录为 {progress.get('assetBytesOnDisk'):,}/{progress.get('assetBytesExpected'):,} B；"
             f"`{progress.get('resumeCommand')}` 可续传"
         )
 
@@ -775,6 +801,34 @@ def build_asset(entry: dict, verified_at: str | None, asset_root: Path | None = 
     if progress and status == "pending":
         # 只在进行中的条目上出现：已下字节 / 总字节 / 百分比 / 续传命令。
         record["downloadProgress"] = progress
+
+    # —— 两栏字节拆分：把「权重大分片」与「整目录（含 sidecar）」分开记 ——
+    # 对多分片权重（chatnt 4 片）尤其重要：分母若混入 16 个 sidecar 的 2,568,394 B，
+    # 四片全下完也只有 99.98%，会被人当成"还没下完"。这里把两个口径**同时**写死在 lock 里，
+    # 复制完成后也能被复核（不是只在 pending 时才出现）。
+    arts_sized = [a for a in (entry.get("artifacts") or []) if isinstance(a.get("size"), int)]
+    shard_arts = [a for a in arts_sized if (a.get("path") or "").endswith(".safetensors")]
+    if len(shard_arts) > 1:
+        shard_exp = sum(a["size"] for a in shard_arts)
+        asset_exp = sum(a["size"] for a in arts_sized)
+        shard_got = sum(a["size"] for a in shard_arts if a.get("status") == "verified")
+        asset_got = sum(a["size"] for a in arts_sized if a.get("status") == "verified")
+        record["bytesBreakdown"] = {
+            "shardsBytesExpected": shard_exp,
+            "shardsBytesOnDisk": shard_got,
+            "assetBytesExpected": asset_exp,
+            "assetBytesOnDisk": asset_got,
+            "shardsTotal": len(shard_arts),
+            "shardsVerified": sum(1 for a in shard_arts if a.get("status") == "verified"),
+            "shardsSha256Recorded": sum(1 for a in shard_arts if a.get("sha256")),
+            "sidecarsBytes": asset_exp - shard_exp,
+            "shardsPercent": round(shard_got * 100.0 / shard_exp, 2) if shard_exp else None,
+            "definition": (
+                "`shardsBytesExpected` = `.safetensors` 权重大分片之和（本条 16,087,298,054）；"
+                "`assetBytesExpected` = 全部 artifact 之和，另含 16 个 sidecar（本条 +2,568,394 = 16,089,866,448）。"
+                "判断权重是否下完看 shards*；判断整目录是否齐看 asset*。`*OnDisk` 只计 status=verified 的实测字节。"
+            ),
+        }
     if entry_id in CLI_NAME:
         record["cliName"] = CLI_NAME[entry_id]
         record["forToolsRationale"] = (
@@ -1027,7 +1081,17 @@ def build_lock(manifest: dict, verified_at: str | None, asset_root: Path | None 
             "把 group 当权重口径去读，会得出「10 个权重都复制完了」这种错误结论。"
         ),
         "totalBytesCopied": total_bytes,
+        "totalBytesCopied_definition": (
+            "台账口径：仅 `status=copied` 条目的**主 artifact**（sizeBytes）之和。"
+            "不含 pending/blocked/delegated，也不含 copied 条目下的 sidecar 与多分片非主片；"
+            "因此它小于盘上实际占用，不可当作 bytes_on_disk 使用。"
+        ),
         "totalBytesOnDisk": on_disk,
+        "totalBytesOnDisk_definition": (
+            "占用口径：**全部** manifest artifact 中 `status=verified` 的 size 之和，"
+            "跨 33 条、含 sidecar 与非主分片，回答「盘上实际躺了多少字节」。"
+            "它与 totalBytesCopied 的差 = sidecar + 非主分片；两者不可互相替代。"
+        ),
         "assets": assets,
     }
 
