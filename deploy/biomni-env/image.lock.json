@@ -42,7 +42,9 @@
     "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.36",
     "requirements": {
       "path": "services/biomni-worker/requirements-parity-science.txt",
-      "sha256": "6ef1343bfea759d7365d706080b5b200e2fe92d31cd27a011e72611ce07fb4c4"
+      "sha256": "46c8394ead89eceb00b5c5c16fb4b44aec4532a5f395b8dc0245af401435a89e",
+      "//": "口径：**LF 归一化后的字节**。同一个文件在 Windows 检出（core.autocrlf）时逐字节 sha256 = 6ef1343b…，在 Linux 检出 / git blob（本仓库该路径 i/lf）时为 46c8394e…。两者只差 66 处 CRLF，不是内容差异。以 LF 归一化为准，因为镜像构建发生在 Linux，且 git 里存的就是 LF。复算：`python -c \"import hashlib,sys;b=open(sys.argv[1],'rb').read().replace(b'\\r\\n',b'\\n');print(hashlib.sha256(b).hexdigest())\" <path>`",
+      "lineEnding": "lf"
     },
     "install": {
       "pipFreezeSha256": null,

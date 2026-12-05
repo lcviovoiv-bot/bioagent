@@ -4,6 +4,7 @@
   "asset_root_default": "D:/biomni-assets",
   "hf_endpoint_default": "https://hf-mirror.com",
   "notes_on_endpoints": "huggingface.co 在本机被 DNS 投毒（解析到 2a03:2880:* / 208.43.237.140，握手失败），因此所有 HF 资产统一走 hf-mirror.com。zenodo.org 在本机网络层不可达（DNS 失败；直连 CERN IP 188.185.42.113 的 443 握手失败、80 返回代理 502）。cf.10xgenomics.com 与 www.10xgenomics.com 返回 403。www.synapse.org 返回 403 且需 SYNAPSE_AUTH_TOKEN。",
+  "status_semantics": "manifest.status 是 ASSETS.lock.json#status 的**派生视图**（唯一事实源 = lock）：由 scripts/build-assets-lock.py --sync-manifest 从 lock 回写（copied/blocked/delegated/pending），**禁止手改**。资产级复制判定以 lock 为准；manifest 只额外承载每条列出的 artifact 明细与 artifactKind/artifactClass。fetch 工具实跑后重跑 --sync-manifest 即可让两边重新对齐；build 的一致性断言强制两者逐条 status 相同，否则 --check 不通过。",
   "replication_policy": {
     "one_serialization_per_model": "同一权重的多种冗余序列化只取一种（例如 ESM-2 只取 model.safetensors，不取 pytorch_model.bin / tf_model.h5）。",
     "no_fake_hash": "sha256 只用两种来源：(a) 上游公开发布的哈希（HF LFS oid / anaconda.org 的 sha256 字段）；(b) 本机下载后实测。verify_basis 字段写明本条属于哪种。",
@@ -43,7 +44,10 @@
           "status": "verified",
           "note": "downloaded 87.1 KiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "state",
@@ -63,7 +67,7 @@
       "auth_env_var": null,
       "verify_basis": "hf_lfs_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify state",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "上游用 git clone https://huggingface.co/arcinstitute/SE-600M（约 25 GB）。这里复制的是推理所需的 model.safetensors（2.86 GB）+ protein_embeddings.pt + 配置文件与许可证；两个 11.5 GB 的 se600m_epoch*.ckpt 是同参数的训练态序列化，按 one_serialization_per_model 策略不重复下载。",
@@ -132,7 +136,10 @@
           "status": "verified",
           "note": "downloaded 1.5 KiB"
         }
-      ]
+      ],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "transcriptformer",
@@ -173,7 +180,10 @@
           "sha256": "7844e6bd92838236fb020ee3addff7d017e9a900e485d1bcd11a23c6eb594b3c",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "pypi-metadata",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "esm",
@@ -193,8 +203,8 @@
       "auth_env_var": null,
       "verify_basis": "hf_lfs_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify esm",
-      "status": "failed",
-      "failure_reason": "esm/.gitattributes: gave up after 3 attempts (last: network/TLS failure)",
+      "status": "copied",
+      "failure_reason": null,
       "missing_required": [],
       "post_install_note": "facebook/esm2_t33_650M_UR50D 已迁至 biohub/esm2_t33_650M_UR50D（hf-mirror 对旧 id 返回 307 重定向）。只取 model.safetensors，不取 pytorch_model.bin / tf_model.h5（同一权重的冗余序列化，各 2.6 GB）。",
       "artifacts": [
@@ -204,7 +214,7 @@
           "size": 2609506392,
           "sha256": "a08adabb949fa67ad3c14b509d04fd60368b35007b0095e3358f81200c4f4db0",
           "status": "verified",
-          "note": "downloaded 2.4 GiB"
+          "note": "verified on disk: 2609506392 bytes, sha256 a08adabb949fa67a…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/config.json",
@@ -212,7 +222,7 @@
           "size": 724,
           "sha256": "539095c22efc52a09d6147074ba4ca119f76a890df5901213b2b55f7d2f96b2b",
           "status": "verified",
-          "note": "downloaded 724 B"
+          "note": "verified on disk: 724 bytes, sha256 539095c22efc52a0…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/tokenizer_config.json",
@@ -220,7 +230,7 @@
           "size": 95,
           "sha256": "7e9161ecdb548ec45a41cbc6b24aa4476fdd418461f491c4207baa99419a29ad",
           "status": "verified",
-          "note": "downloaded 95 B"
+          "note": "verified on disk: 95 bytes, sha256 7e9161ecdb548ec4…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/special_tokens_map.json",
@@ -228,7 +238,7 @@
           "size": 125,
           "sha256": "3aedcd4211c0d43aec4e607ff60a63255f3174ead795e997350f09a5f8cd9ee1",
           "status": "verified",
-          "note": "downloaded 125 B"
+          "note": "verified on disk: 125 bytes, sha256 3aedcd4211c0d43a…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/vocab.txt",
@@ -236,7 +246,7 @@
           "size": 93,
           "sha256": "0b82cc0a7c7cf9e567b1e5892d793285b9fbae822c964ca48696f7db44598e03",
           "status": "verified",
-          "note": "downloaded 93 B"
+          "note": "verified on disk: 93 bytes, sha256 0b82cc0a7c7cf9e5…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/README.md",
@@ -244,17 +254,21 @@
           "size": 1705,
           "sha256": "462a2f24724e19c6be0efab926315c294a863c9a9770e2c8b3d859b2d81a07de",
           "status": "verified",
-          "note": "downloaded 1.7 KiB"
+          "note": "verified on disk: 1705 bytes, sha256 462a2f24724e19c6…"
         },
         {
           "url": "https://hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/.gitattributes",
           "path": "esm/.gitattributes",
-          "size": null,
-          "sha256": null,
-          "status": "failed",
-          "note": "gave up after 3 attempts (last: network/TLS failure)"
+          "size": 1438,
+          "sha256": "20cb01c2bd9b0ae0863422f9da41b20f10f93e009e657f411a41402f51ccf391",
+          "status": "verified",
+          "note": "verified on disk: 1438 bytes, sha256 20cb01c2bd9b0ae0…"
         }
-      ]
+      ],
+      "sidecarIncomplete": [],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "scgpt",
@@ -295,7 +309,10 @@
           "sha256": "aafa4ac8dcb5a3d7b81ab71f136baf324b7dc6d83109781340ba601fd236759f",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "pypi-metadata",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "chatnt",
@@ -325,14 +342,16 @@
           "path": "chatnt/model-00001-of-00004.safetensors",
           "size": 4998275134,
           "sha256": "08ad2c4dfd29e6d52694c7a6e2888d8904bad60eb7bf8979832dbc14802c6988",
-          "status": "pending"
+          "status": "verified",
+          "note": "verified on disk: 4998275134 bytes, sha256 08ad2c4dfd29e6d5… (match upstream LFS oid)"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00002-of-00004.safetensors",
           "path": "chatnt/model-00002-of-00004.safetensors",
           "size": 4890784808,
           "sha256": "187615f3a8661430364e2e824d5b0a0363c9cf5b3d8512f33c44015b0be27343",
-          "status": "pending"
+          "status": "pending",
+          "note": "partial: .part 2378170368 / 4890784808 bytes on disk (resumable; measured 2026-12-05 19:15 local)"
         },
         {
           "url": "https://hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-00003-of-00004.safetensors",
@@ -460,7 +479,10 @@
           "sha256": null,
           "status": "pending"
         }
-      ]
+      ],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "txgnn",
@@ -501,7 +523,10 @@
           "sha256": "353ef228398ec0132cf0ef7a3b214b2f7ae3866c9a18e10e12f5b410cd975ad9",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "pypi-metadata",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "nnunet",
@@ -544,7 +569,10 @@
           "status": "verified",
           "note": "downloaded 10.3 KiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "diffdock",
@@ -579,7 +607,10 @@
           "status": "verified",
           "note": "downloaded 1.2 MiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "vina",
@@ -599,7 +630,7 @@
       "auth_env_var": null,
       "verify_basis": "size_exact",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify vina",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "chmod +x 后直接可运行。上游 toolchain 把 Vina 列在 GPU/权重组，但它其实是可执行文件（toolchainExecutor() 里已 override 为 hpc_binary），因此 kind 记为 binary。",
@@ -612,7 +643,10 @@
           "status": "verified",
           "note": "downloaded 3.9 MiB"
         }
-      ]
+      ],
+      "artifactKind": "external-program",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "ima",
@@ -647,7 +681,10 @@
           "status": "verified",
           "note": "downloaded 110.2 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "synapse",
@@ -682,7 +719,10 @@
           "status": "verified",
           "note": "downloaded 194.0 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "addgene",
@@ -702,7 +742,7 @@
       "auth_env_var": null,
       "verify_basis": "content_probe",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify addgene",
-      "status": "verified",
+      "status": "delegated",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "公开页面可无凭证抓取，已落地真实响应快照（Addgene #50000 的 sequences 页）与解析契约。重要发现：上游 get_plasmid_sequence 找的是 <textarea class=\"copy-from\">，而当前页面实际是 <textarea class=\"form-control mono\" id=\"sequence\" name=\"sequence\">，选择器已失效——这是一条真实的上游回归，已记入 ledger。",
@@ -723,7 +763,10 @@
           "status": "verified",
           "note": "downloaded 89.1 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "archs4",
@@ -744,7 +787,7 @@
       "auth_env_var": null,
       "verify_basis": "content_probe",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify archs4",
-      "status": "verified",
+      "status": "blocked",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "已落地真实响应（服务首页 + 数据下载索引页）与上游 gget.archs4(gene, which='tissue') 的调用契约快照。整库 human_gene_v2.latest.h5 约 30 GB 量级，按需再拉；离线可用的是元数据与接口契约，表达值仍需在线查询或整库下载。",
@@ -765,7 +808,10 @@
           "status": "verified",
           "note": "downloaded 17.4 KiB"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "biomart",
@@ -786,7 +832,7 @@
       "auth_env_var": null,
       "verify_basis": "content_probe",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify biomart",
-      "status": "verified",
+      "status": "delegated",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "rest.ensembl.org 与 www.ensembl.org 均 200。已落地真实的 /info/software 响应与一次真实基因 lookup（BRCA1），作为接口契约与字段说明的离线快照。上游 interspecies_gene_conversion 走 pybiomart + BioMart XML 端点，因此同时落地了该 XML 端点的一次真实响应头。在线转换仍需网络。",
@@ -807,7 +853,10 @@
           "status": "verified",
           "note": "downloaded 438 B"
         }
-      ]
+      ],
+      "artifactKind": "api-contract-snapshot",
+      "artifactClass": "metadata_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "ddinter",
@@ -827,7 +876,7 @@
       "auth_env_var": null,
       "verify_basis": "content_probe",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify ddinter",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "DDInter 2.0 全库按 ATC 大类拆成 8 个 CSV（A/B/D/H/L/P/R/V），全部公开直链、无凭证。这是本清单里少数能**离线完整可用**的数据服务：落地后可完全不再联网。上游 query_drug_interactions 期望 schema_db/ddinter_{drugs,interactions,name_mapping}.pkl，这三个 pkl 在仓库里并不存在（已核实 schema_db 只有 33 个数据库 schema，无 ddinter*），因此 CSV → pkl 的转换脚本是运行前的必要一步。",
@@ -904,7 +953,10 @@
           "status": "verified",
           "note": "downloaded 13.6 KiB"
         }
-      ]
+      ],
+      "artifactKind": "dataset",
+      "artifactClass": "dataset",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "celltypist",
@@ -924,7 +976,7 @@
       "auth_env_var": null,
       "verify_basis": "content_probe",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify celltypist",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "模型索引 https://celltypist.cog.sanger.ac.uk/models/models.json 公开可读（61 个模型，含 filename/url/version/No_celltypes 字段）。这里落地索引 + 默认模型 Immune_All_Low.pkl（v2，98 个细胞类型）。注意：直接把 pkl 放到 CELLTYPIST_DIR 即可离线使用，但 celltypist 默认会先读 models.json 做版本比对，因此两个都要落。",
@@ -945,7 +997,10 @@
           "status": "verified",
           "note": "downloaded 2.7 MiB"
         }
-      ]
+      ],
+      "artifactKind": "model-weights",
+      "artifactClass": "real_weights",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "macs2",
@@ -965,7 +1020,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify macs2",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "sha256 来自 anaconda.org API 的 sha256 字段，属发布方哈希。属于 .conda 格式（zip 内含 pkg-*.tar.zst），解包需 conda 或 zstd。",
@@ -978,7 +1033,10 @@
           "status": "verified",
           "note": "downloaded 1.4 MiB"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "homer",
@@ -999,7 +1057,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify homer",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "两路都取：bioconda 包的 sha256 由 anaconda.org 发布；官方 configureHomer.pl（27,679 字节）需浏览器 UA 才不被 403。genome 注释包（hg38/mm10，约 2-4 GB）不在包内，需联网 ./configureHomer.pl -install hg38。",
@@ -1018,7 +1076,10 @@
           "sha256": "ccdaa3004a0e0df0882634671d4a1acc88364761e0e6c7ea329ebbf1eb729537",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cell_ranger",
@@ -1038,13 +1099,16 @@
       "auth_env_var": "TENX_ACCOUNT_EMAIL",
       "verify_basis": "content_probe",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cell_ranger",
-      "status": "pending",
+      "status": "blocked",
       "failure_reason": "not all artifacts fetched yet",
       "missing_required": [
         "10x Genomics 账号 + 接受 Cell Ranger EULA：https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz 与 7.2.0 均返回 403（含浏览器 UA），下载页 https://www.10xgenomics.com/support/software/cell-ranger/downloads 返回 429。无账号无令牌，纯凭证阻塞。"
       ],
       "post_install_note": "凭证到手后一条命令：curl -L -b 'session=<10x 登录 cookie>' -o cellranger-8.0.0.tar.gz https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz。参考转录组 refdata-gex-GRCh38-2024-A 另需同样授权。已落地 403 响应体作为证据。",
-      "artifacts": []
+      "artifacts": [],
+      "artifactKind": "external-program",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "bismark",
@@ -1064,7 +1128,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify bismark",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "bisulfite 基因组索引由 bismark_genome_preparation 在本地生成，不随包分发（依赖 bowtie2/hisat2，另属依赖链）。",
@@ -1077,7 +1141,10 @@
           "status": "verified",
           "note": "downloaded 3.1 MiB"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "juicer",
@@ -1112,7 +1179,10 @@
           "status": "verified",
           "note": "downloaded 844.8 KiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cnvkit",
@@ -1132,7 +1202,7 @@
       "auth_env_var": null,
       "verify_basis": "recorded_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cnvkit",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "anaconda.org 对该包不返回 sha256 字段，因此采用本机实测哈希（recorded_sha256）+ 精确字节数双重校验。cnvkit.py 是纯 Python 入口，另需 R 做部分绘图。",
@@ -1145,7 +1215,10 @@
           "status": "verified",
           "note": "downloaded 234.7 KiB"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "ascat",
@@ -1180,7 +1253,10 @@
           "status": "verified",
           "note": "downloaded 30.6 MiB"
         }
-      ]
+      ],
+      "artifactKind": "source-archive",
+      "artifactClass": "source_snapshot",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "lumpy",
@@ -1200,7 +1276,7 @@
       "auth_env_var": null,
       "verify_basis": "recorded_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify lumpy",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "含 lumpy / lumpyexpress / lumpy_filter 三个可执行文件。anaconda.org 未提供 sha256，采用实测哈希 + 精确字节数。",
@@ -1212,7 +1288,10 @@
           "sha256": "5d07bd452566c1f4ba6673855dc68d9026dd79903e3ec9f34cb7ca9200d04f04",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "snpeff",
@@ -1232,7 +1311,7 @@
       "auth_env_var": null,
       "verify_basis": "recorded_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify snpeff",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "snpEff.jar / SnpSift.jar 与可执行脚本在包内。物种注释库（GRCh38.105 等，数百 MB 到 GB）需 java -jar snpEff.jar download GRCh38.105 联网获取，不随包分发。",
@@ -1244,7 +1323,10 @@
           "sha256": "5ead855c12f72646e3e88afa6bb296e098cfe2228ed7258b9adc57a55988ff0b",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "package",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_plink2",
@@ -1264,7 +1346,7 @@
       "auth_env_var": null,
       "verify_basis": "size_exact",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_plink2",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "URL 与 env-cli-tools.json 的 downloads.linux 完全一致（上游值）。binaryPath=plink2，versionCommand=--version。S3 直链无发布哈希，因此用精确字节数 + 本机实测哈希校验；解包后校验 zip 完整性。",
@@ -1276,7 +1358,10 @@
           "sha256": "979d33601e5e979139a2c4ef843442830368942a35c8326e4b8b8668df2b6c21",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_iqtree",
@@ -1297,7 +1382,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_iqtree",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "两路都取：env-cli-tools.json 指定的官方发布包（iqtree-2.2.2.7-Linux.tar.gz），以及 bioconda 的 3.1.4 包（其 sha256 来自 anaconda.org）。binaryPath 是 bin/iqtree2（带前缀），versionCommand=--version。",
@@ -1316,7 +1401,10 @@
           "sha256": "1d0d70adf65482bb40145e963d31a2838861e993fa8d9e1d70f5efb150ceced7",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_gcta",
@@ -1337,7 +1425,7 @@
       "auth_env_var": null,
       "verify_basis": "recorded_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_gcta",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "两路都取：官方站 yanglab.westlake.edu.cn（200，与 env-cli-tools.json 的 downloads.linux 一致）与 bioconda 1.94.1。binaryPath=gcta64，versionCommand 为空——上游没有可用版本探测命令，只能靠包名/文件 mtime 判版本。",
@@ -1356,7 +1444,10 @@
           "sha256": "8be7f419e57de1453422cb512d073388aa000672a28149af81121043d0cebbee",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_bwa",
@@ -1376,7 +1467,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_bwa",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "env-cli-tools.json 的 downloads 三项都是 git 仓库地址（上游从源码 make 构建），无预编译包。这里改用 bioconda 的预编译 0.7.19：可直接落地、有发布方 sha256、无需编译器。版本差异（上游源码 HEAD vs 0.7.19）已记录。",
@@ -1389,7 +1480,10 @@
           "status": "verified",
           "note": "downloaded 638.9 KiB"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_fasttree",
@@ -1410,7 +1504,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_fasttree",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "两路都取：官方单文件源码 FastTree.c（env-cli-tools.json 的 downloads.linux，需 gcc 编译）与 bioconda 预编译 2.2.0。versionCommand 是管道串 `-help | head -n 2`，不是裸参数，拼接时要走 shell。",
@@ -1431,7 +1525,10 @@
           "status": "verified",
           "note": "downloaded 193.3 KiB"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_muscle",
@@ -1452,7 +1549,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_muscle",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "两路都取：官方发布二进制（3,587,040 字节）与 bioconda 5.3 包。上游只有 linux 与 macos_arm64 两个下载项，没有 macos_intel——这是上游缺口，不是搬运遗漏。versionCommand=-version。",
@@ -1473,7 +1570,10 @@
           "status": "verified",
           "note": "downloaded 567.7 KiB"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     },
     {
       "id": "cli_homer",
@@ -1494,7 +1594,7 @@
       "auth_env_var": null,
       "verify_basis": "published_sha256",
       "verify_command": "python scripts/fetch-biomni-assets.py --verify cli_homer",
-      "status": "verified",
+      "status": "copied",
       "failure_reason": null,
       "missing_required": [],
       "post_install_note": "env-cli-tools.json 里的 HOMER 与 TOOLCHAIN_ASSETS 里的 HOMER 是同一套软件的两种角色（CLI 安装项 / 具名外部程序）。为保持“33 条独立可寻址”二者各占一条，但共用同一批落地文件：configureHomer.pl 是上游 downloads.linux 指定的配置脚本，bioconda 包提供已编译好的 bin/findMotifs.pl。binaryPath=bin/findMotifs.pl（不是 homer 主程序）。",
@@ -1513,7 +1613,10 @@
           "sha256": "4630e258837c8959492df7384add4d9238823f09fb8c857b8c1819dbdabba184",
           "status": "verified"
         }
-      ]
+      ],
+      "artifactKind": "cli-binary",
+      "artifactClass": "program_distribution",
+      "statusSource": "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
     }
   ]
 }
