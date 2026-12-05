@@ -88,31 +88,102 @@ fi
 
 mkdir -p "$GATE"
 
-step "0. 前置检查"
-[ -f "$HERE/gcp-build.sh" ] || die "缺 $HERE/gcp-build.sh"
+step "0. 前置检查（一次报全）"
+# 这些前提以前分散在阶段 0（密钥/脚本目录）、阶段 1（GCP 连通）、阶段 3（浅克隆、
+# PREV 对象是否在本地）——一次只炸一个，修一个再炸一个。现在全部提到阶段 0，
+# 收集齐了一次报出来，并给出可直接复制的修复命令。
+PREFLIGHT_FAIL=()
+pf() { PREFLIGHT_FAIL+=("$*"); }
+REPO_SHALLOW=0
+PREV=""
 
-# P0-1：私钥不存在时必须在这里就报错并列出找过的路径。
-if [ -z "${PROD_KEY:-}" ] || [ ! -f "$PROD_KEY" ]; then
-  die "产机私钥不存在，按顺序找过：
-$(printf '  %s\n' "${PROD_KEY_TRIED[@]:-${PROD_KEY:-<未指定>}}")
-  用 PROD_KEY=<私钥路径> 指定，或把私钥放到上面任一路径。"
-fi
-echo "PROD_KEY=$PROD_KEY"
-
-# P0-2：运维脚本随仓库走，且必须可执行（scp 到 GCP / 产机后由 bash 直接跑）。
-[ -d "$DEPLOY_SCRIPTS" ] || die "DEPLOY_SCRIPTS 目录不存在：$DEPLOY_SCRIPTS（仓库内默认 $HERE/ops；可用 DEPLOY_SCRIPTS= 覆盖）"
-for s in gen-prune.sh prod-apply.sh prod-smoke.sh; do
-  [ -f "$DEPLOY_SCRIPTS/$s" ] || die "缺 $DEPLOY_SCRIPTS/$s（用 DEPLOY_SCRIPTS= 指定运维脚本目录）"
-  [ -x "$DEPLOY_SCRIPTS/$s" ] || die "$DEPLOY_SCRIPTS/$s 不可执行（chmod +x；Windows 检出需 git update-index --chmod=+x）"
+# 0.1 运维机工具
+for t in git ssh scp tar; do
+  command -v "$t" >/dev/null 2>&1 || pf "运维机缺命令：$t"
 done
-echo "DEPLOY_SCRIPTS=$DEPLOY_SCRIPTS"
 
-# 读 PREV：ssh 自身失败（255）与「文件读不到」必须分开报，否则 set -e 会静默退出。
-if ! PREV_RAW="$("${SSH_PROD[@]}" 'cat /opt/biomni/app/VERSION 2>/dev/null || true' 2>&1)"; then
-  die "ssh 连产机失败（$PROD_HOST，PROD_KEY=$PROD_KEY）：$PREV_RAW"
+# 0.2 构建脚本
+[ -f "$HERE/gcp-build.sh" ] || pf "缺 $HERE/gcp-build.sh（仓库不完整？）"
+
+# 0.3 两把私钥
+if [ -z "${PROD_KEY:-}" ] || [ ! -f "$PROD_KEY" ]; then
+  pf "产机私钥不存在。按顺序找过：$(printf '%s ' "${PROD_KEY_TRIED[@]:-${PROD_KEY:-<未指定>}}")
+     修：PROD_KEY=$HOME/.ssh/<你的产机私钥> bash release-gcp.sh $FULL"
 fi
-PREV="$(printf '%s' "$PREV_RAW" | tr -d '\r')"
-[[ "$PREV" =~ ^[0-9a-f]{40}$ ]] || die "读不到产机 VERSION（拿到 '$PREV'）"
+[ -f "$GCP_KEY" ] || pf "GCP 私钥不存在：$GCP_KEY
+     修：GCP_KEY=$HOME/.ssh/<你的 GCP 私钥> bash release-gcp.sh $FULL"
+
+# 0.4 运维脚本（随仓库走，且必须可执行）
+if [ ! -d "$DEPLOY_SCRIPTS" ]; then
+  pf "DEPLOY_SCRIPTS 目录不存在：$DEPLOY_SCRIPTS（仓库内默认 $HERE/ops）
+     修：确认检出完整，或用 DEPLOY_SCRIPTS=<目录> 覆盖"
+else
+  for s in gen-prune.sh prod-apply.sh prod-smoke.sh; do
+    [ -f "$DEPLOY_SCRIPTS/$s" ] || pf "缺 $DEPLOY_SCRIPTS/$s（用 DEPLOY_SCRIPTS= 指定运维脚本目录）"
+    [ -x "$DEPLOY_SCRIPTS/$s" ] || pf "$DEPLOY_SCRIPTS/$s 不可执行
+     修：chmod +x $DEPLOY_SCRIPTS/$s（Windows 检出用 git update-index --chmod=+x）"
+  done
+fi
+
+# 0.5 运维机仓库：必须是完整历史，且 FULL 已在本地
+if ! git -C "$LOCAL_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  pf "LOCAL_REPO 不是 git 工作树：$LOCAL_REPO（gen-prune.sh 要在这里算删除集）"
+else
+  GIT_DIR_LOCAL="$(git -C "$LOCAL_REPO" rev-parse --absolute-git-dir 2>/dev/null || true)"
+  if [ "$(git -C "$LOCAL_REPO" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ] \
+     || { [ -n "$GIT_DIR_LOCAL" ] && [ -f "$GIT_DIR_LOCAL/shallow" ]; }; then
+    REPO_SHALLOW=1
+    pf "运维机仓库是浅克隆（$LOCAL_REPO）—— gen-prune.sh 需要 PREV..FULL 的完整历史，
+     浅克隆下删除集算不准，脚本会直接 exit 5
+     修（在运维机上二选一）：
+       git -C '$LOCAL_REPO' fetch --unshallow
+       git -C '$LOCAL_REPO' fetch origin $FULL   # 已知 PREV 时再补 git fetch origin <PREV_SHA>"
+  fi
+  git -C "$LOCAL_REPO" cat-file -e "$FULL^{commit}" 2>/dev/null \
+    || pf "运维机仓库里没有 FULL=$FULL
+     修：git -C '$LOCAL_REPO' fetch origin main && git -C '$LOCAL_REPO' fetch origin $FULL"
+fi
+
+# 0.6 连通性 + 产机 VERSION（ssh 自身失败与「文件读不到」分开报）
+if [ -z "${PROD_KEY:-}" ] || [ ! -f "$PROD_KEY" ]; then
+  echo "跳过产机连通性检查（私钥缺失）"
+elif ! PREV_RAW="$("${SSH_PROD[@]}" 'cat /opt/biomni/app/VERSION 2>/dev/null || true' 2>&1)"; then
+  pf "ssh 连产机失败（$PROD_HOST）：$PREV_RAW"
+else
+  PREV="$(printf '%s' "$PREV_RAW" | tr -d '\r')"
+  [[ "$PREV" =~ ^[0-9a-f]{40}$ ]] || pf "读不到产机 VERSION（拿到 '$PREV'）"
+fi
+
+if [ ! -f "$GCP_KEY" ]; then
+  echo "跳过 GCP 连通性检查（私钥缺失）"
+elif ! GCP_PING="$("${SSH_GCP[@]}" 'echo ok' 2>&1)"; then
+  pf "ssh 连 GCP 构建机失败（$GCP_HOST）：$GCP_PING"
+fi
+
+# 0.7 PREV 对象（要等 0.6 拿到 PREV 才能查）
+if [ -n "$PREV" ] && [ "$REPO_SHALLOW" = "0" ] \
+   && git -C "$LOCAL_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git -C "$LOCAL_REPO" cat-file -e "${PREV}^{commit}" 2>/dev/null \
+    || pf "运维机仓库里没有 PREV=$PREV（产机当前版本）—— 删除集算不准
+     修：git -C '$LOCAL_REPO' fetch origin $PREV"
+fi
+
+if [ "${#PREFLIGHT_FAIL[@]}" -gt 0 ]; then
+  echo
+  echo "前置检查失败：${#PREFLIGHT_FAIL[@]} 项（一次报全，逐条修完再跑）" >&2
+  i=0
+  for f in "${PREFLIGHT_FAIL[@]}"; do
+    i=$((i + 1))
+    printf '  [%d] %s\n' "$i" "$f" >&2
+  done
+  echo >&2
+  die "阶段 0 未通过，未做任何变更" 2
+fi
+
+echo "PROD_KEY=$PROD_KEY"
+echo "GCP_KEY=$GCP_KEY"
+echo "DEPLOY_SCRIPTS=$DEPLOY_SCRIPTS"
+echo "LOCAL_REPO=$LOCAL_REPO（完整历史）"
 [ "$PREV" != "$FULL" ] || echo "注意：产线已经是这个 SHA，本次等于重放（用于修复半截发布）"
 printf 'FULL=%s\nSHORT=%s\nPREV=%s\nDATE=%s\n' "$FULL" "$SHORT" "$PREV" "$(date +%F)" > "$GATE/apply-tip.txt"
 echo "PREV=$PREV"

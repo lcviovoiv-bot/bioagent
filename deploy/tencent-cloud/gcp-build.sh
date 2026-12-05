@@ -34,14 +34,25 @@ SRC_REPO="${SRC_REPO:-/opt/actions-runner/_work/bioagent/bioagent}"
 WORK="${WORK:-$HOME/release-build-$SHORT}"
 OUT="${OUT:-$HOME/release-gate/ship-$SHORT}"
 
-die() { echo "BLOCKER: $*" >&2; exit "${2:-1}"; }
+# 与 release-gcp.sh 一致：第二个参数是退出码，不要被打进文案里；
+# 旧写法 exit "${2:-1}" 在只传一个参数时会先撞 set -u 的 unbound variable。
+die() { local msg="$1"; local rc="${2:-1}"; echo "BLOCKER: $msg" >&2; exit "$rc"; }
 
 echo "=== [0] 环境 ==="
 echo "SHA=$FULL SHORT=$SHORT"
 echo "SRC_REPO=$SRC_REPO"
 echo "WORK=$WORK OUT=$OUT"
 echo "DISK_FREE=$(df -h / | awk 'NR==2{print $4}') NODE=$(node -v) NPM=$(npm -v)"
-[[ "$(df -Pk / | awk 'NR==2{print $4}')" -ge 8000000 ]] || die "构建盘剩余不足 8G，先清理 $HOME/release-build-*"
+# 12GiB（=12582912 KB）。旧的 8G 门槛低于 CI 并发实测地板 9.6G：
+# 单次构建（WORK 里的 node_modules 真拷贝 + OUT 两个 tgz）实测 4–5.5G，
+# 再留 3G 安全余量 → 12G 才是"不会把 / 写满"的线。
+DISK_NEED_KB=12582912
+DISK_FREE_KB="$(df -Pk / | awk 'NR==2{print $4}')"
+[[ "$DISK_FREE_KB" -ge "$DISK_NEED_KB" ]] \
+  || die "构建盘剩余 ${DISK_FREE_KB}KB，低于门槛 ${DISK_NEED_KB}KB（12GiB）。
+       依据：单次构建实测占 4–5.5G（WORK 的 node_modules 真拷贝 + OUT 两个 tgz），
+       另留 3G 安全余量；CI 并发实测地板 9.6G，旧的 8G 门槛会放行到写满 /。
+       先清理：rm -rf $HOME/release-build-* $HOME/release-gate/ship-*（保留要发的那个）" 3
 
 echo "=== [1] 同步 GCP 镜像仓库 ==="
 # 源不再是 CI 检出树：那棵树随时会被别的 workflow 挪到别的 SHA（PR 构建也用它）。
