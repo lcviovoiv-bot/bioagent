@@ -35,7 +35,8 @@
     "a1:registration:doctor": "tsx scripts/a1-registration-receipt.ts doctor",
     "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts",
     "knowledge:index": "tsx scripts/knowledge-index.ts",
-    "knowledge:probe": "tsx scripts/probe-retrieval.ts"
+    "knowledge:probe": "tsx scripts/probe-retrieval.ts",
+    "guard:biomni-bootstrap": "python scripts/biomni-bootstrap-guard.py --strict"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

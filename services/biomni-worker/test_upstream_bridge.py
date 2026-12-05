@@ -201,7 +201,9 @@ class StatusTests(unittest.TestCase):
                 )
                 if report["importable"]:
                     self.assertIsNone(report["error"], f"{name}: 可导入却带着 error")
-                    self.assertIn(report["strategy"], {"shim", "package"})
+                    # real = 真正执行了 biomni 自己的 __init__ / utils bootstrap；
+                    # shim = 2026-12-04 的合成包路径；package = 两者都不可用时裸 import。
+                    self.assertIn(report["strategy"], {"real", "shim", "package"})
                     self.assertIsNotNone(bridge.resolve(name))
                     self.assertTrue(bridge.available(name))
                 else:
@@ -239,66 +241,293 @@ class StatusTests(unittest.TestCase):
 # --------------------------------------------------------------------------- #
 # shim
 # --------------------------------------------------------------------------- #
-class ShimTests(unittest.TestCase):
-    def test_install_shim_is_idempotent(self):
-        first = bridge.install_shim()
-        biomni = sys.modules.get("biomni")
-        tool = sys.modules.get("biomni.tool")
-        second = bridge.install_shim()
+def run_bridge_subprocess(body: str, **env_extra: str) -> dict:
+    """在子进程里跑一段以 ``print(json.dumps(...))`` 收尾的脚本，返回它打印的字典。
 
-        self.assertIn(first["shim"], {"installed", "present", "skipped"})
-        self.assertEqual(second["shim"], "present", f"第二次安装应当报告 present，实际 {second}")
-        self.assertIs(sys.modules.get("biomni"), biomni, "重复安装不得替换已注入的包")
-        self.assertIs(sys.modules.get("biomni.tool"), tool)
+    合成包与真包都住在 ``sys.modules`` 里，装/拆会污染同进程的其它用例，所以凡是
+    需要精确控制"装了什么"的断言都放到新进程里跑。
+    """
+    script = "\n".join(
+        [
+            "import json, sys",
+            f"sys.path.insert(0, {str(HERE)!r})",
+            "import upstream_bridge as b",
+            body.strip(),
+        ]
+    )
+    env = dict(os.environ)
+    env.pop("BIOMNI_TOOL_ROOT", None)
+    env.update(env_extra)
+    completed = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=300,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(completed.stderr)
+    return json.loads(completed.stdout.strip().splitlines()[-1])
+
+
+class ShimTests(unittest.TestCase):
+    """合成包策略：``BIOMNI_BRIDGE_BOOTSTRAP=shim`` 下必须与 2026-12-04 完全一致。"""
+
+    def test_install_shim_is_idempotent(self):
+        payload = run_bridge_subprocess(
+            """
+first = b.install_shim()
+biomni = sys.modules.get("biomni")
+tool = sys.modules.get("biomni.tool")
+second = b.install_shim()
+print(json.dumps({
+    "first": first["shim"],
+    "second": second["shim"],
+    "same_biomni": sys.modules.get("biomni") is biomni,
+    "same_tool": sys.modules.get("biomni.tool") is tool,
+}))
+""",
+            BIOMNI_BRIDGE_BOOTSTRAP="shim",
+        )
+        self.assertEqual(payload["first"], "installed", payload)
+        self.assertEqual(payload["second"], "present", f"第二次安装应当报告 present，实际 {payload}")
+        self.assertTrue(payload["same_biomni"], "重复安装不得替换已注入的包")
+        self.assertTrue(payload["same_tool"])
 
     def test_shim_modules_hold_the_real_directories(self):
-        bridge.install_shim()
-        biomni = sys.modules["biomni"]
-        tool = sys.modules["biomni.tool"]
-        self.assertTrue(getattr(biomni, "__bridge_shim__", False), "biomni 必须是合成包")
-        self.assertTrue(getattr(tool, "__bridge_shim__", False), "biomni.tool 必须是合成包")
-        self.assertIsNone(getattr(biomni, "__file__", None), "合成包不能带 __file__，否则会被当成真包")
-        self.assertEqual([Path(p).name for p in biomni.__path__], ["biomni"])
-        self.assertEqual([Path(p).name for p in tool.__path__], ["tool"])
-        self.assertEqual(Path(biomni.__path__[0]).resolve(), bridge.package_root())
-        self.assertEqual(Path(tool.__path__[0]).resolve(), bridge.tool_root())
+        payload = run_bridge_subprocess(
+            """
+b.install_shim()
+biomni = sys.modules["biomni"]
+tool = sys.modules["biomni.tool"]
+print(json.dumps({
+    "biomni_shim": bool(getattr(biomni, "__bridge_shim__", False)),
+    "tool_shim": bool(getattr(tool, "__bridge_shim__", False)),
+    "biomni_file": getattr(biomni, "__file__", None),
+    "biomni_path": list(biomni.__path__),
+    "tool_path": list(tool.__path__),
+    "package_root": str(b.package_root()),
+    "tool_root": str(b.tool_root()),
+}))
+""",
+            BIOMNI_BRIDGE_BOOTSTRAP="shim",
+        )
+        self.assertTrue(payload["biomni_shim"], "biomni 必须是合成包")
+        self.assertTrue(payload["tool_shim"], "biomni.tool 必须是合成包")
+        self.assertIsNone(payload["biomni_file"], "合成包不能带 __file__，否则会被当成真包")
+        self.assertEqual([Path(p).name for p in payload["biomni_path"]], ["biomni"])
+        self.assertEqual([Path(p).name for p in payload["tool_path"]], ["tool"])
+        self.assertEqual(
+            Path(payload["biomni_path"][0]).resolve(), Path(payload["package_root"]).resolve()
+        )
+        self.assertEqual(
+            Path(payload["tool_path"][0]).resolve(), Path(payload["tool_root"]).resolve()
+        )
 
     def test_no_shim_env_var_disables_injection(self):
         """``BIOMNI_BRIDGE_NO_SHIM=1`` 时不注入合成包，改用普通 import。
 
-        必须在子进程里测：本进程已经装了 shim，移除它会污染同进程的其它用例。
+        固定 ``BIOMNI_BRIDGE_BOOTSTRAP=shim``，这样测的是"合成包被禁用"本身，而不是
+        real 策略顺手把真包导进来造成的假阳性。
         """
-        script = "\n".join(
-            [
-                "import json, sys",
-                f"sys.path.insert(0, {str(HERE)!r})",
-                "import upstream_bridge as b",
-                "report = b.install_shim()",
-                "status = b.status('design_primer')",
-                "print(json.dumps({'shim': report['shim'], 'reason': report['reason'],",
-                "                  'biomni_in_modules': 'biomni' in sys.modules,",
-                "                  'importable': status['importable'],",
-                "                  'error': status['error']}))",
-            ]
+        payload = run_bridge_subprocess(
+            """
+report = b.install_shim()
+status = b.status("design_primer")
+biomni = sys.modules.get("biomni")
+print(json.dumps({
+    "shim": report["shim"],
+    "reason": report["reason"],
+    "biomni_in_modules": "biomni" in sys.modules,
+    "shim_injected": bool(getattr(biomni, "__bridge_shim__", False)),
+    "importable": status["importable"],
+    "error": status["error"],
+}))
+""",
+            BIOMNI_BRIDGE_NO_SHIM="1",
+            BIOMNI_BRIDGE_BOOTSTRAP="shim",
         )
-        env = dict(os.environ)
-        env["BIOMNI_BRIDGE_NO_SHIM"] = "1"
-        env.pop("BIOMNI_TOOL_ROOT", None)
-        completed = subprocess.run(
-            [sys.executable, "-c", script],
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=120,
-        )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        payload = json.loads(completed.stdout.strip().splitlines()[-1])
         self.assertEqual(payload["shim"], "disabled")
         self.assertIn("BIOMNI_BRIDGE_NO_SHIM", payload["reason"])
         self.assertFalse(payload["biomni_in_modules"], "关掉 shim 后不应注入 biomni")
+        self.assertFalse(payload["shim_injected"], "关掉 shim 后不应有合成包")
         # 真包没装（vendored 源码不在 sys.path 上），所以这个工具必然不可导入。
         self.assertFalse(payload["importable"])
         self.assertTrue(payload["error"], "不可导入时必须给出真实原因")
+
+
+# --------------------------------------------------------------------------- #
+# bootstrap strategy (real first, shim as fallback)
+# --------------------------------------------------------------------------- #
+class BootstrapStrategyTests(unittest.TestCase):
+    """``real`` 先跑 biomni 自己的 bootstrap，只有它失败才回落到合成包。"""
+
+    def test_bootstrap_mode_reads_the_env_var(self):
+        from unittest import mock
+
+        for value, expected in (
+            ("real", "real"),
+            ("shim", "shim"),
+            ("auto", "auto"),
+            ("AUTO", "auto"),
+            (" Real ", "real"),
+            ("nonsense", "auto"),
+            ("", "auto"),
+        ):
+            with self.subTest(value=value):
+                with mock.patch.dict(os.environ, {"BIOMNI_BRIDGE_BOOTSTRAP": value}):
+                    self.assertEqual(bridge.bootstrap_mode(), expected)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("BIOMNI_BRIDGE_BOOTSTRAP", None)
+            self.assertEqual(bridge.bootstrap_mode(), "auto")
+
+    def test_probe_reports_the_bootstrap_for_every_module(self):
+        report = bridge.probe()
+        self.assertIn(report["bootstrapMode"], {"auto", "real", "shim"})
+        # 已有 key 一个都不能少：探针脚本与 A1 能力面都在消费它们。
+        self.assertTrue(
+            {
+                "schema",
+                "toolRoot",
+                "packageRoot",
+                "python",
+                "shim",
+                "modules",
+                "tools",
+                "summary",
+            }
+            <= set(report)
+        )
+        self.assertTrue(
+            {
+                "tools",
+                "bindable",
+                "blocked",
+                "unmapped",
+                "modules",
+                "modulesImportable",
+                "modulesBlocked",
+                "blockers",
+                "missingPackages",
+                "bootstrap",
+            }
+            <= set(report["summary"])
+        )
+        bootstrap_summary = report["summary"]["bootstrap"]
+        self.assertEqual(set(bootstrap_summary), {"real", "shim"})
+        for label in bootstrap_summary.values():
+            self.assertIsInstance(label, int)
+
+        counted = 0
+        for stem, module in report["modules"].items():
+            with self.subTest(module=stem):
+                self.assertIn(module["bootstrap"], {"real", "shim", "none"})
+                if module["strategy"] == "real":
+                    self.assertEqual(module["bootstrap"], "real")
+                elif module["strategy"] == "shim":
+                    self.assertEqual(module["bootstrap"], "shim")
+                elif module["importable"]:
+                    self.assertEqual(module["strategy"], "package")
+                if module["bootstrap"] in bootstrap_summary:
+                    counted += 1
+                if module["importable"]:
+                    self.assertIn(
+                        module["bootstrap"],
+                        {"real", "shim"},
+                        f"{stem}: 能导入的模块必须跑在 real 或 shim 的 bootstrap 上",
+                    )
+        self.assertEqual(counted, sum(bootstrap_summary.values()))
+        self.assertGreater(counted, 0, "至少应有模块跑在 real 或 shim 的 bootstrap 上")
+        self.assertLessEqual(counted, report["summary"]["modules"])
+
+    def test_real_mode_executes_biomni_bootstrap_and_never_shims(self):
+        payload = run_bridge_subprocess(
+            """
+status = b.status("design_primer")
+probe = b.probe(["design_primer"])
+biomni = sys.modules.get("biomni")
+print(json.dumps({
+    "importable": status["importable"],
+    "strategy": status["strategy"],
+    "error": status["error"],
+    "shim_injected": bool(getattr(biomni, "__bridge_shim__", False)),
+    "biomni_present": biomni is not None,
+    "real_biomni": bool(getattr(biomni, "__file__", None)),
+    "utils_loaded": "biomni.utils" in sys.modules,
+    "tool_file": getattr(sys.modules.get("biomni.tool"), "__file__", None),
+    "bootstrap": probe["modules"]["molecular_biology"]["bootstrap"],
+    "bootstrap_summary": probe["summary"]["bootstrap"],
+}))
+""",
+            BIOMNI_BRIDGE_BOOTSTRAP="real",
+        )
+        self.assertFalse(payload["shim_injected"], "real 模式绝不允许注入合成包")
+        self.assertEqual(
+            payload["bootstrap_summary"]["shim"], 0, "real 模式下不应有模块跑在 shim 上"
+        )
+        if payload["importable"]:
+            self.assertEqual(payload["strategy"], "real")
+            self.assertEqual(payload["bootstrap"], "real")
+            self.assertTrue(payload["real_biomni"], "real 策略必须执行 biomni 自己的 __init__.py")
+            self.assertTrue(payload["utils_loaded"], "real 策略必须执行 biomni.utils 的 bootstrap")
+            self.assertTrue(
+                str(payload["tool_file"]).replace("\\", "/").endswith("tool/__init__.py"),
+                f"biomni.tool 应是真包，实际 {payload['tool_file']}",
+            )
+        else:
+            # 这台解释器装不起 bootstrap：必须如实报告，且不能留下半成品包。
+            self.assertIsNone(payload["strategy"])
+            self.assertTrue(payload["error"])
+            self.assertFalse(payload["biomni_present"], "失败的 real import 必须清理干净")
+            self.assertEqual(payload["bootstrap"], "none")
+
+    def test_auto_mode_cleans_up_a_failed_real_bootstrap_before_shimming(self):
+        """real bootstrap 失败时必须先删半成品 biomni*，否则 shim 装不上。"""
+        payload = run_bridge_subprocess(
+            """
+sys.modules["tqdm"] = None  # 让 biomni/utils.py 的 bootstrap 必然失败
+status = b.status("get_captured_plots")
+biomni = sys.modules.get("biomni")
+utils = sys.modules.get("biomni.utils")
+print(json.dumps({
+    "importable": status["importable"],
+    "strategy": status["strategy"],
+    "error": status["error"],
+    "shim_injected": bool(getattr(biomni, "__bridge_shim__", False)),
+    "utils_real": bool(getattr(utils, "__file__", None)),
+    "probe_bootstrap": b.probe(["get_captured_plots"])["modules"]["support_tools"]["bootstrap"],
+}))
+""",
+        )
+        self.assertTrue(payload["importable"], payload)
+        self.assertEqual(payload["strategy"], "shim")
+        self.assertEqual(payload["probe_bootstrap"], "shim")
+        self.assertTrue(
+            payload["shim_injected"],
+            "real 失败后必须清掉半成品 biomni，否则 install_shim() 会拒绝安装",
+        )
+        self.assertFalse(payload["utils_real"], "失败的 biomni.utils 不得留在 sys.modules")
+
+    def test_auto_mode_uses_the_real_bootstrap_when_it_works(self):
+        """auto 模式下，只要 bootstrap 装得起来就必须走 real（不跳 biomni 任何内容）。"""
+        payload = run_bridge_subprocess(
+            """
+status = b.status("get_captured_plots")
+biomni = sys.modules.get("biomni")
+print(json.dumps({
+    "importable": status["importable"],
+    "strategy": status["strategy"],
+    "shim_injected": bool(getattr(biomni, "__bridge_shim__", False)),
+    "utils_loaded": "biomni.utils" in sys.modules,
+    "error": status["error"],
+}))
+""",
+        )
+        self.assertTrue(payload["importable"], payload)
+        if payload["shim_injected"] or not payload["utils_loaded"]:
+            self.assertEqual(payload["strategy"], "shim", f"bootstrap 装不起来时应回落到 shim：{payload}")
+        else:
+            self.assertEqual(payload["strategy"], "real", f"bootstrap 可用时必须走 real：{payload}")
 
 
 # --------------------------------------------------------------------------- #
@@ -416,12 +645,29 @@ class OfflineToolsWiringTests(unittest.TestCase):
         self.assertEqual(report["_mode"], "auto")
         self.assertEqual(report["_bridge"], "available", "本目录下应能加载 upstream_bridge")
 
+        # 只有一类条目被允许留在本地：上游实现会发起真实网络 I/O（A1 沙箱禁止）。
+        # 期望集合来自 offline_tools 自己的 UPSTREAM_NEEDS_NETWORK，不是在这里放宽。
+        needs_network = set(getattr(self.mirror, "UPSTREAM_NEEDS_NETWORK", frozenset()))
+
         wrapped = 0
+        kept_local: list[str] = []
         for entry in self.mirror.FAIL_CLOSED_TOOLS:
             name = entry["name"]
             with self.subTest(tool=name):
                 function = getattr(self.mirror, name)
                 self.assertTrue(callable(function), f"{name}: 必须是可调用对象")
+                if name in needs_network:
+                    self.assertEqual(
+                        report.get(name),
+                        "local:upstream_needs_network",
+                        f"{name}: 需要联网的上游实现必须保持本地失败语义",
+                    )
+                    self.assertIsNone(
+                        getattr(function, "__bioagent_upstream_name__", None),
+                        f"{name}: 需要联网的条目不得被上游优先包装",
+                    )
+                    kept_local.append(name)
+                    continue
                 self.assertEqual(
                     getattr(function, "__bioagent_upstream_name__", None),
                     name,
@@ -433,31 +679,66 @@ class OfflineToolsWiringTests(unittest.TestCase):
                 )
                 wrapped += 1
         self.assertEqual(
-            wrapped, len(self.mirror.FAIL_CLOSED_TOOLS), "所有 fail-closed 条目都应被包装"
+            wrapped + len(kept_local),
+            len(self.mirror.FAIL_CLOSED_TOOLS),
+            f"所有 fail-closed 条目都应被覆盖：{wrapped} 条包装 + {len(kept_local)} 条保留本地",
         )
+        self.assertEqual(sorted(kept_local), sorted(needs_network & {e["name"] for e in self.mirror.FAIL_CLOSED_TOOLS}))
+        self.assertGreater(wrapped, 0, "auto 模式必须真的包装了上游优先条目")
 
     def test_auto_mode_still_fails_exactly_where_upstream_is_unimportable(self):
-        """上游 import 不了的名字，auto 模式的行为必须和 local 完全一致。"""
+        """上游 import 不了的名字，auto 模式的行为必须和 local 完全一致。
+
+        不能只拿"无参调用 + 异常类型白名单"来验：多个 oracle 桩本身就要求位置参数
+        （``split_modalities(input_file, output_dir)``、``annotate_plasmid(sequence)``
+        ……），无参调用在 local 和 auto 下都会抛 ``TypeError``，那是测试假设错，不是
+        接线错。正确的不变量是：同一批名字在两种模式下失败得**逐字节相同**
+        （异常类型 + ``str(exc)``），且永远不是 bridge 自己的 ``BridgeUnavailable``。
+        """
         self.mirror.install_upstream_first("auto")
         revived = {
             entry["name"] for entry in self.mirror.FAIL_CLOSED_TOOLS if bridge.available(entry["name"])
         }
-        checked = 0
-        for entry in self.mirror.FAIL_CLOSED_TOOLS:
-            name = entry["name"]
-            if name in revived:
-                continue
-            checked += 1
+        targets = [
+            entry["name"] for entry in self.mirror.FAIL_CLOSED_TOOLS if entry["name"] not in revived
+        ]
+        self.assertGreater(
+            len(targets), 0, "至少应有一条名字在上游不可导入时仍然精确失败"
+        )
+
+        self.mirror.install_upstream_first("local")
+        self.assertEqual(self.mirror.upstream_bridge_mode(), "local")
+        local_outcomes = {name: self._call_outcome(name) for name in targets}
+
+        self.mirror.install_upstream_first("auto")
+        self.assertEqual(self.mirror.upstream_bridge_mode(), "auto")
+        for name in targets:
             with self.subTest(tool=name):
-                # 这些桩的失败文案是条目自己记录的，auto 模式不得改变它。
-                with self.assertRaises(BaseException) as caught:
-                    getattr(self.mirror, name)()
-                self.assertNotIsInstance(caught.exception, bridge.BridgeUnavailable)
-                self.assertIn(
-                    type(caught.exception).__name__,
-                    {"ModuleNotFoundError", "FileNotFoundError", "ValueError", "ConnectionError"},
+                auto_type, auto_text = self._call_outcome(name)
+                local_type, local_text = local_outcomes[name]
+                self.assertEqual(
+                    auto_type,
+                    local_type,
+                    f"{name}: auto 的异常类型与 local 不一致（{auto_type} != {local_type}）",
                 )
-        self.assertGreater(checked, 0, "至少应有一条名字在上游不可导入时仍然精确失败")
+                self.assertEqual(
+                    auto_text,
+                    local_text,
+                    f"{name}: auto 的异常文案与 local 不一致",
+                )
+                self.assertNotEqual(
+                    auto_type,
+                    bridge.BridgeUnavailable.__name__,
+                    f"{name}: 上游不可用时不得把 bridge 自己的异常抛给调用方",
+                )
+
+    def _call_outcome(self, name: str) -> tuple[str | None, str | None]:
+        """无参调用一次，返回 ``(异常类型名, str(exc))``；正常返回则是 ``(None, None)``。"""
+        try:
+            getattr(self.mirror, name)()
+        except BaseException as exc:  # noqa: BLE001 - 失败语义本身就是被测对象
+            return type(exc).__name__, str(exc)
+        return None, None
 
     def test_namespace_reaches_every_discovered_upstream_name(self):
         """`offline_tools` 的命名空间对上游 224 个名字必须全部可达。

@@ -17,13 +17,24 @@ imports pandas / requests / tqdm / langchain_core / pydantic at module scope. Th
 bootstrap exists only so biomni's own LangChain agent can register tools; it has
 nothing to do with the tool bodies.
 
-This module sidesteps it with a *synthetic package shim*: two empty ``ModuleType``
-objects named ``biomni`` and ``biomni.tool`` whose ``__path__`` points at the real
-directories. Python then imports ``biomni.tool.genomics`` normally while never
-executing either ``__init__.py``. With the shim, 17 of 22 domains import; the
-remaining 5 fail on a genuine third-party package (nibabel / langchain_core /
-torch / gget / googlesearch), which is reported as a measured error instead of a
-guess.
+Two strategies exist, tried in this order (``$BIOMNI_BRIDGE_BOOTSTRAP``):
+
+``real``   a genuine package import (``upstream/biomni`` put on ``sys.path`` for the
+           duration of the attempt), i.e. biomni's own ``__init__.py`` and
+           ``biomni/utils.py`` bootstrap really run. Nothing in biomni is skipped.
+``shim``   two empty ``ModuleType`` objects named ``biomni`` and ``biomni.tool``
+           whose ``__path__`` points at the real directories. Python then imports
+           ``biomni.tool.genomics`` normally while never executing either
+           ``__init__.py`` — a bootstrap that exists only for biomni's LangChain
+           agent, not for the tool bodies.
+
+``auto`` (the default) tries ``real`` first and only falls back to ``shim`` when the
+real import fails *before* the module's own file runs — typically an ``ImportError``
+raised inside the bootstrap (e.g. ``No module named 'tqdm'``). ``shim`` pins the
+2026-12-04 behaviour for regression tests. With either strategy the 22 domains
+measure 17 importable / 5 blocked on a genuine third-party package (nibabel /
+langchain_core / torch / gget / googlesearch), and every failure is a measured
+error instead of a guess.
 
 Design constraints
 ------------------
@@ -39,7 +50,7 @@ Design constraints
 Public surface (probe + A1 capability wiring depend on these names)::
 
     SCHEMA, tool_root, package_root, install_shim, discover, signature, status,
-    resolve, available, probe, call, BridgeUnavailable
+    resolve, available, probe, call, bootstrap_mode, BridgeUnavailable
 """
 
 from __future__ import annotations
@@ -66,6 +77,18 @@ _NO_SHIM_ENV = "BIOMNI_BRIDGE_NO_SHIM"
 
 #: Environment variable that overrides the tool directory.
 _TOOL_ROOT_ENV = "BIOMNI_TOOL_ROOT"
+
+#: Environment variable that selects the bootstrap strategy: ``real`` / ``shim`` / ``auto``.
+_BOOTSTRAP_ENV = "BIOMNI_BRIDGE_BOOTSTRAP"
+
+#: Allowed :data:`_BOOTSTRAP_ENV` values. Anything else (typos included) means ``auto``:
+#: this switch must never become a startup failure.
+_BOOTSTRAP_MODES = ("auto", "real", "shim")
+
+#: Outcome of the *real* bootstrap attempt, cached for the process. ``broken`` means the
+#: real ``biomni`` / ``biomni.utils`` bootstrap cannot run here, so the remaining modules
+#: skip straight to the shim instead of replaying the same failing import 22 times.
+_BOOTSTRAP_STATE: dict[str, Any] = {"broken": False, "error": None, "stem": None}
 
 #: Sandbox layout used by the A1 worker image.
 _SANDBOX_TOOL_ROOT = pathlib.Path("/upstream/biomni/biomni/tool")
@@ -148,6 +171,16 @@ def package_root() -> pathlib.Path:
 def _stem(module: str) -> str:
     """Return the last dotted component of a module name."""
     return module.rsplit(".", 1)[-1] if module else ""
+
+
+def bootstrap_mode() -> str:
+    """Return the configured bootstrap strategy: ``real`` / ``shim`` / ``auto``.
+
+    Read from ``$BIOMNI_BRIDGE_BOOTSTRAP`` on every call (so a test can flip it
+    in-process); an unset, empty or misspelled value means ``auto``.
+    """
+    raw = (os.environ.get(_BOOTSTRAP_ENV) or "auto").strip().lower()
+    return raw if raw in _BOOTSTRAP_MODES else "auto"
 
 
 # --------------------------------------------------------------------------- #
@@ -405,18 +438,162 @@ def _import_module(module: str) -> tuple[Any | None, BaseException | None]:
         return None, exc
 
 
+# --------------------------------------------------------------------------- #
+# real (unskipped) bootstrap
+# --------------------------------------------------------------------------- #
+def _bootstrap_in_effect() -> str:
+    """Which bootstrap is currently in ``sys.modules``: ``real`` / ``shim`` / ``none``."""
+    biomni = sys.modules.get("biomni")
+    if biomni is None:
+        return "none"
+    if getattr(biomni, "__bridge_shim__", False):
+        return "shim"
+    return "real" if getattr(biomni, "__file__", None) else "none"
+
+
+def _suspend_shim() -> dict[str, Any] | None:
+    """Temporarily remove our own synthetic packages so a real import can be attempted.
+
+    Returns the removed modules (``None`` when no shim is installed) for
+    :func:`_restore_shim`. A host that imported the *real* biomni is never touched.
+    """
+    biomni = sys.modules.get("biomni")
+    tool = sys.modules.get("biomni.tool")
+    if not (
+        getattr(biomni, "__bridge_shim__", False) and getattr(tool, "__bridge_shim__", False)
+    ):
+        return None
+    saved: dict[str, Any] = {}
+    for key in ("biomni", "biomni.tool"):
+        module = sys.modules.pop(key, None)
+        if module is not None:
+            saved[key] = module
+    return saved
+
+
+def _restore_shim(saved: dict[str, Any] | None) -> None:
+    """Put a suspended shim back, unless a real package took its place meanwhile."""
+    if not saved:
+        return
+    if _bootstrap_in_effect() != "none":
+        return
+    sys.modules.update(saved)
+
+
+def _drop_new_biomni_modules(keys_before: set[str]) -> list[str]:
+    """Remove ``biomni*`` entries added by a failed real import attempt.
+
+    A failed ``import biomni.tool.genomics`` can leave a half-initialised
+    ``biomni`` / ``biomni.utils`` behind. :func:`install_shim` (and Python's own
+    import machinery) would then treat that wreck as "a real biomni package is
+    already imported" and refuse to run. Only entries that did not exist before the
+    attempt are removed: a package the caller imported itself is never touched.
+    """
+    removed: list[str] = []
+    for key in [
+        key for key in list(sys.modules) if key == "biomni" or key.startswith("biomni.")
+    ]:
+        if key in keys_before:
+            continue
+        sys.modules.pop(key, None)
+        removed.append(key)
+    return removed
+
+
+def _error_touches_module(exc: BaseException, stem: str) -> bool:
+    """True when ``stem``'s own source file is on the traceback of ``exc``.
+
+    Used to tell "the bootstrap I try to run first is broken" from "this particular
+    tool module needs a package that is not installed". Only the former is a reason
+    to fall back to the shim: the shim cannot make ``nibabel`` appear either.
+    """
+    import traceback
+
+    try:
+        target = str((tool_root() / f"{stem}.py").resolve())
+    except OSError:  # pragma: no cover - unreadable mount
+        target = str(tool_root() / f"{stem}.py")
+    try:
+        frames = traceback.extract_tb(exc.__traceback__)
+    except Exception:  # noqa: BLE001 - a traceback probe must never mask the import error
+        return False
+    for frame in frames:
+        filename = frame.filename
+        try:
+            if str(pathlib.Path(filename).resolve()) == target:
+                return True
+        except OSError:  # pragma: no cover - unreadable mount
+            if filename == target:
+                return True
+    return False
+
+
+def _import_via_real(module: str, stem: str) -> tuple[Any | None, BaseException | None, str]:
+    """Import ``module`` through biomni's own ``__init__`` chain; nothing is skipped.
+
+    The vendored source directory is appended to ``sys.path`` for the duration of the
+    attempt (and removed afterwards), our synthetic shim — if one is installed from an
+    earlier attempt — is suspended, and a failed attempt is cleaned up so that
+    :func:`install_shim` does not see a half-built package.
+
+    Returns:
+        ``(module, None, "real")`` on success, ``(None, error, bootstrap)`` on failure,
+        where ``bootstrap`` is ``"real"`` when biomni's bootstrap itself ran (so the
+        failure is the module's own missing dependency) and ``"none"`` when the
+        bootstrap is what failed.
+    """
+    preloaded = sys.modules.get(module)
+    if preloaded is not None:
+        # Already imported by an earlier attempt in this process: report the bootstrap
+        # that is really in effect rather than claiming a import that did not happen.
+        return preloaded, None, _bootstrap_in_effect()
+
+    saved_shim = _suspend_shim()
+    keys_before = set(sys.modules)
+    vendored = str(package_root().parent)
+    added_path = False
+    try:
+        if vendored not in sys.path:
+            # Position 0: the vendored source is what the probe must measure, and the
+            # entry is removed again in ``finally`` so nothing leaks into the host.
+            sys.path.insert(0, vendored)
+            added_path = True
+        try:
+            module_obj = importlib.import_module(module)
+        except BaseException as exc:  # noqa: BLE001 - ImportError *and* import-time crashes
+            if _error_touches_module(exc, stem):
+                return None, exc, _bootstrap_in_effect()
+            _drop_new_biomni_modules(keys_before)
+            if not _BOOTSTRAP_STATE["broken"]:
+                _BOOTSTRAP_STATE.update({"broken": True, "error": exc, "stem": stem})
+            return None, exc, "none"
+        return module_obj, None, "real"
+    finally:
+        if added_path:
+            try:
+                sys.path.remove(vendored)
+            except ValueError:  # pragma: no cover - someone else removed it first
+                pass
+        _restore_shim(saved_shim)
+
+
 def _load_module(module: str) -> dict[str, Any]:
     """Import one upstream tool module once and cache the outcome.
 
-    Strategy order:
+    Strategy order, from ``$BIOMNI_BRIDGE_BOOTSTRAP`` (default ``auto``):
 
-    ``shim``     synthetic ``biomni``/``biomni.tool`` packages on ``sys.path``,
-                 so the real ``__init__.py`` bootstrap never runs.
-    ``package``  a plain import, used when the shim is disabled or when a real
-                 ``biomni`` package is already loaded in ``sys.modules``.
+    ``real``     a genuine package import, so biomni's own ``__init__.py`` and
+                 ``biomni/utils.py`` bootstrap really execute. Nothing is skipped.
+    ``shim``     synthetic ``biomni``/``biomni.tool`` packages, so the bootstrap never
+                 runs. Used by ``auto`` only when the real import fails before the
+                 module's own file is reached (typically an ``ImportError`` from the
+                 bootstrap), and by ``shim`` mode for regression.
+    ``package``  a plain import with neither of the above, used when the shim is
+                 disabled or refused.
 
     Whatever happens is cached per module, so 172 tools across 22 modules cost at
-    most 22 import attempts for the lifetime of the process.
+    most 22 import attempts for the lifetime of the process, and a broken real
+    bootstrap is proven once instead of replayed per module.
     """
     stem = _stem(module)
     cached = _MODULE_CACHE.get(stem)
@@ -428,36 +605,75 @@ def _load_module(module: str) -> dict[str, Any]:
         "stem": stem,
         "importable": False,
         "strategy": None,
+        "bootstrap": "none",
         "error": None,
         "missing": None,
         "exception": None,
         "obj": None,
     }
 
+    mode = bootstrap_mode()
     attempts: list[str] = []
     last_error: BaseException | None = None
+    bootstrap = "none"
 
-    report = install_shim()
-    shim_active = report.get("shim") in {"installed", "present"}
+    if mode in {"real", "auto"}:
+        if _BOOTSTRAP_STATE["broken"]:
+            # Proven once already: replaying the same failing bootstrap cannot succeed.
+            attempts.append("real:skipped_broken_bootstrap")
+            last_error = _BOOTSTRAP_STATE.get("error")
+        else:
+            module_obj, error, bootstrap = _import_via_real(module, stem)
+            if module_obj is not None:
+                record.update(
+                    importable=True,
+                    strategy="real",
+                    bootstrap=bootstrap,
+                    obj=module_obj,
+                    attempts=attempts + ["real"],
+                )
+                _MODULE_CACHE[stem] = record
+                return record
+            attempts.append("real")
+            last_error = error
 
-    # With the shim in place ``importlib.import_module`` already *is* the plain
-    # package import path (the synthetic packages sit in sys.modules), so a second
-    # identical attempt would only repeat the same side effects. The "package"
-    # strategy therefore only runs when the shim could not be used.
-    strategies = ("shim",) if shim_active else ("package",)
-    for strategy in strategies:
-        module_obj, error = _import_module(module)
-        if module_obj is not None:
-            record["importable"] = True
-            record["strategy"] = strategy
-            record["obj"] = module_obj
-            record["attempts"] = attempts + [strategy]
-            _MODULE_CACHE[stem] = record
-            return record
-        last_error = error
-        attempts.append(strategy)
+    if mode in {"shim", "auto"}:
+        report = install_shim()
+        if report.get("shim") in {"installed", "present"}:
+            module_obj, error = _import_module(module)
+            if module_obj is not None:
+                record.update(
+                    importable=True,
+                    strategy="shim",
+                    bootstrap="shim",
+                    obj=module_obj,
+                    attempts=attempts + ["shim"],
+                )
+                _MODULE_CACHE[stem] = record
+                return record
+            attempts.append("shim")
+            last_error = error
+            bootstrap = "shim"
+        elif not attempts:
+            # Nothing has been tried yet (shim disabled or refused): keep the historical
+            # plain-import path so ``BIOMNI_BRIDGE_NO_SHIM=1`` still measures honestly.
+            module_obj, error = _import_module(module)
+            if module_obj is not None:
+                record.update(
+                    importable=True,
+                    strategy="package",
+                    bootstrap=_bootstrap_in_effect(),
+                    obj=module_obj,
+                    attempts=attempts + ["package"],
+                )
+                _MODULE_CACHE[stem] = record
+                return record
+            attempts.append("package")
+            last_error = error
+            bootstrap = _bootstrap_in_effect()
 
     record["attempts"] = attempts
+    record["bootstrap"] = bootstrap
     if last_error is not None:
         record["error"] = f"{type(last_error).__name__}: {last_error}"
         record["exception"] = last_error
@@ -471,9 +687,10 @@ def _load_module(module: str) -> dict[str, Any]:
 
 
 def reset_cache() -> None:
-    """Drop the module cache, the AST cache and the discovery cache."""
+    """Drop the module cache, the AST cache, the discovery cache and the bootstrap probe."""
     _MODULE_CACHE.clear()
     _TREE_CACHE.clear()
+    _BOOTSTRAP_STATE.update({"broken": False, "error": None, "stem": None})
     global _DISCOVERY
     _DISCOVERY = None
 
@@ -572,10 +789,12 @@ def probe(names: Iterable[str] | None = None) -> dict[str, Any]:
             by :func:`discover`.
 
     Returns:
-        ``{"schema", "toolRoot", "packageRoot", "python", "shim", "modules", "tools",
-        "summary"}``. ``modules`` is keyed by stem, ``tools`` by tool name. Nothing
-        is hard-coded: every ``importable`` flag comes from a real import attempt in
-        this process.
+        ``{"schema", "toolRoot", "packageRoot", "python", "bootstrapMode", "shim",
+        "modules", "tools", "summary"}``. ``modules`` is keyed by stem and carries
+        ``"bootstrap"`` (``real``/``shim``/``none``: which bootstrap was in effect
+        while that module was imported), ``tools`` is keyed by tool name. Nothing is
+        hard-coded: every ``importable`` flag comes from a real import attempt in this
+        process.
     """
     registry = discover()
     if names is None:
@@ -623,6 +842,7 @@ def probe(names: Iterable[str] | None = None) -> dict[str, Any]:
             "module": module,
             "importable": bool(record["importable"]),
             "strategy": record["strategy"],
+            "bootstrap": record.get("bootstrap", "none"),
             "error": record["error"],
             "missing": record["missing"],
             "tools": affected,
@@ -645,6 +865,15 @@ def probe(names: Iterable[str] | None = None) -> dict[str, Any]:
         key = record["missing"] or "unknown"
         missing_counter[key] = missing_counter.get(key, 0) + int(record["tools"])
 
+    # How many modules ran under each bootstrap. ``none`` (neither mechanism could be
+    # applied) is deliberately not a key of its own: it is 0 in every configuration
+    # that can import anything at all, and consumers of ``summary`` only expect counts.
+    bootstrap_counter: dict[str, int] = {"real": 0, "shim": 0}
+    for record in modules.values():
+        label = record.get("bootstrap")
+        if label in bootstrap_counter:
+            bootstrap_counter[label] += 1
+
     summary = {
         "tools": len(tools),
         "bindable": bindable,
@@ -655,6 +884,7 @@ def probe(names: Iterable[str] | None = None) -> dict[str, Any]:
         "modulesBlocked": len(blocked_by_module),
         "blockers": dict(sorted(blocked_by_module.items())),
         "missingPackages": dict(sorted(missing_counter.items())),
+        "bootstrap": bootstrap_counter,
     }
 
     return {
@@ -662,6 +892,7 @@ def probe(names: Iterable[str] | None = None) -> dict[str, Any]:
         "toolRoot": str(tool_root()),
         "packageRoot": str(package_root()),
         "python": _python_version(),
+        "bootstrapMode": bootstrap_mode(),
         "shim": shim_state(),
         "modules": dict(sorted(modules.items())),
         "tools": dict(sorted(tools.items())),
@@ -673,6 +904,7 @@ __all__ = [
     "SCHEMA",
     "BridgeUnavailable",
     "available",
+    "bootstrap_mode",
     "call",
     "discover",
     "discover_duplicates",
