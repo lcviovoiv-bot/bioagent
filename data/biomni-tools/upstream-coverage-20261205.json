@@ -95,12 +95,12 @@
  "summary": {
   "toolsBefore": {
    "fail-closed": 125,
-   "partial": 69,
-   "full": 30
+   "full": 30,
+   "partial": 69
   },
   "toolsAfter": {
-   "partial": 210,
-   "fail-closed": 14
+   "fail-closed": 13,
+   "partial": 211
   },
   "audit": {
    "fail-closed": 6,
@@ -109,10 +109,10 @@
    "partial": 11
   },
   "transitions": {
+   "fail-closed->fail-closed": 13,
+   "fail-closed->partial": 112,
    "full->partial": 30,
-   "partial->partial": 69,
-   "fail-closed->partial": 111,
-   "fail-closed->fail-closed": 14
+   "partial->partial": 69
   }
  },
  "domains": {
@@ -164,8 +164,8 @@
     "biomni.tool.protocols"
    ],
    "after": {
-    "partial": 50,
-    "fail-closed": 2
+    "fail-closed": 2,
+    "partial": 50
    }
   },
   "genetics-cancer": {
@@ -196,8 +196,8 @@
     "biomni.tool.genomics"
    ],
    "after": {
-    "partial": 18,
-    "fail-closed": 1
+    "fail-closed": 1,
+    "partial": 18
    }
   },
   "imaging-path": {
@@ -232,8 +232,7 @@
     "biomni.tool.synthetic_biology"
    ],
    "after": {
-    "partial": 20,
-    "fail-closed": 1
+    "partial": 21
    }
   },
   "micro-imm-phys": {
@@ -3437,9 +3436,9 @@
    "domain": "lab-synth-glyco",
    "upstreamModule": "biomni.tool.lab_automation",
    "ledgerBefore": "fail-closed",
-   "ledgerAfter": "fail-closed",
-   "reason": "exact fail-closed entry offline_tools.py#get_pylabrobot_documentation_material",
-   "entryKind": "fail_closed",
+   "ledgerAfter": "partial",
+   "reason": "real local entry (offline_tools.py#get_pylabrobot_documentation_material): it returns the empty string when the pinned GitHub zip cannot be fetched, which is exactly what upstream returns on that path, so it never raises; partial mirror like its sibling get_pylabrobot_documentation_liquid, not a fail-closed stub (2026-12-06)",
+   "entryKind": "real",
    "entry": "get_pylabrobot_documentation_material",
    "declaredPackage": null,
    "declaredPackageInstalledInReference": null,
@@ -4609,6 +4608,16 @@
    "blockerStdlibOnly": null,
    "receipts": 0,
    "receiptStale": false
+  }
+ ],
+ "amendments": [
+  {
+   "date": "2026-12-06",
+   "scope": "tools[]: get_pylabrobot_documentation_material",
+   "change": "entryKind fail_closed -> real; ledgerAfter fail-closed -> partial",
+   "why": "the mirror body returns '' where upstream returns '' offline and never raises, so 'fail-closed' contradicted the sibling get_pylabrobot_documentation_liquid (entryKind real / partial) and contradicted the note matrix.csv itself carried",
+   "effect": "fail-closed 14 -> 13, partial 210 -> 211; transitions fail-closed->partial 111 -> 112, fail-closed->fail-closed 14 -> 13",
+   "recomputedBy": "script; counters derived from tools[], no hand arithmetic"
   }
  ]
 }

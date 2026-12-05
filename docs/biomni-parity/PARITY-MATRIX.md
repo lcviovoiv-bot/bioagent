@@ -23,7 +23,7 @@
 > 2026-11-05 批次 3：services/biomni-worker/offline_tools.py 现有 25 个 stdlib 镜像 + 5 个精确 fail-closed 条目。
 > 本文的状态/代码位置/差距列已按 matrix.csv 同步（full -> 完全复刻）；matrix.csv 仍是 manifest 的唯一来源。
 
-> 2026-12-05 重算（真值重算，非口径调整）：264 行 = 224 工具 + 40 审计。工具行 full **0** / partial **210** / fail-closed **14** / missing **0**；审计行按原口径保留 13 / 11 / 6 / 10（合计即下表）。上游 biomni 已在参考运行时复活（21/22 域可导入），但 tool-oracle-receipts.json 的记录已过期，按「fresh receipt 才可 full」口径，原 30 条 full 全部降为 partial。**下表状态列已按 matrix.csv 同步；差距列仍是 2026-11-03 审计原文，未随本次重算改写**——实测结论以 `data/biomni-tools/upstream-coverage-20261205.json` 为准，来龙去脉见 `docs/biomni-parity/UPSTREAM-REVIVAL-20261205.md`。
+> 2026-12-05 重算（真值重算，非口径调整）：264 行 = 224 工具 + 40 审计。工具行 full **0** / partial **211** / fail-closed **13** / missing **0**；审计行按原口径保留 13 / 11 / 6 / 10（合计即下表）。上游 biomni 已在参考运行时复活（21/22 域可导入），但 tool-oracle-receipts.json 的记录已过期，按「fresh receipt 才可 full」口径，原 30 条 full 全部降为 partial。**下表状态列已按 matrix.csv 同步；差距列仍是 2026-11-03 审计原文，未随本次重算改写**——实测结论以 `data/biomni-tools/upstream-coverage-20261205.json` 为准，来龙去脉见 `docs/biomni-parity/UPSTREAM-REVIVAL-20261205.md`。
 
 ## 总览
 
@@ -33,7 +33,7 @@
 | chem-pharma | 34 | 0 | 34 | 0 | 0 |
 | micro-imm-phys | 33 | 0 | 33 | 0 | 0 |
 | cell-molecular | 23 | 0 | 23 | 0 | 0 |
-| lab-synth-glyco | 21 | 0 | 20 | 1 | 0 |
+| lab-synth-glyco | 21 | 0 | 21 | 0 | 0 |
 | genomics | 19 | 0 | 18 | 1 | 0 |
 | imaging-path | 17 | 0 | 7 | 10 | 0 |
 | genetics-cancer | 15 | 0 | 15 | 0 | 0 |
@@ -281,7 +281,7 @@
 | `decode_behavior_from_neural_trajectories` | 对神经活动做 PCA 降维，并解码对应行为变量。 | bioengineering-v1 | `src/lib/pipelines/real/runners/batch-j.ts (bioengineeringRunner, L164-168)` | 部分复刻 | 神经轨迹被显式拒绝；PCA 加线性/岭回归解码是纯数值计算，可复刻（Biomni 侧也只是 sklearn 基线）。 |
 | `simulate_whole_cell_ode_model` | 以 ODE 系统仿真全细胞模型，支持 LSODA/RK45/BDF 等积分方法。 | bioengineering-v1 | `src/lib/pipelines/real/runners/batch-j.ts (bioengineeringRunner, L164-168)` | 部分复刻 | 全细胞 ODE 被显式拒绝；固定步长 RK4 可复刻，但 LSODA/BDF 等刚性求解器需 scipy 或外部数值库，自定义 ode_function 回调在 TS 侧也无法直接透传。 |
 | `get_pylabrobot_documentation_liquid` | 返回 PyLabRobot 教程中液体处理（liquid handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_liquid` | 部分复刻 | A1 离线镜像是上游酶表的子集（34 酶 / 17 常用酶），非完整 REBASE 目录。 |
-| `get_pylabrobot_documentation_material` | 返回 PyLabRobot 教程中物料处理（material handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_material` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
+| `get_pylabrobot_documentation_material` | 返回 PyLabRobot 教程中物料处理（material handling）章节的文档文本。 |  | `services/biomni-worker/offline_tools.py#get_pylabrobot_documentation_material` | 部分复刻 | 2026-12-06 归位：离线镜像是返回空串的真实现（GitHub zip 取不到时上游同样返回空串），从不抛异常，因此不是 fail-closed 条目；与兄弟 `get_pylabrobot_documentation_liquid` 同口径。 |
 | `create_biochemical_network_sbml_model` | 按反应网络与动力学参数组装并写出 SBML 格式的生化网络模型文件。 |  | `services/biomni-worker/offline_tools.py#create_biochemical_network_sbml_model` | 部分复刻 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
 | `identify_fas_functional_domains` | 识别脂肪酸合酶（FAS）序列中的功能域并预测各域角色。 |  | `` | 部分复刻 | BioAgent 无多结构域注释工具（molbio-clone-v1 只扫限制酶位点、ORF、引物 Tm 与 NGG sgRNA），也没有对应拒绝路径；启发式域扫描可复刻，准确的域边界依赖 Pfam/InterPro 数据或 API。 |
 | `list_glycoengineering_resources` | 返回糖基化工程相关外部工具与资源的精选清单（链接与备注）。 |  | `services/biomni-worker/offline_tools.py#list_glycoengineering_resources` | 部分复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |

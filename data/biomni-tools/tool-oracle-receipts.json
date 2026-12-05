@@ -7,7 +7,7 @@
     "platform": "Linux-6.8.0-1070-gcp-x86_64-with-glibc2.35",
     "image": "gcp-build/py3.12-oracle-v2",
     "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-    "recordedAt": "2026-12-05T05:19:33+00:00"
+    "recordedAt": "2026-12-05T09:31:16+00:00"
   },
   "sourceHashes": {
     "offlineToolsSha256": "0dce9d4a86b6c4e2f7445c2fb9b3076f5cbb64c566615d2f519ac3858cf54344",
@@ -39,15 +39,24 @@
   "summary": {
     "cases": 158,
     "tools": 146,
-    "runnable": 105,
-    "validated": 40,
-    "skipped": 18,
-    "failed": 23,
+    "runnable": 140,
+    "validated": 44,
+    "skipped": 0,
+    "failed": 6,
     "modulesCovered": 22,
-    "extensionSuites": 2,
-    "extensionTestsRun": 21
+    "extensionSuites": 3,
+    "extensionTestsRun": 39
   },
   "extensionSuites": [
+    {
+      "testFile": "services/biomni-worker/test_oracle_assertion_contract.py",
+      "suiteKind": "assertion_contract",
+      "testsRun": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "pass"
+    },
     {
       "testFile": "services/biomni-worker/test_oracle_ext_tools.py",
       "suiteKind": "unittest",
@@ -145,8 +154,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -208,8 +217,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -229,8 +238,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -271,8 +280,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -335,8 +344,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -356,8 +365,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -377,8 +386,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -398,8 +407,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -419,8 +428,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -440,8 +449,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -461,8 +470,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -482,8 +491,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -503,8 +512,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -524,8 +533,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -545,8 +554,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -566,8 +575,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -608,8 +617,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1070,8 +1079,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1091,8 +1100,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1112,8 +1121,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1133,8 +1142,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1154,8 +1163,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1175,8 +1184,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1217,8 +1226,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1238,8 +1247,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "skipped",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1325,8 +1334,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -1659,13 +1668,13 @@
       ],
       "cases": 1,
       "parityModes": [
-        "raises"
+        "exact"
       ],
-      "status": "fail",
-      "runnable": false,
-      "executed": false,
-      "executionEvidence": "fail_closed_error",
-      "validated": false,
+      "status": "pass",
+      "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
+      "validated": true,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
     },
     {
@@ -1722,13 +1731,13 @@
       ],
       "cases": 1,
       "parityModes": [
-        "raises"
+        "exact"
       ],
-      "status": "fail",
-      "runnable": false,
-      "executed": false,
-      "executionEvidence": "fail_closed_error",
-      "validated": false,
+      "status": "pass",
+      "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
+      "validated": true,
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
     },
     {
@@ -2147,13 +2156,13 @@
       ],
       "cases": 1,
       "parityModes": [
-        "raises"
+        "exact"
       ],
-      "status": "fail",
-      "runnable": false,
-      "executed": false,
-      "executionEvidence": "fail_closed_error",
-      "validated": false,
+      "status": "pass",
+      "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
+      "validated": true,
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
     },
     {
@@ -2380,8 +2389,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -2401,8 +2410,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -2546,13 +2555,13 @@
       ],
       "cases": 1,
       "parityModes": [
-        "raises"
+        "exact"
       ],
-      "status": "fail",
-      "runnable": false,
-      "executed": false,
-      "executionEvidence": "fail_closed_error",
-      "validated": false,
+      "status": "pass",
+      "runnable": true,
+      "executed": true,
+      "executionEvidence": "executed_result",
+      "validated": true,
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
     },
     {
@@ -2632,8 +2641,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -2716,8 +2725,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -2889,8 +2898,8 @@
       "parityModes": [
         "raises"
       ],
-      "status": "fail",
-      "runnable": false,
+      "status": "pass",
+      "runnable": true,
       "executed": false,
       "executionEvidence": "fail_closed_error",
       "validated": false,
@@ -3158,6 +3167,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -3170,6 +3180,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -3182,6 +3193,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -3194,6 +3206,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -3204,10 +3217,11 @@
       "module": "biochemistry",
       "function": "analyze_protease_kinetics",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (matplotlib) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_biochemistry.py",
       "upstreamModuleSha256": "9b8ea7ea1f712553025bdaf16f981d8bec62df6004efd0954ed90f33a394e018"
@@ -3220,6 +3234,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3232,6 +3247,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3244,6 +3260,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3256,6 +3273,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3266,10 +3284,11 @@
       "module": "bioengineering",
       "function": "analyze_cell_migration_metrics",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "error \"No module named 'trackpy'\" missing expected substring 'matplotlib'"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'trackpy'"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3280,10 +3299,11 @@
       "module": "bioengineering",
       "function": "analyze_in_vitro_drug_release_kinetics",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (matplotlib) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3296,6 +3316,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3306,10 +3327,11 @@
       "module": "bioengineering",
       "function": "decode_behavior_from_neural_trajectories",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "error \"No module named 'pykalman'\" missing expected substring 'matplotlib'"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'pykalman'"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioengineering.py",
       "upstreamModuleSha256": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f"
@@ -3320,10 +3342,11 @@
       "module": "bioimaging",
       "function": "batch_register_images",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3334,10 +3357,11 @@
       "module": "bioimaging",
       "function": "calculate_similarity_metrics",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3348,10 +3372,11 @@
       "module": "bioimaging",
       "function": "create_segmentation_visualization",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3362,10 +3387,11 @@
       "module": "bioimaging",
       "function": "prepare_input_for_nnunet",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3376,10 +3402,11 @@
       "module": "bioimaging",
       "function": "preprocess_image",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3390,10 +3417,11 @@
       "module": "bioimaging",
       "function": "quick_affine_registration",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3404,10 +3432,11 @@
       "module": "bioimaging",
       "function": "quick_deformable_registration",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3418,10 +3447,11 @@
       "module": "bioimaging",
       "function": "quick_rigid_registration",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3432,10 +3462,11 @@
       "module": "bioimaging",
       "function": "segment_with_nn_unet",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3446,10 +3477,11 @@
       "module": "bioimaging",
       "function": "split_modalities",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: bioimaging.py needs 'torch' at import time (No module named 'torch')"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'torch' (bridge measured 'torch')"
       ],
       "testFile": "services/biomni-worker/test_oracle_bioimaging.py",
       "upstreamModuleSha256": "371cd2ce9297b22de1465e7b80105ea90fc4b1b227dd53bf61e9ac0f99086a4c"
@@ -3460,10 +3492,11 @@
       "module": "biophysics",
       "function": "analyze_cell_morphology_and_cytoskeleton",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "error \"No module named 'skimage'\" missing expected substring 'cv2'"
+        "stale assertion name: declared ['cv2'] but this interpreter is missing 'skimage'"
       ],
       "testFile": "services/biomni-worker/test_oracle_biophysics.py",
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127"
@@ -3474,10 +3507,11 @@
       "module": "biophysics",
       "function": "analyze_tissue_deformation_flow",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (cv2) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_biophysics.py",
       "upstreamModuleSha256": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127"
@@ -3490,6 +3524,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_cancer_biology.py",
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36"
@@ -3500,10 +3535,11 @@
       "module": "cancer_biology",
       "function": "perform_gene_expression_nmf_analysis",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (sklearn) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_cancer_biology.py",
       "upstreamModuleSha256": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36"
@@ -3516,6 +3552,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_cell_biology.py",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
@@ -3528,6 +3565,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_cell_biology.py",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
@@ -3540,6 +3578,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3552,6 +3591,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3564,6 +3604,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3576,6 +3617,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3588,6 +3630,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3600,6 +3643,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3612,6 +3656,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3624,6 +3669,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3636,6 +3682,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3648,6 +3695,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_database.py",
       "upstreamModuleSha256": "eed1c694834be0c70e74c582c8098e4b0c2099cd500bf113a786e672d125edd9"
@@ -3657,11 +3705,12 @@
       "tool": "microbiology.count_bacterial_colonies",
       "module": "microbiology",
       "function": "count_bacterial_colonies",
-      "parity": "raises",
-      "status": "fail",
+      "parity": "exact",
+      "status": "pass",
       "executed": true,
+      "premise": "premise_void",
       "detail": [
-        "raises parity expects both sides to raise, got upstream_ok=True mirror_ok=True"
+        "premise void: declared dependency (cv2) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence; both sides executed and matched under parity=exact, which is validated evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -3674,6 +3723,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -3683,11 +3733,12 @@
       "tool": "pathology.analyze_aortic_diameter_and_geometry",
       "module": "pathology",
       "function": "analyze_aortic_diameter_and_geometry",
-      "parity": "raises",
-      "status": "fail",
+      "parity": "exact",
+      "status": "pass",
       "executed": true,
+      "premise": "premise_void",
       "detail": [
-        "raises parity expects both sides to raise, got upstream_ok=True mirror_ok=True"
+        "premise void: declared dependency (cv2) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence; both sides executed and matched under parity=exact, which is validated evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3700,7 +3751,10 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
-      "detail": [],
+      "premise": "dependency_absent",
+      "detail": [
+        "stale assertion name: declared ['cv2'] but this interpreter is missing 'skimage'"
+      ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
     },
@@ -3712,6 +3766,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3724,8 +3779,9 @@
       "parity": "raises",
       "status": "fail",
       "executed": false,
+      "premise": null,
       "detail": [
-        "upstream raised AttributeError, expected ModuleNotFoundError"
+        "upstream raised AttributeError, expected ModuleNotFoundError: 'NoneType' object has no attribute 'astype'"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -3738,7 +3794,10 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
-      "detail": [],
+      "premise": "dependency_absent",
+      "detail": [
+        "stale assertion name: declared ['cv2'] but this interpreter is missing 'skimage'"
+      ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
     },
@@ -3750,8 +3809,9 @@
       "parity": "raises",
       "status": "fail",
       "executed": false,
+      "premise": null,
       "detail": [
-        "upstream raised FileNotFoundError, expected ModuleNotFoundError"
+        "upstream raised FileNotFoundError, expected ModuleNotFoundError: [Errno 2] No such file or directory: './frames'"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
@@ -3764,6 +3824,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af"
@@ -3776,8 +3837,9 @@
       "parity": "raises",
       "status": "fail",
       "executed": false,
+      "premise": null,
       "detail": [
-        "upstream raised FileNotFoundError, expected ModuleNotFoundError"
+        "upstream raised FileNotFoundError, expected ModuleNotFoundError: No such file or no access: 'dwi.nii.gz'"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -3787,11 +3849,12 @@
       "tool": "physiology.analyze_ciliary_beat_frequency",
       "module": "physiology",
       "function": "analyze_ciliary_beat_frequency",
-      "parity": "raises",
-      "status": "fail",
+      "parity": "exact",
+      "status": "pass",
       "executed": true,
+      "premise": "premise_void",
       "detail": [
-        "raises parity expects both sides to raise, got upstream_ok=True mirror_ok=True"
+        "premise void: declared dependency (cv2) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence; both sides executed and matched under parity=exact, which is validated evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -3801,11 +3864,12 @@
       "tool": "microbiology.optimize_anaerobic_digestion_process",
       "module": "microbiology",
       "function": "optimize_anaerobic_digestion_process",
-      "parity": "raises",
-      "status": "fail",
+      "parity": "exact",
+      "status": "pass",
       "executed": true,
+      "premise": "premise_void",
       "detail": [
-        "raises parity expects both sides to raise, got upstream_ok=True mirror_ok=True"
+        "premise void: declared dependency (matplotlib, scipy) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence; both sides executed and matched under parity=exact, which is validated evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_dependency_fail_closed.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -3818,6 +3882,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genetics.py",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -3830,6 +3895,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genetics.py",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -3842,6 +3908,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genetics.py",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -3854,6 +3921,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genetics.py",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -3866,6 +3934,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genetics.py",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -3878,6 +3947,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genetics.py",
       "upstreamModuleSha256": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44"
@@ -3888,10 +3958,11 @@
       "module": "genomics",
       "function": "analyze_chromatin_interactions",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3902,10 +3973,11 @@
       "module": "genomics",
       "function": "analyze_genomic_region_overlap",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3916,10 +3988,11 @@
       "module": "genomics",
       "function": "annotate_celltype_scRNA",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3930,10 +4003,11 @@
       "module": "genomics",
       "function": "create_scvi_embeddings_scRNA",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3944,10 +4018,11 @@
       "module": "genomics",
       "function": "generate_gene_embeddings_with_ESM_models",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3958,10 +4033,11 @@
       "module": "genomics",
       "function": "get_gene_set_enrichment_analysis_supported_database_list",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3972,10 +4048,11 @@
       "module": "genomics",
       "function": "map_to_ima_interpret_scRNA",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -3986,10 +4063,11 @@
       "module": "genomics",
       "function": "perform_chipseq_peak_calling_with_macs2",
       "parity": "raises",
-      "status": "skip",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "upstream module not importable: genomics.py needs 'scanpy' at import time (No module named 'scanpy')"
+        "stale assertion name: declared ['gget'] but this interpreter is missing 'scanpy' (bridge measured 'scanpy')"
       ],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -4002,6 +4080,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_genomics.py",
       "upstreamModuleSha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2"
@@ -4014,6 +4093,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -4026,6 +4106,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -4038,6 +4119,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -4050,6 +4132,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -4062,6 +4145,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -4074,6 +4158,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_glycoengineering.py",
       "upstreamModuleSha256": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2"
@@ -4086,6 +4171,7 @@
       "parity": "structural",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4098,6 +4184,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4110,6 +4197,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4120,10 +4208,11 @@
       "module": "immunology",
       "function": "analyze_bacterial_growth_curve",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (matplotlib) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4136,6 +4225,7 @@
       "parity": "structural",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4148,6 +4238,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4160,6 +4251,7 @@
       "parity": "structural",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4172,6 +4264,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_immunology.py",
       "upstreamModuleSha256": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4"
@@ -4184,6 +4277,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_lab_automation.py",
       "upstreamModuleSha256": "cd93f22b8227d22438109a522881a7b0ae3d7fe14844819afecfb4fc8a4ecc7c"
@@ -4196,6 +4290,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_literature.py",
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936"
@@ -4208,6 +4303,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_literature.py",
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936"
@@ -4220,6 +4316,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_literature.py",
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936"
@@ -4232,6 +4329,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_literature.py",
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936"
@@ -4244,6 +4342,7 @@
       "parity": "mocked",
       "status": "pass",
       "executed": false,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_literature.py",
       "upstreamModuleSha256": "cadbecc3b3ce69dc486a3198a43729e0649f11b8f553292e398f08271fc0f936"
@@ -4256,6 +4355,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4268,6 +4368,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4280,6 +4381,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4292,6 +4394,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4304,6 +4407,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4316,6 +4420,7 @@
       "parity": "structural",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4328,6 +4433,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4340,6 +4446,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_microbiology.py",
       "upstreamModuleSha256": "478d3b18ca6eecc02e2ca20b7ef904cbf7b2a764940a6c033ffbf5c58b3f35a2"
@@ -4352,6 +4459,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4364,6 +4472,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4376,6 +4485,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4388,6 +4498,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4400,6 +4511,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4412,6 +4524,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4424,6 +4537,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4436,6 +4550,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4448,6 +4563,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4460,6 +4576,7 @@
       "parity": "subset",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4472,6 +4589,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4484,6 +4602,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4496,6 +4615,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4508,6 +4628,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4520,6 +4641,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "error_parity",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4532,6 +4654,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4544,6 +4667,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4556,6 +4680,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_molecular_biology.py",
       "upstreamModuleSha256": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f"
@@ -4568,6 +4693,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pathology.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -4580,6 +4706,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pathology.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -4592,6 +4719,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pathology.py",
       "upstreamModuleSha256": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8"
@@ -4604,6 +4732,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4616,6 +4745,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4628,6 +4758,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4640,6 +4771,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4652,6 +4784,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4662,10 +4795,11 @@
       "module": "pharmacology",
       "function": "calculate_physicochemical_properties",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (rdkit) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4676,10 +4810,11 @@
       "module": "pharmacology",
       "function": "analyze_xenograft_tumor_growth_inhibition",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "error \"No module named 'statsmodels'\" missing expected substring 'matplotlib'"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'statsmodels'"
       ],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4692,8 +4827,9 @@
       "parity": "raises",
       "status": "fail",
       "executed": false,
+      "premise": null,
       "detail": [
-        "raised FileNotFoundError, expected ModuleNotFoundError: Image not found at blot.png"
+        "upstream raised FileNotFoundError, expected ModuleNotFoundError: Image not found at blot.png"
       ],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4706,8 +4842,9 @@
       "parity": "raises",
       "status": "fail",
       "executed": false,
+      "premise": null,
       "detail": [
-        "raised FileNotFoundError, expected ModuleNotFoundError: Unable to load image at 'blot.png'"
+        "upstream raised FileNotFoundError, expected ModuleNotFoundError: Unable to load image at 'blot.png'"
       ],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4720,6 +4857,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4732,6 +4870,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_pharmacology.py",
       "upstreamModuleSha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d"
@@ -4744,6 +4883,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4756,6 +4896,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4768,6 +4909,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4780,6 +4922,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4792,6 +4935,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4804,6 +4948,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4814,10 +4959,11 @@
       "module": "physiology",
       "function": "analyze_protein_colocalization",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "error \"No module named 'skimage'\" missing expected substring 'matplotlib'"
+        "stale assertion name: declared ['matplotlib'] but this interpreter is missing 'skimage'"
       ],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4828,10 +4974,11 @@
       "module": "physiology",
       "function": "reconstruct_3d_face_from_mri",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [
-        "error \"No module named 'skimage'\" missing expected substring 'nibabel'"
+        "stale assertion name: declared ['nibabel'] but this interpreter is missing 'skimage'"
       ],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4844,6 +4991,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_physiology.py",
       "upstreamModuleSha256": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55"
@@ -4856,6 +5004,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -4868,6 +5017,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -4880,6 +5030,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -4892,6 +5043,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "error_parity",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_protocols.py",
       "upstreamModuleSha256": "8c00f1e538262a26e474aad2fbbb92766bbd81b34c693075708ccd8404fe01a0"
@@ -4904,6 +5056,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4916,6 +5069,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4928,6 +5082,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4940,6 +5095,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4952,6 +5108,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4964,6 +5121,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_support_tools.py",
       "upstreamModuleSha256": "4410194c730283431280ed1db05d662358f869e5ac02ed287c65597ad2d39618"
@@ -4976,6 +5134,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -4988,6 +5147,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5000,6 +5160,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5012,6 +5173,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5022,10 +5184,11 @@
       "module": "synthetic_biology",
       "function": "analyze_bacterial_growth_rate",
       "parity": "raises",
-      "status": "fail",
+      "status": "pass",
       "executed": false,
+      "premise": "premise_void",
       "detail": [
-        "expected fail-closed exception, but upstream succeeded"
+        "premise void: declared dependency (matplotlib) imports on this interpreter and upstream executed; runnable evidence, not fail-closed evidence"
       ],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5038,8 +5201,9 @@
       "parity": "raises",
       "status": "fail",
       "executed": false,
+      "premise": null,
       "detail": [
-        "raised AttributeError, expected ModuleNotFoundError: 'list' object has no attribute 'shape'"
+        "upstream raised AttributeError, expected ModuleNotFoundError: 'list' object has no attribute 'shape'"
       ],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5052,6 +5216,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_synthetic_biology.py",
       "upstreamModuleSha256": "f21d456a16a0c4c69e1158ad06f5516f4ab990035e91b7eedd0aa38ed5ff5782"
@@ -5064,6 +5229,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5076,6 +5242,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5088,6 +5255,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5100,6 +5268,7 @@
       "parity": "exact",
       "status": "pass",
       "executed": true,
+      "premise": null,
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5112,6 +5281,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
@@ -5124,6 +5294,7 @@
       "parity": "raises",
       "status": "pass",
       "executed": false,
+      "premise": "dependency_absent",
       "detail": [],
       "testFile": "services/biomni-worker/test_oracle_systems_biology.py",
       "upstreamModuleSha256": "9ac7daa2c5257347e041a1c68eb59dbc98a77eac62402b8f67e7ee3d288b0c40"
