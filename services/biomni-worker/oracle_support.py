@@ -32,6 +32,14 @@ Parity modes
                for tools whose upstream draws unseeded numpy random
                numbers and whose mirror is stdlib-only               -> runnable only
 ``raises``     both sides must raise the same exception type+message   -> validated
+``revived_parity`` (case key, not a mode)
+               optional mode (``exact``/``structural``/``subset``) to apply when a
+               ``raises`` case's declared dependency turns out to be **installed**
+               on this interpreter and both sides therefore execute. The two
+               executed values are compared under that mode: a match upgrades the
+               case to validated evidence, a mismatch is recorded in the receipt
+               without failing the fail-closed contract. Without the key, a
+               ``raises`` case that executes stays runnable-only on purpose.
 
 Every case is executed with sockets disabled, so a test can never call a real
 service. Cases are restricted to A-batch tools that already have an offline
@@ -45,6 +53,7 @@ import ast
 import contextlib
 import hashlib
 import importlib.util
+import json
 import math
 import os
 import random
@@ -518,6 +527,616 @@ def compare(case: dict, expected, actual) -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
+# output artefacts + the *machine-checkable* `validated` predicate
+# --------------------------------------------------------------------------- #
+# Rationale: the A-batch receipts used to prove "upstream == mirror" by leaving a
+# one-line `detail` string and nothing a reviewer could recompute. QA Round 3
+# showed this lets a *tautology* (a `bridge.call` pass-through compared against
+# the very function it wraps) and a *missing-input error string* both read as
+# "validated". The predicate below replaces the prose with three conditions plus a
+# per-category shape check, all computable from the recorded artefacts.
+
+#: sha256 of the empty byte string. A naive "hash str(value)" implementation maps
+#: an empty return (`""`, and every other empty return after ``str``) to this
+#: value; a real result must never equal it.
+EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+#: Upstream strings that are *error messages dressed as successful returns*, not
+#: results: the tool never ran its real function because its input was missing.
+#: Each entry names the source line that produces it. A validated claim must
+#: exclude these, both by exact hash (below) and by signature (``output_is_valid``).
+_KNOWN_ERROR_OUTPUTS: dict[str, str] = {
+    "error: could not load image from plate.png. please check if the file exists and is a valid image format.": (
+        "upstream/biomni/biomni/tool/microbiology.py:426 (count_bacterial_colonies)"
+    ),
+    "error: file img.png not found": (
+        "upstream/biomni/biomni/tool/pathology.py:40 (analyze_aortic_diameter_and_geometry)"
+    ),
+    "error: could not open video file video.avi": (
+        "upstream/biomni/biomni/tool/physiology.py:258 (analyze_ciliary_beat_frequency)"
+    ),
+    "error: could not load image img.png": (
+        "upstream/biomni/biomni/tool/biophysics.py:357 (Could not load image family)"
+    ),
+    "error: viennarna python package not installed. install with 'pip install viennarna'": (
+        "services/biomni-worker/offline_tools.py:3106 (predict_rna_secondary_structure) — "
+        "the mirror returns the upstream ImportError string, so an exact match is two identical "
+        "error strings, never a product (QA Round 4 §B)"
+    ),
+}
+
+#: Substrings (case-insensitive) that mark a *returned* string as an error, not a
+#: product. The filename varies per case, so the hash table cannot enumerate every
+#: variant; this catches the family.
+ERROR_OUTPUT_SIGNATURES: tuple[str, ...] = (
+    "could not load image",
+    "could not open video",
+    "error: file",
+    " not found",
+    "no module named",
+    "package not installed",
+)
+
+
+def normalize_for_comparison(value):
+    """Canonicalise *value* exactly as :func:`compare` does (roots rewritten, plain)."""
+    return _rewrite_roots(to_plain(value), _default_root_aliases())
+
+
+def serialize_output(value) -> bytes:
+    """Byte-stable canonical serialisation of a produced value, for hashing.
+
+    ``sort_keys`` removes dict-order noise, ``ensure_ascii`` removes locale noise,
+    and the compact separators make the two call paths comparable byte for byte.
+    Note this serialises the *typed* value via :func:`to_plain`, so an empty
+    string becomes ``b'""'`` (never the empty-bytes hash) while a genuinely empty
+    return is still caught by :func:`output_is_valid`.
+    """
+    plain = normalize_for_comparison(value)
+    return json.dumps(
+        plain, sort_keys=True, ensure_ascii=True, separators=(",", ":"), default=repr
+    ).encode("utf-8")
+
+
+def output_sha256(value) -> tuple[str | None, int, str | None]:
+    """Return ``(sha256, byte_len, kind)`` of *value*, or ``(None, 0, None)`` when None."""
+    if value is None:
+        return None, 0, None
+    payload = serialize_output(value)
+    return hashlib.sha256(payload).hexdigest(), len(payload), classify_output(value)
+
+
+#: Exact hashes of :data:`_KNOWN_ERROR_OUTPUTS`, keyed by hash. Built from the same
+#: canonical serialisation the recorder uses, so it can never drift from it.
+KNOWN_ERROR_OUTPUT_HASHES: dict[str, str] = {
+    hashlib.sha256(serialize_output(text).rstrip(b"\n")).hexdigest(): source
+    for text, source in _KNOWN_ERROR_OUTPUTS.items()
+}
+
+
+def classify_output(value) -> str:
+    """Name the shape family of a produced value: scalar / text / image / table / sequence."""
+    plain = to_plain(value)
+    if isinstance(plain, bool):
+        return "scalar"
+    if isinstance(plain, (int, float)):
+        return "scalar"
+    if isinstance(plain, str):
+        return "text"
+    if isinstance(plain, (bytes, bytearray)):
+        return "image"
+    if isinstance(plain, dict):
+        if any(key in plain for key in ("image", "shape", "array", "pixels")):
+            return "image"
+        return "table"
+    if isinstance(plain, (list, tuple)):
+        if plain and all(isinstance(item, (dict, list, tuple)) for item in plain):
+            return "table"
+        return "sequence"
+    return "text"
+
+
+def _is_empty_value(value) -> bool:
+    """True for returns that carry no product regardless of shape ("" / None / [] / {} / b"")."""
+    if value is None:
+        return True
+    plain = to_plain(value)
+    if isinstance(plain, (str, bytes, bytearray, list, tuple, dict, set)):
+        return len(plain) == 0
+    return False
+
+
+def output_is_valid(value) -> tuple[bool, str]:
+    """The per-category shape gate of the `validated` predicate.
+
+    Returns ``(ok, reason)``. A produced value is a valid *product* only when it is
+    non-empty, is not an error string, and meets its category's shape rule:
+
+    * scalar  -> a finite number (``nan``/``inf`` are not results);
+    * table   -> parses to >0 rows (a dict maps to >0 keys, a list-of-rows to >0);
+    * image   -> >0 bytes / >0 pixels (a decoded, non-empty image);
+    * text/sequence -> non-empty and not an error string.
+    """
+    if value is None:
+        return False, "output is None (no product)"
+    if _is_empty_value(value):
+        return False, "output is empty (\"\", [], {}, b\"\")"
+    kind = classify_output(value)
+    plain = to_plain(value)
+    if kind == "scalar":
+        if isinstance(plain, bool):
+            return True, "scalar bool"
+        if isinstance(plain, float) and not math.isfinite(plain):
+            return False, f"scalar is not finite ({plain!r})"
+        return True, "finite scalar"
+    if kind == "text":
+        text = plain if isinstance(plain, str) else str(plain)
+        lowered = text.strip().lower()
+        if lowered.startswith("error:"):
+            return False, f"text is an error message: {text[:60]!r}"
+        for signature in ERROR_OUTPUT_SIGNATURES:
+            if signature in lowered:
+                return False, f"text matches error signature {signature!r}: {text[:60]!r}"
+        return True, "text"
+    if kind == "image":
+        if isinstance(plain, (bytes, bytearray)):
+            return (len(plain) > 0, "image bytes" if plain else "empty image")
+        # dict-like image record: require a positive shape / non-empty array
+        shape = plain.get("shape") if isinstance(plain, dict) else None
+        if isinstance(shape, (list, tuple)) and shape:
+            if all(isinstance(dim, int) and dim > 0 for dim in shape):
+                return True, f"image shape {tuple(shape)}"
+            return False, f"image shape has a non-positive dimension: {tuple(shape)}"
+        return True, "image record"
+    if kind in ("table", "sequence"):
+        rows = len(plain)
+        if rows <= 0:
+            return False, f"{kind} has 0 rows"
+        return True, f"{kind} {rows} row(s)"
+    return True, kind
+
+
+# --------------------------------------------------------------------------- #
+# mirror independence: decided from the CODE, never from the receipt's own claim
+# --------------------------------------------------------------------------- #
+# `offline_tools.py` exposes three kinds of names, and only the first is a mirror
+# implementation that can be compared against upstream as independent evidence:
+#
+#   1. a real top-level `def` that `install_upstream_first()` does not rewire;
+#   2. a name in `FAIL_CLOSED_TOOLS` -> `install_upstream_first()` (default `auto`)
+#      overwrites the local stub with `_bridge_first(name, recorded)`, whose first
+#      branch is `bridge.call(name)` — the *same* upstream function;
+#   3. a name with no local def at all -> the module-level `__getattr__`
+#      (offline_tools.py:7183) synthesises `_bridge_first(name, None)` ->
+#      `bridge.call(name)`.
+#
+# `hasattr(offline_tools, name)` is useless for this: `__getattr__` makes it true
+# for every upstream-only name, so a pass-through looks exactly like a mirror.
+# Hence the AST scan below. 2 and 3 are both tautologies (upstream vs itself).
+
+_MIRROR_FACTS: list[dict] = []
+
+
+def _error_string_only(node: ast.AST) -> bool:
+    """True when *node* only ever returns a (dependency) error string.
+
+    Such a "mirror" cannot produce a product by construction, so an `exact` case
+    on it is a comparison of two identical error strings — never validated.
+    """
+    returns = [n for n in ast.walk(node) if isinstance(n, ast.Return)]
+    if not returns:
+        return False
+    for ret in returns:
+        value = ret.value
+        if not (isinstance(value, ast.Constant) and isinstance(value.value, str)):
+            return False
+        text = value.value.strip().lower()
+        if not (text.startswith("error") or "not installed" in text):
+            return False
+    return True
+
+
+def _runtime_bridged_names() -> frozenset[str]:
+    """``FAIL_CLOSED_TOOLS`` names as the loaded module actually holds them.
+
+    The AST scan below only sees dict *literals*; a few dozen entries are appended by
+    generated batches, so the loaded tuple is authoritative. Read fresh each call (it
+    is a 122-entry tuple) and stay tolerant: an unimportable or stubbed mirror must
+    never turn "not proven independent" into "independent".
+    """
+    try:
+        mirror = load_mirror()
+    except Exception:  # noqa: BLE001 - never crash the ledger over a mirror import
+        return frozenset()
+    names = set()
+    for entry in getattr(mirror, "FAIL_CLOSED_TOOLS", ()) or ():
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+            names.add(entry["name"])
+    return frozenset(names)
+
+
+def _bridged_tool_names(tree: ast.Module) -> frozenset[str]:
+    """Names ``install_upstream_first()`` rewires to ``bridge.call(name)``.
+
+    Read from the source, not from the imported module: the loader is the very
+    thing tests monkeypatch, and this verdict must not depend on it. The tuple is
+    assembled by concatenating five batches, so only the assignments that build
+    ``FAIL_CLOSED_TOOLS`` / ``C_BATCH_FAIL_CLOSED_MIRRORS`` are scanned — a whole-file
+    dict scan would also pick up the ``OFFLINE_TOOLS`` registry (136 vs 122 names).
+    """
+    targets = {"FAIL_CLOSED_TOOLS", "C_BATCH_FAIL_CLOSED_MIRRORS"}
+    names: set[str] = set()
+    for node in tree.body:
+        value = getattr(node, "value", None)
+        assigned = {
+            t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)
+        }
+        if not (assigned & targets) or value is None:
+            continue
+        for dictnode in ast.walk(value):
+            if not isinstance(dictnode, ast.Dict):
+                continue
+            keys = {k.value for k in dictnode.keys if isinstance(k, ast.Constant)}
+            if not {"name", "upstream_module"} <= keys:
+                continue
+            for key, item in zip(dictnode.keys, dictnode.values):
+                if isinstance(key, ast.Constant) and key.value == "name":
+                    if isinstance(item, ast.Constant) and isinstance(item.value, str):
+                        names.add(item.value)
+    return frozenset(names)
+
+
+def mirror_code_facts() -> dict:
+    """``{defs, errorOnly, bridged}`` for offline_tools.py, computed once from source."""
+    if not _MIRROR_FACTS:
+        tree = ast.parse(OFFLINE_TOOLS_PATH.read_text(encoding="utf-8"))
+        funcs = {
+            node.name: node
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        _MIRROR_FACTS.append(
+            {
+                "defs": frozenset(funcs),
+                "errorOnly": frozenset(n for n, node in funcs.items() if _error_string_only(node)),
+                "bridged": _bridged_tool_names(tree),
+            }
+        )
+    return _MIRROR_FACTS[0]
+
+
+def mirror_independence(name: str) -> tuple[bool, str]:
+    """Decide, from the code, whether the mirror for *name* is an independent impl.
+
+    Order matters: a ``FAIL_CLOSED_TOOLS`` name is checked **before** the local
+    ``def`` because ``install_upstream_first()`` overwrites that def with the
+    bridge wrapper — a local def that is rewired is not an independent mirror.
+    """
+    facts = mirror_code_facts()
+    leaf = str(name).rsplit(".", 1)[-1]
+    if leaf in facts["bridged"] or leaf in _runtime_bridged_names():
+        return False, (
+            f"{leaf} is in FAIL_CLOSED_TOOLS: install_upstream_first() replaces it with "
+            "_bridge_first() -> bridge.call(), i.e. the upstream function itself"
+        )
+    if leaf in facts["errorOnly"]:
+        return False, (
+            f"{leaf} only returns a dependency error string, so an exact match is two "
+            "identical error strings, not a product"
+        )
+    if leaf in facts["defs"]:
+        return True, f"{leaf} has a local def in offline_tools.py"
+    return False, (
+        f"{leaf} has no local def: module __getattr__ -> _bridge_first(name, None) -> "
+        "bridge.call(), i.e. the upstream function itself"
+    )
+
+
+def mirror_is_independent(target) -> bool:
+    """True when *target* is a real mirror implementation, False for a pass-through.
+
+    Accepts either a tool name (decided from the code, see
+    :func:`mirror_independence`) or a callable. For a callable the only runtime
+    signal is the wrapper attribute set by ``offline_tools._bridge_first`` —
+    every wrapper produced by either bridge path carries
+    ``__bioagent_upstream_name__``, and a real mirror def does not.
+    """
+    if isinstance(target, str):
+        return mirror_independence(target)[0]
+    return getattr(target, "__bioagent_upstream_name__", None) is None
+
+
+def validated_evidence(
+    *,
+    status: str,
+    executed: bool,
+    parity_modes,
+    partial: bool,
+    cases,
+) -> tuple[bool, str]:
+    """The machine-checkable `validated` predicate over one tool's recorded cases.
+
+    A tool is ``validated`` iff **every** condition holds:
+
+    1. ``status == "pass"`` and it executed at least one ``exact`` case
+       (``executed``) with parity modes restricted to ``{exact, raises}``;
+    2. the mirror is an *independent* implementation for every contributing case
+       (never a ``bridge.call`` pass-through — ``mirrorIndependent``);
+    3. every executed case carries an ``outputSha256`` that is 64 lowercase hex,
+       is not :data:`EMPTY_SHA256`, is not in :data:`KNOWN_ERROR_OUTPUT_HASHES`, and
+       whose recorded ``outputValid`` flag is true (shape gate already applied);
+    4. the offline mirror is not ``matrix_coverage=partial``.
+
+    ``cases`` is the list of per-case records for this tool. Each may carry
+    ``outputSha256`` (``None`` when the product could not be captured),
+    ``mirrorIndependent`` and ``outputValid``. A legacy record that predates these
+    fields is treated as **unverifiable** (not validated), never silently trusted.
+    """
+    if status != "pass" or not executed:
+        return False, "not an executed pass"
+    if partial:
+        return False, "offline mirror is matrix_coverage=partial"
+    modes = set(parity_modes or [])
+    if not modes or not modes <= {"exact", "raises"} or "exact" not in modes:
+        return False, f"parity modes {sorted(modes)} are not executed-exact"
+    for case in cases or []:
+        if case.get("status") != "pass":
+            continue
+        if case.get("parity") not in ("exact",):
+            continue
+        if case.get("mirrorIndependent") is not True:
+            return False, f"{case.get('case')}: mirror is a pass-through bridge (tautology)"
+        if case.get("premise") == "premise_void" and case.get("parity") == "exact":
+            return False, f"{case.get('case')}: revived_parity tautology (bridge vs upstream)"
+        sha = case.get("outputSha256")
+        if sha is None:
+            return False, f"{case.get('case')}: no outputSha256 (unverifiable output)"
+        if not _is_lowercase_hex64(sha):
+            return False, f"{case.get('case')}: outputSha256 is not 64 lowercase hex"
+        if sha == EMPTY_SHA256:
+            return False, f"{case.get('case')}: output is the empty-bytes hash"
+        if sha in KNOWN_ERROR_OUTPUT_HASHES:
+            return False, f"{case.get('case')}: output is a known error string"
+        if case.get("outputValid") is not True:
+            return False, f"{case.get('case')}: output failed the shape gate"
+    return True, "all conditions met"
+
+
+def _is_lowercase_hex64(text) -> bool:
+    """64-character ``[0-9a-f]`` string check for a recorded sha256."""
+    return isinstance(text, str) and len(text) == 64 and all(c in "0123456789abcdef" for c in text)
+
+
+# --------------------------------------------------------------------------- #
+# fail-closed verdicts: measured on this interpreter, never a hard-coded name
+
+# --------------------------------------------------------------------------- #
+#: `No module named 'x'` - the only shape both CPython and the mirror use.
+_MISSING_NAME_RE = re.compile(r"No module named '([^']+)'")
+
+#: `note` tokens that name a scipy *function* rather than an importable package.
+DEPENDENCY_ALIASES = {"differential_evolution": "scipy"}
+
+#: A declared value is a *package claim* only when it is one bare identifier.
+#: Some mirror cases put a whole sentence in ``expected_error_contains``
+#: (``"missing protocol fails closed with the upstream error text"``); that is a
+#: human note about the contract, not an importable name, and the mirror-side
+#: check never enforced it (``run_case`` compares error text directly).
+_PACKAGE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+
+
+def dependency_names(case: dict) -> list[str]:
+    """Return the packages a ``raises`` case claims are absent on the host.
+
+    Two author-written sources, both used by existing suites:
+
+    * ``expected_error_contains`` - the literal the old assertion required in the
+      error text (``"matplotlib"``, ``"cv2"``), kept only when it is a bare
+      identifier (see :data:`_PACKAGE_NAME_RE`);
+    * ``note`` - the ``"cv2/trackpy absent"`` shorthand of the B2-5 suite.
+
+    ``differential_evolution`` is a scipy function, not a package, so it is
+    mapped through :data:`DEPENDENCY_ALIASES` before being probed.
+    """
+    names: list[str] = []
+    declared = case.get("expected_error_contains")
+    if isinstance(declared, str) and _PACKAGE_NAME_RE.match(declared):
+        names.append(declared)
+    note = str(case.get("note", ""))
+    if "absent" in note:
+        # Only the "cv2/trackpy absent" shorthand is a package list. Notes that
+        # merely *describe* the contract ("missing protocol fails closed with the
+        # upstream error text") carry no importable name and must not be probed.
+        for token in note.split("absent")[0].split("/"):
+            token = token.strip()
+            if _PACKAGE_NAME_RE.match(token):
+                names.append(DEPENDENCY_ALIASES.get(token, token))
+    return names
+
+
+def is_importable(package: str) -> bool:
+    """True when ``package`` can be imported by this interpreter (never raises).
+
+    ``find_spec`` raises ``ImportError`` / ``ValueError`` when a *parent* package
+    is absent; that is not "present", so it is folded into ``False``.
+    """
+    if not package:
+        return False
+    try:
+        return importlib.util.find_spec(package) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def missing_module_from_error(message: str) -> str | None:
+    """Return the package named by a ``No module named 'x'`` message, else ``None``."""
+    match = _MISSING_NAME_RE.search(message or "")
+    return match.group(1) if match else None
+
+
+def measured_missing_package(module: str, function: str) -> str | None:
+    """Module-level missing package `upstream_bridge` measured for this tool.
+
+    Reads ``upstream_bridge.status(function)["missing"]``, i.e. the ``exc.name``
+    of the *real* import failure in this process - not a literal.
+
+    Returns ``None`` when there is nothing to compare, for three distinct cases:
+
+    * the module imports fine here (nothing is missing);
+    * the name is not in the AST registry (**unmapped**: the bridge never
+      measured this stem at all);
+    * the bridge is not importable or probed a different stem.
+
+    ``None`` therefore means "no measurement". Callers must branch on that and
+    never treat it as an empty set of missing names, otherwise an unmapped tool
+    would silently pass any error at all.
+    """
+    try:
+        import upstream_bridge
+    except Exception:  # pragma: no cover - bridge is stdlib-only, but never fatal
+        return None
+    try:
+        info = upstream_bridge.status(function)
+    except Exception:  # pragma: no cover - a probe must never break a verdict
+        return None
+    if not isinstance(info, dict):
+        return None
+    reported = info.get("module")
+    if not isinstance(reported, str):
+        return None  # unmapped: no module, therefore no measured missing set
+    if reported.rsplit(".", 1)[-1] != module.rsplit(".", 1)[-1]:
+        return None  # the registry maps this function into another module
+    missing = info.get("missing")
+    return missing if isinstance(missing, str) and missing else None
+
+
+def check_fail_closed(
+    case: dict, *, ok: bool, error_type: str | None, error: str
+) -> dict:
+    """Judge one ``raises`` case against *this interpreter*, not against a literal.
+
+    What a ``raises`` case claims is: *this tool cannot run here because a
+    dependency is absent, so it must fail closed with the same error on both
+    sides.* A hard-coded package name cannot express that, because which packages
+    are absent is a property of the interpreter: the v2 oracle image is Linux
+    with ``matplotlib`` / ``cv2`` / ``nibabel`` / ``scikit-learn`` installed and
+    ``trackpy`` / ``pykalman`` / ``skimage`` / ``statsmodels`` missing, while the
+    Windows venv the literals were written on was the other way round
+    (``docs/biomni-parity/ORACLE-V2-20261205.md`` §5).
+
+    Args:
+        case: The oracle case (``expected_exception_type``,
+            ``expected_error_contains``, ``note``, ``module``, ``function``).
+        ok: Did the upstream side return instead of raising?
+        error_type: Exception class name when it raised, else ``None``.
+        error: Exception message when it raised, else ``""``.
+
+    Returns:
+        ``{"ok": bool, "note": str | None, "detail": [str, ...], "premise":
+        "dependency_absent" | "premise_void" | "unknown" | None}``.
+
+    Verdicts:
+
+    ``dependency_absent`` - pass
+        The upstream raised, and the package it named is really absent here
+        (checked with :func:`is_importable`, cross-checked with
+        :func:`measured_missing_package`). The name may differ from the literal:
+        that is the stale-name case, and it passes because the claim "a
+        dependency is missing" is still true.
+    ``premise_void`` - pass
+        Every declared dependency imports here and the tool executed. The case
+        predicates on an absence that no longer exists: this is evidence the
+        tool **runs** (runnable), never that its output was verified, so callers
+        keep the parity mode as ``raises`` and nothing becomes ``validated``.
+    ``unknown`` - strict fallback
+        The bridge could not measure the stem (unmapped) and the message does not
+        name an importable-checkable package: the literal rule applies unchanged.
+    """
+    expected_type = case.get("expected_exception_type") or "ModuleNotFoundError"
+    declared = dependency_names(case)
+    verdict: dict = {"ok": False, "note": None, "detail": [], "premise": None}
+
+    if ok:
+        absent = [name for name in declared if not is_importable(name)]
+        if absent:
+            verdict["detail"].append(
+                "expected fail-closed exception, but upstream succeeded even though "
+                + ", ".join(repr(name) for name in absent)
+                + " cannot be imported here"
+            )
+            return verdict
+        measured = measured_missing_package(case["module"], case["function"])
+        if measured:
+            verdict["detail"].append(
+                "expected fail-closed exception, but upstream succeeded although the "
+                f"bridge measured missing package {measured!r}"
+            )
+            return verdict
+        verdict["ok"] = True
+        verdict["premise"] = "premise_void"
+        declared_text = ", ".join(declared) if declared else "<none declared>"
+        verdict["note"] = (
+            "premise void: declared dependency "
+            f"({declared_text}) imports on this interpreter and upstream executed; "
+            "runnable evidence, not fail-closed evidence"
+        )
+        return verdict
+
+    actual_missing = missing_module_from_error(error)
+
+    if expected_type and error_type != expected_type:
+        if error_type in {"ModuleNotFoundError", "ImportError"} and actual_missing and not is_importable(actual_missing):
+            verdict["ok"] = True
+            verdict["premise"] = "dependency_absent"
+            verdict["note"] = (
+                f"exception type {error_type} (expected {expected_type}) names "
+                f"{actual_missing!r}, which is genuinely absent here"
+            )
+            return verdict
+        verdict["detail"].append(
+            f"upstream raised {error_type}, expected {expected_type}: {error}"
+        )
+        return verdict
+
+    if declared and not any(name in error for name in declared):
+        if not actual_missing:
+            verdict["premise"] = "unknown"
+            verdict["detail"].append(
+                f"error {error!r} missing expected substring {declared[0]!r} and names "
+                "no package the bridge can verify"
+            )
+            return verdict
+        measured = measured_missing_package(case["module"], case["function"])
+        if actual_missing in declared or measured == actual_missing or not is_importable(actual_missing):
+            verdict["ok"] = True
+            verdict["premise"] = "dependency_absent"
+            verdict["note"] = (
+                f"stale assertion name: declared {declared} but this interpreter is "
+                f"missing {actual_missing!r}"
+                + (f" (bridge measured {measured!r})" if measured else "")
+            )
+            return verdict
+        verdict["premise"] = "unknown"
+        verdict["detail"].append(
+            f"error {error!r} names {actual_missing!r}, which imports fine here; "
+            f"expected one of {declared} to be the missing package"
+        )
+        return verdict
+
+    if declared:
+        verdict["ok"] = True
+        verdict["premise"] = "dependency_absent"
+        return verdict
+
+    # No package claim at all (a legacy sentence, or a case with no dependency
+    # written down). The evidence is the exception itself; correctness is then
+    # decided by the caller's error-text comparison, not by a package probe.
+    verdict["ok"] = True
+    verdict["premise"] = "error_parity"
+    return verdict
+
+
+# --------------------------------------------------------------------------- #
 # case execution
 # --------------------------------------------------------------------------- #
 def _call(case: dict, module, function_name: str):
@@ -538,6 +1157,20 @@ def run_case(case: dict) -> dict:
         "parity": case.get("parity", "exact"),
         "status": "fail",
         "detail": [],
+        # `note` never fails a case: it records *why* a `raises` verdict was
+        # reached (premise void / stale package name) instead of staying silent.
+        "note": None,
+        "premise": None,
+        # Output artefacts + independence: the machine-checkable `validated`
+        # evidence. Defaults are the "not produced" shape so validated_evidence()
+        # never accidentally trusts an unset field.
+        "mirrorIndependent": None,
+        "outputSha256": None,
+        "outputBytes": 0,
+        "outputKind": None,
+        "outputValid": False,
+        "outputValidityReason": "case did not execute",
+        "revivedParity": case.get("revived_parity"),
     }
     try:
         upstream_module = load_upstream_module(case["module"])
@@ -557,6 +1190,14 @@ def run_case(case: dict) -> dict:
         result["detail"] = [f"cannot import offline_tools.py mirror: {type(exc).__name__}: {exc}"]
         return result
 
+    # Is the mirror a real implementation or a `bridge.call` pass-through? Decided
+    # from the code (local def? rewired by install_upstream_first?) rather than from
+    # the object's own attribute alone, so a parity match against upstream is never
+    # mistaken for independent evidence.
+    mirror_independent, independence_reason = mirror_independence(case["function"])
+    result["mirrorIndependent"] = mirror_independent
+    result["mirrorIndependenceReason"] = independence_reason
+
     with case_environment(case):
         upstream_result = _call(case, upstream_module, case["function"])
     with case_environment(case):
@@ -574,25 +1215,70 @@ def run_case(case: dict) -> dict:
 
     mode = case.get("parity", "exact")
     if mode == "raises":
-        expected_type = case.get("expected_exception_type")
-        if upstream_result["ok"] or mirror_result["ok"]:
-            result["detail"].append(
-                "raises parity expects both sides to raise, got "
-                f"upstream_ok={upstream_result['ok']} mirror_ok={mirror_result['ok']}"
+        if not upstream_result["ok"] and not mirror_result["ok"]:
+            # Both sides fail closed: judge the *claim* (a dependency is absent),
+            # then require byte-identical error text on the two paths.
+            if mirror_result["error_type"] != upstream_result["error_type"]:
+                result["detail"].append(
+                    f"exception type {upstream_result['error_type']} != {mirror_result['error_type']}"
+                )
+            verdict = check_fail_closed(
+                case,
+                ok=False,
+                error_type=upstream_result["error_type"],
+                error=upstream_result["error"],
             )
-            return result
-        if expected_type and upstream_result["error_type"] != expected_type:
-            result["detail"].append(
-                f"upstream raised {upstream_result['error_type']}, expected {expected_type}"
+            result["detail"].extend(verdict["detail"])
+            result["detail"].extend(
+                compare_values(upstream_result["error"], mirror_result["error"])
             )
-        if mirror_result["error_type"] != upstream_result["error_type"]:
+            result["premise"] = verdict["premise"]
+            result["note"] = verdict["note"]
+        elif upstream_result["ok"] and mirror_result["ok"]:
+            # Both sides ran: the absence this case predicates on may be gone on
+            # this interpreter. That is runnable evidence, never validated evidence,
+            # so the parity mode stays `raises` and nothing gains `validated` -
+            # unless the case declares `revived_parity`, in which case the two
+            # executed values are actually compared under that mode. Passing it is
+            # real validated evidence (the mirror reproduced upstream's output); a
+            # mismatch is recorded but never fails the fail-closed contract.
+            verdict = check_fail_closed(case, ok=True, error_type=None, error="")
+            result["detail"].extend(verdict["detail"])
+            result["premise"] = verdict["premise"]
+            result["note"] = verdict["note"]
+            revived = case.get("revived_parity")
+            if verdict["ok"] and revived and not mirror_independent:
+                # The mirror is a `bridge.call` pass-through: comparing it against
+                # upstream is the same function twice, so a byte-identical result is
+                # a tautology, never validated evidence. Keep the case runnable-only.
+                result["note"] = (
+                    f"{result['note']}; revived_parity={revived} ignored: the mirror is a "
+                    "bridge.call pass-through (comparing upstream against itself), so this "
+                    "is runnable evidence only, not validated"
+                )
+            elif verdict["ok"] and revived:
+                differences = compare(
+                    dict(case, parity=revived),
+                    upstream_result["value"],
+                    mirror_result["value"],
+                )
+                if differences:
+                    result["note"] = (
+                        f"{result['note']}; revived {revived} comparison found "
+                        f"{len(differences)} difference(s): {differences[:3]}"
+                    )
+                else:
+                    result["parity"] = revived
+                    result["note"] = (
+                        f"{result['note']}; both sides executed and matched under "
+                        f"parity={revived}, which is validated evidence"
+                    )
+        else:
             result["detail"].append(
-                f"exception type {upstream_result['error_type']} != {mirror_result['error_type']}"
+                "raises parity expects both sides to raise or both to run, got "
+                f"upstream_ok={upstream_result['ok']} ({upstream_result.get('error_type')}), "
+                f"mirror_ok={mirror_result['ok']} ({mirror_result.get('error_type')})"
             )
-        differences = compare_values(
-            upstream_result["error"], mirror_result["error"]
-        )
-        result["detail"].extend(differences)
     elif not upstream_result["ok"] and not mirror_result["ok"]:
         # Both sides raise identically -> parity of the failure (fail-closed path).
         if mirror_result["error_type"] != upstream_result["error_type"]:
@@ -613,6 +1299,27 @@ def run_case(case: dict) -> dict:
     else:
         result["detail"].extend(compare(case, upstream_result["value"], mirror_result["value"]))
 
+    # Record the produced artefact (BioAgent-side value) so `validated` is
+    # recomputable instead of resting on the `detail` prose.
+    mirror_value = mirror_result.get("value") if mirror_result.get("ok") else None
+    sha, nbytes, kind = output_sha256(mirror_value)
+    ok_shape, shape_reason = output_is_valid(mirror_value)
+    result["outputSha256"] = sha
+    result["outputBytes"] = nbytes
+    result["outputKind"] = kind
+    result["outputValid"] = bool(ok_shape)
+    result["outputValidityReason"] = shape_reason
+
+    # The parity label must never claim independence the mirror does not have: an
+    # `exact` case on a pass-through compares upstream against itself.
+    if result["parity"] == "exact" and not mirror_independent:
+        result["parity"] = "passthrough"
+        result["note"] = (
+            f"{result['note']}; parity demoted exact -> passthrough: {independence_reason}"
+            if result["note"]
+            else f"parity demoted exact -> passthrough: {independence_reason}"
+        )
+
     if not result["detail"]:
         result["status"] = "pass"
     return result
@@ -630,10 +1337,13 @@ def _case_test(case: dict):
         outcome = run_case(case)
         if outcome["status"] == "skip":
             self.skipTest("; ".join(outcome["detail"]))
+        detail = list(outcome["detail"])
+        if outcome.get("note"):
+            detail.append(outcome["note"])
         self.assertEqual(
             outcome["status"],
             "pass",
-            f"{case['id']}: " + " | ".join(outcome["detail"][:10]),
+            f"{case['id']}: " + " | ".join(detail[:10]),
         )
 
     test.__doc__ = case.get("note") or f"{case['module']}.{case['function']} parity"

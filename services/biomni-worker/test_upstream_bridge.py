@@ -197,10 +197,22 @@ class StatusTests(unittest.TestCase):
                 report = bridge.status(name)
                 self.assertEqual(report["name"], name)
                 self.assertEqual(
-                    set(report), {"name", "module", "importable", "error", "strategy", "signature"}
+                    set(report),
+                    {
+                        "name",
+                        "module",
+                        "importable",
+                        "error",
+                        "strategy",
+                        "missing",
+                        "signature",
+                    },
                 )
                 if report["importable"]:
                     self.assertIsNone(report["error"], f"{name}: 可导入却带着 error")
+                    self.assertIsNone(
+                        report["missing"], f"{name}: 可导入却有 missing 包名"
+                    )
                     # real = 真正执行了 biomni 自己的 __init__ / utils bootstrap；
                     # shim = 2026-12-04 的合成包路径；package = 两者都不可用时裸 import。
                     self.assertIn(report["strategy"], {"real", "shim", "package"})
@@ -210,6 +222,31 @@ class StatusTests(unittest.TestCase):
                     self.assertIsNotNone(report["error"], f"{name}: 不可导入却没有 error")
                     self.assertIsNone(bridge.resolve(name))
                     self.assertFalse(bridge.available(name))
+
+    def test_status_reports_the_measured_missing_package(self):
+        """`missing` is the real `exc.name` of the failed import, not a literal.
+
+        2026-12-06: the oracle收据 assertions used to hard-code the absent package
+        ("matplotlib"), which is wrong as soon as the interpreter changes. The
+        verdict now prefers this measured value, so it must exist and must agree
+        with the error text instead of being a second static guess.
+        """
+        blocked = blocked_tool_names()
+        if not blocked:
+            self.skipTest("这台解释器上 22 个上游模块全都能 import，没有阻塞样本")
+        measured = 0
+        for name in blocked:
+            with self.subTest(tool=name):
+                report = bridge.status(name)
+                self.assertFalse(report["importable"])
+                if report["missing"] is None:
+                    # A non-ImportError import-time crash has no `exc.name`; that is
+                    # an honest "no measurement", never an empty name list.
+                    continue
+                measured += 1
+                self.assertIsInstance(report["missing"], str)
+                self.assertIn(f"No module named {report['missing']!r}", report["error"])
+        self.assertGreater(measured, 0, "阻塞样本里应当至少有一个真实缺包名")
 
     def test_blocked_tool_carries_the_real_import_error(self):
         blocked = blocked_tool_names()

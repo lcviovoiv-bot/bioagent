@@ -16,14 +16,14 @@
 | 四态 | 工具行（before → after） | 审计行（不变） |
 |---|---|---|
 | full | 30 → **0** | 13 |
-| partial | 69 → **210** | 11 |
-| fail-closed | 125 → **14** | 6 |
+| partial | 69 → **211** | 11 |
+| fail-closed | 125 → **13** | 6 |
 | missing | 0 → **0** | 10 |
 
 两条驱动这个变化的实测结论，都不是口径放水：
 
 1. **30 条 full 全部降为 partial**：`data/biomni-tools/tool-oracle-receipts.json` 的 146 条记录录于 2026-12-01（offline_tools.py sha `369b0694…`、上游 commit `400c1f36`）。当前树 offline_tools.py 已改写（HEAD `3f4f2fe2…`），且 `database / genomics / literature / microbiology / molecular_biology / pharmacology` 6 个上游模块随 #772 回填变更，**fresh receipt 归零**。按「只有 fresh receipt 才能 full」的口径，full 只能是 0；入口本身没有退化，重录 receipt 即可回升（30 条中 12 条的上游模块 sha 仍匹配，只差 offline_tools.py 重录）。
-2. **111 条 fail-closed 升为 partial**：上游函数在参考运行时实测可绑定，且 `offline_tools.install_upstream_first("auto")`（默认）已把 122 条 fail-closed 名字里的 81 条换成「上游优先」包装——请求不再立即失败，而是执行 biomni 原码；39 条 runner 行也因上游可绑定而记为 partial。剩下 **14 条**仍是 fail-closed：10 条在 `imaging-path`（`nnunet`，需 GPU + 预训练权重，非 pip 可解），另外 4 条不是模块级缺口而是**入口本身必须拒绝**——`query_scholar`（无本地入口，产品裁决拒绝 Scholar 抓取）、`get_protocol_details`（protocols.io token + 外网）、`generate_gene_embeddings_with_ESM_models`（缺 esm 权重）、`get_pylabrobot_documentation_material`（文档只在 GitHub zip 里）。这 4 条上游虽然能 import，但调用仍会失败，所以不计 partial。
+2. **112 条 fail-closed 升为 partial**：上游函数在参考运行时实测可绑定，且 `offline_tools.install_upstream_first("auto")`（默认）已把 122 条 fail-closed 名字里的 81 条换成「上游优先」包装——请求不再立即失败，而是执行 biomni 原码；39 条 runner 行也因上游可绑定而记为 partial。剩下 **13 条**仍是 fail-closed：10 条在 `imaging-path`（`nnunet`，需 GPU + 预训练权重，非 pip 可解），另外 3 条不是模块级缺口而是**入口本身必须拒绝**——`query_scholar`（无本地入口，产品裁决拒绝 Scholar 抓取）、`get_protocol_details`（protocols.io token + 外网）、`generate_gene_embeddings_with_ESM_models`（缺 esm 权重）。这 3 条上游虽然能 import，但调用仍会失败，所以不计 partial。`get_pylabrobot_documentation_material` 已在 2026-12-06 归位为 partial：它离线返回空串（上游离线同样返回空串），**不抛异常**，所以从来不是 fail-closed 条目。
 
 **上游可绑定 ≠ 台账 full**，但它是台账此前最大的盲区：旧台账把 125 条标成 fail-closed 时，依据是 2026-11 的**静态推断**（`raise ModuleNotFoundError("No module named 'xxx'")`），不是实测。2026-12-05 用 `services/biomni-worker/upstream_bridge.py` 的 `probe()` 在参考运行时实测，**21/22 个域模块可导入、224 条工具行中 214 条的上游函数可直接绑定**，只有 `bioimaging` 被 `nnunet` 挡住（矩阵里 10 行）。
 
@@ -62,7 +62,7 @@
 
 **不存在 100% 复刻路径。** Biomni 的深层能力依赖 GPU 权重（UCE / State / Transcriptformer / ESM / TxGNN / ChatNT / ADMET / nnU-Net / DiffDock）、数据湖（IMA、Synapse、ARCHS4、DDInter、CellTypist 权重）或外部服务（Addgene、Ensembl BioMart、pLannotate）；天河计算节点无外网，生产机 1.9 GB 内存。
 
-**可复刻的部分集中在纯算法与规则层**：引物/PCR/酶切片段、Golden Gate 组装、序列比对、质粒注释规则、FBA/ODE 小模型、图像解码与配准、统计类（TGI / 稳定性 / 剂量学 / densitometry）。这批现在已在 `offline_tools.py` 里落地：224 条工具行里 48 条指向纯 stdlib 真实现、81 条走「上游优先」包装、91 条是 routed runner 入口。
+**可复刻的部分集中在纯算法与规则层**：引物/PCR/酶切片段、Golden Gate 组装、序列比对、质粒注释规则、FBA/ODE 小模型、图像解码与配准、统计类（TGI / 稳定性 / 剂量学 / densitometry）。这批现在已在 `offline_tools.py` 里落地：224 条工具行里 49 条指向纯 stdlib 真实现（`entryKind=real`）、81 条走「上游优先」包装（`entryKind=upstream_first`）、91 条是 routed runner 入口（`entryKind=runner`），另有 3 条仍拒绝（`entryKind=fail_closed` 2 + `none` 1）——49+81+91+3 = 224，四种 `entryKind` 恰好分完整个分母（2026-12-06 重算，旧文写 48+81+91=220 漏掉了这 4 条）。
 
 ## 优先复刻清单（纯算法，无外部依赖）
 

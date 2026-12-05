@@ -95,6 +95,13 @@ type OracleReceiptSummary = {
   stale: boolean;
   executed: boolean;
   validated: boolean;
+  /** 64-hex hash of the produced value; null when no product was captured (legacy). */
+  outputSha256?: string | null;
+  /** False when the offline mirror is a `bridge.call` pass-through (a tautology). */
+  mirrorIndependent?: boolean | null;
+  /** True only when `validated` rests on a real, recomputable output hash. */
+  verifiable?: boolean;
+  validatedReason?: string;
 };
 
 type OracleReceipt = {
@@ -110,9 +117,26 @@ type OracleReceipt = {
   validated: boolean;
   executed?: boolean;
   executionEvidence?: string;
+  /** Artefacts behind `validated` (schema v3). */
+  outputSha256?: string | null;
+  outputBytes?: number;
+  outputKind?: string | null;
+  mirrorIndependent?: boolean | null;
+  verifiable?: boolean;
+  validatedReason?: string;
   upstreamModuleSha256: string | null;
   /** Computed at load time: recorded hashes no longer match the working tree. */
   stale?: boolean;
+};
+
+type OracleReceiptCase = {
+  case: string;
+  tool: string;
+  parity: string;
+  status: string;
+  premise?: string | null;
+  revivedParity?: string | null;
+  outputSha256?: string | null;
 };
 
 type OracleReceiptFile = {
@@ -121,7 +145,9 @@ type OracleReceiptFile = {
   environment?: { image?: string; upstreamCommit?: string; python?: string; recordedAt?: string };
   sourceHashes: { offlineToolsSha256: string; upstreamModules: Record<string, string> };
   summary: Record<string, number>;
+  validatedPredicate?: { emptySha256?: string; knownErrorOutputSha256?: string[] };
   receipts: OracleReceipt[];
+  cases?: OracleReceiptCase[];
 };
 
 const REPO = join(__dirname, "..");
@@ -232,6 +258,12 @@ function loadExtToolsCatalog(): ExtToolEntry[] {
  * counts when both hashes still match the working tree, so an edited mirror or
  * a moved upstream snapshot silently drops `validated` instead of lying.
  */
+const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+function isLowerHex64(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+}
+
 function loadOracleReceipts(): Map<string, OracleReceipt> {
   const receipts = new Map<string, OracleReceipt>();
   let raw: OracleReceiptFile;
@@ -239,6 +271,15 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
     raw = JSON.parse(readFileSync(ORACLE_RECEIPTS_PATH, "utf8")) as OracleReceiptFile;
   } catch {
     return receipts;
+  }
+  const schemaVersion = Number(raw.schemaVersion ?? 2);
+  const emptySha = raw.validatedPredicate?.emptySha256 ?? EMPTY_SHA256;
+  const knownError = new Set(raw.validatedPredicate?.knownErrorOutputSha256 ?? []);
+  const casesByTool = new Map<string, OracleReceiptCase[]>();
+  for (const c of raw.cases ?? []) {
+    const list = casesByTool.get(c.tool) ?? [];
+    list.push(c);
+    casesByTool.set(c.tool, list);
   }
   const offlineHash = sha256File(OFFLINE_TOOLS_PATH);
   const moduleHashes = new Map<string, string | null>();
@@ -253,10 +294,71 @@ function loadOracleReceipts(): Map<string, OracleReceipt> {
       receipt.upstreamModuleSha256 === raw.sourceHashes?.upstreamModules?.[receipt.module];
     const mirrorMatches = raw.sourceHashes?.offlineToolsSha256 === offlineHash;
     const stale = !upstreamMatches || !mirrorMatches;
+    const baseValid = receipt.validated && receipt.status === "pass" && !stale;
+    // Tautology guard: a `raises` case promoted to `exact` via revived_parity on a
+    // direct bridge compares upstream against itself. That is never validated,
+    // whatever the recording said (defence-in-depth for legacy artifacts too).
+    const cases = casesByTool.get(receipt.tool) ?? [];
+    const tautology = cases.some((c) => c.premise === "premise_void" && c.parity === "exact");
+    // Pass-through guard (QA Round 4): a case labelled `passthrough` compared the
+    // upstream function with itself (no local mirror def, or a FAIL_CLOSED_TOOLS name
+    // rewired to `bridge.call`). Never validated, whatever the artifact claims.
+    const passthrough = cases.some((c) => c.parity === "passthrough");
+    // Existence guard (QA Round 5 §D): retraction above works by *seeing* a bad case,
+    // so losing the evidence would otherwise read as "nothing against it" -> validated.
+    // A tool with no `exact` case has no executed comparison at all: never validated.
+    const hasExactCase = cases.some((c) => c.parity === "exact");
+    let validated: boolean;
+    let verifiable: boolean;
+    let reason = receipt.validatedReason ?? "";
+    if (schemaVersion >= 3) {
+      const sha = receipt.outputSha256;
+      const outputOk = isLowerHex64(sha) && sha !== emptySha && !knownError.has(sha);
+      // `=== true`, not `!== false`: an artifact that omits the field has not proven
+      // independence, and "missing" must never mean "pass" (QA Round 5 §2).
+      const independent = receipt.mirrorIndependent === true;
+      validated =
+        baseValid &&
+        outputOk &&
+        independent &&
+        !tautology &&
+        !passthrough &&
+        hasExactCase &&
+        receipt.verifiable !== false;
+      verifiable = validated;
+      if (!validated && baseValid && !reason) {
+        reason = !independent
+          ? "rail: mirror is a bridge.call pass-through"
+          : tautology
+            ? "rail: revived_parity tautology"
+            : passthrough
+              ? "rail: passthrough case (mirror is the upstream function itself)"
+              : !hasExactCase
+                ? "rail: no exact case recorded (evidence missing, not evidence of success)"
+                : "rail: missing/invalid outputSha256";
+      }
+    } else {
+      // Legacy (schema < 3) receipts predate outputSha256: retract the provable
+      // resurrected tautologies and pass-through cases, grandfather the rest but never
+      // call them verifiable.
+      validated = baseValid && !tautology && !passthrough && hasExactCase;
+      verifiable = false;
+      reason = validated
+        ? "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        : tautology
+          ? "revived_parity tautology retracted"
+          : passthrough
+            ? "passthrough case retracted (mirror is the upstream function itself)"
+            : !hasExactCase
+              ? "no exact case recorded (evidence missing, not evidence of success)"
+              : receipt.validatedReason ?? "";
+    }
     receipts.set(receipt.tool, {
       ...receipt,
       runnable: receipt.runnable && receipt.status === "pass",
-      validated: receipt.validated && receipt.status === "pass" && !stale,
+      validated,
+      verifiable,
+      validatedReason: reason,
       stale,
     });
   }
@@ -278,6 +380,10 @@ function oracleEvidenceFor(
     stale: receipt.stale === true,
     executed: receipt.executed === true,
     validated: receipt.validated === true,
+    outputSha256: receipt.outputSha256 ?? null,
+    mirrorIndependent: receipt.mirrorIndependent ?? null,
+    verifiable: receipt.verifiable === true,
+    validatedReason: receipt.validatedReason,
   };
 }
 
@@ -466,6 +572,7 @@ function buildMatrix(): {
     planDraftable: matrix.filter((t) => t.planDraftable).length,
     testReferenced: matrix.filter((t) => t.testReferenced).length,
     validated: matrix.filter((t) => t.validated).length,
+    validatedVerifiable: matrix.filter((t) => t.validated && t.oracleReceipt?.verifiable === true).length,
     oracleReceipts: matrix.filter((t) => t.oracleReceipt !== null).length,
     oracleReceiptsStale: matrix.filter((t) => t.oracleReceipt?.stale === true).length,
     oracleModulesCovered,
@@ -496,13 +603,26 @@ function main(): void {
       discoverable: "exposed by biomniToolSchemas() to model tool discovery",
       nativeCallable: "static native registry entry; not evidence of successful execution",
       planDraftable: "routed registry entry has a pipeline; this does not prove execution",
-      runnable: "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
+      runnable:
+        "runnable means the oracle call returned WITHOUT raising (measured, not inferred). A fail-closed return and a real product both count; null means unverified native runtime; false means no direct runtime route. Static presence is never runnable.",
       validated:
-        "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree. Tools with offline_tools.py matrix_coverage=partial never validate",
+        "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
+      parity:
+        "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name), or names that only exist upstream, run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. Such a case is labelled parity=passthrough and can never lift validated; a `raises` case promoted to `exact` via revived_parity on a bridge is refused for the same reason. Machine check: mirrorIndependent must be true, revived_parity is refused on a bridge, and any `passthrough` case forces validated=false (defence in depth for legacy artifacts).",
+      outputSha256:
+        "sha256 of the canonical (sorted-key, ascii, compact) serialisation of the normalised produced value, recorded per case in tool-oracle-receipts.json (schema v3). null when the product could not be captured, which forces validated=false.",
+      verifiable:
+        "true only when validated rests on a real, present outputSha256 (schema v3). Legacy schema-v2 receipts are grandfathered from the GCP recording but marked verifiable=false until re-recorded.",
       oracleReceipt:
         "Oracle execution evidence recorded by services/biomni-worker/record_oracle_receipts.py (mirror parity, upstream direct execution, or mocked HTTP contract)",
       workerRoutable:
         "true when native or when a routed tool has a fresh passing oracle receipt unblocking BioAgent worker execution",
+      workerBlocked:
+        "registered tools with no worker route right now = matrixTools - workerRoutable; never a statement about upstream quality",
+      workerRoutedUnblocked:
+        "workerRoutable AND kind=routed: routed tools whose fresh passing receipt unblocks worker execution. 2026-12-06 checked against the computation (routed && workerRoutable), the name is NOT inverted - it is not the blocked count",
+      oracleModulesCovered:
+        "distinct upstream modules that currently hold at least one fresh passing oracle receipt, i.e. modules with a receipt-backed runnable tool. This is not the inventory's module count (that is `oracleReceipts`' module fan-out, 22 of 22 measured by upstream_bridge.probe())",
       workerParamAligned:
         "true when static TS/Python params match or are bridged by services/biomni-worker/offline_tools.py PARAM_ALIGNMENT_ADAPTERS",
       testReferenced: "literal text match in a test file; may include comments, error tests or mocks",

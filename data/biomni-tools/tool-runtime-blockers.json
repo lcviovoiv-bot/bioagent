@@ -4522,5 +4522,216 @@
       "validated": false,
       "execution": "not_executed"
     }
-  ]
+  ],
+  "oracleV2Reclass20261206": {
+    "method": "The 23 'raises' cases recorded fail in oracle receipts v2 were re-judged by services/biomni-worker/oracle_support.check_fail_closed (measured: importlib.util.find_spec + upstream_bridge.status()['missing']) and re-recorded on gcp-build/py3.12-oracle-v2.",
+    "source": [
+      "docs/biomni-parity/ORACLE-V2-FAILCLOSED-TRIAGE-20261206.md",
+      "docs/biomni-parity/ORACLE-V2-20261205.md#5",
+      "data/biomni-tools/tool-oracle-receipts.json"
+    ],
+    "counts": {
+      "cases": 23,
+      "assertionStaleName": 6,
+      "assertionPremiseVoid": 11,
+      "environmentOrInputMissing": 10,
+      "stillFailing": 10,
+      "newlyValidated": 0
+    },
+    "packagesMissingInOracleImage": [
+      {
+        "importName": "skimage",
+        "package": "scikit-image",
+        "impact": "3 cases assert a different package name; the failure itself is real",
+        "installable": "pip"
+      },
+      {
+        "importName": "trackpy",
+        "package": "trackpy",
+        "impact": "1 case",
+        "installable": "pip"
+      },
+      {
+        "importName": "pykalman",
+        "package": "pykalman",
+        "impact": "1 case",
+        "installable": "pip"
+      },
+      {
+        "importName": "statsmodels",
+        "package": "statsmodels",
+        "impact": "1 case",
+        "installable": "pip"
+      }
+    ],
+    "assertionStaleName": [
+      {
+        "case": "bioengineering-cell-migration-matplotlib-fail-closed",
+        "declared": "matplotlib",
+        "measuredMissing": "trackpy"
+      },
+      {
+        "case": "bioengineering-neural-trajectories-matplotlib-fail-closed",
+        "declared": "matplotlib",
+        "measuredMissing": "pykalman"
+      },
+      {
+        "case": "biophysics-cell-morphology-cv2-fail-closed",
+        "declared": "cv2",
+        "measuredMissing": "skimage"
+      },
+      {
+        "case": "pharmacology-xenograft-matplotlib-fail-closed",
+        "declared": "matplotlib",
+        "measuredMissing": "statsmodels"
+      },
+      {
+        "case": "physiology-protein-colocalization-matplotlib-fail-closed",
+        "declared": "matplotlib",
+        "measuredMissing": "skimage"
+      },
+      {
+        "case": "physiology-reconstruct-3d-face-nibabel-fail-closed",
+        "declared": "nibabel",
+        "measuredMissing": "skimage"
+      }
+    ],
+    "assertionPremiseVoid": [
+      {
+        "case": "biochemistry-protease-kinetics-matplotlib-fail-closed",
+        "declaredButInstalled": "matplotlib",
+        "executedAndValidated": false
+      },
+      {
+        "case": "bioengineering-drug-release-matplotlib-fail-closed",
+        "declaredButInstalled": "matplotlib",
+        "executedAndValidated": false
+      },
+      {
+        "case": "biophysics-tissue-deformation-cv2-fail-closed",
+        "declaredButInstalled": "cv2",
+        "executedAndValidated": false
+      },
+      {
+        "case": "cancer-biology-nmf-sklearn-fail-closed",
+        "declaredButInstalled": "sklearn",
+        "executedAndValidated": false
+      },
+      {
+        "case": "dependency-microbiology-colonies-cv2",
+        "declaredButInstalled": "cv2",
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
+      },
+      {
+        "case": "dependency-pathology-aortic-cv2",
+        "declaredButInstalled": "cv2",
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
+      },
+      {
+        "case": "dependency-physiology-ciliary-cv2",
+        "declaredButInstalled": "cv2",
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
+      },
+      {
+        "case": "dependency-microbiology-anaerobic-matplotlib",
+        "declaredButInstalled": "matplotlib",
+        "executedAndValidated": false,
+        "retractedReason": "revived_parity tautology retracted (QA Round 3): bridge.call pass-through compared against upstream itself + echoed a missing-input error string; runnable only"
+      },
+      {
+        "case": "immunology-bacterial-growth-matplotlib-fail-closed",
+        "declaredButInstalled": "matplotlib",
+        "executedAndValidated": false
+      },
+      {
+        "case": "pharmacology-physicochemical-rdkit-fail-closed",
+        "declaredButInstalled": "rdkit",
+        "executedAndValidated": false
+      },
+      {
+        "case": "synthetic-biology-growth-rate-matplotlib-fail-closed",
+        "declaredButInstalled": "matplotlib",
+        "executedAndValidated": false
+      }
+    ],
+    "casesNeedingInputFixtures": [
+      {
+        "case": "dependency-pathology-rhod2-cv2",
+        "needs": "image fixture (background/control/sample .png)",
+        "upstreamError": "AttributeError: 'NoneType' object has no attribute 'astype'",
+        "verdict": "fail (honest)"
+      },
+      {
+        "case": "dependency-cell-biology-motility-cv2",
+        "needs": "frame directory ./frames",
+        "upstreamError": "FileNotFoundError: './frames'",
+        "verdict": "fail (honest)"
+      },
+      {
+        "case": "dependency-physiology-adc-nibabel",
+        "needs": "DWI NIfTI volume dwi.nii.gz + b-values",
+        "upstreamError": "FileNotFoundError: 'dwi.nii.gz'",
+        "verdict": "fail (honest)"
+      },
+      {
+        "case": "pharmacology-pixel-distribution-cv2-fail-closed",
+        "needs": "blot image blot.png",
+        "upstreamError": "FileNotFoundError: Image not found at blot.png",
+        "verdict": "fail (honest)"
+      },
+      {
+        "case": "pharmacology-find-roi-cv2-fail-closed",
+        "needs": "blot image blot.png",
+        "upstreamError": "FileNotFoundError: Unable to load image at 'blot.png'",
+        "verdict": "fail (honest)"
+      },
+      {
+        "case": "synthetic-biology-bifurcation-matplotlib-fail-closed",
+        "needs": "2-D time-series matrix (the case passes a list of lists)",
+        "upstreamError": "AttributeError: 'list' object has no attribute 'shape'",
+        "verdict": "fail (honest)"
+      },
+      {
+        "case": "dependency-microbiology-colonies-cv2",
+        "needs": "image fixture plate.png (cv2.imread returned None) + mirror is a bridge.call pass-through",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      },
+      {
+        "case": "dependency-pathology-aortic-cv2",
+        "needs": "image fixture img.png (returned \"File img.png not found\") + bridge pass-through",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      },
+      {
+        "case": "dependency-physiology-ciliary-cv2",
+        "needs": "video fixture video.avi (returned \"Could not open video file\") + bridge pass-through",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      },
+      {
+        "case": "dependency-microbiology-anaerobic-matplotlib",
+        "needs": "no file input; unseeded differential_evolution + bridge pass-through — needs an independent mirror or a fixed seed",
+        "verdict": "fail (honest) — retracted from validated, runnable only"
+      }
+    ],
+    "revivedParityRetracted": [
+      {
+        "case": "dependency-microbiology-colonies-cv2",
+        "reason": "image fixture plate.png (cv2.imread returned None) + mirror is a bridge.call pass-through"
+      },
+      {
+        "case": "dependency-pathology-aortic-cv2",
+        "reason": "image fixture img.png (returned \"File img.png not found\") + bridge pass-through"
+      },
+      {
+        "case": "dependency-physiology-ciliary-cv2",
+        "reason": "video fixture video.avi (returned \"Could not open video file\") + bridge pass-through"
+      },
+      {
+        "case": "dependency-microbiology-anaerobic-matplotlib",
+        "reason": "no file input; unseeded differential_evolution + bridge pass-through — needs an independent mirror or a fixed seed"
+      }
+    ]
+  }
 }

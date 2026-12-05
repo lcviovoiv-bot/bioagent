@@ -4,8 +4,8 @@
  *
  * Evidence used to write this file (do not widen it from guesswork):
  *   - docs/biomni-parity/README.md      (fail-closed product contract)
- *   - docs/biomni-parity/matrix.csv     (264 rows; tools 0 full / 210 partial /
- *                                       14 fail-closed / 0 missing, audit 13 / 11 /
+ *   - docs/biomni-parity/matrix.csv     (264 rows; tools 0 full / 211 partial /
+ *                                       13 fail-closed / 0 missing, audit 13 / 11 /
  *                                       6 / 10 — 2026-12-05 recount, see
  *                                       docs/biomni-parity/UPSTREAM-REVIVAL-20261205.md §3)
  *   - docs/biomni-parity/UPSTREAM-REVIVAL-20261205.md (measured upstream revival:
