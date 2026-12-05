@@ -256,9 +256,13 @@ stage2_pull() {
 # 清理失败只 WARN，绝不让发版失败；KEEP_WORK=1 时整套跳过（想复用构建树）。
 # ---------------------------------------------------------------------------
 stage2_cleanup_remote() {
-  local before after
+  local before after work_size
   before="$("${SSH_GCP[@]}" "df -Pk / | awk 'NR==2{print \$4}'" 2>/dev/null | tr -d '\r')"
   echo "GCP_DISK_AVAIL_KB_BEFORE=${before:-unknown}"
+  echo "DISK_BEFORE_CLEAN=${before:-unknown}"
+  work_size="$("${SSH_GCP[@]}" "du -sh /home/ubuntu/release-build-* 2>/dev/null | sort -h | tail -3" | tr -d '\r')"
+  echo "WORK_SIZE_BEFORE=${work_size:-<none>}"
+  [ -n "$work_size" ] || echo "远端没有 release-build-*（本次无需清理）"
 
   if [ "${KEEP_WORK:-0}" = "1" ]; then
     echo "KEEP_WORK=1 → 保留 release-build-*（跳过清理；下次构建会 rm -rf 后重建）"
@@ -266,7 +270,7 @@ stage2_cleanup_remote() {
     # /home/ubuntu/release-build-* 属于 ubuntu，先不带 sudo（GCP 上 sudo 未必免密）
     "${SSH_GCP[@]}" "rm -rf /home/ubuntu/release-build-*" 2>/dev/null \
       || "${SSH_GCP[@]}" "sudo -n bash -c 'rm -rf /home/ubuntu/release-build-*'" 2>/dev/null \
-      || echo "WARN 清理远端 WORK 失败（不影响本次发版，但会吃盘）"
+      || echo "WARN 清理远端 release-build-* 失败（不影响本次发版，但会吃盘：下次可能撞 12GiB 门）"
     echo "REMOTE_WORK_CLEANED=release-build-*"
   fi
 
@@ -276,6 +280,7 @@ stage2_cleanup_remote() {
 
   after="$("${SSH_GCP[@]}" "df -Pk / | awk 'NR==2{print \$4}'" 2>/dev/null | tr -d '\r')"
   echo "GCP_DISK_AVAIL_KB_AFTER=${after:-unknown}"
+  echo "DISK_AFTER_CLEAN=${after:-unknown}"
   if [[ "$before" =~ ^[0-9]+$ ]] && [[ "$after" =~ ^[0-9]+$ ]]; then
     awk -v b="$before" -v a="$after" \
       'BEGIN{ printf "GCP_DISK avail %.2f GiB -> %.2f GiB（%+.2f GiB）\n", b/1048576, a/1048576, (a-b)/1048576 }'
