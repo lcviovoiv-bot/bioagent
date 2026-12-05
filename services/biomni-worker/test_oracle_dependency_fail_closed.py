@@ -57,6 +57,7 @@ CASES = [
         "kwargs": {"image_path": "plate.png"},
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
+        "revived_parity": "exact",
         "note": "cv2 absent",
     },
     {
@@ -75,6 +76,7 @@ CASES = [
         "kwargs": {"image_path": "img.png"},
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
+        "revived_parity": "exact",
         "note": "cv2 absent",
     },
     {
@@ -147,6 +149,7 @@ CASES = [
         "kwargs": {"video_path": "video.avi"},
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
+        "revived_parity": "exact",
         "note": "cv2 absent",
     },
     {
@@ -165,6 +168,7 @@ CASES = [
         },
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
+        "revived_parity": "exact",
         "note": "matplotlib/differential_evolution absent",
     },
 ]

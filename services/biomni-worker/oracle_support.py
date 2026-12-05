@@ -32,6 +32,14 @@ Parity modes
                for tools whose upstream draws unseeded numpy random
                numbers and whose mirror is stdlib-only               -> runnable only
 ``raises``     both sides must raise the same exception type+message   -> validated
+``revived_parity`` (case key, not a mode)
+               optional mode (``exact``/``structural``/``subset``) to apply when a
+               ``raises`` case's declared dependency turns out to be **installed**
+               on this interpreter and both sides therefore execute. The two
+               executed values are compared under that mode: a match upgrades the
+               case to validated evidence, a mismatch is recorded in the receipt
+               without failing the fail-closed contract. Without the key, a
+               ``raises`` case that executes stays runnable-only on purpose.
 
 Every case is executed with sockets disabled, so a test can never call a real
 service. Cases are restricted to A-batch tools that already have an offline
@@ -828,11 +836,33 @@ def run_case(case: dict) -> dict:
         elif upstream_result["ok"] and mirror_result["ok"]:
             # Both sides ran: the absence this case predicates on may be gone on
             # this interpreter. That is runnable evidence, never validated evidence,
-            # so the parity mode stays `raises` and nothing gains `validated`.
+            # so the parity mode stays `raises` and nothing gains `validated` -
+            # unless the case declares `revived_parity`, in which case the two
+            # executed values are actually compared under that mode. Passing it is
+            # real validated evidence (the mirror reproduced upstream's output); a
+            # mismatch is recorded but never fails the fail-closed contract.
             verdict = check_fail_closed(case, ok=True, error_type=None, error="")
             result["detail"].extend(verdict["detail"])
             result["premise"] = verdict["premise"]
             result["note"] = verdict["note"]
+            revived = case.get("revived_parity")
+            if verdict["ok"] and revived:
+                differences = compare(
+                    dict(case, parity=revived),
+                    upstream_result["value"],
+                    mirror_result["value"],
+                )
+                if differences:
+                    result["note"] = (
+                        f"{result['note']}; revived {revived} comparison found "
+                        f"{len(differences)} difference(s): {differences[:3]}"
+                    )
+                else:
+                    result["parity"] = revived
+                    result["note"] = (
+                        f"{result['note']}; both sides executed and matched under "
+                        f"parity={revived}, which is validated evidence"
+                    )
         else:
             result["detail"].append(
                 "raises parity expects both sides to raise or both to run, got "

@@ -26,7 +26,9 @@ Run:
 
 from __future__ import annotations
 
+import contextlib
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -194,6 +196,50 @@ class PremiseVoidTests(unittest.TestCase):
             )
         self.assertFalse(verdict["ok"])
         self.assertIn("upstream succeeded even though", verdict["detail"][0])
+
+
+class RevivedParityTests(unittest.TestCase):
+    """`revived_parity` upgrades a premise-void `raises` case to validated evidence."""
+
+    _CASE_WITH_REVIVED = dict(_CASE, revived_parity="exact")
+
+    def _run(self, *, upstream_value, mirror_value, case=None):
+        module = types.SimpleNamespace(**{_CASE["function"]: lambda **kwargs: None})
+        with mock.patch.object(oracle, "load_upstream_module", return_value=module), mock.patch.object(
+            oracle, "load_mirror", return_value=module
+        ), mock.patch.object(
+            oracle, "upstream_module_sha256", return_value="deadbeef"
+        ), mock.patch.object(
+            oracle, "case_environment", lambda case: contextlib.nullcontext()
+        ), mock.patch.object(
+            oracle, "is_importable", return_value=True
+        ), mock.patch.object(
+            oracle, "measured_missing_package", return_value=None
+        ), mock.patch.object(
+            oracle,
+            "_call",
+            side_effect=[{"ok": True, "value": upstream_value}, {"ok": True, "value": mirror_value}],
+        ):
+            return oracle.run_case(case or self._CASE_WITH_REVIVED)
+
+    def test_matching_values_become_exact_parity(self):
+        outcome = self._run(upstream_value=["a", 1.0], mirror_value=["a", 1.0])
+        self.assertEqual(outcome["status"], "pass", outcome["detail"])
+        self.assertEqual(outcome["parity"], "exact")
+        self.assertEqual(outcome["premise"], "premise_void")
+        self.assertIn("validated evidence", outcome["note"] or "")
+
+    def test_mismatch_is_recorded_but_does_not_fail_the_contract(self):
+        outcome = self._run(upstream_value=["a", 1.0], mirror_value=["a", 2.0])
+        self.assertEqual(outcome["status"], "pass", outcome["detail"])
+        self.assertEqual(outcome["parity"], "raises")  # not upgraded
+        self.assertIn("difference", outcome["note"] or "")
+
+    def test_without_the_key_a_premise_void_case_stays_runnable_only(self):
+        case = dict(_CASE)  # no revived_parity
+        outcome = self._run(upstream_value="x", mirror_value="x", case=case)
+        self.assertEqual(outcome["status"], "pass")
+        self.assertEqual(outcome["parity"], "raises")
 
 
 if __name__ == "__main__":
