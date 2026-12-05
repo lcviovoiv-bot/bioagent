@@ -6,7 +6,22 @@
 bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>      # GCP 构建 → 拉产物 → 算删除集 → 推产机 → DRY_RUN → APPLY → 冒烟
 ```
 
-产机只有 2G 内存，`next build` 峰值 1.5–2.5G，**永不在产机构建**。远端须事先备好同一 SHA 的源码、脚本和依赖；发布事务先做生产预检、数据库备份和迁移，再切换 `.next` 并验证服务。
+发版前只需要确认三件事（其余由阶段 0 预检兜住，见「发版前置检查清单」）：
+
+```bash
+export PROD_KEY="$HOME/.ssh/biogenius-tencent.pem"   # 默认会按序探测，实测机器上只有这把
+export GCP_KEY="$HOME/.ssh/id_ed25519"               # 默认值就是它
+git -C <运维机仓库> rev-parse --is-shallow-repository  # 必须是 false，否则 gen-prune 算不出删除集
+```
+
+产机只有 2G 内存，`next build` 峰值 1.5–2.5G，**永不在产机构建**。远端须事先备好同一 SHA 的源码、脚本和依赖。
+
+> 一键路径实际做到的三件事，别按老说法理解（2026-12-05 实测）：
+> **库备份有**（`prod-apply.sh` 的 `backups/pre-deploy-*.db.gz`）；**迁移只做 additive**
+> （`ensure-sqlite-additive.sh`，`prisma db push` 默认 `DB_PUSH=0` 不跑）；
+> **生产预检没有** —— `preflight-env.sh` 只挂在 `deploy.sh` / `install.sh` / `activate-release.sh`
+> 那几条链上，`release-gcp.sh` → `prod-apply.sh` 这条路不调用它，只在日志里 warn
+> `SMS_SANDBOX=1` / `PAYMENT_SANDBOX=1` / `BIOMNI_ALLOW_STUB_PRODUCTION=1`。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -17,12 +32,15 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>      # GCP 构建 → 拉产
 | `deploy.sh` | 发布脚本（仓库版是唯一权威，见下方「软链」） |
 | `ensure-sqlite-additive.sh` | 给已有 SQLite 加 `AnalysisPlan.species` 等列，不重建表 |
 | `biomni.service` | Next.js systemd unit（`/etc/systemd/system/`） |
-| `biomni-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
+| `biomni-gateway.service` | **【已退役】** Plan/Execute 网关 systemd unit。产机上已无此 unit（`systemctl cat biomni-gateway` → `No files found`），历史用途见下方「Plan/Execute 网关（已退役）」 |
 | `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
 | `build-and-ship.sh` | 【旧路】异地构建、暂存上传和远端切换（`activate-release.sh` 那套） |
 | `gcp-build.sh` | **【构建机】在 GCP 上构建 Next 产物并打包**（`next-*.tgz` + `src-*-slim.tgz`） |
 | `release-gcp.sh` | **【一键发版】GCP 构建 → 拉产物 → 删除集 → 推产机 → DRY_RUN → APPLY → 冒烟** |
+| `ops/gen-prune.sh` | 【运维脚本】算 `PREV..FULL` 删除集，产出 `deleted-*.txt` + `prune-deleted-*.sh`（`DEPLOY_SCRIPTS` 默认指向本目录） |
+| `ops/prod-apply.sh` | 【运维脚本】产机侧落位：备份 → 回滚点 → 停服 → 解压 → rsync `.next` → prune → 起服 |
+| `ops/prod-smoke.sh` | 【运维脚本】产机侧阻塞式冒烟（7 项，打印 `SMOKE_OK` 才算过） |
 | `build-and-ship-win.sh` | 【已弃用】Windows 本地构建直传，仅应急；不发源码树、不做迁移 |
 | `check-domain.sh` | 域名/证书检查 |
 | `biomni.env.example` | **systemd EnvironmentFile 模板** |
@@ -102,7 +120,26 @@ sudo /opt/biomni/preflight-env.sh /opt/biomni/biomni.env production
 
 如果机器上已经有 `prisma/prisma/dev.db` 而没有 `prisma/dev.db`，先把文件移过去再改 URL，否则 `db push` 会新建一个空库。
 
-## Plan/Execute 网关
+## Plan/Execute 网关（已退役）
+
+> **现状（2026-12-05 实测）：产机上没有这个服务了。**
+>
+> ```
+> $ systemctl cat biomni-gateway
+> No files found for biomni-gateway.service.
+> $ systemctl is-active biomni-gateway
+> inactive
+> $ sudo ss -ltnp | grep 43128
+> LISTEN 0 511 127.0.0.1:43128 ... users:(("node",pid=218975,fd=42))   # 是 node，不是 uvicorn
+> $ curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:43128/health
+> 404
+> ```
+>
+> 也就是说：unit 已不存在，43128 端口上应答的是另一个 node 进程（不是 Python 网关），
+> `/health` 返回 404。`prod-apply.sh` 对此的处理是「只报告状态，绝不启停」
+> （`SVC_GATEWAY` 默认 `biomni-gateway`，`unit_exists` 为假就打印 `UNIT_ABSENT`），
+> 所以**不要再按下面的历史要求去配 `BIOMNI_GATEWAY_TOKEN` 或重启 `biomni-gateway`** ——
+> 那条路径已经不在发布链上了。下面是退役前的记录，保留作历史参考。
 
 `biomni-v1` 和多步流水线要有本机网关（`scripts/biomni-gateway.sh` → uvicorn）。`install.sh` 安装 `biomni-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
 
@@ -177,7 +214,16 @@ sudo BUILD_MODE=skip /opt/biomni/deploy.sh                       # package.json 
 
 不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 GCP 构建机上的 `deploy/tencent-cloud/gcp-build.sh` 生成（一键入口 `release-gcp.sh`）。
 
+> **两条链的边界**：`deploy.sh` 是「就地拉码 + 依赖 + prisma + 重启」的老路径；
+> `release-gcp.sh` → `prod-apply.sh` 是当前的一键路径，它**不调用** `deploy.sh`，
+> 自带一套落位逻辑（tar 覆盖 + rsync `.next`），也因此绕过了 `deploy.sh` 里的
+> `preflight-env.sh` / 网关刷新 / `record-release.sh`。改 `deploy.sh` 不会影响一键路径，
+> 反之亦然 —— 修行为时先确认你改的是哪一条。
+
 发布前确认 `biomni.env` 里已有 `BIOMNI_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biomni` 和 `biomni-gateway`。
+
+> 注意（2026-12-05）：产机上 `biomni-gateway` 这个 unit 已经不存在（见「Plan/Execute 网关（已退役）」），
+> 所以这一句只对仍装有网关的老机器成立。`deploy.sh` 里有 `unit_exists` 兜底，缺 unit 时会告警而不是失败。
 
 ## 离线发布与 AnalysisPlan.species
 
@@ -193,20 +239,54 @@ sudo BUILD_MODE=skip /opt/biomni/deploy.sh                       # package.json 
 ```bash
 bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>                # 全流程
 bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --build-only   # 只构建，不碰产机
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --allow-dep-drift  # 依赖键/锁不一致时放行（不装依赖）
 ```
 
 | 阶段 | 在哪跑 | 做什么 |
 |---|---|---|
-| 0 | 运维机 | 读产机 `VERSION` 当 PREV、查产机磁盘、写 `apply-tip.txt` |
-| 1 | **GCP** `biomni-a1` | 复制 CI 检出树 → 消除 CRLF 假脏 → `prisma generate` → `release-provenance build` → `verify` → `stage` → 打两个 tgz |
+| 0 | 运维机 | **前置预检（一次报全，见下）** + 读产机 `VERSION` 当 PREV + 查产机磁盘 + 写 `apply-tip.txt` |
+| 1 | **GCP** `biomni-a1` | 从 GCP 自建镜像 `$HOME/bioagent-src`（`~/.ssh/ship_key`）取源码 → 消除 CRLF 假脏 → `prisma generate` → `release-provenance build` → `verify` → `stage` → 打两个 tgz |
 | 2 | 运维机 | 拉产物到 `$HOME/a1-gate/ship-<short>/` |
-| 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准） |
+| 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准）。`PREV==FULL` 是「重放修复半截发布」，不报错，删除集为空 |
 | 4 | 产机 | 产物 + prune 脚本落到 `/tmp/bg-ship-<short>/` |
-| 5 | 产机 | `sudo env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
-| 6 | 产机 | `sudo bash prod-apply.sh`（additive，禁 `--accept-data-loss`） |
+| 5 | 产机 | `sudo -n env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
+| 6 | 产机 | `sudo -n env DRY_RUN=0 bash prod-apply.sh`（additive，禁 `--accept-data-loss`） |
 | 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT` |
 
-前置：运维机需要 GCP 与产机两把私钥；`DEPLOY_SCRIPTS`（默认部署技能目录）里要有 `gen-prune.sh` / `prod-apply.sh` / `prod-smoke.sh`。
+阶段 1 的源码**不是**从 CI 检出树复制的：CI 树会被任意 PR 构建挪走，所以 GCP 自己 clone 一份镜像，
+用只读 deploy key fetch；CI 树只在 `package-lock.json` 一致时用来复用 `node_modules`
+（`gcp-build.sh:46-84`）。`gcp-build.sh:33` 的 `SRC_REPO` 是死变量，只在日志里出现，别拿它当取源目录。
+
+## 发版前置检查清单
+
+阶段 0 会把这些**一次性**检查完，缺什么一次报全并给出可复制的修复命令（`exit 2`，不做任何变更）：
+
+| # | 检查项 | 真实取值 / 期望 | 失败时怎么修 |
+|---|---|---|---|
+| 1 | 运维机工具 | `git` `ssh` `scp` `tar` | 装缺失的那个 |
+| 2 | 构建脚本 | `deploy/tencent-cloud/gcp-build.sh` 存在 | 确认检出完整 |
+| 3 | 产机私钥 `PROD_KEY` | 默认按序探测 `$HOME/.ssh/bioagent-tencent.pem` → `$HOME/.ssh/biogenius-tencent.pem`；**实测只有后者** | `PROD_KEY=$HOME/.ssh/biogenius-tencent.pem` |
+| 4 | GCP 私钥 `GCP_KEY` | 默认 `$HOME/.ssh/id_ed25519`（实测可用） | `GCP_KEY=<路径>` |
+| 5 | 运维脚本 `DEPLOY_SCRIPTS` | 默认 `deploy/tencent-cloud/ops`（仓库内），三个脚本都要存在且 `-x` | `chmod +x` 或 `DEPLOY_SCRIPTS=<目录>` |
+| 6 | `LOCAL_REPO` 是 git 树 | 默认本脚本所在仓库 | `LOCAL_REPO=<仓库>` |
+| 7 | **不是浅克隆** | `git rev-parse --is-shallow-repository` 必须为 `false`；浅克隆下 `gen-prune.sh` 直接 `exit 5` | `git -C <repo> fetch --unshallow`，或 `git -C <repo> fetch origin <PREV_SHA>` |
+| 8 | 仓库里有 `FULL` | `git cat-file -e <FULL>^{commit}` | `git -C <repo> fetch origin main` |
+| 9 | 产机连通 + `VERSION` | `ssh <PROD_KEY> ubuntu@1.117.65.211 'cat /opt/biomni/app/VERSION'` | 查网络 / 私钥 / 用户 |
+| 10 | GCP 连通 | `ssh <GCP_KEY> ubuntu@35.201.147.195 'echo ok'` | 同上 |
+| 11 | 仓库里有 `PREV` | `git cat-file -e <PREV>^{commit}`（PREV 从产机 VERSION 读） | `git -C <repo> fetch origin <PREV_SHA>` |
+
+阶段 1 还有一道构建盘门槛：`df -Pk /` 必须 ≥ **12582912 KB（12GiB）**
+（单次构建实测 4–5.5G + 留 3G 安全；旧的 8G 门槛低于 CI 并发实测地板 9.6G，会放行到写满 `/`）。
+低于门槛时 `gcp-build.sh` 打印实测依据并 `exit 3`，先清 `$HOME/release-build-*`。
+
+产机侧另有几条实测事实（2026-12-05，只读核对）：
+
+- `sudo -n true` → `rc=0`，`ubuntu` 有 NOPASSWD sudo（`prod-smoke.sh` 靠它读 journal / nginx）。
+- `journalctl -u biomni` 普通用户可直读；`/var/log/nginx/access.log` 可直读（但当时是 0 字节，
+  意味着冒烟的 5xx 检查会"通过"却什么都没证明 —— 发版后建议手工看一次）。
+- `biomni-agent-worker` / `biomni-broker` 两个 unit **不存在**（`systemctl cat` 为空）：
+  `prod-apply.sh` 会打印 `UNIT_ABSENT` 并跳过，日志里出现 `WORKER_RELEASE_STALE` 属预期。
+- `biomni-gateway` 不存在，43128 上是别的 node 进程（见「Plan/Execute 网关（已退役）」）。
 
 两个已知坑（脚本已处理，排查时别重复踩）：
 
