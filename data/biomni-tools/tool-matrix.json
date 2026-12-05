@@ -5,8 +5,8 @@
     "nativeCallable": "static native registry entry; not evidence of successful execution",
     "planDraftable": "routed registry entry has a pipeline; this does not prove execution",
     "runnable": "runnable means the oracle call returned WITHOUT raising (measured, not inferred). A fail-closed return and a real product both count; null means unverified native runtime; false means no direct runtime route. Static presence is never runnable.",
-    "validated": "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), never a `bridge.call` pass-through; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
-    "parity": "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name) run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. A `raises` case promoted to `exact` via revived_parity on such a bridge can never lift validated. Machine check: mirrorIndependent must be true and revived_parity is refused on a bridge.",
+    "validated": "MACHINE-CHECKABLE PREDICATE — every condition must hold: (1) status=pass with at least one executed exact case, parityModes subset of {exact,raises}; (2) the offline mirror is an independent implementation (mirrorIndependent=true), DECIDED FROM THE CODE: a top-level `def` in offline_tools.py that install_upstream_first does not rewire. A FAIL_CLOSED_TOOLS name (rewritten to bridge.call) and a name with no local def (module __getattr__ -> _bridge_first(name, None) -> bridge.call) are both pass-throughs, never mirrors; `hasattr` cannot tell them apart because __getattr__ makes it true; (3) the produced output carries an outputSha256 that is 64 lowercase hex, is not the empty-bytes hash e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, is not a known error-string hash (Could not load image / File ... not found / Could not open video / Package not installed family), and passed the per-category shape gate (image decodable with size>0, table parsable with rows>0, scalar finite); (4) the offline mirror is not matrix_coverage=partial. Test text references alone never validate. Lifted only while recorded upstream-module and offline_tools.py SHA-256 values still match the tree (stale receipts never validate). A receipt with no outputSha256 is unverifiable and never validated.",
+    "parity": "parity (two-sided agreement) is only evidence when the mirror is a REAL independent implementation. Routed/direct-bridge tools whose offline mirror is install_upstream_first -> bridge.call(name), or names that only exist upstream, run the SAME upstream function twice, so a byte-identical result is a tautology, never validation. Such a case is labelled parity=passthrough and can never lift validated; a `raises` case promoted to `exact` via revived_parity on a bridge is refused for the same reason. Machine check: mirrorIndependent must be true, revived_parity is refused on a bridge, and any `passthrough` case forces validated=false (defence in depth for legacy artifacts).",
     "outputSha256": "sha256 of the canonical (sorted-key, ascii, compact) serialisation of the normalised produced value, recorded per case in tool-oracle-receipts.json (schema v3). null when the product could not be captured, which forces validated=false.",
     "verifiable": "true only when validated rests on a real, present outputSha256 (schema v3). Legacy schema-v2 receipts are grandfathered from the GCP recording but marked verifiable=false until re-recorded.",
     "oracleReceipt": "Oracle execution evidence recorded by services/biomni-worker/record_oracle_receipts.py (mirror parity, upstream direct execution, or mocked HTTP contract)",
@@ -34,7 +34,7 @@
     "nativeCallable": 21,
     "planDraftable": 234,
     "testReferenced": 11,
-    "validated": 38,
+    "validated": 27,
     "validatedVerifiable": 0,
     "oracleReceipts": 142,
     "oracleReceiptsStale": 0,
@@ -326,7 +326,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -343,19 +343,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_biochemistry.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -774,7 +774,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -791,19 +791,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_bioengineering.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -1602,7 +1602,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -1619,19 +1619,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_cell_biology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -4516,7 +4516,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -4533,19 +4533,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_immunology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5288,7 +5288,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5305,19 +5305,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -5372,7 +5372,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5391,19 +5391,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_microbiology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8256,7 +8256,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -8273,19 +8273,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_synthetic_biology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8492,7 +8492,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -8509,19 +8509,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_synthetic_biology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8578,7 +8578,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -8595,19 +8595,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8730,7 +8730,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -8747,19 +8747,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,
@@ -8772,7 +8772,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -8789,19 +8789,19 @@
       "oracleReceipt": {
         "status": "pass",
         "parityModes": [
-          "exact"
+          "passthrough"
         ],
         "cases": 1,
         "testFiles": [
           "services/biomni-worker/test_oracle_systems_biology.py"
         ],
         "stale": false,
-        "executed": true,
-        "validated": true,
+        "executed": false,
+        "validated": false,
         "outputSha256": null,
-        "mirrorIndependent": null,
+        "mirrorIndependent": false,
         "verifiable": false,
-        "validatedReason": "legacy-v2 grandfathered (no outputSha256; re-record pending)"
+        "validatedReason": "passthrough case retracted (mirror is the upstream function itself)"
       },
       "workerRoutable": true,
       "workerBlocked": false,

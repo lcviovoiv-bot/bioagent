@@ -558,6 +558,11 @@ _KNOWN_ERROR_OUTPUTS: dict[str, str] = {
     "error: could not load image img.png": (
         "upstream/biomni/biomni/tool/biophysics.py:357 (Could not load image family)"
     ),
+    "error: viennarna python package not installed. install with 'pip install viennarna'": (
+        "services/biomni-worker/offline_tools.py:3106 (predict_rna_secondary_structure) — "
+        "the mirror returns the upstream ImportError string, so an exact match is two identical "
+        "error strings, never a product (QA Round 4 §B)"
+    ),
 }
 
 #: Substrings (case-insensitive) that mark a *returned* string as an error, not a
@@ -569,6 +574,7 @@ ERROR_OUTPUT_SIGNATURES: tuple[str, ...] = (
     "error: file",
     " not found",
     "no module named",
+    "package not installed",
 )
 
 
@@ -690,16 +696,154 @@ def output_is_valid(value) -> tuple[bool, str]:
     return True, kind
 
 
-def mirror_is_independent(function) -> bool:
-    """True when *function* is a real implementation, False for a bridge pass-through.
+# --------------------------------------------------------------------------- #
+# mirror independence: decided from the CODE, never from the receipt's own claim
+# --------------------------------------------------------------------------- #
+# `offline_tools.py` exposes three kinds of names, and only the first is a mirror
+# implementation that can be compared against upstream as independent evidence:
+#
+#   1. a real top-level `def` that `install_upstream_first()` does not rewire;
+#   2. a name in `FAIL_CLOSED_TOOLS` -> `install_upstream_first()` (default `auto`)
+#      overwrites the local stub with `_bridge_first(name, recorded)`, whose first
+#      branch is `bridge.call(name)` — the *same* upstream function;
+#   3. a name with no local def at all -> the module-level `__getattr__`
+#      (offline_tools.py:7183) synthesises `_bridge_first(name, None)` ->
+#      `bridge.call(name)`.
+#
+# `hasattr(offline_tools, name)` is useless for this: `__getattr__` makes it true
+# for every upstream-only name, so a pass-through looks exactly like a mirror.
+# Hence the AST scan below. 2 and 3 are both tautologies (upstream vs itself).
 
-    ``offline_tools.install_upstream_first`` (default ``auto``) replaces every
-    ``FAIL_CLOSED_TOOLS`` name with a wrapper that calls ``upstream_bridge.call(name)``
-    — the *same* upstream function. Those wrappers carry ``__bioagent_upstream_name__``.
-    Comparing such a wrapper against upstream is a tautology, so ``validated`` must
-    never be lifted by parity on them.
+_MIRROR_FACTS: list[dict] = []
+
+
+def _error_string_only(node: ast.AST) -> bool:
+    """True when *node* only ever returns a (dependency) error string.
+
+    Such a "mirror" cannot produce a product by construction, so an `exact` case
+    on it is a comparison of two identical error strings — never validated.
     """
-    return getattr(function, "__bioagent_upstream_name__", None) is None
+    returns = [n for n in ast.walk(node) if isinstance(n, ast.Return)]
+    if not returns:
+        return False
+    for ret in returns:
+        value = ret.value
+        if not (isinstance(value, ast.Constant) and isinstance(value.value, str)):
+            return False
+        text = value.value.strip().lower()
+        if not (text.startswith("error") or "not installed" in text):
+            return False
+    return True
+
+
+def _runtime_bridged_names() -> frozenset[str]:
+    """``FAIL_CLOSED_TOOLS`` names as the loaded module actually holds them.
+
+    The AST scan below only sees dict *literals*; a few dozen entries are appended by
+    generated batches, so the loaded tuple is authoritative. Read fresh each call (it
+    is a 122-entry tuple) and stay tolerant: an unimportable or stubbed mirror must
+    never turn "not proven independent" into "independent".
+    """
+    try:
+        mirror = load_mirror()
+    except Exception:  # noqa: BLE001 - never crash the ledger over a mirror import
+        return frozenset()
+    names = set()
+    for entry in getattr(mirror, "FAIL_CLOSED_TOOLS", ()) or ():
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+            names.add(entry["name"])
+    return frozenset(names)
+
+
+def _bridged_tool_names(tree: ast.Module) -> frozenset[str]:
+    """Names ``install_upstream_first()`` rewires to ``bridge.call(name)``.
+
+    Read from the source, not from the imported module: the loader is the very
+    thing tests monkeypatch, and this verdict must not depend on it. The tuple is
+    assembled by concatenating five batches, so only the assignments that build
+    ``FAIL_CLOSED_TOOLS`` / ``C_BATCH_FAIL_CLOSED_MIRRORS`` are scanned — a whole-file
+    dict scan would also pick up the ``OFFLINE_TOOLS`` registry (136 vs 122 names).
+    """
+    targets = {"FAIL_CLOSED_TOOLS", "C_BATCH_FAIL_CLOSED_MIRRORS"}
+    names: set[str] = set()
+    for node in tree.body:
+        value = getattr(node, "value", None)
+        assigned = {
+            t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)
+        }
+        if not (assigned & targets) or value is None:
+            continue
+        for dictnode in ast.walk(value):
+            if not isinstance(dictnode, ast.Dict):
+                continue
+            keys = {k.value for k in dictnode.keys if isinstance(k, ast.Constant)}
+            if not {"name", "upstream_module"} <= keys:
+                continue
+            for key, item in zip(dictnode.keys, dictnode.values):
+                if isinstance(key, ast.Constant) and key.value == "name":
+                    if isinstance(item, ast.Constant) and isinstance(item.value, str):
+                        names.add(item.value)
+    return frozenset(names)
+
+
+def mirror_code_facts() -> dict:
+    """``{defs, errorOnly, bridged}`` for offline_tools.py, computed once from source."""
+    if not _MIRROR_FACTS:
+        tree = ast.parse(OFFLINE_TOOLS_PATH.read_text(encoding="utf-8"))
+        funcs = {
+            node.name: node
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        _MIRROR_FACTS.append(
+            {
+                "defs": frozenset(funcs),
+                "errorOnly": frozenset(n for n, node in funcs.items() if _error_string_only(node)),
+                "bridged": _bridged_tool_names(tree),
+            }
+        )
+    return _MIRROR_FACTS[0]
+
+
+def mirror_independence(name: str) -> tuple[bool, str]:
+    """Decide, from the code, whether the mirror for *name* is an independent impl.
+
+    Order matters: a ``FAIL_CLOSED_TOOLS`` name is checked **before** the local
+    ``def`` because ``install_upstream_first()`` overwrites that def with the
+    bridge wrapper — a local def that is rewired is not an independent mirror.
+    """
+    facts = mirror_code_facts()
+    leaf = str(name).rsplit(".", 1)[-1]
+    if leaf in facts["bridged"] or leaf in _runtime_bridged_names():
+        return False, (
+            f"{leaf} is in FAIL_CLOSED_TOOLS: install_upstream_first() replaces it with "
+            "_bridge_first() -> bridge.call(), i.e. the upstream function itself"
+        )
+    if leaf in facts["errorOnly"]:
+        return False, (
+            f"{leaf} only returns a dependency error string, so an exact match is two "
+            "identical error strings, not a product"
+        )
+    if leaf in facts["defs"]:
+        return True, f"{leaf} has a local def in offline_tools.py"
+    return False, (
+        f"{leaf} has no local def: module __getattr__ -> _bridge_first(name, None) -> "
+        "bridge.call(), i.e. the upstream function itself"
+    )
+
+
+def mirror_is_independent(target) -> bool:
+    """True when *target* is a real mirror implementation, False for a pass-through.
+
+    Accepts either a tool name (decided from the code, see
+    :func:`mirror_independence`) or a callable. For a callable the only runtime
+    signal is the wrapper attribute set by ``offline_tools._bridge_first`` —
+    every wrapper produced by either bridge path carries
+    ``__bioagent_upstream_name__``, and a real mirror def does not.
+    """
+    if isinstance(target, str):
+        return mirror_independence(target)[0]
+    return getattr(target, "__bioagent_upstream_name__", None) is None
 
 
 def validated_evidence(
@@ -1046,10 +1190,13 @@ def run_case(case: dict) -> dict:
         result["detail"] = [f"cannot import offline_tools.py mirror: {type(exc).__name__}: {exc}"]
         return result
 
-    # Is the mirror a real implementation or a `bridge.call` pass-through? Recorded
-    # so a parity match against upstream is never mistaken for independent evidence.
-    mirror_independent = mirror_is_independent(mirror_function)
+    # Is the mirror a real implementation or a `bridge.call` pass-through? Decided
+    # from the code (local def? rewired by install_upstream_first?) rather than from
+    # the object's own attribute alone, so a parity match against upstream is never
+    # mistaken for independent evidence.
+    mirror_independent, independence_reason = mirror_independence(case["function"])
     result["mirrorIndependent"] = mirror_independent
+    result["mirrorIndependenceReason"] = independence_reason
 
     with case_environment(case):
         upstream_result = _call(case, upstream_module, case["function"])
@@ -1162,6 +1309,16 @@ def run_case(case: dict) -> dict:
     result["outputKind"] = kind
     result["outputValid"] = bool(ok_shape)
     result["outputValidityReason"] = shape_reason
+
+    # The parity label must never claim independence the mirror does not have: an
+    # `exact` case on a pass-through compares upstream against itself.
+    if result["parity"] == "exact" and not mirror_independent:
+        result["parity"] = "passthrough"
+        result["note"] = (
+            f"{result['note']}; parity demoted exact -> passthrough: {independence_reason}"
+            if result["note"]
+            else f"parity demoted exact -> passthrough: {independence_reason}"
+        )
 
     if not result["detail"]:
         result["status"] = "pass"

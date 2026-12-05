@@ -216,6 +216,13 @@ class RevivedParityTests(unittest.TestCase):
         ), mock.patch.object(
             oracle, "measured_missing_package", return_value=None
         ), mock.patch.object(
+            # Independence is decided from offline_tools.py's source, which cannot know
+            # about this synthetic module: stub it so the promotion mechanism is tested
+            # in isolation (the code-scan path has its own test).
+            oracle,
+            "mirror_independence",
+            return_value=(True, "test mirror"),
+        ), mock.patch.object(
             oracle,
             "_call",
             side_effect=[{"ok": True, "value": upstream_value}, {"ok": True, "value": mirror_value}],
@@ -292,6 +299,71 @@ class OutputArtefactTests(unittest.TestCase):
         bridged.__bioagent_upstream_name__ = "some_tool"
         self.assertTrue(oracle.mirror_is_independent(plain))
         self.assertFalse(oracle.mirror_is_independent(bridged))
+
+    def test_independence_is_decided_from_the_code_not_from_hasattr(self):
+        """QA Round 4: a name with no local def is a pass-through, even though
+        ``hasattr(offline_tools, name)`` is True thanks to the module `__getattr__`."""
+        # A real mirror def is independent.
+        ok, why = oracle.mirror_independence("analyze_circular_dichroism_spectra")
+        self.assertTrue(ok, why)
+        # No local def -> __getattr__ -> _bridge_first(name, None) -> bridge.call().
+        for name in (
+            "analyze_enzyme_kinetics_assay",
+            "simulate_whole_cell_ode_model",
+            "perform_facs_cell_sorting",
+            "analyze_ebv_antibody_titers",
+            "model_bacterial_growth_dynamics",
+            "analyze_barcode_sequencing_data",
+            "simulate_gene_circuit_with_growth_feedback",
+            "model_protein_dimerization_network",
+            "simulate_protein_signaling_network",
+            "simulate_renin_angiotensin_system_dynamics",
+        ):
+            ok, why = oracle.mirror_independence(name)
+            self.assertFalse(ok, f"{name} must not be independent: {why}")
+            self.assertIn("no local def", why)
+        # A FAIL_CLOSED_TOOLS name is rewired to bridge.call() even though it has a
+        # local def, and its only return is an error string.
+        ok, why = oracle.mirror_independence("predict_rna_secondary_structure")
+        self.assertFalse(ok, why)
+        self.assertTrue(
+            "FAIL_CLOSED_TOOLS" in why or "error string" in why, why
+        )
+        # The AST literal scan and the loaded tuple must agree on the bridge set.
+        self.assertTrue(oracle.mirror_code_facts()["bridged"] <= oracle._runtime_bridged_names())
+
+    def test_error_only_mirror_is_not_a_product(self):
+        self.assertFalse(
+            oracle.output_is_valid(
+                "ERROR: ViennaRNA Python package not installed. Install with 'pip install ViennaRNA'"
+            )[0]
+        )
+
+
+class PassthroughParityTests(unittest.TestCase):
+    """QA Round 4: an `exact` label on a pass-through must never lift validated."""
+
+    _HEX = "c" * 64
+
+    def test_passthrough_parity_is_not_an_executed_exact_mode(self):
+        ok, why = oracle.validated_evidence(
+            status="pass",
+            executed=False,
+            parity_modes=["passthrough"],
+            partial=False,
+            cases=[
+                {
+                    "case": "c1",
+                    "status": "pass",
+                    "parity": "passthrough",
+                    "premise": None,
+                    "mirrorIndependent": False,
+                    "outputSha256": self._HEX,
+                    "outputValid": True,
+                }
+            ],
+        )
+        self.assertFalse(ok, why)
 
 
 class ValidatedPredicateTests(unittest.TestCase):
@@ -385,6 +457,12 @@ class BridgeRevivalRefusedTests(unittest.TestCase):
             oracle, "is_importable", return_value=True
         ), mock.patch.object(
             oracle, "measured_missing_package", return_value=None
+        ), mock.patch.object(
+            # The code scan cannot see this synthetic module; the runtime bridge
+            # attribute is the signal under test here.
+            oracle,
+            "mirror_independence",
+            return_value=(not bridge, "test mirror"),
         ), mock.patch.object(
             oracle, "_call", side_effect=[dict(values), dict(values)]
         ):

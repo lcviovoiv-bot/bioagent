@@ -106,7 +106,7 @@ skip，而 skip 的语义是「无法判定」。按新判决它们属于 `depen
 |---|---:|---:|
 | `runnable` | 102 | **136** |
 | `runnableUnknown` | 5 | 5 |
-| `validated` | 38 | **42** |
+| `validated` | 38 | **42**（本轮原记录；§5 与 §5.3 已更正为 **27**） |
 | `oracleReceipts` | 142 | 142 |
 | `oracleReceiptsStale` | 0 | **0** |
 | `oracleModulesCovered` | 20 | **22** |
@@ -172,12 +172,40 @@ skip，而 skip 的语义是「无法判定」。按新判决它们属于 `depen
 与 `oracle_support.validated_evidence`），三条错误串 + 直通桥均不满足；`failed 6→10`
 指 C 类 `stillFailing`，不是收据 `summary.failed`（那仍是 6，因为这 4 条 status 仍是 pass）。
 
+### 5.3 Round 4 追加撤回（11 条直通 / 错误串，validated 38 → 27）
+
+QA Round 4 证明上一版只撤了 `premise_void && exact` 这一类，还漏了「镜像根本不是独立实现
+却记成 `exact`」的 11 条：10 个名字在 `offline_tools.py` 里**没有本地 def**，只能落到模块
+`__getattr__`（:7183-7205）→ `_bridge_first(name, None)` → `bridge.call(name)`；第 11 个
+`microbiology.predict_rna_secondary_structure` 在 `FAIL_CLOSED_TOOLS` 里且镜像只
+`return "ERROR: ViennaRNA …"`。
+
+判据改成**从代码判定**（`oracle_support.mirror_independence`）：① `FAIL_CLOSED_TOOLS`
+（被 `install_upstream_first` 换成桥）→ 不独立；② 无顶层 `def`（走 `__getattr__`）→ 不独立；
+③ 全部 `return` 都是错误串 → 不独立；否则独立。**不用 `hasattr`**——`__getattr__` 让它对
+上游专有名字恒真，直通与真镜像在 `hasattr` 下无法区分。不独立时 `run_case` 把 `parity`
+从 `exact` 改记 `passthrough`（`runnable` 保持真），矩阵对 `passthrough` 用例再加一道
+防线，任何 `passthrough` 用例直接 `validated=false`。
+
+| 指标 | Round 3 后 | Round 4 后 | 来源 |
+|---|---:|---:|---|
+| 收据 `validated` | 40 | **29** | `tool-oracle-receipts.json`（`retiredPassthrough=11`、`retiredTautologies=4`） |
+| 矩阵 `validated` | 38 | **27** | `scripts/biomni-tool-matrix.ts` |
+| 矩阵 `runnable` | 136 | 136 | 直通用例调用确实不抛异常，仍为 runnable |
+| 矩阵 `oracleReceiptsStale` / `oracleModulesCovered` / `workerRoutable` / `workerBlocked` | 0 / 22 / 141 / 114 | 0 / 22 / 141 / 114 | 撤回不改变这些指标 |
+
+被撤的 11 条：`biochemistry.analyze_enzyme_kinetics_assay`、`bioengineering.simulate_whole_cell_ode_model`、
+`cell_biology.perform_facs_cell_sorting`、`immunology.analyze_ebv_antibody_titers`、
+`microbiology.model_bacterial_growth_dynamics`、`microbiology.predict_rna_secondary_structure`、
+`synthetic_biology.analyze_barcode_sequencing_data`、`synthetic_biology.simulate_gene_circuit_with_growth_feedback`、
+`systems_biology.model_protein_dimerization_network`、`systems_biology.simulate_protein_signaling_network`、
+`systems_biology.simulate_renin_angiotensin_system_dynamics`（逐条见收据 `retiredTools`）。
+
 ### 5.2 未完成项（诚实记录）
 
 **`outputSha256` 回填需要 GCP oracle 镜像重录**：QA §3.1 已确认录制镜像
 `gcp-build/py3.12-oracle-v2` 被清理，本地解释器是 dep-bare（连 numpy 都没有），无法复现
 GCP 的依赖判定。因此 committed 收据仍是 schema-v2 GCP 数据、无 `outputSha256`；录制器
 （`record_oracle_receipts.py`）已升级为 schema v3 落 `outputSha256/outputBytes/mirrorIndependent/outputValid`
-并在重录时用严格谓词判定。在此之前，保留下来的 38/40 条标记 `verifiable=false`（grandfathered），
-`predict_rna_secondary_structure` 也是直通桥 + 非 revived 的 `exact`，属同族但不在本次
-`+4` 差集内，留待重录时一并按严格谓词判定。
+并在重录时用严格谓词判定。在此之前，保留下来的 **27/29** 条标记 `verifiable=false`（grandfathered），
+重录后才转 true（由 oracle 线承接）。
