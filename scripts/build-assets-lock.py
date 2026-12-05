@@ -462,62 +462,100 @@ def pick_primary(entry: dict) -> dict | None:
     return max(pool, key=lambda a: a.get("size") or 0)
 
 
-def status_for(entry_id: str, entry: dict, primary: dict | None) -> tuple[str, str]:
-    """投影出 status + statusBasis。所有分支都写原因，不留空的 basis。
+def derive_status(entry_id: str, entry: dict, primary: dict | None) -> str:
+    """从 **artifact 实跑状态 + 覆盖表** 派生资产级 status，**刻意不读 entry['status']**。
 
-    判据优先级：显式覆盖（blocked）> 主 artifact 完整性（verified/pending）> 兜底。
+    这样 lock 是唯一事实源：manifest.status 由本函数结果回写（派生态）。再次运行本生成器时，
+    即便 manifest.status 已是 lock 词汇（copied/delegated…），派生结果也不会漂移——两边逐条相同。
+
+    判据优先级：
+      1) 显式覆盖（BLOCKED_OVERRIDE）→ blocked
+      2) 无可下载 artifact（纯凭证/条件阻塞）→ blocked
+      3) DELEGATED_IDS：artifact 全 verified → delegated，否则 blocked
+      4) 存在 `.safetensors` 权重大分片且未全部 verified → pending（有字节在流动）/ blocked（有分片 failed）
+      5) 全部 artifact verified → scope=full 且无 missing_required 则 copied，否则 blocked
+      6) 有失败项但主 artifact（权重本体或最大物）已 verified → copied（sidecar 失败不推翻主判定）
+      7) 兜底 conservative blocked
     """
     if entry_id in BLOCKED_OVERRIDE:
-        return "blocked", BLOCKED_OVERRIDE[entry_id]
+        return "blocked"
+    arts = entry.get("artifacts") or []
+    if not arts:
+        return "blocked"
+    if entry_id in DELEGATED_IDS:
+        return "delegated" if all(a.get("status") == "verified" for a in arts) else "blocked"
 
-    manifest_status = entry.get("status") or "pending"
-    manifest_reason = (entry.get("failure_reason") or "").strip()
     missing = entry.get("missing_required") or []
+    scope_full = entry.get("replication_scope") == "full"
+    weights = [a for a in arts if (a.get("path") or "").endswith(".safetensors")]
+    weight_states = [a.get("status") for a in weights]
+    all_ok = all(a.get("status") == "verified" for a in arts)
+    weights_all_ok = all(s == "verified" for s in weight_states)
 
-    if manifest_status == "verified" and not missing:
-        if entry_id in DELEGATED_IDS:
-            return "delegated", DELEGATED_IDS[entry_id]
-        if entry.get("group") == "external_service":
-            # external_service 里没被显式归入 delegated / payload 的，按 copied 处理并说明。
-            return "copied", ("端点契约快照 + 客户端库已落盘；"
-                              "字节本体不是本组的复制对象（DESIGN §9.4）")
-        basis = SERVICE_WITH_PAYLOAD.get(entry_id) or (
-            f"manifest 判定 verified（{entry.get('verify_basis') or 'unknown'}），"
-            f"主 artifact 实测 sha256 已记录")
-        return "copied", basis
+    # 多分片权重：只要权重本体还有没下完/失败的，就不是 copied（残片不当完成）。
+    if weights and not weights_all_ok:
+        return "blocked" if any(s == "failed" for s in weight_states) else "pending"
 
-    if entry_id in DELEGATED_IDS and manifest_status != "verified":
-        # delegated 且未 verified：本体委派给上游，但契约快照都没拿到 → 仍是 blocked。
-        return "blocked", (DELEGATED_IDS[entry_id] + "；且本轮连端点契约快照都未落盘"
-                           + (f"（{manifest_reason}）" if manifest_reason else ""))
+    if all_ok:
+        return "copied" if (scope_full and not missing) else "blocked"
 
-    if entry_id in SERVICE_WITH_PAYLOAD:
-        return "blocked", SERVICE_WITH_PAYLOAD[entry_id]
+    # 到这里：有失败/未完成的项。若主 artifact（权重本体或最大物）已 verified，判 copied（sidecar 单列）。
+    primary_ok = (
+        primary is not None
+        and primary.get("status") == "verified"
+        and isinstance(primary.get("size"), int) and primary["size"] > 0
+        and bool(primary.get("sha256"))
+    )
+    if weights:  # 权重本体全 verified，只有非权重 sidecar 缺 → copied
+        return "copied" if (scope_full and not missing) else "blocked"
+    if primary_ok:
+        return "copied" if (scope_full and not missing) else "blocked"
+    if any(a.get("status") == "failed" for a in arts):
+        return "blocked"
+    return "pending"
 
-    if manifest_status == "pending":
+
+def status_basis(entry_id: str, entry: dict, status: str, primary: dict | None) -> str:
+    """为派生的 status 配一句可读原因（所有分支都非空）。"""
+    missing = entry.get("missing_required") or []
+    reason = (entry.get("failure_reason") or "").strip()
+    if status == "blocked":
+        if entry_id in BLOCKED_OVERRIDE:
+            return BLOCKED_OVERRIDE[entry_id]
         if not (entry.get("artifacts") or []):
-            # 一个可下载 artifact 都没有的条目（纯凭证/条件阻塞）不可能是"进行中"：
-            # 没有字节在流动。manifest 若还停在 pending，是没跑过 _finalise 的陈旧值。
-            return "blocked", (
-                "无可下载 artifact（纯凭证/条件阻塞）："
-                + (" | ".join(missing) if missing else (manifest_reason or "缺口未记录")))
-        progress = entry.get("partialProgress") or {}
-        if progress.get("bytesOnDisk"):
-            # 主 artifact 还在下，.part 可续传 → pending（进行中），不是 blocked（拿不到）。
-            return "pending", (
-                f"进行中：主 artifact {progress.get('artifact')} 已下 "
-                f"{progress.get('bytesOnDisk'):,}/{progress.get('bytesExpected'):,} B "
-                f"（{progress.get('percent')}%）；.part 已保留，`{progress.get('resumeCommand')}` 可续传")
-        return "pending", ("未开始：" + (manifest_reason or "主 artifact 尚未下载 / 未校验"))
+            return ("无可下载 artifact（纯凭证/条件阻塞）："
+                    + (" | ".join(missing) if missing else (reason or "缺口未记录")))
+        if entry_id in DELEGATED_IDS:
+            return (DELEGATED_IDS[entry_id] + "；且本轮连端点契约快照都未落盘"
+                    + (f"（{reason}）" if reason else ""))
+        if entry_id in SERVICE_WITH_PAYLOAD and not missing:
+            return SERVICE_WITH_PAYLOAD[entry_id]
+        if missing:
+            return " | ".join(missing)
+        if reason:
+            return reason
+        return "复制范围为 partial_metadata，未覆盖该资产的完整运行前提"
+    if status == "delegated":
+        return DELEGATED_IDS.get(entry_id, "本体委派给上游实时网络服务（DESIGN §9.4）")
+    if status == "pending":
+        prog = entry.get("partialProgress") or {}
+        if prog.get("bytesOnDisk"):
+            return (f"进行中：主 artifact {prog.get('artifact')} 已下 "
+                    f"{prog.get('bytesOnDisk'):,}/{prog.get('bytesExpected'):,} B"
+                    f"（{prog.get('percent')}%）；.part 已保留，`{prog.get('resumeCommand')}` 可续传")
+        return "未开始：" + (reason or "主 artifact 尚未下载 / 未校验")
+    # copied
+    if entry_id in SERVICE_WITH_PAYLOAD:
+        return SERVICE_WITH_PAYLOAD[entry_id]
+    if entry.get("group") == "external_service":
+        return ("端点契约快照 + 客户端库已落盘；字节本体不是本组的复制对象（DESIGN §9.4）")
+    return f"主 artifact 实测完整（{entry.get('verify_basis') or 'unknown'}），sha256 已记录"
 
-    if manifest_status == "blocked":
-        reason = " | ".join(missing) if missing else manifest_reason
-        return "blocked", reason or "manifest 判定 blocked 但未记录原因（见 evidence/）"
 
-    if manifest_status == "failed":
-        return "blocked", f"实跑失败：{manifest_reason or '下载/校验失败，未记录原因'}"
-
-    return "blocked", f"未识别状态 {manifest_status}；保守判 blocked"
+def status_for(entry_id: str, entry: dict, primary: dict | None) -> tuple[str, str]:
+    """投影出 status + statusBasis。status 从 artifact 派生（不看 entry['status']），basis 随之生成。"""
+    status = derive_status(entry_id, entry, primary)
+    return status, status_basis(entry_id, entry, status, primary)
 
 
 def sha256_basis(entry: dict, status: str, primary: dict | None = None) -> str:
@@ -1184,15 +1222,28 @@ def cmd_main(argv: list[str]) -> int:
     gates = build_gates(lock)
     problems = validate(lock, gates, matrix_tool_names(matrix))
 
-    # 把分类字段回写进 manifest（团队要求 artifactKind / artifactClass 同时进 lock 与 manifest）。
-    # 映射的唯一来源是本脚本的 ARTIFACT_KIND / ARTIFACT_CLASS_OF_KIND，回写只是镜像，不引入第二份真相。
+    # manifest.status 是 lock.status 的**派生视图**（唯一事实源 = lock）。--sync-manifest 时回写：
+    # artifactKind / artifactClass（分类镜像）、status（派生 status）、statusSource。
+    # 这样"manifest 与 lock 各说各话"（addgene/biomart/archs4/cell_ranger）从根上消失。
     if args.sync_manifest:
+        lock_status = {a["id"]: a["status"] for a in lock["assets"]}
         for entry in manifest["entries"]:
             entry["artifactKind"] = ARTIFACT_KIND.get(entry["id"])
             entry["artifactClass"] = ARTIFACT_CLASS_OF_KIND.get(ARTIFACT_KIND.get(entry["id"]))
+            entry["status"] = lock_status.get(entry["id"], entry.get("status"))
+            entry["statusSource"] = "ASSETS.lock.json（派生；禁止手改，改由 build-assets-lock.py --sync-manifest 生成）"
         text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
         manifest_path.write_text(text, encoding="utf-8", newline="\n")
-        print(f"synced artifactKind/artifactClass -> {manifest_path}")
+        print(f"synced artifactKind/artifactClass/status -> {manifest_path}")
+
+    # 一致性断言：manifest.status 必须逐条等于 lock.status（派生视图不得漂移）。
+    lock_status = {a["id"]: a["status"] for a in lock["assets"]}
+    for entry in manifest["entries"]:
+        ms, ls = entry.get("status"), lock_status.get(entry["id"])
+        if ms != ls:
+            problems.append(
+                f"{entry['id']}: manifest.status={ms!r} != lock.status={ls!r}"
+                f"（manifest 是派生视图，请跑 --sync-manifest）")
 
     report = {
         "generatedAt": lock["generatedAt"],

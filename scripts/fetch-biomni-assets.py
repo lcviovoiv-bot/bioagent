@@ -86,6 +86,8 @@ FETCHED = "fetched"
 BLOCKED = "blocked"
 FAILED = "failed"
 PENDING = "pending"
+COPIED = "copied"
+DELEGATED = "delegated"
 
 
 # ---------------------------------------------------------------- 工具函数
@@ -671,18 +673,20 @@ def cmd_report(manifest: dict) -> int:
     lines.append("")
     lines.append("本文件由 `python scripts/fetch-biomni-assets.py --report` 依据 "
                  "`data/biomni-assets/asset-manifest.json` 的实跑结果生成。")
-    lines.append("**status 不是人手填的**：`verified` 意味着本地文件的 sha256 与上游发布值"
-                 "（或本机实测值）逐一比对通过；`blocked` 意味着缺的那部分在本机网络/凭证条件下不可达。")
+    lines.append("**status 不是人手填的**：manifest 的 `status` 由 `build-assets-lock.py --sync-manifest` "
+                 "从 `ASSETS.lock.json` 派生回写（copied/blocked/delegated/pending）；资产级复制判定以 lock 为准。")
     lines.append("")
     lines.append("## 总览")
     lines.append("")
     lines.append("| 状态 | 条数 |")
     lines.append("|---|---:|")
-    for status, label in [(VERIFIED, "verified（哈希校验通过且完整）"),
+    for status, label in [(COPIED, "copied（主 artifact 完整且已实测；lock 词汇）"),
+                          (VERIFIED, "verified（上游哈希比对通过）"),
                           (FETCHED, "fetched（已落盘未校验）"),
-                          (BLOCKED, "blocked（缺凭证/网络条件，部分已落盘）"),
+                          (BLOCKED, "blocked（缺凭证/网络条件，或本体未落）"),
+                          (DELEGATED, "delegated（实时服务，只留端点契约）"),
                           (FAILED, "failed（下载或校验失败）"),
-                          (PENDING, "pending（未跑）")]:
+                          (PENDING, "pending（未完成，.part 可续传）")]:
         if counts.get(status):
             lines.append(f"| {label} | {counts[status]} |")
     lines.append(f"| **合计** | **{len(entries)}** |")

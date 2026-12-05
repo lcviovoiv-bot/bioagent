@@ -43,6 +43,7 @@ api-contract-snapshot 5 / package 6 / cli-binary 7 / external-program 2 / datase
   **不是预训练权重**。真权重（`Task*.zip`，几十 GB）仅在 Zenodo `record/4003545` 分发，属独立门
   `gpu-nnunet-weights`，**不在这 33 条内**——否则会被读成「33 条已齐 = nnU-Net 可跑」。
 - **门数**：本轮**没有新增门**。`gpu-nnunet-weights` 已在 #832 登记为第 6 门；GATES 仍 6 门（不是 6→7）。
+- **status 单一事实源**：status 只在 `ASSETS.lock.json` 定义（copied/blocked/delegated/pending）。`asset-manifest.json` 的 `status` 是 lock 的**派生视图**，由 `build-assets-lock.py --sync-manifest` 回写，**禁止手改**。`--check` 会断言两者逐条相同（`manifest.status == lock.status`），否则不通过。
 
 ## 字段出处（不许自创字段名）
 

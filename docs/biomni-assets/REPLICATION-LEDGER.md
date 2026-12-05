@@ -1,15 +1,16 @@
 # Biomni 工具链资产复制台账（REPLICATION-LEDGER）
 
 本文件由 `python scripts/fetch-biomni-assets.py --report` 依据 `data/biomni-assets/asset-manifest.json` 的实跑结果生成。
-**status 不是人手填的**：`verified` 意味着本地文件的 sha256 与上游发布值（或本机实测值）逐一比对通过；`blocked` 意味着缺的那部分在本机网络/凭证条件下不可达。
+**status 不是人手填的**：manifest 的 `status` 由 `build-assets-lock.py --sync-manifest` 从 `ASSETS.lock.json` 派生回写（copied/blocked/delegated/pending）；资产级复制判定以 lock 为准。
 
 ## 总览
 
 | 状态 | 条数 |
 |---|---:|
-| verified（哈希校验通过且完整） | 21 |
-| blocked（缺凭证/网络条件，部分已落盘） | 10 |
-| pending（未跑） | 2 |
+| copied（主 artifact 完整且已实测；lock 词汇） | 18 |
+| blocked（缺凭证/网络条件，或本体未落） | 12 |
+| delegated（实时服务，只留端点契约） | 2 |
+| pending（未完成，.part 可续传） | 1 |
 | **合计** | **33** |
 
 - 已落地并校验的字节总数：**10.3 GiB**（11,069,644,394 bytes）
@@ -23,38 +24,38 @@
 | # | id | 分组 | 来源 | 大小 | sha256(12) | 状态 | 失败原因 |
 |---:|---|---|---|---:|---|---|---|
 | 1 | `uce` | gpu_weights | `codeload.github.com/snap-stanford/UCE/tar.gz/refs/heads...` | 87.1 KiB | `cfd24a8c2773` | **blocked** | 权重文件 4layer_model.torch / uce-4L-33M：不在 GitHub 仓库内（仓库最大 blob 仅 0.30 MB，为 notebook），上游通过 Google Drive / Figs... |
-| 2 | `state` | gpu_weights | `hf-mirror.com/arcinstitute/SE-600M/resolve/main/model.s...` | 3.0 GiB | `3ebec58bd9e9` | **verified** | - |
+| 2 | `state` | gpu_weights | `hf-mirror.com/arcinstitute/SE-600M/resolve/main/model.s...` | 3.0 GiB | `3ebec58bd9e9` | **copied** | - |
 | 3 | `transcriptformer` | gpu_weights | `pypi.org/pypi/transcriptformer/json` | 94.9 KiB | `85a875e46499` | **blocked** | 权重 tf-sapiens / tf-exemplar / tf-metazoa（数 GB）：上游由 `transcriptformer download <model_type>` 从 HF 拉取，本机 hugg... |
-| 4 | `esm` | gpu_weights | `hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/m...` | 2.4 GiB | `a08adabb949f` | **verified** | - |
+| 4 | `esm` | gpu_weights | `hf-mirror.com/biohub/esm2_t33_650M_UR50D/resolve/main/m...` | 2.4 GiB | `a08adabb949f` | **copied** | - |
 | 5 | `scgpt` | gpu_weights | `pypi.org/pypi/scgpt/json` | 845.1 KiB | `7de5d359dc56` | **blocked** | whole-human 权重与基因词表（several GB）：不在 PyPI 包内，上游走 HF / Google Drive；hf-mirror 上探 org 级 repo 均 404，Google Drive... |
 | 6 | `chatnt` | gpu_weights | `hf-mirror.com/InstaDeepAI/ChatNT/resolve/main/model-000...` | 15.0 GiB | `08ad2c4dfd29` | **pending** | - |
 | 7 | `txgnn` | gpu_weights | `pypi.org/pypi/txgnn/json` | 48.3 KiB | `c278c91ad4e1` | **blocked** | 预训练检查点与 PrimeKG 子图：上游托管在 Harvard Dataverse / Google Drive，本机均不可达 |
 | 8 | `nnunet` | gpu_weights | `codeload.github.com/MIC-DKFZ/nnUNet/tar.gz/refs/tags/v2...` | 4.0 MiB | `d1fbdf741eab` | **blocked** | 预训练权重 https://zenodo.org/record/4003545/files/<TaskID>.zip?download=1 —— 本机 zenodo.org DNS 解析失败；直连 CERN IP（... |
 | 9 | `diffdock` | gpu_weights | `codeload.github.com/gcorso/DiffDock/tar.gz/refs/tags/v1...` | 1.2 MiB | `77a860bf6545` | **blocked** | 权重 workdir/（score_model / confidence_model / translation_model / rotation_model 四件套）：上游 Biomni 通过 docker pu... |
-| 10 | `vina` | gpu_weights | `github.com/ccsb-scripps/AutoDock-Vina/releases/download...` | 3.9 MiB | `f31f774f723b` | **verified** | - |
+| 10 | `vina` | gpu_weights | `github.com/ccsb-scripps/AutoDock-Vina/releases/download...` | 3.9 MiB | `f31f774f723b` | **copied** | - |
 | 11 | `ima` | external_service | `raw.githubusercontent.com/snap-stanford/Biomni/400c1f36...` | 110.2 KiB | `74714f05594d` | **blocked** | IMA 图谱端点与图谱本体：无公开 URL，只在内部 DATA_ROOT 挂载（/dfs/project/bioagentos/data/singlecell/）与 IMA_SERVICE_ENDPOINT 中提供 |
 | 12 | `synapse` | external_service | `raw.githubusercontent.com/snap-stanford/Biomni/400c1f36...` | 194.0 KiB | `7c0f8f000176` | **blocked** | SYNAPSE_AUTH_TOKEN（个人访问令牌）：https://www.synapse.org/ 返回 403（含浏览器 UA），未带 Authorization 头时所有 REST 调用被拒。令牌从 syn... |
-| 13 | `addgene` | external_service | `www.addgene.org/50000/sequences/` | 287.4 KiB | `9c97524fbe33` | **verified** | - |
-| 14 | `archs4` | external_service | `maayanlab.cloud/archs4/` | 41.7 KiB | `a6ebf2ffc010` | **verified** | - |
-| 15 | `biomart` | external_service | `rest.ensembl.org/info/software?content-type=application...` | 453 B | `2e56831cafd5` | **verified** | - |
-| 16 | `ddinter` | external_service | `ddinter.scbdd.com/static/media/download/ddinter_downloa...` | 12.5 MiB | `a22ca451d2b7` | **verified** | - |
-| 17 | `celltypist` | external_service | `celltypist.cog.sanger.ac.uk/models/Pan_Immune_CellTypis...` | 2.7 MiB | `f617fcd7863b` | **verified** | - |
-| 18 | `macs2` | external_binary | `conda.anaconda.org/bioconda/linux-64/macs2-2.2.9.1-py31...` | 1.4 MiB | `5f10ab8cd30f` | **verified** | - |
-| 19 | `homer` | external_binary | `conda.anaconda.org/bioconda/linux-64/homer-5.1-pl5321hc...` | 24.3 MiB | `4630e258837c` | **verified** | - |
-| 20 | `cell_ranger` | external_binary | `cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.t...` | - | `` | **pending** | not all artifacts fetched yet |
-| 21 | `bismark` | external_binary | `conda.anaconda.org/bioconda/linux-64/bismark-3.6.0-hfa8...` | 3.1 MiB | `571d88455880` | **verified** | - |
+| 13 | `addgene` | external_service | `www.addgene.org/50000/sequences/` | 287.4 KiB | `9c97524fbe33` | **delegated** | - |
+| 14 | `archs4` | external_service | `maayanlab.cloud/archs4/` | 41.7 KiB | `a6ebf2ffc010` | **blocked** | - |
+| 15 | `biomart` | external_service | `rest.ensembl.org/info/software?content-type=application...` | 453 B | `2e56831cafd5` | **delegated** | - |
+| 16 | `ddinter` | external_service | `ddinter.scbdd.com/static/media/download/ddinter_downloa...` | 12.5 MiB | `a22ca451d2b7` | **copied** | - |
+| 17 | `celltypist` | external_service | `celltypist.cog.sanger.ac.uk/models/Pan_Immune_CellTypis...` | 2.7 MiB | `f617fcd7863b` | **copied** | - |
+| 18 | `macs2` | external_binary | `conda.anaconda.org/bioconda/linux-64/macs2-2.2.9.1-py31...` | 1.4 MiB | `5f10ab8cd30f` | **copied** | - |
+| 19 | `homer` | external_binary | `conda.anaconda.org/bioconda/linux-64/homer-5.1-pl5321hc...` | 24.3 MiB | `4630e258837c` | **copied** | - |
+| 20 | `cell_ranger` | external_binary | `cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.t...` | - | `` | **blocked** | not all artifacts fetched yet |
+| 21 | `bismark` | external_binary | `conda.anaconda.org/bioconda/linux-64/bismark-3.6.0-hfa8...` | 3.1 MiB | `571d88455880` | **copied** | - |
 | 22 | `juicer` | external_binary | `codeload.github.com/aidenlab/juicer/tar.gz/refs/tags/1.6` | 844.8 KiB | `cef7783a2ddf` | **blocked** | juicer_tools.jar（约 40 MB，Java 版 .hic 读写工具）：不在 GitHub release assets 内（aidenlab/juicer 的 1.6 release assets ... |
-| 23 | `cnvkit` | external_binary | `conda.anaconda.org/bioconda/linux-64/cnvkit-0.9.6-py37_...` | 234.7 KiB | `2bac22fcc22b` | **verified** | - |
+| 23 | `cnvkit` | external_binary | `conda.anaconda.org/bioconda/linux-64/cnvkit-0.9.6-py37_...` | 234.7 KiB | `2bac22fcc22b` | **copied** | - |
 | 24 | `ascat` | external_binary | `codeload.github.com/VanLoo-lab/ASCAT/tar.gz/refs/heads/...` | 30.6 MiB | `a7610afcf8b1` | **blocked** | R 运行时 + ASCAT 的 Bioconductor 依赖链（DNAcopy / GRanges / Rsamtools 等）：bioconda 无 bioconductor-ascat 与 r-ascat 包... |
-| 25 | `lumpy` | external_binary | `conda.anaconda.org/bioconda/linux-64/lumpy-sv-0.3.1-py2...` | 4.3 MiB | `5d07bd452566` | **verified** | - |
-| 26 | `snpeff` | external_binary | `conda.anaconda.org/bioconda/linux-64/snpeff-4.1l-5.tar.bz2` | 18.3 MiB | `5ead855c12f7` | **verified** | - |
-| 27 | `cli_plink2` | cli_tools | `s3.amazonaws.com/plink2-assets/alpha6/plink2_linux_avx2...` | 9.8 MiB | `979d33601e5e` | **verified** | - |
-| 28 | `cli_iqtree` | cli_tools | `github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iq...` | 9.4 MiB | `7600a995810d` | **verified** | - |
-| 29 | `cli_gcta` | cli_tools | `yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.4-l...` | 24.0 MiB | `2a90449fd653` | **verified** | - |
-| 30 | `cli_bwa` | cli_tools | `conda.anaconda.org/bioconda/linux-64/bwa-0.7.19-h577a1d...` | 638.9 KiB | `6914985666bd` | **verified** | - |
-| 31 | `cli_fasttree` | cli_tools | `morgannprice.github.io/fasttree/FastTree.c` | 579.7 KiB | `975202a6b74c` | **verified** | - |
-| 32 | `cli_muscle` | cli_tools | `github.com/rcedgar/muscle/releases/download/v5.3/muscle...` | 4.0 MiB | `318abeb951d7` | **verified** | - |
-| 33 | `cli_homer` | cli_tools | `homer.ucsd.edu/homer/configureHomer.pl` | 24.3 MiB | `ccdaa3004a0e` | **verified** | - |
+| 25 | `lumpy` | external_binary | `conda.anaconda.org/bioconda/linux-64/lumpy-sv-0.3.1-py2...` | 4.3 MiB | `5d07bd452566` | **copied** | - |
+| 26 | `snpeff` | external_binary | `conda.anaconda.org/bioconda/linux-64/snpeff-4.1l-5.tar.bz2` | 18.3 MiB | `5ead855c12f7` | **copied** | - |
+| 27 | `cli_plink2` | cli_tools | `s3.amazonaws.com/plink2-assets/alpha6/plink2_linux_avx2...` | 9.8 MiB | `979d33601e5e` | **copied** | - |
+| 28 | `cli_iqtree` | cli_tools | `github.com/iqtree/iqtree2/releases/download/v2.2.2.7/iq...` | 9.4 MiB | `7600a995810d` | **copied** | - |
+| 29 | `cli_gcta` | cli_tools | `yanglab.westlake.edu.cn/software/gcta/bin/gcta-1.94.4-l...` | 24.0 MiB | `2a90449fd653` | **copied** | - |
+| 30 | `cli_bwa` | cli_tools | `conda.anaconda.org/bioconda/linux-64/bwa-0.7.19-h577a1d...` | 638.9 KiB | `6914985666bd` | **copied** | - |
+| 31 | `cli_fasttree` | cli_tools | `morgannprice.github.io/fasttree/FastTree.c` | 579.7 KiB | `975202a6b74c` | **copied** | - |
+| 32 | `cli_muscle` | cli_tools | `github.com/rcedgar/muscle/releases/download/v5.3/muscle...` | 4.0 MiB | `318abeb951d7` | **copied** | - |
+| 33 | `cli_homer` | cli_tools | `homer.ucsd.edu/homer/configureHomer.pl` | 24.3 MiB | `ccdaa3004a0e` | **copied** | - |
 
 ## 为什么这条不可达（具体证据）
 
@@ -123,6 +124,22 @@
 - 需要的凭证：`SYNAPSE_AUTH_TOKEN`
 - 缺口：SYNAPSE_AUTH_TOKEN（个人访问令牌）：https://www.synapse.org/ 返回 403（含浏览器 UA），未带 Authorization 头时所有 REST 调用被拒。令牌从 synapse.org 个人设置页生成，需登录账号。
 - 补齐方式：已落地上游调用契约（repo-prod.prod.sagebase.org REST 端点、query/download 两段逻辑、错误分支）。拿到令牌后一条命令验证：curl -H "Authorization: Bearer $SYNAPSE_AUTH_TOKEN" https://repo-prod.prod.sagebase.org/repo/v1/entity/syn4939648
+
+### `archs4` — ARCHS4
+
+- 状态：**blocked**
+- 复制范围：`full`
+- 已落盘：2/2 个 artifact
+- 补齐方式：已落地真实响应（服务首页 + 数据下载索引页）与上游 gget.archs4(gene, which='tissue') 的调用契约快照。整库 human_gene_v2.latest.h5 约 30 GB 量级，按需再拉；离线可用的是元数据与接口契约，表达值仍需在线查询或整库下载。
+
+### `cell_ranger` — Cell Ranger
+
+- 状态：**blocked**
+- 复制范围：`partial_metadata`
+- 已落盘：0/0 个 artifact
+- 需要的凭证：`TENX_ACCOUNT_EMAIL`
+- 缺口：10x Genomics 账号 + 接受 Cell Ranger EULA：https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz 与 7.2.0 均返回 403（含浏览器 UA），下载页 https://www.10xgenomics.com/support/software/cell-ranger/downloads 返回 429。无账号无令牌，纯凭证阻塞。
+- 补齐方式：凭证到手后一条命令：curl -L -b 'session=<10x 登录 cookie>' -o cellranger-8.0.0.tar.gz https://cf.10xgenomics.com/releases/cell-exp/cellranger-8.0.0.tar.gz。参考转录组 refdata-gex-GRCh38-2024-A 另需同样授权。已落地 403 响应体作为证据。
 
 ### `juicer` — Juicer
 
