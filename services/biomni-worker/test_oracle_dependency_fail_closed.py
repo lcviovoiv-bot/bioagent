@@ -175,7 +175,8 @@ def _case_tool(case: dict) -> str:
 
 
 #: note 里出现的名字不都是模块名：``differential_evolution`` 是 scipy 的函数。
-_DEPENDENCY_ALIASES = {"differential_evolution": "scipy"}
+#: 与 `oracle_support.check_fail_closed` 共用一份映射，否则判决与分叉会各自漂移。
+_DEPENDENCY_ALIASES = oracle.DEPENDENCY_ALIASES
 
 
 def _note_dependencies(case: dict) -> list[str]:

@@ -702,10 +702,14 @@ def status(name: str) -> dict[str, Any]:
     """Report whether one tool can run on this interpreter.
 
     Returns:
-        ``{"name", "module", "importable", "error", "strategy", "signature"}``.
-        ``error`` is ``"<ExceptionType>: <message>"`` of the real import failure, or
-        a short ``unmapped: ...`` code when the upstream source has no such
-        function (``create_registration_visualization`` is the one such matrix row).
+        ``{"name", "module", "importable", "error", "strategy", "missing",
+        "signature"}``. ``error`` is ``"<ExceptionType>: <message>"`` of the real
+        import failure, or a short ``unmapped: ...`` code when the upstream source
+        has no such function (``create_registration_visualization`` is the one such
+        matrix row). ``missing`` is the package name the failed import reported
+        (``exc.name``) or ``None`` - ``None`` means "no measurement", which is what
+        an unmapped name and an importable module both return, so a caller must
+        never read it as "nothing is missing".
     """
     info = discover().get(name)
     if info is None:
@@ -715,6 +719,7 @@ def status(name: str) -> dict[str, Any]:
             "importable": False,
             "error": "unmapped: no upstream function with this name",
             "strategy": None,
+            "missing": None,
             "signature": [],
         }
     record = _load_module(info["module"])
@@ -729,6 +734,7 @@ def status(name: str) -> dict[str, Any]:
         "importable": importable,
         "error": error,
         "strategy": record["strategy"],
+        "missing": None if importable else record["missing"],
         "signature": signature(name),
     }
 
