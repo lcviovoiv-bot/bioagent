@@ -82,7 +82,6 @@ export default async function TaskPage({
   let role: "owner" | "editor" | "viewer" = "owner";
   let ownerUserId = userId;
   let selectedProjectId: string | undefined;
-  let activeOwnedTask: { id: string; title: string } | undefined;
   let exists = Boolean(capturedSession) || conversationId === "new";
   if (!exists && userId) {
     const resolved = await resolveConversationAccess(userId, conversationId);
@@ -90,7 +89,6 @@ export default async function TaskPage({
       role = resolved.access.role;
       ownerUserId = resolved.access.conversation.userId;
       selectedProjectId = resolved.access.conversation.projectId ?? undefined;
-      if (role === "owner") activeOwnedTask = { id: conversationId, title: resolved.access.conversation.title ?? "" };
       exists = true;
     }
   }
@@ -105,7 +103,6 @@ export default async function TaskPage({
       activeRail="projects"
       compactSidebarOnMobile
       selectedProjectId={selectedProjectId}
-      activeOwnedTask={activeOwnedTask}
       agentSwarmEnabled={agentSwarmEnabled}
       capturedProjectName={capturedSidebar?.projectName}
       capturedTasks={capturedSidebar?.tasks}

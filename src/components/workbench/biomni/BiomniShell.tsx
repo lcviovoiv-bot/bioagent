@@ -52,7 +52,6 @@ import {
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
 import { cleanDisplayName } from "@/lib/display-name";
-import { ProjectSharePopover } from "./ProjectSharePopover";
 import { OrgChangelogBell } from "@/components/settings/OrgChangelogBell";
 import { useSwarmPolling } from "@/components/swarm/use-swarm-polling";
 import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
@@ -167,7 +166,6 @@ export function BioAgentShell({
   initialSidebarWidth = BIOMNI_LAYOUT.sidebarWidthPx,
   capturedFlatTasks = false,
   selectedProjectId,
-  activeOwnedTask,
   agentSwarmEnabled,
 }: {
   activeRail: RailKey;
@@ -188,7 +186,6 @@ export function BioAgentShell({
   initialSidebarWidth?: number;
   capturedFlatTasks?: boolean;
   selectedProjectId?: string;
-  activeOwnedTask?: { id: string; title: string };
   agentSwarmEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -609,10 +606,17 @@ export function BioAgentShell({
 
   const canManageProject = project?.role === "owner" || project?.role === "admin" || project?.id === "captured";
   const canUsePersonalActions = project?.role === "owner" || (!selectedProjectId && !project?.role);
-  const currentOwnRow = tasks.find(task => !task.shared && task.conversationId === activeConversationId && task.projectId === project?.id);
-  const shareTask = currentOwnRow
-    ? { id: currentOwnRow.conversationId, title: currentOwnRow.title }
-    : project?.id === selectedProjectId && activeOwnedTask?.id === activeConversationId ? activeOwnedTask : undefined;
+  /**
+   * 头部图标组原本是「铃铛 → 分享 → 项目设置 → 折叠侧栏」四个按钮，产品 2026-12-06
+   * 要求删减为「项目设置 → 折叠侧栏」两个：项目头部的动作应该少而确定，通知与分享
+   * 都不该占据一级位置。
+   *
+   * 连带删掉的东西（都只服务于那两个按钮，别处没有引用）：
+   *   - `shareTask`：只为 `ProjectSharePopover` 推导任务标题；`currentOwnRow` 也只喂它。
+   *   - `activeOwnedTask` prop：`/workbench/t/[id]` 传进来就是给分享弹窗用的。
+   * 侧栏折叠态底部那个浮动铃铛（页面底部 `isCapturedShell ? Bell : OrgChangelogBell`）
+   * 不在此列 —— 那时头部已经收起来了，它是通知的唯一入口，**不要一起删**。
+   */
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const driveHref = selectedProjectId ? "/files?projectId=" + encodeURIComponent(selectedProjectId) : "/files";
@@ -1116,12 +1120,9 @@ export function BioAgentShell({
             </div>
             <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
           </button>
-          {/* 图标组对齐参考图：公告铃铛（未读带红点）→ 分享 → 项目设置 → 折叠侧栏，
-              四个按钮统一 32×32、间距 gap-2。 */}
+          {/* 图标组：项目设置 → 折叠侧栏，两个按钮统一 32×32、间距 gap-2。
+              公告铃铛与分享按钮已按产品要求从头部位移除（见上方注释）。 */}
           <div className="flex items-center gap-2">
-            {!isCapturedShell ? <OrgChangelogBell /> : null}
-            {variant === "project" && project && project.id !== "captured" &&
-              <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask} />}
             {(canUsePersonalActions || canManageProject) && (
             <IconButton
               title={t("sidebar.projectSettings")}
