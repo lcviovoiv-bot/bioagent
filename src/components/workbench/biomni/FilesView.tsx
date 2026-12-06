@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { decodeTable } from "@/lib/data/table-decode";
 import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
+import { currentLoginHref } from "@/lib/auth/next-path";
 import { ProjectNameContext, useDragWidth } from "@/components/workbench/biomni/shell";
 import { useWorkbenchProjectId } from "../project-context";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
@@ -165,7 +166,9 @@ export function FilesView() {
         fetch(projectsHref, { headers: authHeaders() }),
       ]);
       if (meRes.status === 401) {
-        router.replace("/login");
+        // 401 兜底必须带 next：云盘的 ?projectId= / ?previewFile= 是深链，
+        // 登录后回到纯首页等于把用户正在看的那份文件弄丢。
+        router.replace(currentLoginHref());
         return;
       }
       if (meRes.ok) {

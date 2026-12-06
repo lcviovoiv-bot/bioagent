@@ -5,17 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { saveSession } from "@/lib/client-auth";
+import { nextFromLocation } from "@/lib/auth/next-path";
 import { T, useI18n } from "@/lib/i18n";
 
 const FIELD =
   "w-full rounded-md border border-[#e1e5ee] bg-white px-3.5 py-3 text-sm text-[#0f1115] outline-none transition-colors placeholder:text-[#81858C] focus-visible:ring-2 focus-visible:ring-[#4176E6]";
 
-function safeNextPath(): string | null {
-  if (typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("next")?.trim() || "";
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
-  return raw;
-}
+/**
+ * `next` 的读取与白名单都来自 `@/lib/auth/next-path`（唯一实现）：这里曾有一份
+ * 逐字复制的本地 `safeNextPath`，两份判定只要有一份放松就是开放重定向。
+ */
 
 export default function PasswordLoginPage() {
   const router = useRouter();
@@ -49,7 +48,7 @@ export default function PasswordLoginPage() {
         return;
       }
       saveSession(data.user.id, data.token);
-      const next = safeNextPath();
+      const next = nextFromLocation();
       if (next) router.replace(next);
       else router.replace("/new");
     } catch {
