@@ -28,7 +28,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  /* 这里原先写的是 var(--font-sans) 自引用：@theme inline 不会把它输出到 :root，
+     自引用又解析不出有效栈，导致 font-sans / font-heading 全部失效、正文落到
+     Tailwind 的兜底栈。改成显式栈后，等 DieGrotesk 随包分发时无需再动这里。
+     （尾部系统栈与 Tailwind 默认一致，因此当前渲染结果不变。） */
+  --font-sans: "DieGrotesk", ui-sans-serif, system-ui, -apple-system,
+               "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   /* 抓取页标题字体栈：Signifier 为上游授权字体（本站不随包分发），回退 Georgia 衬线 */
