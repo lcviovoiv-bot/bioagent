@@ -18,6 +18,15 @@ before(async () => {
     window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, localStorage: dom.window.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true, fetch: globalThis.fetch,
+    // `Event` / `CustomEvent` 必须换成本 jsdom 的构造函数：组件收尾时用
+    // `window.dispatchEvent(new Event("bioagent:sessions-changed"))` 通知侧栏重载，
+    // 而 `Event` 若沿用 Node 全局，jsdom 的 dispatchEvent 会抛
+    // 「parameter 1 is not of type 'Event'」。那个异常发生在 SSE settle 的回调里、
+    // 且此时 settle 已置位，于是被流客户端静默吞掉 → finish() 后半段的
+    // `loadMessages()` 永不执行 → 「发完一轮应该再拉一次权威 transcript」这件事
+    // 在测试里根本没发生，下面三条时序用例就会以「GET 1 exists」这类假红收场。
+    // 换掉以后它们断言的仍然是**实现真实行为**，不是给测试打补丁。
+    Event: dom.window.Event, CustomEvent: dom.window.CustomEvent,
   };
   for (const [key, value] of Object.entries(values)) {
     previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
