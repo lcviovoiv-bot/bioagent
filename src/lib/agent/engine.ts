@@ -35,10 +35,12 @@ import {
 import {
   appendKernelResultSection,
   artifactHref,
-  collectKernelTurnArtifacts,
+  collectKernelTurnArtifactsDetailed,
   formatKernelResultSection,
+  mentionedFileNames,
   snapshotKernelWorkdir,
   type KernelArtifact,
+  type KernelTurnCollection,
 } from "@/lib/agent/biomni/kernel-artifacts";
 import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
 import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
@@ -822,20 +824,35 @@ export async function runZhisheng(input: {
         // Persisted trace mirrors the final (redacted, compacted) A1 timeline.
         // The live UI already receives these as "a1" frames, so no extra frame.
         turnTrace.push(...traceEventsFromA1(a1Events));
+        // Q1 + Q6: the platform, not the model, owns the two user-facing facts
+        // about this turn: which inputs failed to load, and which result files
+        // actually exist. Both are appended deterministically so an answer can
+        // never hide an oversized upload or invent a delivered file.
+        //
+        // redact 提到收集之前：它是纯函数（无副作用），而「模型点名的文件名」
+        // 必须在采集时就能拿到 —— 点名的文件要占配额保留位（用户马上去找的
+        // 就是正文里刚读到的那一个）。
+        let platformReply = redactA1Reply(strictTurn.reply);
+        const mentionedNames = mentionedFileNames(platformReply);
+        /**
+         * 本轮采集到的文件 + 「盘上有、本轮没进结果区」的清单。
+         *
+         * 采集失败只损失这一轮的文件，绝不让整轮失败：`catch` 回落到两个空
+         * 数组，与「内核没产出」在语义上一致。
+         */
+        let turnCollection: KernelTurnCollection = { artifacts: [], unregistered: [] };
         if (a1Transport === "kernel" && kernelSnapshot) {
-          kernelArtifacts = await collectKernelTurnArtifacts({
+          turnCollection = await collectKernelTurnArtifactsDetailed({
             userId: input.userId,
             projectId: project.id,
             conversationId: conv.id,
             before: kernelSnapshot,
             inputNames: stagedInputs,
-          }).catch(() => []);
+            priorityNames: mentionedNames,
+          }).catch(() => ({ artifacts: [], unregistered: [] }));
+          // `kernelArtifacts` 的类型与下游用途（SSE / message payload）完全不变。
+          kernelArtifacts = turnCollection.artifacts;
         }
-        // Q1 + Q6: the platform, not the model, owns the two user-facing facts
-        // about this turn: which inputs failed to load, and which result files
-        // actually exist. Both are appended deterministically so an answer can
-        // never hide an oversized upload or invent a delivered file.
-        let platformReply = redactA1Reply(strictTurn.reply);
         // A1 is a text protocol: a DeepSeek DSML block that reached the reply or
         // the persisted events without being translated is a tool call this
         // platform never dispatched, so the model's own narration ("所有
@@ -859,6 +876,16 @@ export async function runZhisheng(input: {
               knownInputNames: inventory.files
                 .filter((file) => file.kind !== "output" && file.kind !== "plot")
                 .map((file) => file.name),
+              // 「已生成、本轮未纳入结果区」要说出来：配额截断 / 25MB 超限 /
+              // 白名单外 / 下载失败的文件都已经算出来了，标成「未生成」是事实错误。
+              unregisteredNames: turnCollection.unregistered
+                // `registered-earlier` 是早前轮已登记过的盘上文件，正文不重复列；
+                // 其余原因（配额截断 / 超 25MB / 白名单外 / 下载或落库失败）都是
+                // 「已生成、本轮未纳入结果区」，必须说清楚。
+                .filter((entry) => entry.reason !== "registered-earlier")
+                .map((entry) => entry.name),
+              // 早前轮登记过的盘上文件只用来压制「未生成」，不产生任何行。
+              existingNames: turnCollection.unregistered.map((entry) => entry.name),
             }),
           );
         }

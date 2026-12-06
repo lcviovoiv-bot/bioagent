@@ -87,6 +87,8 @@ const zh = {
   /** 抓取页里任务/云盘区块标题的折叠箭头标题，上游原样保留英文 */
   "sidebar.collapseSection": "收起",
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
+  /** 「等待输入」为空、但有已完成的历史任务：空态必须说清「历史在下方」，不能谎称没有任务 */
+  "sidebar.noAwaitingHistory": "没有等待你输入的任务；下方有 {count} 个已完成任务。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",
   /** 文件搜索（Ctrl+K 的文件页与后续入口共用） */
@@ -562,6 +564,7 @@ const en: Record<MessageKey, string> = {
   "sidebar.collapsePanel": "Collapse panel",
   "sidebar.collapseSection": "Collapse",
   "sidebar.noTasks": "No tasks yet. Start an analysis and it will show up here.",
+  "sidebar.noAwaitingHistory": "Nothing is waiting for your input — {count} completed task(s) below.",
   "sidebar.drive": "Drive",
   "sidebar.searchFiles": "Search files",
   "files.searchEmpty": "No matching files",

@@ -41,7 +41,7 @@ function relativeTime(value: string) {
 }
 
 export function ProjectTasksView({ projectId }: { projectId: string }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +66,11 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
         if (!alive || current !== revision) return;
         setProject({ name: access.project.name, role: access.role });
         setError("");
-        setTasks((data.tasks || []).filter((task) => task.projectId === projectId));
+        // 过滤口径交给 `filtered`（与 `/api/conversations?projectId=` 的契约同一份），
+        // 这里不能再按 `task.projectId === projectId` 硬裁一遍：接口刻意把「本人且
+        // 未归属项目」的快速任务并入项目视图（见 `lib/workbench/tasks.ts` 的注释），
+        // 硬过滤会把它们永久隐藏 —— 页面于是显示「还没有任务。」，而任务明明在库里。
+        setTasks(data.tasks || []);
       } catch (cause) {
         if (alive && current === revision) {
           setTasks([]);
@@ -88,9 +92,20 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
       if (q && !task.title.toLowerCase().includes(q)) return false;
       if (status === "idle" && !task.done) return false;
       if (status === "attention" && task.done) return false;
+      /*
+       * 项目归属过滤：**只排除「明确属于别的项目」的行**。
+       *
+       * `projectId` 为空的行是快速任务（`POST /api/conversations` /
+       * `POST /api/agent/sessions/create` 都允许不带项目），
+       * `/api/conversations?projectId=` 明确把它们并入项目视图，因为硬过滤会让
+       * 这些会话在任何项目视图下永久消失，用户看到的就是「最近会话没保存」。
+       * 侧栏（`BiomniShell` 的 `!row.projectId || row.projectId === projectId`）
+       * 已经是这个口径，两边必须一致，否则「查看全部」进去看到的是空表。
+       */
+      if (task.projectId && task.projectId !== projectId) return false;
       return true;
     }).sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
-  }, [query, status, tasks]);
+  }, [projectId, query, status, tasks]);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
@@ -135,7 +150,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
               <span>{locale === "en" ? "Name" : "名称"}</span><span>{locale === "en" ? "Status" : "状态"}</span><span>{locale === "en" ? "Last active" : "最近活动"}</span><span>{locale === "en" ? "Created" : "创建时间"}</span>
             </div>
             {loading ? <div className="px-4 py-10 text-sm text-muted-foreground">{locale === "en" ? "Loading tasks..." : "正在加载任务…"}</div> : null}
-            {!loading && filtered.length === 0 ? <div className="px-4 py-10 text-sm text-muted-foreground">{locale === "en" ? "No tasks yet." : "还没有任务。"}</div> : null}
+            {!loading && !error && filtered.length === 0 ? <div className="px-4 py-10 text-sm text-muted-foreground">{locale === "en" ? "No tasks yet." : "还没有任务。"}</div> : null}
             {filtered.map((task) => (
               <button
                 key={task.id}
@@ -143,7 +158,19 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
                 onClick={() => router.push("/workbench/t/" + encodeURIComponent(task.conversationId))}
                 className="grid w-full grid-cols-[minmax(0,1fr)_140px_140px_210px] items-center gap-3 border-b border-border px-4 py-4 text-left text-sm transition-colors hover:bg-muted/30"
               >
-                <span className="truncate">{task.title || (locale === "en" ? "Untitled Session" : "未命名会话")}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{task.title || (locale === "en" ? "Untitled Session" : "未命名会话")}</span>
+                  {/*
+                   * 未归属项目的快速任务也在这张表里（接口契约要求），但要标出来：
+                   * 否则用户会以为它属于当前项目。标签复用侧栏的「快速任务」文案，
+                   * 不新造一套词。
+                   */}
+                  {!task.projectId ? (
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                      {t("sidebar.quickTask")}
+                    </span>
+                  ) : null}
+                </span>
                 <span>
                   <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs", task.done ? "bg-muted text-muted-foreground" : "bg-[#fbedd8] text-[#a55a1b]")}>
                     {task.done ? "Idle" : "Attention"}

@@ -144,3 +144,6 @@ deploy/tencent-cloud/*.key
 /crispr_results/
 /annotation_results/
 /fa_out/
+
+# 运行态（测试/本地执行写下的 privacy-jobs 等），不进版本库
+.data/

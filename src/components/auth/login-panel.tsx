@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveSession } from "@/lib/client-auth";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { nextFromLocation } from "@/lib/auth/next-path";
 import { T, useI18n } from "@/lib/i18n";
 
 /**
@@ -22,12 +23,11 @@ const FIELD =
 const PRIMARY =
   "pressable w-full rounded-md bg-[#4176E6] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3565D1] disabled:cursor-not-allowed disabled:opacity-60";
 
-function safeNextPath(): string | null {
-  if (typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("next")?.trim() || "";
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
-  return raw;
-}
+/**
+ * `next` 的白名单口径与地址构造已抽到 `@/lib/auth/next-path`：401 兜底（工作台
+ * 侧栏、云盘）与这里必须用同一套判定，否则「登录页拦住了、别处放行了」就是
+ * 开放重定向，「登录页放行、别处拦了」就是深链丢失。这里只保留调用。
+ */
 
 type ApiResponse = {
   error?: string;
@@ -175,7 +175,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
       if (onSignedIn) {
         onSignedIn();
       } else if (!embedded) {
-        const next = safeNextPath();
+        const next = nextFromLocation();
         if (next) router.replace(next);
         else router.replace("/new");
       }
@@ -282,7 +282,7 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
     <NativeLoginForm
       embedded={embedded}
       onSignedIn={() => {
-        const next = safeNextPath();
+        const next = nextFromLocation();
         if (next) router.replace(next);
         else router.replace("/new");
       }}

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
+import { currentLoginHref } from "@/lib/auth/next-path";
 import { cn } from "@/lib/utils";
 import { WorkbenchProjectId } from "../project-context";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
@@ -212,8 +213,15 @@ export function BioAgentShell({
     capturedProjectName ? { id: "captured", name: capturedProjectName } : null,
   );
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
-  /** 已完成的历史任务默认折叠：答完的任务不该继续占据「等待输入」。 */
-  const [doneCollapsed, setDoneCollapsed] = useState(capturedDoneCollapsed ?? true);
+  /**
+   * 已完成区折叠状态：`null` = 用户还没表态（走 `doneCollapsedNow` 的自动判定）。
+   *
+   * 不写成 `useState(true)` + effect 里 `setDoneCollapsed(false)`：在 effect 里同步
+   * setState 会连跳两级渲染（`react-hooks/set-state-in-effect`）。把「默认值」做成
+   * 纯推导，自动展开就只需一次渲染，且用户手动收起后 `null` 变成显式 false/true，
+   * 自动判定再也不覆盖他。
+   */
+  const [doneCollapsed, setDoneCollapsed] = useState<boolean | null>(capturedDoneCollapsed ?? null);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
   /** 侧栏任务分组：空数组＝这个项目还没建过分组，任务全在「等待输入」区。 */
@@ -361,7 +369,11 @@ export function BioAgentShell({
       ]);
       if (request !== latestLoad.current) return;
       if (meRes.status === 401) {
-        router.replace("/login");
+        // 会话过期：当前地址整段（pathname + query + hash）带进 next，重新登录
+        // 后回到原任务页。只 replace("/login") 的话深链在登录后丢失，用户看到
+        // 的是首页 —— 数据没丢，是地址丢了。
+        // signOut（下方）跳纯 /login 是对的：退出就是要离开当前上下文。
+        router.replace(currentLoginHref());
         return;
       }
       if (meRes.ok) {
@@ -623,6 +635,23 @@ export function BioAgentShell({
   const ungroupedAwaiting = awaitingTasks.filter(
     (task) => !task.groupId || !groups.some((group) => group.id === task.groupId),
   );
+
+  /**
+   * 已完成区「实际折叠与否」：用户显式选择优先，否则按现场自动判定。
+   *
+   * 自动判定只覆盖一种场景：**没有任何等待输入的任务、却有历史任务**。这时默认
+   * 折叠会把历史藏成「没有」—— 全新登录后所有任务都是 `done: true`，折叠区只剩
+   * 一根 1px 分隔线和 12px 箭头，用户看到的就是「历史任务全丢了」。
+   *
+   * 为什么不是把默认值直接改成不折叠：`doneCollapsed` 的默认值是**归档语义**的
+   * 一部分（答完的不再占「等待输入」），回放页也依赖 `capturedDoneCollapsed` 的
+   * 值做像素门。自动展开只在「本来就空」的场景生效，一旦用户手动收起，`null` 就
+   * 变成显式布尔值，自动判定不再覆盖他。
+   *
+   * 抓取回放（`capturedTasks`）不参与自动判定：像素门依赖默认折叠。
+   */
+  const autoExpandDone = !capturedTasks && sidebarReady && doneTasks.length > 0 && ungroupedAwaiting.length === 0;
+  const doneCollapsedNow = doneCollapsed ?? !autoExpandDone;
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
@@ -1263,8 +1292,22 @@ export function BioAgentShell({
                       {locale === "en" ? "Loading\u2026" : "\u52a0\u8f7d\u4e2d\u2026"}
                     </p>
                   ) : ungroupedAwaiting.length === 0 ? (
+                    /*
+                     * 空态必须分流，否则 UI 在说谎。
+                     *
+                     * `src/lib/workbench/tasks.ts` 里答完的历史任务必然是
+                     * `done: true`；它们不进「等待输入」，只进下方的已完成区。
+                     * 旧实现只要「等待输入」为空就打印 `sidebar.noTasks`
+                     *（「还没有任务，开始一次分析就会出现在这里。」）—— 而任务
+                     * 全在折叠的分隔线后面。用户看到的就是「历史任务全丢了」。
+                     *
+                     * 所以：有历史任务时说「没有等待你输入的任务，下方有 N 个已完成」；
+                     * 真的一个任务都没有时才保留 noTasks（那条文案仍然正确）。
+                     */
                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                      {t("sidebar.noTasks")}
+                      {doneTasks.length > 0
+                        ? t("sidebar.noAwaitingHistory", { count: doneTasks.length })
+                        : t("sidebar.noTasks")}
                     </p>
                   ) : (
                     ungroupedAwaiting.map((task) => renderTask(task))
@@ -1277,17 +1320,17 @@ export function BioAgentShell({
                       <div className="h-px flex-1 bg-border" />
                       <button
                         type="button"
-                        onClick={() => setDoneCollapsed((v) => !v)}
-                        aria-expanded={!doneCollapsed}
+                        onClick={() => setDoneCollapsed(!doneCollapsedNow)}
+                        aria-expanded={!doneCollapsedNow}
                         aria-controls="sidebar-done-tasks"
                         aria-label={locale === "en" ? "Toggle completed tasks" : "折叠已完成任务"}
                         className="flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
                       >
-                        <ChevronDown className={cn("h-3 w-3 transition-transform", doneCollapsed && "-rotate-90")} />
+                        <ChevronDown className={cn("h-3 w-3 transition-transform", doneCollapsedNow && "-rotate-90")} />
                       </button>
                       <div className="h-px flex-1 bg-border" />
                     </div>
-                    {!doneCollapsed && (
+                    {!doneCollapsedNow && (
                       <div id="sidebar-done-tasks" className="space-y-0.5">
                         {doneTasks.map((task) => renderTask(task))}
                       </div>
