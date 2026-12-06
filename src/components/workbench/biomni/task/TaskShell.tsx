@@ -964,12 +964,35 @@ function ChatSession({
     ]);
 
     let settled = false;
-    /** 同一轮只通知一次：`done` 分支和收尾分支都可能走到。 */
+    /**
+     * 侧栏重载信号：同一轮只发一次，且**绝不允许它的失败把这一轮的收尾拖下水**。
+     *
+     * 为什么 catch 而不是把通知挪到 `loadMessages()` 之后：挪顺序会改变可观测时序
+     * （「侧栏先刷新、正文后到」），属于行为变更，风险大于收益 —— 侧栏本来就该在
+     * 正文回来之前先出现这一行。
+     *
+     * 为什么必须 catch：`notifySessionsChanged()` 实体就是
+     * `window.dispatchEvent(new Event("bioagent:sessions-changed"))`，只要构造器与
+     * `window` 跨 realm（jsdom 测试里 `Event` 来自 Node 全局、`window` 来自 jsdom 就会）
+     * 就会**同步抛出** `TypeError: parameter 1 is not of type 'Event'`。这个 throw 的
+     * 位置很致命：
+     *   - 在 `finish()` 里：它排在 `Promise.all([loadMessages…])` 之前，抛了就既不会
+     *     重拉权威 transcript，也不会执行 `resetSending()` —— `sending` 永久为 true，
+     *     composer 卡在「分析中…」，用户再也发不出下一轮；
+     *   - 在 `onDone` 里：抛了会直接中断 `onDone`，`finish()` 压根不被调用，同样卡死。
+     * 通知侧栏只是「让列表尽快看到新会话」的锦上添花，失败时由下一次 focus / 换页
+     * 兜底；拿它的失败去换一轮对话的收尾，是让次要功能给主要功能陪葬。
+     * 守卫放在这个「只发一次」的包装里而不是某个调用点，是为了同时护住上面两条路径。
+     */
     let sessionsNotified = false;
     const notifySessionsChangedOnce = () => {
       if (sessionsNotified) return;
       sessionsNotified = true;
-      notifySessionsChanged();
+      try {
+        notifySessionsChanged();
+      } catch {
+        /* 通知侧栏失败不能连累权威 transcript 与 resetSending */
+      }
     };
     const finish = (error?: string) => {
       if (settled) return;

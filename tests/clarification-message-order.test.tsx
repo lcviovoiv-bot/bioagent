@@ -255,3 +255,45 @@ it("blocked local storage does not crash the conversation on mount", async (t) =
     if (original) Object.defineProperty(globalThis, "localStorage", original);
   }
 });
+
+/**
+ * 「通知侧栏」是锦上添花，「重拉权威 transcript + 释放 sending」才是这一轮的收尾。
+ * 前者抛异常绝不能把后者带走 —— 真实事故就是本文件的垫片缺 `Event` 时，jsdom 的
+ * `dispatchEvent` 同步抛 `TypeError`，异常落在 `settle()` 已置位之后被流客户端静默
+ * 吞掉，于是 `loadMessages()` 与 `resetSending()` 一起没执行：正文不刷新、composer
+ * 卡在「分析中…」、用户再也发不出下一轮。
+ *
+ * 这条用例把这个异常**显式**注入一次，锁住两条契约：
+ *   1. `sending` 会归位（composer 可再次输入）；
+ *   2. 权威 transcript 仍然重拉（第二个 GET 照样发出，且能把正文换掉）。
+ * 它同时是「别再删掉 `notifySessionsChangedOnce` 里的 try/catch`」的护栏。
+ */
+it("a throwing sidebar notification never strands the turn: sending resets and the transcript reloads", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  const originalDispatch = dom.window.dispatchEvent.bind(dom.window) as typeof dom.window.dispatchEvent;
+  let notifyAttempts = 0;
+  dom.window.dispatchEvent = ((event: Event) => {
+    if (event.type === "bioagent:sessions-changed") {
+      notifyAttempts += 1;
+      throw new TypeError("parameter 1 is not of type 'Event'");
+    }
+    return originalDispatch(event);
+  }) as typeof dom.window.dispatchEvent;
+  t.after(() => { dom.window.dispatchEvent = originalDispatch; });
+
+  await view.send();
+  assert.ok(notifyAttempts >= 1, "sessions-changed 通知确实被调用过（否则这条用例没有测到守卫）");
+  assert.deepEqual(
+    view.requests.map((request) => request.id),
+    ["A", "A"],
+    "通知抛错后仍然要重拉权威 transcript",
+  );
+
+  await view.resolve(1, snapshot("after notify failure", "submitted").body);
+  assert.match(view.container.textContent!, /after notify failure/);
+  assert.doesNotMatch(view.container.textContent!, /对话意外中断|网络异常/, "通知失败不是对话失败，不能给用户报错误");
+  const composer = view.container.querySelector('[data-testid="task-composer-input"]');
+  assert.ok(composer, "composer 仍在");
+  assert.notEqual(composer.getAttribute("aria-disabled"), "true", "sending 已归位，用户可以继续发下一轮");
+});
