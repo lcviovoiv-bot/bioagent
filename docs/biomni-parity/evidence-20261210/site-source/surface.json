@@ -1,0 +1,366 @@
+{
+  "api_paths": [
+    "/v2/admin/apps/config",
+    "/v2/admin/auto-onboarding/config",
+    "/v2/admin/capabilities",
+    "/v2/admin/capabilities/",
+    "/v2/admin/capabilities/import-defaults",
+    "/v2/admin/gpu-machine-limits/config",
+    "/v2/admin/iteration-limits/config",
+    "/v2/admin/model-overrides/config",
+    "/v2/admin/model-routing/override-models",
+    "/v2/admin/team-profiles/config",
+    "/v2/agent/",
+    "/v2/agent/model-profiles",
+    "/v2/agent/projects/",
+    "/v2/agent/sessions/create",
+    "/v2/agent/tinker-checkpoints/validate",
+    "/v2/agent/user/sessions/recent",
+    "/v2/apps/",
+    "/v2/apps/available",
+    "/v2/artifact-shares",
+    "/v2/auth/logout",
+    "/v2/auth/me",
+    "/v2/auth/session",
+    "/v2/auth/workos/authorize",
+    "/v2/auth/workos/invitations",
+    "/v2/auth/workos/invitations/",
+    "/v2/capabilities",
+    "/v2/cloud-storage/",
+    "/v2/cloud-storage/connections",
+    "/v2/cloud-storage/import",
+    "/v2/cloud-storage/import-by-link",
+    "/v2/cloud-storage/imports/active",
+    "/v2/cloud-storage/list-s3-bucket",
+    "/v2/cron-jobs",
+    "/v2/cron-jobs/",
+    "/v2/dictation/languages",
+    "/v2/dictation/sessions",
+    "/v2/files/",
+    "/v2/files/all",
+    "/v2/files/apps/",
+    "/v2/files/bulk-download/stream",
+    "/v2/files/folder-contents",
+    "/v2/files/folders",
+    "/v2/files/folders/download",
+    "/v2/files/folders/move/stream",
+    "/v2/files/folders/rename",
+    "/v2/files/move-to-path",
+    "/v2/files/multipart/abort",
+    "/v2/files/multipart/part-urls",
+    "/v2/files/project-uploads",
+    "/v2/files/results",
+    "/v2/files/results/",
+    "/v2/files/results/bulk-delete",
+    "/v2/files/results/bulk-download",
+    "/v2/files/results/bulk-download/prepare",
+    "/v2/files/results/copy-to-uploads/stream",
+    "/v2/files/sessions/",
+    "/v2/files/tree",
+    "/v2/files/upload/batch",
+    "/v2/files/upload/complete",
+    "/v2/flags",
+    "/v2/integrations/buckets",
+    "/v2/know-how/all-skills",
+    "/v2/know-how/imports/folder",
+    "/v2/know-how/imports/result-folder",
+    "/v2/know-how/skills/",
+    "/v2/mcp/connections/preflight",
+    "/v2/mcp/servers",
+    "/v2/organizations",
+    "/v2/organizations/",
+    "/v2/pipelines/catalog",
+    "/v2/pipelines/saved",
+    "/v2/pipelines/saved/",
+    "/v2/product-analytics/delivery-failures",
+    "/v2/product-analytics/events",
+    "/v2/projects",
+    "/v2/projects/",
+    "/v2/public-platform-notice",
+    "/v2/public/replays/",
+    "/v2/queue/",
+    "/v2/queue/status",
+    "/v2/shared/artifacts/",
+    "/v2/users/",
+    "/v2/users/me",
+    "/v2/users/me/default-org",
+    "/v2/users/me/external-api-keys",
+    "/v2/users/me/preferences",
+    "/v2/users/me/tos",
+    "/v2/users/organizations/"
+  ],
+  "models": [
+    "\"claude-haiku-5-5\"",
+    "\"claude-opus-4-5-20251101\"",
+    "\"claude-opus-4-6\"",
+    "\"claude-opus-4-7\"",
+    "\"claude-opus-4-8\"",
+    "\"claude-opus-5\"",
+    "\"claude-opus-5-5\"",
+    "\"claude-sonnet-4-5-20250929\"",
+    "\"claude-sonnet-4-6\"",
+    "\"claude-sonnet-5\"",
+    "\"claude-sonnet-5-5\"",
+    "\"gemini-3-flash-preview\"",
+    "\"gemini-3-pro-preview\"",
+    "\"gemini-3.1-pro-preview\"",
+    "\"gemini-4-neon-high\"",
+    "\"gemini-4-neon-low\"",
+    "\"gemini-4-neon-medium\"",
+    "\"gemini-4-neon-xhigh\"",
+    "\"gpt-5.2\"",
+    "\"gpt-5.4\"",
+    "\"gpt-5.5\"",
+    "\"gpt-5.6\"",
+    "\"gpt-6-astra\"",
+    "\"gpt-6-astra-high-ultrafast\"",
+    "\"gpt-6-astra-max\"",
+    "\"gpt-6-astra-medium\"",
+    "\"gpt-6-sol\"",
+    "\"gpt-6-sol-max\"",
+    "\"gpt-6.1-sol\"",
+    "\"gpt-6.1-sol-1m\"",
+    "\"gpt-6.1-sol-high\"",
+    "\"gpt-6.1-sol-high-1m\"",
+    "\"gpt-6.1-sol-high-ultrafast\"",
+    "\"gpt-6.2-astra\"",
+    "\"gpt-6.2-astra-medium\"",
+    "\"gpt-6.2-sol\"",
+    "\"gpt-6.2-sol-high\"",
+    "\"gpt-6.2-sol-high-1m\""
+  ],
+  "categories": [
+    {
+      "id": "Genomics",
+      "label": "Genomics"
+    },
+    {
+      "id": "Transcriptomics",
+      "label": "Transcriptomics"
+    },
+    {
+      "id": "Sequencing",
+      "label": "Sequencing"
+    },
+    {
+      "id": "Assembly",
+      "label": "Assembly"
+    },
+    {
+      "id": "Alignment",
+      "label": "Alignment"
+    },
+    {
+      "id": "Annotation",
+      "label": "Annotation"
+    },
+    {
+      "id": "Variant Calling",
+      "label": "Variant Calling"
+    },
+    {
+      "id": "Variant Analysis",
+      "label": "Variant Analysis"
+    },
+    {
+      "id": "Search",
+      "label": "Search"
+    },
+    {
+      "id": "Molecular Biology",
+      "label": "Molecular Biology"
+    },
+    {
+      "id": "Sequence Analysis",
+      "label": "Sequence Analysis"
+    },
+    {
+      "id": "Primer Design",
+      "label": "Primer Design"
+    },
+    {
+      "id": "Golden Gate Assembly",
+      "label": "Golden Gate"
+    },
+    {
+      "id": "Gibson Assembly",
+      "label": "Gibson Assembly"
+    },
+    {
+      "id": "Gateway Cloning",
+      "label": "Gateway Cloning"
+    },
+    {
+      "id": "Lab Protocols",
+      "label": "Lab Protocols"
+    },
+    {
+      "id": "Single Cell",
+      "label": "Single Cell"
+    },
+    {
+      "id": "Image Analysis",
+      "label": "Image Analysis"
+    },
+    {
+      "id": "Flow Cytometry",
+      "label": "Flow Cytometry"
+    },
+    {
+      "id": "Structures",
+      "label": "Structures"
+    },
+    {
+      "id": "Structure Prediction",
+      "label": "Structure Prediction"
+    },
+    {
+      "id": "Structure Biology",
+      "label": "Structure Biology"
+    },
+    {
+      "id": "Protein Structure",
+      "label": "Protein Structure"
+    },
+    {
+      "id": "Protein Design",
+      "label": "Protein Design"
+    },
+    {
+      "id": "Proteomics",
+      "label": "Proteomics"
+    },
+    {
+      "id": "Chemistry",
+      "label": "Chemistry"
+    },
+    {
+      "id": "Drugs",
+      "label": "Drugs"
+    },
+    {
+      "id": "Drug Discovery",
+      "label": "Drug Discovery"
+    },
+    {
+      "id": "Docking",
+      "label": "Docking"
+    },
+    {
+      "id": "Metabolic",
+      "label": "Metabolic"
+    },
+    {
+      "id": "Metabolomics",
+      "label": "Metabolomics"
+    },
+    {
+      "id": "Disease",
+      "label": "Disease"
+    },
+    {
+      "id": "Cancer",
+      "label": "Cancer"
+    },
+    {
+      "id": "Cancer Research",
+      "label": "Cancer Research"
+    },
+    {
+      "id": "Immunology",
+      "label": "Immunology"
+    },
+    {
+      "id": "Epigenomics",
+      "label": "Epigenomics"
+    },
+    {
+      "id": "Regulatory",
+      "label": "Regulatory"
+    },
+    {
+      "id": "Pathways",
+      "label": "Pathways"
+    },
+    {
+      "id": "Interactions",
+      "label": "Interactions"
+    },
+    {
+      "id": "Networks",
+      "label": "Networks"
+    },
+    {
+      "id": "Metagenomics",
+      "label": "Metagenomics"
+    },
+    {
+      "id": "Phylogenetics",
+      "label": "Phylogenetics"
+    },
+    {
+      "id": "CRISPR",
+      "label": "CRISPR"
+    },
+    {
+      "id": "Mass Spec",
+      "label": "Mass Spec"
+    },
+    {
+      "id": "Literature",
+      "label": "Literature"
+    },
+    {
+      "id": "Data Science",
+      "label": "Data Science"
+    },
+    {
+      "id": "Data Formats",
+      "label": "Data Formats"
+    },
+    {
+      "id": "Database Integrations",
+      "label": "Database Integrations"
+    },
+    {
+      "id": "Machine Learning",
+      "label": "Machine Learning"
+    },
+    {
+      "id": "Visualization",
+      "label": "Visualization"
+    },
+    {
+      "id": "Utilities",
+      "label": "Utilities"
+    },
+    {
+      "id": "Other",
+      "label": "Other"
+    },
+    {
+      "id": "General",
+      "label": "General"
+    },
+    {
+      "id": "hpc",
+      "label": "HPC"
+    },
+    {
+      "id": "biomni_package",
+      "label": "Biomni"
+    }
+  ],
+  "_provenance": {
+    "api_paths": {
+      "bundle_derived": 88,
+      "removed": [
+        {
+          "path": "/v2/redoc",
+          "reason": "GTEx external link (gtexportal.org/api/v2/redoc), regex false positive; 07-site-source-deepdive.md already recorded the correction but surface.json was not updated"
+        }
+      ],
+      "recomputed_by": "scripts/recompute_surface.py"
+    }
+  }
+}

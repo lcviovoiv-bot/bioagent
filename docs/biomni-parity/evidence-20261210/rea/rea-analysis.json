@@ -1,0 +1,153 @@
+{
+  "_note": "Record of what REA 7.1.0 actually returned for this artifact, including where it returned nothing. Written so a later round can tell a tool limitation apart from an absence in the artifact.",
+  "tool": {
+    "package": "rea-agents",
+    "version": "7.1.0",
+    "tool_count": 285,
+    "transport": "stdio MCP"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "operation": "analyze_javascript_application",
+      "input_path": "work/biomni-app",
+      "source_selection": [
+        "_next__static__chunks__4028-31480e55dc614bb1.js",
+        "_next__static__chunks__677-dd8176e42c013349.js",
+        "_next__static__chunks__7008-c41424caf2d7dac6.js",
+        "_next__static__chunks__855-c48806be5ee22e40.js",
+        "_next__static__chunks__8917-*.js"
+      ],
+      "semantic_analysis": "complete",
+      "result": {
+        "findings": 443,
+        "modules": 71,
+        "visited_ast_nodes": 64220,
+        "parse_failures": 0
+      },
+      "outcome": "stopped at max_semantic_nodes_per_file=20000"
+    },
+    {
+      "run": 2,
+      "operation": "analyze_javascript_application",
+      "input_path": "work/biomni-app",
+      "source_selection": [
+        "_next__static__chunks__1406-4375d0d085b0fe30.js",
+        "_next__static__chunks__main-app-bb5386a822a1a9bd.js"
+      ],
+      "semantic_analysis": "complete",
+      "parameters": {
+        "max_semantic_nodes": 600000,
+        "max_semantic_nodes_per_file": 300000,
+        "max_semantic_unknowns": 300000
+      },
+      "evidence_id": "ev_753fd8a37b193b6b6de04660783cea4cd0d972b60518db22a791dd4cd51336c6",
+      "artifact_sha256": "ae98e21aab77315caf1552de4a68fbea050cc790c7001795e492a2971aac7b34",
+      "result": {
+        "relevant_files": 57,
+        "text_bytes_read": 365166,
+        "parsed_javascript_files": 2,
+        "visited_ast_nodes": 109277,
+        "findings": 822,
+        "modules": 233,
+        "parse_failures": 0
+      },
+      "coverage": {
+        "syntax_complete": 2,
+        "syntax_not_examined": 55,
+        "application_status": "partial",
+        "semantic_status": "partial",
+        "semantic_truncated": true
+      },
+      "semantic_families": {
+        "data-flow": {"relations": 1616, "unknowns": 1303},
+        "call-flow": {"relations": 172, "unknowns": 186},
+        "object-flow": {"relations": 223, "unknowns": 349},
+        "closure": {"relations": 133, "unknowns": 56},
+        "promise-ownership": {"relations": 29, "unknowns": 57},
+        "boundary": {"relations": 3, "unknowns": 56}
+      },
+      "limits_hit": [
+        {
+          "name": "javascript_semantic_alias_selections",
+          "effective_value": 512,
+          "note": "default; raising it was the documented remediation and was not retried after the run-3 regression"
+        }
+      ],
+      "limitation": "_next__static__chunks__1406-4375d0d085b0fe30.js: Semantic graph exceeds the parent's remaining result budget; static and module facts were retained"
+    }
+  ],
+  "what_rea_returned_that_was_useful": [
+    {
+      "item": "per-file content identity",
+      "detail": "Each fact carries artifact_sha256 for its own source file. For 1406 the value is 4b79989eeba225e5edc44ee0c192283aa1f7e0392796bd204f24b714d443d5be, which equals the live HTTP sha256 of that chunk. REA's per-file identity and an independent curl+sha256 agree.",
+      "verdict": "independent cross-check, useful"
+    },
+    {
+      "item": "precise source ranges for every fact",
+      "detail": "Facts carry {line, column} start/end within the named chunk, so a claim can be re-read at that offset without re-running analysis.",
+      "verdict": "useful"
+    },
+    {
+      "item": "explicit negative coverage",
+      "detail": "coverage.syntax.not-examined = 55 and application.status = partial are stated in the payload rather than silently omitted, so 'not found' cannot be mistaken for 'absent'.",
+      "verdict": "useful; this is the property that makes the empty results below interpretable"
+    }
+  ],
+  "what_rea_returned_empty_or_wrong": [
+    {
+      "view": "javascript-routes / collection=routes",
+      "returned": 0,
+      "truth": 53,
+      "why": "The route table is a JSON string assigned to globalThis._sentryRouteManifest and mirrored into the self.__next_f.push RSC payload. It is data inside a string literal, not an object literal with route semantics. REA states in its own limitations that it 'did not invoke push handlers or bundle bootstrap code'.",
+      "verdict": "tool boundary, not artifact absence"
+    },
+    {
+      "view": "javascript-facts / kinds=[endpoint]",
+      "returned": 9,
+      "true_positives": 0,
+      "truth": 88,
+      "returned_items": [
+        "candidate: baggage",
+        "candidate: sentry-trace",
+        "candidate: traceparent",
+        "candidate: next-router-prefetch",
+        "candidate: sentry.sample_rand",
+        "candidate: sentry.sample_rate",
+        "candidate: sentry.dsc",
+        "literal/partial: e.canonicalUrl",
+        "literal/partial: one unresolved expression at 1406:4:2133-2207"
+      ],
+      "why": "The 88 real /v2 paths are built as template literals and concatenations passed to a project-local fetch wrapper, not as string arguments to a global fetch/WebSocket/node:http call. REA's request extractor covers 'fetch, WebSocket, node:http/node:https construction' and therefore does not attribute them.",
+      "verdict": "extractor scope mismatch; the 9 hits are Sentry/Next tracing header names, not endpoints"
+    },
+    {
+      "view": "javascript-fact-groups / group_by=[kind]",
+      "returned": "one row, properties={}, observation_count=467",
+      "why": "The grouping property is not applied to these facts, so the result is a single undifferentiated bucket. Grouping had to be done client-side.",
+      "verdict": "not usable as delivered"
+    }
+  ],
+  "budget_behaviour_observed": {
+    "independent_knobs": [
+      "max_semantic_nodes",
+      "max_semantic_nodes_per_file",
+      "max_semantic_unknowns",
+      "max_heap_mb",
+      "analysis_timeout_ms",
+      "semantic_precision.alias_selections"
+    ],
+    "regression_observed_in_prior_round": {
+      "change": "analysis_timeout_ms 30000 -> 240000 and alias_selections 512 -> 4096",
+      "effect": "visited_ast_nodes 173634 -> 30145 (-82.6%), endpoint_candidates 8 -> 0",
+      "cause": "loader hit javascript.member_mutation_alias_states=524288 hard cap (resource_constraint, refused_phase=member-mutations) and the main bundle hit the 240 s timeout",
+      "conclusion": "raising time and alias budgets made the result shallower, not deeper"
+    },
+    "parent_result_budget": {
+      "available_bytes": 838025074,
+      "total_bytes": 915411980,
+      "note": "the 1406 semantic graph was refused for exceeding the parent's remaining result budget, even with max_semantic_nodes=600000"
+    }
+  },
+  "conclusion": "REA is a good identity and coverage recorder on this artifact and a poor route/endpoint extractor on it. Its empty answers are correctly labelled as boundaries, but they are empty: the 53 routes and 88 API paths in this round come from direct extraction of the manifest string and the string literals, verified by scripts/recompute_surface.py, not from REA."
+}

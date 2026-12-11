@@ -1,9 +1,46 @@
 /** Chat transport errors never contain provider bodies, prompts or credentials. */
 export class AgentModelHttpError extends Error {
-  constructor(readonly code: string, readonly toolsUnsupported = false) {
+  /**
+   * `status` / `bodyText` 只为**降级归因**存在（`src/lib/models/fallback.ts`）：
+   * 429 与 400 都落到 `agent_model_request_rejected`，不带上游状态码就无法区分
+   * "模型繁忙"和"上下文超限"。`bodyText` 已截断且只取 message 类字段，不落库、
+   * 不进日志，只在本次调用的内存里用于关键词匹配。
+   */
+  constructor(
+    readonly code: string,
+    readonly toolsUnsupported = false,
+    readonly status: number | null = null,
+    readonly bodyText: string | null = null,
+  ) {
     super(code);
     this.name = "AgentModelHttpError";
   }
+}
+
+/** 错误体截断上限：够关键词匹配，又不会把整页 HTML 拽进内存。 */
+const MAX_ERROR_BODY_CHARS = 800;
+
+/**
+ * 从上游错误体里取"能用来归因"的文本。
+ *
+ * 只取 message / type / code / param / detail 这几个字段，不 stringify 整个对象 ——
+ * 上游偶尔会在错误体里回显请求头，整段带出去等于把凭据写进错误链。
+ */
+function errorBodyText(value: unknown): string {
+  if (!object(value)) return "";
+  const parts: string[] = [];
+  const error = object(value.error) ? value.error : null;
+  if (error) {
+    for (const key of ["message", "type", "code", "param"]) {
+      const field = error[key];
+      if (typeof field === "string" && field) parts.push(field);
+    }
+  }
+  for (const key of ["message", "detail"]) {
+    const field = value[key];
+    if (typeof field === "string" && field) parts.push(field);
+  }
+  return parts.join(" ").slice(0, MAX_ERROR_BODY_CHARS);
 }
 
 export type ModelToolCall = { id: string; type?: string; function: { name: string; arguments?: string } };
@@ -72,7 +109,12 @@ export async function postAgentModel(
     throw new AgentModelHttpError("agent_model_response_invalid");
   }
   if (!response.ok) {
-    throw new AgentModelHttpError("agent_model_request_rejected", unsupportedTools(response.status, value));
+    throw new AgentModelHttpError(
+      "agent_model_request_rejected",
+      unsupportedTools(response.status, value),
+      response.status,
+      errorBodyText(value),
+    );
   }
   if (!object(value) || !Array.isArray(value.choices) || !value.choices.length ||
       !object(value.choices[0]) || !object(value.choices[0].message)) {

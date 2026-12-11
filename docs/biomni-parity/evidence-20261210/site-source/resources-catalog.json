@@ -1,0 +1,626 @@
+[
+ {
+  "name": "PDB",
+  "category": "Structures",
+  "url": "https://www.rcsb.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.rcsb.org/docs/programmatic-access/web-apis-overview"
+ },
+ {
+  "name": "AlphaFold DB",
+  "category": "Structures",
+  "url": "https://alphafold.ebi.ac.uk/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://alphafold.ebi.ac.uk/api-docs"
+ },
+ {
+  "name": "UniProt",
+  "category": "Structures",
+  "url": "https://www.uniprot.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.uniprot.org/api-documentation/uniprotkb"
+ },
+ {
+  "name": "InterPro",
+  "category": "Structures",
+  "url": "https://www.ebi.ac.uk/interpro/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://github.com/ProteinsWebTeam/interpro7-api/tree/master/docs"
+ },
+ {
+  "name": "Ensembl",
+  "category": "Genomics",
+  "url": "https://ensembl.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://rest.ensembl.org/"
+ },
+ {
+  "name": "PubMed",
+  "category": "Literature",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "NCBI Gene",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/gene/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "NCBI Protein",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/protein/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "NCBI Taxonomy",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/taxonomy/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "GEO",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/geo/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "dbSNP",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/snp/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "ClinVar",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/clinvar/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "SRA",
+  "category": "Genomics",
+  "url": "https://www.ncbi.nlm.nih.gov/sra/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "gnomAD",
+  "category": "Genomics",
+  "url": "https://gnomad.broadinstitute.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://gnomad.broadinstitute.org/api"
+ },
+ {
+  "name": "UCSC Genome Browser",
+  "category": "Genomics",
+  "url": "https://genome.ucsc.edu/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://genome.ucsc.edu/goldenpath/help/api.html"
+ },
+ {
+  "name": "GTEx",
+  "category": "Genomics",
+  "url": "https://gtexportal.org/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "GTEx/",
+  "api": "https://gtexportal.org/api/v2/redoc"
+ },
+ {
+  "name": "GeneBass",
+  "category": "Genomics",
+  "url": "https://genebass.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "genebass/",
+  "api": null
+ },
+ {
+  "name": "Reactome",
+  "category": "Pathways",
+  "url": "https://reactome.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://reactome.org/AnalysisService/"
+ },
+ {
+  "name": "Gene Ontology",
+  "category": "Pathways",
+  "url": "http://geneontology.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "gene_ontology/",
+  "api": null
+ },
+ {
+  "name": "MSigDB",
+  "category": "Pathways",
+  "url": "https://www.gsea-msigdb.org/gsea/msigdb/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "msigdb/",
+  "api": null
+ },
+ {
+  "name": "TCGA",
+  "category": "Cancer",
+  "url": "https://www.cancer.gov/tcga",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": null
+ },
+ {
+  "name": "cBioPortal",
+  "category": "Cancer",
+  "url": "https://www.cbioportal.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.cbioportal.org/api/swagger-ui/index.html"
+ },
+ {
+  "name": "DepMap",
+  "category": "Cancer",
+  "url": "https://depmap.org/portal/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "depmap/",
+  "api": "https://depmap.org/portal/api/"
+ },
+ {
+  "name": "ChEMBL",
+  "category": "Drugs",
+  "url": "https://www.ebi.ac.uk/chembl/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ebi.ac.uk/chembl/api/data/docs"
+ },
+ {
+  "name": "PubChem",
+  "category": "Drugs",
+  "url": "https://pubchem.ncbi.nlm.nih.gov/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25499/"
+ },
+ {
+  "name": "Broad Repurposing Hub",
+  "category": "Drugs",
+  "url": "https://www.broadinstitute.org/drug-repurposing-hub",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "broad_drug_repurposing_hub/",
+  "api": null
+ },
+ {
+  "name": "OpenFDA",
+  "category": "Drugs",
+  "url": "https://open.fda.gov/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://open.fda.gov/apis/"
+ },
+ {
+  "name": "ClinicalTrials.gov",
+  "category": "Drugs",
+  "url": "https://clinicaltrials.gov/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://clinicaltrials.gov/data-api/api"
+ },
+ {
+  "name": "DailyMed",
+  "category": "Drugs",
+  "url": "https://dailymed.nlm.nih.gov/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://dailymed.nlm.nih.gov/dailymed/app-support-web-services.cfm"
+ },
+ {
+  "name": "CZI Cell Census",
+  "category": "Single Cell",
+  "url": "https://cellxgene.cziscience.com/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://chanzuckerberg.github.io/cellxgene-census/python-api.html"
+ },
+ {
+  "name": "Human Cell Atlas",
+  "category": "Single Cell",
+  "url": "https://www.humancellatlas.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://service.azul.data.humancellatlas.org/swagger/index.html"
+ },
+ {
+  "name": "CellMarker 2.0",
+  "category": "Single Cell",
+  "url": "http://www.bio-bigdata.center/CellMarker/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "cellmarker2/",
+  "api": null
+ },
+ {
+  "name": "DISGENET",
+  "category": "Disease",
+  "url": "https://disgenet.com/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "disgenet/",
+  "api": "https://disgenet.com/plans"
+ },
+ {
+  "name": "GWAS Catalog",
+  "category": "Disease",
+  "url": "https://www.ebi.ac.uk/gwas/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "gwas_catalog/",
+  "api": "https://www.ebi.ac.uk/gwas/rest/docs/api"
+ },
+ {
+  "name": "OpenTargets",
+  "category": "Disease",
+  "url": "https://www.opentargets.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://platform-docs.opentargets.org/data-access/graphql-api"
+ },
+ {
+  "name": "Monarch",
+  "category": "Disease",
+  "url": "https://monarchinitiative.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://api.monarchinitiative.org/v3/docs"
+ },
+ {
+  "name": "HPO",
+  "category": "Disease",
+  "url": "https://hpo.jax.org/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "human_phenotype_ontology/",
+  "api": "https://hpo.jax.org/data/api"
+ },
+ {
+  "name": "ClinPGx",
+  "category": "Disease",
+  "url": "https://www.clinpgx.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "clinpgx/",
+  "api": null
+ },
+ {
+  "name": "STRING",
+  "category": "Interactions",
+  "url": "https://string-db.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://string-db.org/help/api/"
+ },
+ {
+  "name": "BioGRID",
+  "category": "Interactions",
+  "url": "https://thebiogrid.org/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "biogrid/",
+  "api": "https://wiki.thebiogrid.org/doku.php/biogridrest#biogrid_rest_service"
+ },
+ {
+  "name": "Human Protein Atlas",
+  "category": "Interactions",
+  "url": "https://www.proteinatlas.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "human_protein_atlas/",
+  "api": null
+ },
+ {
+  "name": "PrimeKG",
+  "category": "Interactions",
+  "url": "https://github.com/mims-harvard/PrimeKG",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "primekg/",
+  "api": null
+ },
+ {
+  "name": "ENCODE SCREEN",
+  "category": "Regulatory",
+  "url": "https://screen.encodeproject.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "encode_screen_ccre/",
+  "api": null
+ },
+ {
+  "name": "JASPAR",
+  "category": "Regulatory",
+  "url": "https://jaspar.genereg.net/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://jaspar.elixir.no/api/v1/docs/"
+ },
+ {
+  "name": "ENCODE",
+  "category": "Regulatory",
+  "url": "https://www.encodeproject.org/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.encodeproject.org/help/rest-api/"
+ },
+ {
+  "name": "McPAS-TCR",
+  "category": "Immunology",
+  "url": "http://friedmanlab.weizmann.ac.il/McPAS-TCR/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "McPAS-TCR/",
+  "api": null
+ },
+ {
+  "name": "Addgene",
+  "category": "Molecular Biology",
+  "url": "https://www.addgene.org/",
+  "sources": [
+   "biomni_package",
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://docs.developers.addgene.org/"
+ },
+ {
+  "name": "LINCS L1000",
+  "category": "Molecular Biology",
+  "url": "https://maayanlab.cloud/sigcom-lincs/",
+  "sources": [
+   "datalake",
+   "api",
+   "websearch"
+  ],
+  "datalake": "LINCS1000/",
+  "api": "https://maayanlab.cloud/sigcom-lincs/#/API"
+ },
+ {
+  "name": "PRIDE",
+  "category": "Proteomics",
+  "url": "https://www.ebi.ac.uk/pride/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ebi.ac.uk/pride/markdownpage/prideapi"
+ },
+ {
+  "name": "MouseMine",
+  "category": "Model Organisms",
+  "url": "http://www.mousemine.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "mousemine/",
+  "api": null
+ },
+ {
+  "name": "TxGNN",
+  "category": "ML Predictions",
+  "url": "https://github.com/mims-harvard/TxGNN",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "txgnn/",
+  "api": null
+ },
+ {
+  "name": "P-HIPSTer",
+  "category": "ML Predictions",
+  "url": "http://phipster.org/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "p-hipster/",
+  "api": null
+ },
+ {
+  "name": "RummaGEO",
+  "category": "Other",
+  "url": "https://rummageo.com/",
+  "sources": [
+   "datalake",
+   "websearch"
+  ],
+  "datalake": "rummageo/",
+  "api": null
+ },
+ {
+  "name": "QuickGO",
+  "category": "Other",
+  "url": "https://www.ebi.ac.uk/QuickGO/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ebi.ac.uk/QuickGO/api/index.html#/"
+ },
+ {
+  "name": "UniChem",
+  "category": "Other",
+  "url": "https://www.ebi.ac.uk/unichem/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://chembl.gitbook.io/unichem/api/sources"
+ },
+ {
+  "name": "EMDB",
+  "category": "Other",
+  "url": "https://www.ebi.ac.uk/emdb/",
+  "sources": [
+   "api",
+   "websearch"
+  ],
+  "datalake": null,
+  "api": "https://www.ebi.ac.uk/emdb/api/"
+ }
+]

@@ -1,0 +1,33 @@
+{
+ "dynamic": [
+  "/admin/reports/:id",
+  "/f/:shareId",
+  "/pipelines/:savedPipelineId",
+  "/projects/:projectId",
+  "/projects/:projectId/tasks",
+  "/projects/:projectId/tasks/:taskId",
+  "/shared-drives/:bucket",
+  "/skills/:skillId",
+  "/replay/:shareToken"
+ ],
+ "flags": [
+  "is_file_upload_ui_disabled",
+  "is_public_api_org_enabled",
+  "agent-swarm",
+  "is_a3_agent_enabled",
+  "composer-suggestion",
+  "enable-general-subagents",
+  "enable-html-decks",
+  "product-nps",
+  "preview-tabs-v2",
+  "prepaid-credits",
+  "credit-queue-removal",
+  "cross-task-references",
+  "dictation",
+  "multiplayer-chat",
+  "team-creation-revamp",
+  "scheduled-tasks",
+  "read_aloud",
+  "session-search"
+ ]
+}

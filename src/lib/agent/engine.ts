@@ -48,6 +48,7 @@ import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
 import { modelFailureLog } from "@/lib/agent/model-diagnostics";
 import { resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier";
+import { decideFallback, fallbackCandidates, type SwitchNotice } from "@/lib/models/fallback";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
@@ -563,6 +564,14 @@ export async function runZhisheng(input: {
    * 某张图其实没被看到。
    */
   let visionSkips: SkippedAttachmentImage[] = [];
+  /**
+   * 本轮发生过模型降级时非空（`src/lib/models/fallback.ts`）。声明在 try 之外，
+   * 因为提示语要在回复拼装完之后才追加，那时已经出了 try 作用域。
+   *
+   * 用对象持有而不是裸 `let`：赋值发生在内层闭包里，TypeScript 的控制流分析
+   * 在外层看不到，会把裸变量窄化成 `null` 继而推出 `never`。
+   */
+  const modelSwitch: { notice: SwitchNotice | null } = { notice: null };
   const thinkingSteps: DialogueThinking[] = [];
   const a1Events: A1Event[] = [];
   /**
@@ -605,9 +614,12 @@ export async function runZhisheng(input: {
       // with no deployment override is byte-identical to pre-tier behaviour.
       const baseModelConfig = resolveLlmConfig();
       const tierModel = resolveTierModel(input.modelTier);
-      const modelConfig =
+      // `let` 而非 `const`：降级会把本任务余下部分换到另一个模型（见
+      // `runDialogueWithFallback`），而 `modelSnapshot` 必须跟着变，否则落库的
+      // 快照会写着一个实际没在跑的模型名。
+      let modelConfig =
         tierModel.source === "env" ? { ...baseModelConfig, model: tierModel.model } : baseModelConfig;
-      const modelSnapshot = dialogueModelSnapshot(modelConfig);
+      let modelSnapshot = dialogueModelSnapshot(modelConfig);
       const userPayload = userMessage.payload ? JSON.parse(userMessage.payload) : {};
       const contextCompaction = resolveContextCompactionConfig();
       const contextCompactionPolicy = describeContextCompactionPolicy(contextCompaction);
@@ -695,6 +707,48 @@ export async function runZhisheng(input: {
             swarmEnabled: input.billingRequest ? swarmEnabledForRequest(input.billingRequest) : false,
           }),
         });
+      };
+      /**
+       * 对话调用 + 一次降级重试。
+       *
+       * 只有 `decideFallback()` 能把失败归进四类（容量 / 上下文 / 安全拒答 /
+       * 返回不可用）时才换模型重试一次；归不进去就原样抛出，保持原有失败路径。
+       * 换掉的模型负责**本任务余下部分**（`scope: "session"`），与 biomni 的
+       * `modelSwitch` 口径一致；`modelConfig` 与 `modelSnapshot` 一起更新，避免
+       * 快照与实际调用不一致。
+       *
+       * `disable_fallbacks` 打开时不降级 —— 该开关的语义是 fail-closed，降级
+       * 本身就是它要禁止的行为，所以不在这里做任何"例外"。
+       */
+      const runDialogueWithFallback = async (): Promise<ScientificTurn> => {
+        try {
+          return await runDialogue();
+        } catch (error) {
+          if (input.signal?.aborted) throw error;
+          if (error instanceof FallbackDisabledError) throw error;
+          const httpError = error instanceof AgentModelHttpError ? error : null;
+          const decision = decideFallback({
+            signal: {
+              code: httpError?.code ?? null,
+              status: httpError?.status ?? null,
+              body: httpError?.bodyText ?? null,
+            },
+            current: modelConfig.model,
+            candidates: fallbackCandidates(),
+            scope: "session",
+            fallbacksDisabled: input.disableFallbacks === true,
+          });
+          if (!decision.ok) throw error;
+          modelConfig = { ...modelConfig, model: decision.model };
+          modelSnapshot = dialogueModelSnapshot(modelConfig);
+          modelSwitch.notice = decision.notice;
+          console.warn("a1_model_switched", {
+            reason: decision.notice.reason,
+            from: decision.notice.from,
+            to: decision.notice.to,
+          });
+          return await runDialogue();
+        }
       };
       let scientific: ScientificTurn | undefined;
       // Upstream biomni has no clarify → propose → approve sequence: an analysis
@@ -900,8 +954,9 @@ export async function runZhisheng(input: {
         };
       } else if (!scientific) {
         // Preserve clarify-first result when present; otherwise fall back to
-        // dialogue (with image-upload vision parity from #633).
-        scientific = await runDialogue();
+        // dialogue (with image-upload vision parity from #633). 走带降级的版本：
+        // 模型繁忙/上下文超限/拒答/返回不可用四类可换模重试一次。
+        scientific = await runDialogueWithFallback();
       }
       if (!scientific) throw new Error("scientific_turn_missing");
       reply = scientific.reply;
@@ -1229,6 +1284,11 @@ export async function runZhisheng(input: {
     const notice = formatVisionSkipNotice(visionSkips);
     if (notice) reply = `${reply}\n\n${notice}`;
   }
+  // 降级提示：跟"图片没进去"同一个做法 —— 由平台拼进正文，不指望模型转述。
+  // 结构化字段另存一份，前端可以渲染成卡片而不是一段正文。
+  if (modelSwitch.notice && reply.trim()) {
+    reply = `${reply}\n\n${modelSwitch.notice.zh}`;
+  }
 
   const assistantPayload = JSON.stringify({
         cards,
@@ -1236,6 +1296,18 @@ export async function runZhisheng(input: {
         traceEvents,
         mode,
         dialogueTopic: decision.topic,
+        // 本轮发生过模型降级时带上归因，前端据此提示"为什么换了模型"。
+        ...(modelSwitch.notice
+          ? {
+              modelSwitch: {
+                reason: modelSwitch.notice.reason,
+                from: modelSwitch.notice.from,
+                to: modelSwitch.notice.to,
+                scope: modelSwitch.notice.scope,
+                code: modelSwitch.notice.code,
+              },
+            }
+          : {}),
         // Visible reasoning is display-only: `loadConversationHistory` reads
         // role/content, so it never becomes model context on the next turn.
         ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),

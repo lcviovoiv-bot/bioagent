@@ -1,0 +1,523 @@
+{
+ "base": "https://biomni.phylo.bio",
+ "fetched_at": "2026-12-10T06:19:55Z",
+ "routes": {
+  "/": {
+   "http": 200,
+   "bytes": 131039,
+   "last_modified": ""
+  },
+  "/new": {
+   "http": 200,
+   "bytes": 134202,
+   "last_modified": ""
+  },
+  "/login": {
+   "http": 200,
+   "bytes": 111188,
+   "last_modified": ""
+  },
+  "/signup": {
+   "http": 404,
+   "bytes": 109317,
+   "last_modified": ""
+  }
+ },
+ "assets": [
+  {
+   "url": "/_next/static/chunks/1023-95818381bb1ad642.js",
+   "http": 200,
+   "bytes": 195407,
+   "sha256": "60b21df9f1eba39411f2727a3e39e3b2707ab4add0616d12075993701c87ac10",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/1362-d604b3bba416f699.js",
+   "http": 200,
+   "bytes": 22769,
+   "sha256": "8c2c0b73adbb6b5782963a5c8b0e451efdf39f0584221632c1a3b9a17c8b1809",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/1406-4375d0d085b0fe30.js",
+   "http": 200,
+   "bytes": 349507,
+   "sha256": "4b79989eeba225e5edc44ee0c192283aa1f7e0392796bd204f24b714d443d5be",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/1517-deacf7f0469c618f.js",
+   "http": 200,
+   "bytes": 27258,
+   "sha256": "95a12ae5a3128b570c20c54caa588eb839e230618480abd6937a7153bd92f407",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/1721-8661da1c08352c4a.js",
+   "http": 200,
+   "bytes": 19936,
+   "sha256": "ecc18c44b3e4d1d5cf9c3f0cadb7b95cbdb4b721d43cea450672cb76e7e0de1e",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/1786-fc1539a15380e646.js",
+   "http": 200,
+   "bytes": 51834,
+   "sha256": "3fd39b6bb81522f0cf64e1ab0ea005989a348ef7a562c3ccea5c2be5494c64b3",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/17d54482-87a771ea9a9965de.js",
+   "http": 200,
+   "bytes": 173409,
+   "sha256": "6e50f64ac6b2a0fa1488d349ef807785196b35cc639393151a3b65525d1876cd",
+   "last_modified": "Wed, 11 Nov 2026 21:36:50 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/1860-527b28c1a8adcf9d.js",
+   "http": 200,
+   "bytes": 627098,
+   "sha256": "4e839d14ef504469106683f42c42045f8a5e7171c5f1523641cb2107d425b48f",
+   "last_modified": "Wed, 25 Nov 2026 23:52:52 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/2538-88737f7db3e78aaf.js",
+   "http": 200,
+   "bytes": 45636,
+   "sha256": "24aa775c40ae631215a136ec9b9c0593223a8cc04ace9b3e0fb8869a1d7f1055",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/2735-4b953540bbeaca28.js",
+   "http": 200,
+   "bytes": 58232,
+   "sha256": "b58872f2b202cc5750cfb691957a4b92084c8312443252edf2b7ac092aa96a5e",
+   "last_modified": "Wed, 02 Dec 2026 01:13:52 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/282-97bbc8901059e073.js",
+   "http": 200,
+   "bytes": 18606,
+   "sha256": "c8ad6f4fb662f50145e488ae6b51bd2df796777c92ac92ed1a0599006e6d583e",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/3049-108544d46be16d2c.js",
+   "http": 200,
+   "bytes": 23878,
+   "sha256": "c5f1a80ae924c4f6a914beb4c97fe70cc3e1624befb53bedf1fe8607132b32f6",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/3090-3c131c249e5bdc98.js",
+   "http": 200,
+   "bytes": 28907,
+   "sha256": "423fff3e30b98f7f740fde0f4edbad8bbeca28c36b559fe168f9cbb887af231f",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/3264-51b6d6e8e67d7b92.js",
+   "http": 200,
+   "bytes": 124278,
+   "sha256": "f2f8d2210a68ebda446ecf44d64a8d146cbf1dfe9fde673ff9d88a504981ab6a",
+   "last_modified": "Tue, 01 Dec 2026 03:54:00 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/3516-1eabc1bfb640b214.js",
+   "http": 200,
+   "bytes": 54431,
+   "sha256": "4db318cd74205a5e6fb529a500b39d0bc717438c3665e147eda01acdc28a7908",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/3580-220bf52ffaf193d0.js",
+   "http": 200,
+   "bytes": 46417,
+   "sha256": "75606904339eb13278b91acc93bc5aaf37f9bc00b77413c16f4ba74411c45f9f",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/3713-3f161c14e9720658.js",
+   "http": 200,
+   "bytes": 78777,
+   "sha256": "e71fdb11760a8968f1f979204ef6a515f5266fe0b36eb747a054e9694819276b",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/4246-76251eb0734c76ce.js",
+   "http": 200,
+   "bytes": 26938,
+   "sha256": "d9b8811a25bcbe1ed0f029af75facff8183d40089afb03aa69771e830efc7339",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/4343-67a0d0557f33e893.js",
+   "http": 200,
+   "bytes": 12036,
+   "sha256": "9101614ae7eff8211a254a5c28e54f7e02670913a3059474b6c686f8d53b8b17",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/4715-354a0a6c734ff33c.js",
+   "http": 200,
+   "bytes": 45950,
+   "sha256": "19c04adffea175043c5d114bdd7c828a85e932efb3829f74a31bc3011b112333",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/4782-414a48f4997b64f4.js",
+   "http": 200,
+   "bytes": 42000,
+   "sha256": "f7b2dadabd27ac78d1261466d511d6b25d26a269ddfd7a93b49e502b26c1c6ce",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/487-d8ad21c8ec09756c.js",
+   "http": 200,
+   "bytes": 18840,
+   "sha256": "455f4af847f6779e53da946315e1095e4253d95543e7c8f67f0478352455343c",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/4994-52c78f4ca1dda027.js",
+   "http": 200,
+   "bytes": 9314,
+   "sha256": "1f05fa1dcef09923625bb2d30ee05b4e94af66f32b5cbf61e894bf639a6b86a5",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/5151-f2a7689d8ed9931e.js",
+   "http": 200,
+   "bytes": 121716,
+   "sha256": "d1b372ee221a49a4fdd9aca5872afa06d331e76b31623f686c99fa42b46274b0",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/5412-b650eeb5bc29ba50.js",
+   "http": 200,
+   "bytes": 8560,
+   "sha256": "db2c13b065db1783e52100bfdf343ddc07f624616fd10f2eda272e53f8576126",
+   "last_modified": "Sat, 21 Nov 2026 00:37:01 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/5420-3800e4f9c07ec950.js",
+   "http": 200,
+   "bytes": 20506,
+   "sha256": "8da0015d965aa7e1703f753782a6ffdce836158e3391a727a3772f2fbe14ff18",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/5656-e106031c1cf6e74d.js",
+   "http": 200,
+   "bytes": 20537,
+   "sha256": "57f170bd2b90585198258deef26a030316317a4e4a7eefdc7a62797eede2d664",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/5687-b8dd2750a1943d0f.js",
+   "http": 200,
+   "bytes": 80428,
+   "sha256": "85e6e367f72a69d5d6f2d2a65e5f18cb16047552c91566fb5eeeab79f700eabf",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/6089-4cb3ba2c379ad0bd.js",
+   "http": 200,
+   "bytes": 40057,
+   "sha256": "71c2c71cdc403695fe848915c0043f132c5d1d788081cfbc8891b26ac078d3d8",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/6337-383fbf3a3143c958.js",
+   "http": 200,
+   "bytes": 8561,
+   "sha256": "9925746ccad53a7b63d0e714d13b54fba4c47c116b96e1949f38c6d0e886c9d9",
+   "last_modified": "Wed, 25 Nov 2026 23:52:52 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/6890-7fa97291d27ad206.js",
+   "http": 200,
+   "bytes": 9683,
+   "sha256": "7b23357420169043724a11f99b035e8d2193a6e275877d77f63723f892e802db",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/6925-235d41bfa7b60e0b.js",
+   "http": 200,
+   "bytes": 26608,
+   "sha256": "0352e1b4938958ff72c86291fb4c368d2dcedd611ea282de3a60d32af6344157",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/7100-dfcd632c31c53891.js",
+   "http": 200,
+   "bytes": 54317,
+   "sha256": "3ab2b7d7a763c0856f9259351f622edbe580d810f994a2a6b690e0645574f8af",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/7136-1cb66f81043fe824.js",
+   "http": 200,
+   "bytes": 9564,
+   "sha256": "4cff0041554df0570b236596e4fa14af2fa06f256e7c0d1c961bf5bf612dde7c",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/7502-90e5a397ba62383a.js",
+   "http": 200,
+   "bytes": 29145,
+   "sha256": "7b1d3e75fcd8d4bf30c3400de1c1f472a15c2758020df79f43ad940184a7c011",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/7898-71595d2bfc35f81c.js",
+   "http": 200,
+   "bytes": 22877,
+   "sha256": "795519def19af1c461d841b8de215da3c4b04245defa6fb8e89a0e8b86650165",
+   "last_modified": "Wed, 11 Nov 2026 21:36:50 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/7911-620a1810c39d33f7.js",
+   "http": 200,
+   "bytes": 36863,
+   "sha256": "781bb2c70fa55b6509928e3cf113a1a671c83e5581abf9667cf50fc621ee1d95",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/8059-1a042f3a89deded0.js",
+   "http": 200,
+   "bytes": 23988,
+   "sha256": "1faa0b605e01078ef618079f53f1113227dc09a41e29641619c92a1cd8288999",
+   "last_modified": "Wed, 02 Dec 2026 01:13:52 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/8343-dbabcfafd2a4e812.js",
+   "http": 200,
+   "bytes": 30034,
+   "sha256": "f693b0f25a3c4695c8f68a2b97828f689c4d42bb9153911ff77db47f07e0c4e5",
+   "last_modified": "Tue, 01 Dec 2026 03:54:00 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/8704-9629a0c85cf2ac1d.js",
+   "http": 200,
+   "bytes": 66739,
+   "sha256": "25a0d88702853492540f7c7f879fe4635e9fd00e56aa0339ffe3afe7486707b5",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/9093-720ef26dfd62ead1.js",
+   "http": 200,
+   "bytes": 455618,
+   "sha256": "7254edfa3a0f9fc03b6c313dc52d0d38b84e3b59f72d5019d69ce8abc34939cf",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/9215-07e48521e5f53cd6.js",
+   "http": 200,
+   "bytes": 40213,
+   "sha256": "1a0b903bfc5c40dc75d4b1e91995894adb6888ee165e1e4611af9c2badbe73ac",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/9247-8b98bc3536081c4b.js",
+   "http": 200,
+   "bytes": 11775,
+   "sha256": "a7bb1841cbe85086b380f8daea5cc4027561b776c82a898c7f1d1b13aacb84f0",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/9310-ea75b4cd76affb4f.js",
+   "http": 200,
+   "bytes": 23163,
+   "sha256": "0c2319455827f0b0af05d4ea61c0694dad228907e936ed31fb631f702760a72f",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/9856-fd61cdec7b049a6e.js",
+   "http": 200,
+   "bytes": 25587,
+   "sha256": "9ad69118418707a519d841073f48fcb83638f2540fae3cecae56ca22b1129e4d",
+   "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/app/global-error-0961e3a71720725f.js",
+   "http": 200,
+   "bytes": 8883,
+   "sha256": "ad1d1f6d231fc026b3ff2d07c961a2abd2ad4605011946a2ca67c9ca6a55320d",
+   "last_modified": "Tue, 01 Dec 2026 03:54:00 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/app/layout-efd21f4e81149d8a.js",
+   "http": 200,
+   "bytes": 61216,
+   "sha256": "69247a1edd1f9761f13c7cbe03943a81f0793168bed95a2230f4c3e6aa899bdb",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/c1a87517-dbd96858ecf07373.js",
+   "http": 200,
+   "bytes": 749,
+   "sha256": "776d59491e74a66b3df9270039b5b4d4eb9cff1823e82e1973078d1c254535ba",
+   "last_modified": "Wed, 11 Nov 2026 21:36:50 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/cdfede43-0811227ea8687130.js",
+   "http": 200,
+   "bytes": 264196,
+   "sha256": "f5547d902b9c96e8bea6272d812b797aaebdedcd9b1117140346dcb47eb0cf78",
+   "last_modified": "Wed, 11 Nov 2026 21:36:50 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/main-app-bb5386a822a1a9bd.js",
+   "http": 200,
+   "bytes": 15659,
+   "sha256": "1c562bf8c69e48ccd78cfaceb20884033a30d23d312595e81eb32eb5165de61d",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+   "http": 200,
+   "bytes": 112594,
+   "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+   "last_modified": "Sat, 17 Oct 2026 15:38:57 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/chunks/webpack-3a8d786c0b864360.js",
+   "http": 200,
+   "bytes": 8032,
+   "sha256": "d1d77778cd38fb03b807d6fe8c5f738781ef8545e1498e63025a6cf73805854d",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/css/0132bf706e81e834.css",
+   "http": 200,
+   "bytes": 1404,
+   "sha256": "c426098a4bc5eeb61be6ef7c88efb132884ac92ffe2cbda7b16434f45cb7cdf0",
+   "last_modified": "Thu, 26 Nov 2026 02:16:52 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/css/2f46e0db0d4a3aed.css",
+   "http": 200,
+   "bytes": 25206,
+   "sha256": "3b6df25ab2f568e3c0adeedef5942c0ffa5915611934dac3eae382bc4e1aab10",
+   "last_modified": "Wed, 11 Nov 2026 21:36:50 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Hit from cloudfront"
+  },
+  {
+   "url": "/_next/static/css/bf81eb5c4fef7386.css",
+   "http": 200,
+   "bytes": 205721,
+   "sha256": "b17abd4f6787924cfba41d8c909bcfcf5da424828d5e2cc276c1ae58e4dcc5aa",
+   "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+   "cache": "public, max-age=31536000, immutable",
+   "cf": "Miss from cloudfront"
+  }
+ ]
+}

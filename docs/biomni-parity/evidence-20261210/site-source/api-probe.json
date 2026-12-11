@@ -1,0 +1,42 @@
+[
+ {
+  "path": "/v2/public-platform-notice",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"7b033109-6dcf-4f34-9cc4-d23bbf6d36f2\"}"
+ },
+ {
+  "path": "/v2/flags",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"cea01821-8727-45f1-99d9-619234d6ed06\"}"
+ },
+ {
+  "path": "/v2/know-how/all-skills?include_user=false",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required\",\"status_code\":401,\"request_id\":\"e6fde2f1-2887-42c7-a642-21445ddcb923\"}"
+ },
+ {
+  "path": "/v2/capabilities",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required\",\"status_code\":401,\"request_id\":\"1e74ec1a-76cf-42d2-a7ad-1351e3d3fed5\"}"
+ },
+ {
+  "path": "/v2/pipelines/catalog",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"db232f2b-d0bf-43ca-a851-7f7ec4887c34\"}"
+ },
+ {
+  "path": "/v2/apps/available",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"140e7e0c-0568-4e9c-9dfd-dfda811c78d3\"}"
+ },
+ {
+  "path": "/v2/auth/me",
+  "http": "401",
+  "body_head": "{\"detail\":\"No session found. Please sign in.\",\"status_code\":401,\"request_id\":\"a60aeb4d-52e7-4af1-8a1a-7fc5f16e4309\"}"
+ },
+ {
+  "path": "/v2/agent/model-profiles",
+  "http": "401",
+  "body_head": "{\"detail\":\"Authentication required. Please sign in.\",\"status_code\":401,\"request_id\":\"81a846c9-b70f-45e7-96d2-209beec5acee\"}"
+ }
+]

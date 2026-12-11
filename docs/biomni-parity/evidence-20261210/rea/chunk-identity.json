@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-12-10T12:19:37.534251Z",
+  "targets": [
+    {
+      "url": "/_next/static/chunks/1023-95818381bb1ad642.js",
+      "http": "HTTP/1.1 200 OK",
+      "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+      "bytes": 195407,
+      "sha256": "60b21df9f1eba39411f2727a3e39e3b2707ab4add0616d12075993701c87ac10"
+    },
+    {
+      "url": "/_next/static/chunks/1362-d604b3bba416f699.js",
+      "http": "HTTP/1.1 200 OK",
+      "last_modified": "Wed, 09 Dec 2026 22:09:31 GMT",
+      "bytes": 22769,
+      "sha256": "8c2c0b73adbb6b5782963a5c8b0e451efdf39f0584221632c1a3b9a17c8b1809"
+    },
+    {
+      "url": "/_next/static/chunks/1406-4375d0d085b0fe30.js",
+      "http": "HTTP/1.1 200 OK",
+      "last_modified": "Fri, 04 Dec 2026 14:39:59 GMT",
+      "bytes": 349507,
+      "sha256": "4b79989eeba225e5edc44ee0c192283aa1f7e0392796bd204f24b714d443d5be"
+    }
+  ]
+}

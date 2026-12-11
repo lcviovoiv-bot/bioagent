@@ -1,0 +1,988 @@
+{
+  "generated_by": "scripts/recompute_surface.py",
+  "raw_file_count": 57,
+  "manifest_sources": [
+    "_next__static__chunks__1406-4375d0d085b0fe30.js",
+    "_next__static__chunks__main-app-bb5386a822a1a9bd.js"
+  ],
+  "manifest_shape": {
+    "staticRoutes": 53,
+    "dynamicRoutes": 9,
+    "isrRoutes": 0,
+    "dynamicRouteFields": [
+      "hasOptionalPrefix",
+      "paramNames",
+      "path",
+      "regex"
+    ]
+  },
+  "static_routes": [
+    "/",
+    "/admin/apps",
+    "/admin/billing-usage",
+    "/admin/bms-signal",
+    "/admin/capabilities",
+    "/admin/changelogs",
+    "/admin/compactions",
+    "/admin/coupons",
+    "/admin/credits",
+    "/admin/dashboard",
+    "/admin/dashboard/legacy",
+    "/admin/enterprise-orgs",
+    "/admin/enterprise-signal",
+    "/admin/evaluations",
+    "/admin/insights",
+    "/admin/integrations",
+    "/admin/invitations",
+    "/admin/llm-metrics",
+    "/admin/model-routing",
+    "/admin/notifications",
+    "/admin/organization-plans",
+    "/admin/prompt-debug",
+    "/admin/query-analytics",
+    "/admin/queue",
+    "/admin/reports",
+    "/admin/shared-drives",
+    "/admin/skills",
+    "/admin/tool-calls",
+    "/admin/users",
+    "/capabilities",
+    "/files",
+    "/new",
+    "/organization/insights",
+    "/pipelines",
+    "/projects",
+    "/projects/new",
+    "/resources",
+    "/settings",
+    "/settings/admin",
+    "/settings/team",
+    "/skills",
+    "/tasks",
+    "/workspaces/new",
+    "/workspaces/review",
+    "/access-control",
+    "/admin-login",
+    "/login",
+    "/onboarding",
+    "/verify",
+    "/auth/error",
+    "/invite/review",
+    "/license-locked",
+    "/maintenance"
+  ],
+  "dynamic_routes": [
+    "/admin/reports/:id",
+    "/f/:shareId",
+    "/pipelines/:savedPipelineId",
+    "/projects/:projectId",
+    "/projects/:projectId/tasks",
+    "/projects/:projectId/tasks/:taskId",
+    "/shared-drives/:bucket",
+    "/skills/:skillId",
+    "/replay/:shareToken"
+  ],
+  "isr_routes": [],
+  "admin_static_count": 28,
+  "api_paths": [
+    "/v2/admin/apps/config",
+    "/v2/admin/auto-onboarding/config",
+    "/v2/admin/capabilities",
+    "/v2/admin/capabilities/",
+    "/v2/admin/capabilities/import-defaults",
+    "/v2/admin/gpu-machine-limits/config",
+    "/v2/admin/iteration-limits/config",
+    "/v2/admin/model-overrides/config",
+    "/v2/admin/model-routing/override-models",
+    "/v2/admin/team-profiles/config",
+    "/v2/agent/",
+    "/v2/agent/model-profiles",
+    "/v2/agent/projects/",
+    "/v2/agent/sessions/create",
+    "/v2/agent/tinker-checkpoints/validate",
+    "/v2/agent/user/sessions/recent",
+    "/v2/apps/",
+    "/v2/apps/available",
+    "/v2/artifact-shares",
+    "/v2/auth/logout",
+    "/v2/auth/me",
+    "/v2/auth/session",
+    "/v2/auth/workos/authorize",
+    "/v2/auth/workos/invitations",
+    "/v2/auth/workos/invitations/",
+    "/v2/capabilities",
+    "/v2/cloud-storage/",
+    "/v2/cloud-storage/connections",
+    "/v2/cloud-storage/import",
+    "/v2/cloud-storage/import-by-link",
+    "/v2/cloud-storage/imports/active",
+    "/v2/cloud-storage/list-s3-bucket",
+    "/v2/cron-jobs",
+    "/v2/cron-jobs/",
+    "/v2/dictation/languages",
+    "/v2/dictation/sessions",
+    "/v2/files/",
+    "/v2/files/all",
+    "/v2/files/apps/",
+    "/v2/files/bulk-download/stream",
+    "/v2/files/folder-contents",
+    "/v2/files/folders",
+    "/v2/files/folders/download",
+    "/v2/files/folders/move/stream",
+    "/v2/files/folders/rename",
+    "/v2/files/move-to-path",
+    "/v2/files/multipart/abort",
+    "/v2/files/multipart/part-urls",
+    "/v2/files/project-uploads",
+    "/v2/files/results",
+    "/v2/files/results/",
+    "/v2/files/results/bulk-delete",
+    "/v2/files/results/bulk-download",
+    "/v2/files/results/bulk-download/prepare",
+    "/v2/files/results/copy-to-uploads/stream",
+    "/v2/files/sessions/",
+    "/v2/files/tree",
+    "/v2/files/upload/batch",
+    "/v2/files/upload/complete",
+    "/v2/flags",
+    "/v2/integrations/buckets",
+    "/v2/know-how/all-skills",
+    "/v2/know-how/imports/folder",
+    "/v2/know-how/imports/result-folder",
+    "/v2/know-how/skills/",
+    "/v2/mcp/connections/preflight",
+    "/v2/mcp/servers",
+    "/v2/organizations",
+    "/v2/organizations/",
+    "/v2/pipelines/catalog",
+    "/v2/pipelines/saved",
+    "/v2/pipelines/saved/",
+    "/v2/product-analytics/delivery-failures",
+    "/v2/product-analytics/events",
+    "/v2/projects",
+    "/v2/projects/",
+    "/v2/public-platform-notice",
+    "/v2/public/replays/",
+    "/v2/queue/",
+    "/v2/queue/status",
+    "/v2/shared/artifacts/",
+    "/v2/users/",
+    "/v2/users/me",
+    "/v2/users/me/default-org",
+    "/v2/users/me/external-api-keys",
+    "/v2/users/me/preferences",
+    "/v2/users/me/tos",
+    "/v2/users/organizations/"
+  ],
+  "api_path_count": 88,
+  "api_path_origin": {
+    "/v2/admin/apps/config": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/admin/auto-onboarding/config": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/admin/capabilities": [
+      "_next__static__chunks__7008-c41424caf2d7dac6.js"
+    ],
+    "/v2/admin/capabilities/": [
+      "_next__static__chunks__7008-c41424caf2d7dac6.js"
+    ],
+    "/v2/admin/capabilities/import-defaults": [
+      "_next__static__chunks__7008-c41424caf2d7dac6.js"
+    ],
+    "/v2/admin/gpu-machine-limits/config": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/admin/iteration-limits/config": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/admin/model-overrides/config": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/admin/model-routing/override-models": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/admin/team-profiles/config": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/agent/": [
+      "_next__static__chunks__1721-8661da1c08352c4a.js",
+      "_next__static__chunks__3090-3c131c249e5bdc98.js",
+      "_next__static__chunks__3516-1eabc1bfb640b214.js",
+      "_next__static__chunks__3580-220bf52ffaf193d0.js",
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/agent/model-profiles": [
+      "_next__static__chunks__6089-4cb3ba2c379ad0bd.js"
+    ],
+    "/v2/agent/projects/": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/agent/sessions/create": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/agent/tinker-checkpoints/validate": [
+      "_next__static__chunks__6089-4cb3ba2c379ad0bd.js"
+    ],
+    "/v2/agent/user/sessions/recent": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/apps/": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/apps/available": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/artifact-shares": [
+      "_next__static__chunks__8704-9629a0c85cf2ac1d.js"
+    ],
+    "/v2/auth/logout": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__6890-7fa97291d27ad206.js"
+    ],
+    "/v2/auth/me": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__6890-7fa97291d27ad206.js"
+    ],
+    "/v2/auth/session": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__6890-7fa97291d27ad206.js"
+    ],
+    "/v2/auth/workos/authorize": [
+      "_next__static__chunks__3516-1eabc1bfb640b214.js",
+      "_next__static__chunks__4994-52c78f4ca1dda027.js"
+    ],
+    "/v2/auth/workos/invitations": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/auth/workos/invitations/": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/capabilities": [
+      "_next__static__chunks__7008-c41424caf2d7dac6.js"
+    ],
+    "/v2/cloud-storage/": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/cloud-storage/connections": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/cloud-storage/import": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/cloud-storage/import-by-link": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/cloud-storage/imports/active": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/cloud-storage/list-s3-bucket": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/cron-jobs": [
+      "_next__static__chunks__3090-3c131c249e5bdc98.js"
+    ],
+    "/v2/cron-jobs/": [
+      "_next__static__chunks__3090-3c131c249e5bdc98.js"
+    ],
+    "/v2/dictation/languages": [
+      "_next__static__chunks__677-dd8176e42c013349.js"
+    ],
+    "/v2/dictation/sessions": [
+      "_next__static__chunks__677-dd8176e42c013349.js"
+    ],
+    "/v2/files/": [
+      "_next__static__chunks__1023-95818381bb1ad642.js",
+      "_next__static__chunks__1517-deacf7f0469c618f.js",
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js",
+      "_next__static__chunks__9310-ea75b4cd76affb4f.js"
+    ],
+    "/v2/files/all": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/apps/": [
+      "_next__static__chunks__7911-620a1810c39d33f7.js"
+    ],
+    "/v2/files/bulk-download/stream": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/folder-contents": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/folders": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/folders/download": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/folders/move/stream": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/folders/rename": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/move-to-path": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/multipart/abort": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/multipart/part-urls": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/project-uploads": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/results": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/results/": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js",
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js",
+      "_next__static__chunks__7911-620a1810c39d33f7.js",
+      "_next__static__chunks__9310-ea75b4cd76affb4f.js"
+    ],
+    "/v2/files/results/bulk-delete": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/results/bulk-download": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/results/bulk-download/prepare": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/results/copy-to-uploads/stream": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/sessions/": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/tree": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/upload/batch": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/files/upload/complete": [
+      "_next__static__chunks__1517-deacf7f0469c618f.js"
+    ],
+    "/v2/flags": [
+      "_next__static__chunks__282-97bbc8901059e073.js"
+    ],
+    "/v2/integrations/buckets": [
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js"
+    ],
+    "/v2/know-how/all-skills": [
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js"
+    ],
+    "/v2/know-how/imports/folder": [
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js"
+    ],
+    "/v2/know-how/imports/result-folder": [
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js"
+    ],
+    "/v2/know-how/skills/": [
+      "_next__static__chunks__3090-3c131c249e5bdc98.js",
+      "_next__static__chunks__5687-b8dd2750a1943d0f.js"
+    ],
+    "/v2/mcp/connections/preflight": [
+      "_next__static__chunks__677-dd8176e42c013349.js"
+    ],
+    "/v2/mcp/servers": [
+      "_next__static__chunks__677-dd8176e42c013349.js"
+    ],
+    "/v2/organizations": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/organizations/": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/pipelines/catalog": [
+      "_next__static__chunks__3090-3c131c249e5bdc98.js"
+    ],
+    "/v2/pipelines/saved": [
+      "_next__static__chunks__3090-3c131c249e5bdc98.js"
+    ],
+    "/v2/pipelines/saved/": [
+      "_next__static__chunks__3090-3c131c249e5bdc98.js"
+    ],
+    "/v2/product-analytics/delivery-failures": [
+      "_next__static__chunks__282-97bbc8901059e073.js"
+    ],
+    "/v2/product-analytics/events": [
+      "_next__static__chunks__282-97bbc8901059e073.js"
+    ],
+    "/v2/projects": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/projects/": [
+      "_next__static__chunks__8704-9629a0c85cf2ac1d.js",
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/public-platform-notice": [
+      "_next__static__chunks__1721-8661da1c08352c4a.js"
+    ],
+    "/v2/public/replays/": [
+      "_next__static__chunks__1023-95818381bb1ad642.js",
+      "_next__static__chunks__9310-ea75b4cd76affb4f.js",
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/queue/": [
+      "_next__static__chunks__1721-8661da1c08352c4a.js"
+    ],
+    "/v2/queue/status": [
+      "_next__static__chunks__1721-8661da1c08352c4a.js"
+    ],
+    "/v2/shared/artifacts/": [
+      "_next__static__chunks__8704-9629a0c85cf2ac1d.js"
+    ],
+    "/v2/users/": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/users/me": [
+      "_next__static__chunks__282-97bbc8901059e073.js",
+      "_next__static__chunks__7008-c41424caf2d7dac6.js",
+      "_next__static__chunks__8704-9629a0c85cf2ac1d.js",
+      "_next__static__chunks__app__layout-efd21f4e81149d8a.js"
+    ],
+    "/v2/users/me/default-org": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ],
+    "/v2/users/me/external-api-keys": [
+      "_next__static__chunks__7008-c41424caf2d7dac6.js"
+    ],
+    "/v2/users/me/preferences": [
+      "_next__static__chunks__7008-c41424caf2d7dac6.js"
+    ],
+    "/v2/users/me/tos": [
+      "_next__static__chunks__1721-8661da1c08352c4a.js"
+    ],
+    "/v2/users/organizations/": [
+      "_next__static__chunks__9856-fd61cdec7b049a6e.js"
+    ]
+  },
+  "flags": [
+    "agent-swarm",
+    "composer-suggestion",
+    "credit-queue-removal",
+    "cross-task-references",
+    "dictation",
+    "enable-general-subagents",
+    "enable-html-decks",
+    "is_a3_agent_enabled",
+    "is_file_upload_ui_disabled",
+    "is_public_api_org_enabled",
+    "multiplayer-chat",
+    "prepaid-credits",
+    "preview-tabs-v2",
+    "product-nps",
+    "read_aloud",
+    "scheduled-tasks",
+    "session-search",
+    "team-creation-revamp"
+  ],
+  "flag_count": 18,
+  "models": [
+    "claude-haiku-5-5",
+    "claude-opus-4-5-20251101",
+    "claude-opus-4-6",
+    "claude-opus-4-7",
+    "claude-opus-4-8",
+    "claude-opus-5",
+    "claude-opus-5-5",
+    "claude-sonnet-4-5-20250929",
+    "claude-sonnet-4-6",
+    "claude-sonnet-5",
+    "claude-sonnet-5-5",
+    "gemini-3-flash-preview",
+    "gemini-3-pro-preview",
+    "gemini-3.1-pro-preview",
+    "gemini-4-neon-high",
+    "gemini-4-neon-low",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-xhigh",
+    "gpt-5.2",
+    "gpt-5.4",
+    "gpt-5.5",
+    "gpt-5.6",
+    "gpt-6-astra",
+    "gpt-6-astra-high-ultrafast",
+    "gpt-6-astra-max",
+    "gpt-6-astra-medium",
+    "gpt-6-sol",
+    "gpt-6-sol-max",
+    "gpt-6.1-sol",
+    "gpt-6.1-sol-1m",
+    "gpt-6.1-sol-high",
+    "gpt-6.1-sol-high-1m",
+    "gpt-6.1-sol-high-ultrafast",
+    "gpt-6.2-astra",
+    "gpt-6.2-astra-medium",
+    "gpt-6.2-sol",
+    "gpt-6.2-sol-high",
+    "gpt-6.2-sol-high-1m"
+  ],
+  "model_count": 38,
+  "categories": [
+    {
+      "id": "Genomics",
+      "label": "Genomics"
+    },
+    {
+      "id": "Transcriptomics",
+      "label": "Transcriptomics"
+    },
+    {
+      "id": "Sequencing",
+      "label": "Sequencing"
+    },
+    {
+      "id": "Assembly",
+      "label": "Assembly"
+    },
+    {
+      "id": "Alignment",
+      "label": "Alignment"
+    },
+    {
+      "id": "Annotation",
+      "label": "Annotation"
+    },
+    {
+      "id": "Variant Calling",
+      "label": "Variant Calling"
+    },
+    {
+      "id": "Variant Analysis",
+      "label": "Variant Analysis"
+    },
+    {
+      "id": "Search",
+      "label": "Search"
+    },
+    {
+      "id": "Molecular Biology",
+      "label": "Molecular Biology"
+    },
+    {
+      "id": "Sequence Analysis",
+      "label": "Sequence Analysis"
+    },
+    {
+      "id": "Primer Design",
+      "label": "Primer Design"
+    },
+    {
+      "id": "PCR & Cloning",
+      "label": "PCR & Cloning"
+    },
+    {
+      "id": "Golden Gate Assembly",
+      "label": "Golden Gate"
+    },
+    {
+      "id": "Gibson Assembly",
+      "label": "Gibson Assembly"
+    },
+    {
+      "id": "Gateway Cloning",
+      "label": "Gateway Cloning"
+    },
+    {
+      "id": "Lab Protocols",
+      "label": "Lab Protocols"
+    },
+    {
+      "id": "Single Cell",
+      "label": "Single Cell"
+    },
+    {
+      "id": "Image Analysis",
+      "label": "Image Analysis"
+    },
+    {
+      "id": "Flow Cytometry",
+      "label": "Flow Cytometry"
+    },
+    {
+      "id": "Structures",
+      "label": "Structures"
+    },
+    {
+      "id": "Structure Prediction",
+      "label": "Structure Prediction"
+    },
+    {
+      "id": "Structure Biology",
+      "label": "Structure Biology"
+    },
+    {
+      "id": "Protein Structure",
+      "label": "Protein Structure"
+    },
+    {
+      "id": "Protein Design",
+      "label": "Protein Design"
+    },
+    {
+      "id": "Cryo-EM",
+      "label": "Cryo-EM"
+    },
+    {
+      "id": "Proteomics",
+      "label": "Proteomics"
+    },
+    {
+      "id": "Chemistry",
+      "label": "Chemistry"
+    },
+    {
+      "id": "Drugs",
+      "label": "Drugs"
+    },
+    {
+      "id": "Drug Discovery",
+      "label": "Drug Discovery"
+    },
+    {
+      "id": "Docking",
+      "label": "Docking"
+    },
+    {
+      "id": "Metabolic",
+      "label": "Metabolic"
+    },
+    {
+      "id": "Metabolomics",
+      "label": "Metabolomics"
+    },
+    {
+      "id": "Disease",
+      "label": "Disease"
+    },
+    {
+      "id": "Cancer",
+      "label": "Cancer"
+    },
+    {
+      "id": "Cancer Research",
+      "label": "Cancer Research"
+    },
+    {
+      "id": "Immunology",
+      "label": "Immunology"
+    },
+    {
+      "id": "Epigenomics",
+      "label": "Epigenomics"
+    },
+    {
+      "id": "Regulatory",
+      "label": "Regulatory"
+    },
+    {
+      "id": "Pathways",
+      "label": "Pathways"
+    },
+    {
+      "id": "Interactions",
+      "label": "Interactions"
+    },
+    {
+      "id": "Networks",
+      "label": "Networks"
+    },
+    {
+      "id": "Metagenomics",
+      "label": "Metagenomics"
+    },
+    {
+      "id": "Phylogenetics",
+      "label": "Phylogenetics"
+    },
+    {
+      "id": "CRISPR",
+      "label": "CRISPR"
+    },
+    {
+      "id": "Mass Spec",
+      "label": "Mass Spec"
+    },
+    {
+      "id": "Literature",
+      "label": "Literature"
+    },
+    {
+      "id": "Data Science",
+      "label": "Data Science"
+    },
+    {
+      "id": "Data Formats",
+      "label": "Data Formats"
+    },
+    {
+      "id": "Database Integrations",
+      "label": "Database Integrations"
+    },
+    {
+      "id": "Machine Learning",
+      "label": "Machine Learning"
+    },
+    {
+      "id": "Visualization",
+      "label": "Visualization"
+    },
+    {
+      "id": "Utilities",
+      "label": "Utilities"
+    },
+    {
+      "id": "Other",
+      "label": "Other"
+    },
+    {
+      "id": "General",
+      "label": "General"
+    }
+  ],
+  "category_count": 55,
+  "next_version": "15.5.28",
+  "sources": {
+    "_next__static__chunks__1023-95818381bb1ad642.js": {
+      "bytes": 195407,
+      "sha256": "60b21df9f1eba39411f2727a3e39e3b2707ab4add0616d12075993701c87ac10"
+    },
+    "_next__static__chunks__1362-d604b3bba416f699.js": {
+      "bytes": 22769,
+      "sha256": "8c2c0b73adbb6b5782963a5c8b0e451efdf39f0584221632c1a3b9a17c8b1809"
+    },
+    "_next__static__chunks__1406-4375d0d085b0fe30.js": {
+      "bytes": 349507,
+      "sha256": "4b79989eeba225e5edc44ee0c192283aa1f7e0392796bd204f24b714d443d5be"
+    },
+    "_next__static__chunks__1517-deacf7f0469c618f.js": {
+      "bytes": 27258,
+      "sha256": "95a12ae5a3128b570c20c54caa588eb839e230618480abd6937a7153bd92f407"
+    },
+    "_next__static__chunks__1721-8661da1c08352c4a.js": {
+      "bytes": 19936,
+      "sha256": "ecc18c44b3e4d1d5cf9c3f0cadb7b95cbdb4b721d43cea450672cb76e7e0de1e"
+    },
+    "_next__static__chunks__1786-fc1539a15380e646.js": {
+      "bytes": 51834,
+      "sha256": "3fd39b6bb81522f0cf64e1ab0ea005989a348ef7a562c3ccea5c2be5494c64b3"
+    },
+    "_next__static__chunks__17d54482-87a771ea9a9965de.js": {
+      "bytes": 173409,
+      "sha256": "6e50f64ac6b2a0fa1488d349ef807785196b35cc639393151a3b65525d1876cd"
+    },
+    "_next__static__chunks__1860-527b28c1a8adcf9d.js": {
+      "bytes": 627098,
+      "sha256": "4e839d14ef504469106683f42c42045f8a5e7171c5f1523641cb2107d425b48f"
+    },
+    "_next__static__chunks__2538-88737f7db3e78aaf.js": {
+      "bytes": 45636,
+      "sha256": "24aa775c40ae631215a136ec9b9c0593223a8cc04ace9b3e0fb8869a1d7f1055"
+    },
+    "_next__static__chunks__2735-4b953540bbeaca28.js": {
+      "bytes": 58232,
+      "sha256": "b58872f2b202cc5750cfb691957a4b92084c8312443252edf2b7ac092aa96a5e"
+    },
+    "_next__static__chunks__282-97bbc8901059e073.js": {
+      "bytes": 18606,
+      "sha256": "c8ad6f4fb662f50145e488ae6b51bd2df796777c92ac92ed1a0599006e6d583e"
+    },
+    "_next__static__chunks__3049-108544d46be16d2c.js": {
+      "bytes": 23878,
+      "sha256": "c5f1a80ae924c4f6a914beb4c97fe70cc3e1624befb53bedf1fe8607132b32f6"
+    },
+    "_next__static__chunks__3090-3c131c249e5bdc98.js": {
+      "bytes": 28907,
+      "sha256": "423fff3e30b98f7f740fde0f4edbad8bbeca28c36b559fe168f9cbb887af231f"
+    },
+    "_next__static__chunks__3264-51b6d6e8e67d7b92.js": {
+      "bytes": 124278,
+      "sha256": "f2f8d2210a68ebda446ecf44d64a8d146cbf1dfe9fde673ff9d88a504981ab6a"
+    },
+    "_next__static__chunks__3516-1eabc1bfb640b214.js": {
+      "bytes": 54431,
+      "sha256": "4db318cd74205a5e6fb529a500b39d0bc717438c3665e147eda01acdc28a7908"
+    },
+    "_next__static__chunks__3580-220bf52ffaf193d0.js": {
+      "bytes": 46417,
+      "sha256": "75606904339eb13278b91acc93bc5aaf37f9bc00b77413c16f4ba74411c45f9f"
+    },
+    "_next__static__chunks__3713-3f161c14e9720658.js": {
+      "bytes": 78777,
+      "sha256": "e71fdb11760a8968f1f979204ef6a515f5266fe0b36eb747a054e9694819276b"
+    },
+    "_next__static__chunks__4028-31480e55dc614bb1.js": {
+      "bytes": 8548,
+      "sha256": "01a197e0d75f183b9fcf917d7a85d967fdb8958f61d8e3202a0e3bfeb6bba9e3"
+    },
+    "_next__static__chunks__4246-76251eb0734c76ce.js": {
+      "bytes": 26938,
+      "sha256": "d9b8811a25bcbe1ed0f029af75facff8183d40089afb03aa69771e830efc7339"
+    },
+    "_next__static__chunks__4343-67a0d0557f33e893.js": {
+      "bytes": 12036,
+      "sha256": "9101614ae7eff8211a254a5c28e54f7e02670913a3059474b6c686f8d53b8b17"
+    },
+    "_next__static__chunks__4715-354a0a6c734ff33c.js": {
+      "bytes": 45950,
+      "sha256": "19c04adffea175043c5d114bdd7c828a85e932efb3829f74a31bc3011b112333"
+    },
+    "_next__static__chunks__4782-414a48f4997b64f4.js": {
+      "bytes": 42000,
+      "sha256": "f7b2dadabd27ac78d1261466d511d6b25d26a269ddfd7a93b49e502b26c1c6ce"
+    },
+    "_next__static__chunks__487-d8ad21c8ec09756c.js": {
+      "bytes": 18840,
+      "sha256": "455f4af847f6779e53da946315e1095e4253d95543e7c8f67f0478352455343c"
+    },
+    "_next__static__chunks__4994-52c78f4ca1dda027.js": {
+      "bytes": 9314,
+      "sha256": "1f05fa1dcef09923625bb2d30ee05b4e94af66f32b5cbf61e894bf639a6b86a5"
+    },
+    "_next__static__chunks__5151-f2a7689d8ed9931e.js": {
+      "bytes": 121716,
+      "sha256": "d1b372ee221a49a4fdd9aca5872afa06d331e76b31623f686c99fa42b46274b0"
+    },
+    "_next__static__chunks__5412-b650eeb5bc29ba50.js": {
+      "bytes": 8560,
+      "sha256": "db2c13b065db1783e52100bfdf343ddc07f624616fd10f2eda272e53f8576126"
+    },
+    "_next__static__chunks__5420-3800e4f9c07ec950.js": {
+      "bytes": 20506,
+      "sha256": "8da0015d965aa7e1703f753782a6ffdce836158e3391a727a3772f2fbe14ff18"
+    },
+    "_next__static__chunks__5656-e106031c1cf6e74d.js": {
+      "bytes": 20537,
+      "sha256": "57f170bd2b90585198258deef26a030316317a4e4a7eefdc7a62797eede2d664"
+    },
+    "_next__static__chunks__5687-b8dd2750a1943d0f.js": {
+      "bytes": 80428,
+      "sha256": "85e6e367f72a69d5d6f2d2a65e5f18cb16047552c91566fb5eeeab79f700eabf"
+    },
+    "_next__static__chunks__6089-4cb3ba2c379ad0bd.js": {
+      "bytes": 40057,
+      "sha256": "71c2c71cdc403695fe848915c0043f132c5d1d788081cfbc8891b26ac078d3d8"
+    },
+    "_next__static__chunks__6337-383fbf3a3143c958.js": {
+      "bytes": 8561,
+      "sha256": "9925746ccad53a7b63d0e714d13b54fba4c47c116b96e1949f38c6d0e886c9d9"
+    },
+    "_next__static__chunks__677-dd8176e42c013349.js": {
+      "bytes": 38584,
+      "sha256": "48898bf9cf11a9a189ece7349fc8373c282524fe9a421e9c6f72e83073771235"
+    },
+    "_next__static__chunks__6890-7fa97291d27ad206.js": {
+      "bytes": 9683,
+      "sha256": "7b23357420169043724a11f99b035e8d2193a6e275877d77f63723f892e802db"
+    },
+    "_next__static__chunks__6925-235d41bfa7b60e0b.js": {
+      "bytes": 26608,
+      "sha256": "0352e1b4938958ff72c86291fb4c368d2dcedd611ea282de3a60d32af6344157"
+    },
+    "_next__static__chunks__7008-c41424caf2d7dac6.js": {
+      "bytes": 152585,
+      "sha256": "cae2a989addbdb218dbd76d9863bd65468e502c10cf20abf89f0b290a5c2a773"
+    },
+    "_next__static__chunks__7100-dfcd632c31c53891.js": {
+      "bytes": 54317,
+      "sha256": "3ab2b7d7a763c0856f9259351f622edbe580d810f994a2a6b690e0645574f8af"
+    },
+    "_next__static__chunks__7136-1cb66f81043fe824.js": {
+      "bytes": 9564,
+      "sha256": "4cff0041554df0570b236596e4fa14af2fa06f256e7c0d1c961bf5bf612dde7c"
+    },
+    "_next__static__chunks__7502-90e5a397ba62383a.js": {
+      "bytes": 29145,
+      "sha256": "7b1d3e75fcd8d4bf30c3400de1c1f472a15c2758020df79f43ad940184a7c011"
+    },
+    "_next__static__chunks__7898-71595d2bfc35f81c.js": {
+      "bytes": 22877,
+      "sha256": "795519def19af1c461d841b8de215da3c4b04245defa6fb8e89a0e8b86650165"
+    },
+    "_next__static__chunks__7911-620a1810c39d33f7.js": {
+      "bytes": 36863,
+      "sha256": "781bb2c70fa55b6509928e3cf113a1a671c83e5581abf9667cf50fc621ee1d95"
+    },
+    "_next__static__chunks__8059-1a042f3a89deded0.js": {
+      "bytes": 23988,
+      "sha256": "1faa0b605e01078ef618079f53f1113227dc09a41e29641619c92a1cd8288999"
+    },
+    "_next__static__chunks__8343-dbabcfafd2a4e812.js": {
+      "bytes": 30034,
+      "sha256": "f693b0f25a3c4695c8f68a2b97828f689c4d42bb9153911ff77db47f07e0c4e5"
+    },
+    "_next__static__chunks__855-c48806be5ee22e40.js": {
+      "bytes": 14727,
+      "sha256": "13206eae113fa2416e75b2f6a298873294fa62f157d5a12ebc9b863dc56f01f1"
+    },
+    "_next__static__chunks__8704-9629a0c85cf2ac1d.js": {
+      "bytes": 66739,
+      "sha256": "25a0d88702853492540f7c7f879fe4635e9fd00e56aa0339ffe3afe7486707b5"
+    },
+    "_next__static__chunks__8917-e3d91582f58d5edb.js": {
+      "bytes": 16002,
+      "sha256": "bf6914885f6fe245d2b063a97f1d1a03b3ee097e1b1078bf8aa790f352561e9e"
+    },
+    "_next__static__chunks__9093-720ef26dfd62ead1.js": {
+      "bytes": 455618,
+      "sha256": "7254edfa3a0f9fc03b6c313dc52d0d38b84e3b59f72d5019d69ce8abc34939cf"
+    },
+    "_next__static__chunks__9215-07e48521e5f53cd6.js": {
+      "bytes": 40213,
+      "sha256": "1a0b903bfc5c40dc75d4b1e91995894adb6888ee165e1e4611af9c2badbe73ac"
+    },
+    "_next__static__chunks__9247-8b98bc3536081c4b.js": {
+      "bytes": 11775,
+      "sha256": "a7bb1841cbe85086b380f8daea5cc4027561b776c82a898c7f1d1b13aacb84f0"
+    },
+    "_next__static__chunks__9310-ea75b4cd76affb4f.js": {
+      "bytes": 23163,
+      "sha256": "0c2319455827f0b0af05d4ea61c0694dad228907e936ed31fb631f702760a72f"
+    },
+    "_next__static__chunks__9856-fd61cdec7b049a6e.js": {
+      "bytes": 25587,
+      "sha256": "9ad69118418707a519d841073f48fcb83638f2540fae3cecae56ca22b1129e4d"
+    },
+    "_next__static__chunks__app__global-error-0961e3a71720725f.js": {
+      "bytes": 8883,
+      "sha256": "ad1d1f6d231fc026b3ff2d07c961a2abd2ad4605011946a2ca67c9ca6a55320d"
+    },
+    "_next__static__chunks__app__layout-efd21f4e81149d8a.js": {
+      "bytes": 61216,
+      "sha256": "69247a1edd1f9761f13c7cbe03943a81f0793168bed95a2230f4c3e6aa899bdb"
+    },
+    "_next__static__chunks__c1a87517-dbd96858ecf07373.js": {
+      "bytes": 749,
+      "sha256": "776d59491e74a66b3df9270039b5b4d4eb9cff1823e82e1973078d1c254535ba"
+    },
+    "_next__static__chunks__cdfede43-0811227ea8687130.js": {
+      "bytes": 264196,
+      "sha256": "f5547d902b9c96e8bea6272d812b797aaebdedcd9b1117140346dcb47eb0cf78"
+    },
+    "_next__static__chunks__main-app-bb5386a822a1a9bd.js": {
+      "bytes": 15659,
+      "sha256": "1c562bf8c69e48ccd78cfaceb20884033a30d23d312595e81eb32eb5165de61d"
+    },
+    "_next__static__chunks__polyfills-42372ed130431b0a.js": {
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    "_next__static__chunks__webpack-3a8d786c0b864360.js": {
+      "bytes": 8032,
+      "sha256": "d1d77778cd38fb03b807d6fe8c5f738781ef8545e1498e63025a6cf73805854d"
+    }
+  }
+}
