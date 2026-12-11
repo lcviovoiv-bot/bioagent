@@ -1342,10 +1342,10 @@ function ChatSession({
                  * replacement > pending-injections > model-switch > background-status
                  * > low-balance > product-nps > rotating-tip。本仓只有后三档中的
                  * 两档（low-balance / product-nps），所以 model-switch 压过它们。 */}
-                {showModelSwitch ? (
+                {showModelSwitch && switchNotice ? (
                   <ModelSwitchBanner
                     className="mx-8"
-                    modelSwitch={switchNotice as NonNullable<typeof switchNotice>}
+                    modelSwitch={switchNotice}
                     onDismiss={() => dispatchModelSwitch({ type: "noticeDismissed" })}
                   />
                 ) : (
