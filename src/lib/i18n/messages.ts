@@ -290,6 +290,41 @@ const zh = {
   "message.newTaskFromHereTooltip": "将上方的对话及其文件复制到新任务",
   "message.newTaskFromHereCopying": "正在复制…",
 
+  /* ---------------- 模型切换提示 ----------------
+   * 措辞与分支照抄 biomni 的 `modelSwitch` 命名空间：四条归因 + `other` 兜底 +
+   * 一个 dismiss 按钮文案。`{scope, select, session {…} other {…}}` 是 ICU select，
+   * 由 `formatSelect()` 解析（`t()` 只认 `{name}`，解析不了这种带逗号的块）。
+   * 英文串与站点产物逐字节一致，改英文前先对照 `evidence-20261210/rea/i18n-messages.json`。
+   */
+  "modelSwitch.capacity":
+    "{from} 当前繁忙，已切换到 {to}{scope, select, session {，本次任务的余下部分由它继续} other {，这一轮改由它重试}}。",
+  "modelSwitch.context":
+    "这轮对话对 {from} 来说太长了，已切换到 {to}{scope, select, session {，本次任务的余下部分由它继续} other {，这一轮改由它重试}}。",
+  "modelSwitch.safety":
+    "{from} 拒绝执行这一步，已切换到 {to}{scope, select, session {，本次任务的余下部分由它继续} other {，这一轮改由它重试}}。",
+  "modelSwitch.unusableResponse":
+    "{from} 返回了不可用的结果，已切换到 {to}{scope, select, session {，本次任务的余下部分由它继续} other {，这一轮改由它重试}}。",
+  "modelSwitch.other":
+    "已从 {from} 切换到 {to}{scope, select, session {，本次任务的余下部分由它继续} other {}}。",
+  "modelSwitch.dismiss": "关闭模型切换提示",
+
+  /* ---------------- 产品域（8 个，标签照抄 biomni `domains`） ----------------
+   * 只搬词条，不搬界面：这 8 个键在站点上是**字典里有、渲染点没有**的
+   * —— 已下载的 100+ 个 chunk 里 0 次出现，任何页面文本里也取不到它们
+   * （唯一的出现位置是 RSC 里整份序列化的字典）。站点真正的"域"界面是
+   * 「Browse all capabilities」里的能力分类（Genomics & Genetics /
+   * Transcriptomics / …），那套分类与这 8 个键不是一回事。
+   * 所以这里保留词条（字典对齐），但不据此自造任何选择器。
+   */
+  "domain.omics": "组学",
+  "domain.molecularDesign": "分子设计",
+  "domain.genomeEngineering": "基因组工程",
+  "domain.humanGenetics": "人类遗传学",
+  "domain.smallMolecule": "小分子",
+  "domain.literature": "文献",
+  "domain.explore": "探索",
+  "domain.bmsDemo": "BMS 演示",
+
   /* ---------------- 账户菜单 ---------------- */
   "account.settings": "设置",
   "account.signOut": "退出登录",
@@ -753,6 +788,29 @@ const en: Record<MessageKey, string> = {
   "message.newTaskFromHere": "New task from here",
   "message.newTaskFromHereTooltip": "Copy the conversation above and its files into a new task",
   "message.newTaskFromHereCopying": "Copying…",
+  /* Model switch notice — byte-identical to biomni's `modelSwitch` namespace
+   * (see `evidence-20261210/rea/i18n-messages.json`). Do not reword: the ICU
+   * `select` on `scope` is the site's own phrasing. */
+  "modelSwitch.capacity":
+    "{from} is busy, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+  "modelSwitch.context":
+    "This conversation got too long for {from}, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+  "modelSwitch.safety":
+    "{from} declined this step, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+  "modelSwitch.unusableResponse":
+    "{from} returned an unusable response, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+  "modelSwitch.other":
+    "Switched from {from} to {to}{scope, select, session { for the rest of this task} other {}}.",
+  "modelSwitch.dismiss": "Dismiss model change notice",
+  /* Product domains — labels identical to biomni's `domains` namespace. */
+  "domain.omics": "Omics",
+  "domain.molecularDesign": "Molecular Design",
+  "domain.genomeEngineering": "Genome Engineering",
+  "domain.humanGenetics": "Human Genetics",
+  "domain.smallMolecule": "Small Molecule",
+  "domain.literature": "Literature",
+  "domain.explore": "Explore",
+  "domain.bmsDemo": "BMS Demo",
   "account.settings": "Settings",
   "account.signOut": "Sign out",
   "help.docs": "Docs",

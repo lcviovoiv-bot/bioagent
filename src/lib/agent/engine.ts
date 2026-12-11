@@ -1284,11 +1284,10 @@ export async function runZhisheng(input: {
     const notice = formatVisionSkipNotice(visionSkips);
     if (notice) reply = `${reply}\n\n${notice}`;
   }
-  // 降级提示：跟"图片没进去"同一个做法 —— 由平台拼进正文，不指望模型转述。
-  // 结构化字段另存一份，前端可以渲染成卡片而不是一段正文。
-  if (modelSwitch.notice && reply.trim()) {
-    reply = `${reply}\n\n${modelSwitch.notice.zh}`;
-  }
+  // 降级提示不进正文：biomni 的 `modelSwitch` 是一条**可关闭的提示条**（词条里
+  // 有 `dismiss: "Dismiss model change notice"`），文案由前端按 payload 渲染。
+  // 这里拼进正文会导致同一句话出现两遍，且用户关不掉、刷新还在。
+  // 正文只保留模型自己写的内容，平台事实一律走 payload。
 
   const assistantPayload = JSON.stringify({
         cards,

@@ -194,3 +194,45 @@ python -c "import json;d=json.load(open('services/biomni-worker/SOURCE.lock.json
 1. 只核验了"上游有的 bioagent 是否都有"，没有逐行审 32 个补丁的正确性。
 2. 深挖的站点数据抓取于 `2026-12-10T06:19:55Z`，产物自那时起未变；若站点重新部署，§5 的证据需重取。
 3. 未在 bioagent 运行时实测 224 个工具的可执行性（那是 `data/biomni-tools/` 与 oracle 收据的职责，不在本文范围）。
+
+---
+
+## 9. 追加（2026-12-11）：登录态取证后的三处修正
+
+上一轮（匿名）只能看到 `/new` 的 39 个 chunk，据此写的"前端只能照抄契约、
+不能照抄代码"以及"自建域目录"两条，登录后都被推翻。逐字证据见
+`evidence-20261210/09-model-switch-client.md`。
+
+### 9.1 模型降级提示：位置、DOM、关闭语义全部照抄站点
+
+| 维度 | 上一轮（错） | 站点实际（已改齐） |
+| --- | --- | --- |
+| 位置 | 消息行内，跟在本轮回答后面 | composer 上方**单槽横幅**（`composer-stack-region`） |
+| 状态 | 组件内 `useState` + **localStorage** | 会话级 reducer：`latest / dismissed / currentRun`，`latest !== dismissed` 才显示 |
+| 关闭 | 写 localStorage，刷新后不再出现 | 只把 `dismissed` 指向当前对象，**不持久化**，刷新后重新出现 |
+| 图标 | `ArrowRightLeft` | `ArrowLeftRight`（`lucide-arrow-left-right`） |
+| DOM | 自拟（`data-model-switch`） | `role="status"` + `data-testid="model-switch-notice"` + 站点类名原文 |
+| 优先级 | 无 | `model-switch` 压过 `low-balance` / `product-nps`；模型选择器打开时置空 |
+| scope 校验 | 缺省按 `session` | 严格白名单，非 `turn`/`session` **整条丢弃** |
+
+代码落点：
+
+- `src/lib/models/model-switch-notice.ts` —— reducer 六条迁移逐条移植（含 `rereadFinished`）
+- `src/components/workbench/biomni/task/ModelSwitchBanner.tsx` —— 组件 DOM 逐属性照抄
+- `src/components/workbench/biomni/task/TaskShell.tsx` —— 会话级 `useReducer` + 单槽压制 + 换模型时 `cleared`
+- `src/lib/agent/chat-message-view.ts` —— `toModelSwitchInfo()` 严格白名单收窄
+
+### 9.2 域目录：站点只有字典、没有界面 → 删除自造代码
+
+`domains` 命名空间在 82 个 chunk 里出现 **0 次**，在三处页面文本里也取不到任何一个标签，
+唯一出现位置是 RSC 里整份序列化的字典。站点真正的"按域浏览"是
+`Browse all capabilities` 弹层里的能力分类，与这 8 个键不是同一套。
+
+因此：**删除** `src/lib/domains/catalog.ts` 与 `tests/domain-catalog.test.ts`（上一轮自造的
+"22 模块 → 8 域"映射，站点没有这个东西）；**保留** `messages.ts` 的 8 条 `domain.*` 词条
+（字典对齐），并注明"不据此自造选择器"。
+
+### 9.3 §7 第 4 条作废
+
+原写"本次新增的两个模块需接入 UI（模型降级提示卡片、域导航）"。现修正为：
+模型降级提示**已按站点实现**；域导航**站点没有，不做**。

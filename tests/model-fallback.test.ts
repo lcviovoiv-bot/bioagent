@@ -8,6 +8,8 @@ import {
   pickFallbackModel,
   switchNotice,
 } from "../src/lib/models/fallback";
+import { MESSAGES } from "../src/lib/i18n/messages";
+import { formatSelect } from "../src/lib/i18n/icu-select";
 
 /**
  * 四类降级归因。这是 biomni `modelSwitch` 的语义，本仓此前完全没有：
@@ -45,13 +47,13 @@ describe("模型降级归因", () => {
     );
   });
 
-  it("结构缺失算 unusable_response", () => {
-    assert.equal(classifySwitchReason({ code: "agent_model_response_invalid" }), "unusable_response");
+  it("结构缺失算 unusableResponse", () => {
+    assert.equal(classifySwitchReason({ code: "agent_model_response_invalid" }), "unusableResponse");
     assert.equal(
       classifySwitchReason({ expectsToolCall: true, producedToolCall: false }),
-      "unusable_response",
+      "unusableResponse",
     );
-    assert.equal(classifySwitchReason({ content: "   " }), "unusable_response");
+    assert.equal(classifySwitchReason({ content: "   " }), "unusableResponse");
   });
 
   it("归不进四类就返回 null —— 不允许降级", () => {
@@ -89,21 +91,75 @@ describe("降级候选选择", () => {
   });
 });
 
-describe("降级提示文案", () => {
-  it("四类各有各的说法，不共用一句含糊的『已切换』", () => {
-    const zh = MODEL_SWITCH_REASONS.map((reason) => switchNotice(reason, "A", "B").zh);
-    assert.equal(new Set(zh).size, 4, "四类文案必须互不相同");
-    for (const text of zh) assert.match(text, /A/);
-    for (const text of zh) assert.match(text, /B/);
+describe("降级提示文案（照抄 biomni `modelSwitch`）", () => {
+  const EN = MESSAGES.en as unknown as Record<string, string>;
+
+  /**
+   * 逐字节对照站点产物（`evidence-20261210/rea/i18n-messages.json`）。
+   * 这条断言是"照抄"的护栏：谁改了一个字，这里就红。
+   */
+  it("英文串与站点逐字节一致", () => {
+    assert.equal(
+      EN["modelSwitch.capacity"],
+      "{from} is busy, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+    );
+    assert.equal(
+      EN["modelSwitch.context"],
+      "This conversation got too long for {from}, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+    );
+    assert.equal(
+      EN["modelSwitch.safety"],
+      "{from} declined this step, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+    );
+    assert.equal(
+      EN["modelSwitch.unusableResponse"],
+      "{from} returned an unusable response, so {to} {scope, select, session {will handle the rest of this task} other {is continuing}}.",
+    );
+    assert.equal(
+      EN["modelSwitch.other"],
+      "Switched from {from} to {to}{scope, select, session { for the rest of this task} other {}}.",
+    );
+    assert.equal(EN["modelSwitch.dismiss"], "Dismiss model change notice");
   });
 
-  it("session 档说的是『本次任务余下部分』，不是『重试这一条』", () => {
-    const session = switchNotice("capacity", "A", "B", "session");
-    assert.match(session.zh, /余下部分/);
-    assert.match(session.en, /rest of this task/);
-    const turn = switchNotice("capacity", "A", "B", "turn");
-    assert.match(turn.zh, /这一轮/);
-    assert.match(turn.en, /this turn/);
+  it("四类各有各的说法，不共用一句含糊的『已切换』", () => {
+    const rendered = MODEL_SWITCH_REASONS.map((reason) =>
+      formatSelect(EN[`modelSwitch.${reason}`], { from: "A", to: "B", scope: "session" }),
+    );
+    assert.equal(new Set(rendered).size, 4, "四类文案必须互不相同");
+    for (const text of rendered) {
+      assert.match(text, /A/);
+      assert.match(text, /B/);
+      // ICU 块必须被解析掉，不能把 `select` 原文漏到界面上
+      assert.doesNotMatch(text, /select,/);
+    }
+  });
+
+  it("session 档说『本次任务余下部分』，非 session 档说『继续处理』", () => {
+    const session = formatSelect(EN["modelSwitch.capacity"], { from: "A", to: "B", scope: "session" });
+    assert.equal(session, "A is busy, so B will handle the rest of this task.");
+    const turn = formatSelect(EN["modelSwitch.capacity"], { from: "A", to: "B", scope: "turn" });
+    assert.equal(turn, "A is busy, so B is continuing.");
+  });
+
+  it("other 兜底在 session 档也不漏字", () => {
+    assert.equal(
+      formatSelect(EN["modelSwitch.other"], { from: "A", to: "B", scope: "session" }),
+      "Switched from A to B for the rest of this task.",
+    );
+    assert.equal(
+      formatSelect(EN["modelSwitch.other"], { from: "A", to: "B", scope: "turn" }),
+      "Switched from A to B.",
+    );
+  });
+
+  it("中文词条同样按 scope 分支，且不残留 ICU 语法", () => {
+    const ZH = MESSAGES.zh as unknown as Record<string, string>;
+    const session = formatSelect(ZH["modelSwitch.capacity"], { from: "A", to: "B", scope: "session" });
+    assert.match(session, /余下部分/);
+    const turn = formatSelect(ZH["modelSwitch.capacity"], { from: "A", to: "B", scope: "turn" });
+    assert.match(turn, /这一轮/);
+    assert.doesNotMatch(turn, /select,/);
   });
 
   it("code 稳定可枚举，前端可据此选样式", () => {

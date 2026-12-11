@@ -2,7 +2,7 @@
 
 import { useWorkbenchProjectId } from "@/components/workbench/project-context";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -81,6 +81,13 @@ import { TIPS, TaskComposer, modelProfileToTier, modelTierToProfile } from "./Ta
 import { readStoredAutoMode } from "@/components/workbench/ComposerRunOptionsMenu";
 import { QuotaBanner } from "./QuotaBanner";
 import { NpsSurvey } from "./NpsSurvey";
+import { ModelSwitchBanner } from "./ModelSwitchBanner";
+import { toModelSwitchInfo } from "@/lib/agent/chat-message-view";
+import {
+  INITIAL_MODEL_SWITCH_STATE,
+  modelSwitchNotice,
+  modelSwitchReducer,
+} from "@/lib/models/model-switch-notice";
 import { DRAFT_CONVERSATION_ID, takeDraftTurn } from "./draft";
 
 /** 草稿页把新建页的附件 / 技能 / 模型直接带进来，绕开尚未回填的 state。 */
@@ -258,6 +265,18 @@ function ChatSession({
   const isDraft = conversationId === DRAFT_CONVERSATION_ID;
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
+  /**
+   * 模型切换提示是**会话级**状态，不挂在消息上（对齐 biomni 的 `modelSwitch`
+   * reducer，见 `src/lib/models/model-switch-notice.ts`）。
+   *
+   * `hydratedSwitchMessageId` 记住"这个提示是从哪条消息还原的"：`loadMessages()`
+   * 每一轮结束都会重拉权威 transcript，若每次都无条件投递 `received`，
+   * 用户关掉提示后随便一次自动重拉就会把它弹回来 —— 站点只在事件到达时投递一次，
+   * 这里用消息 id 去重来复现同一时序。
+   */
+  const [modelSwitchState, dispatchModelSwitch] = useReducer(modelSwitchReducer, INITIAL_MODEL_SWITCH_STATE);
+  const hydratedSwitchMessageId = useRef<string | null>(null);
+  const switchNotice = modelSwitchNotice(modelSwitchState);
   const [input, setInput] = useState("");
   const sendInFlight = useRef(false);
   const pendingUploads = useRef(new Set<string>());
@@ -358,6 +377,14 @@ function ChatSession({
   const [autoMode, setAutoMode] = useState<boolean>(() => readStoredAutoMode());
   const [swarmEnabled, setSwarmEnabled] = useState(false);
   const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
+  /**
+   * 该不该显示模型切换提示条。
+   *
+   * 站点在模型选择器打开时把这条提示置空（`modelSwitch: o$ && sq.has(o$) ? null : …`）：
+   * 选择器自己就在展示当前模型，底下再压一条"已切换"是重复信息。
+   * 本仓用 `modelAnchor`（选择器浮层锚点）表达同一个"选择器已打开"。
+   */
+  const showModelSwitch = !readOnly && !captured && switchNotice !== null && modelAnchor === null;
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
   const [upgradeDialog, setUpgradeDialog] = useState<{ open: boolean; entryPoint: UpgradeEntryPoint }>({
     open: false,
@@ -698,6 +725,19 @@ function ChatSession({
             aiDisclosure: typeof m.aiDisclosure === "string" ? m.aiDisclosure : undefined,
           })),
         );
+        // 会话重读：用**最后一条助手消息**上的降级事实还原提示条。
+        // 只看最后一条，而不是"最后一条带降级事实的"——否则一次降级之后，
+        // 之后每一轮正常回答都会把那条旧提示重新翻出来。
+        const rows = Array.isArray(data.messages)
+          ? (data.messages as Array<{ id?: unknown; role?: unknown; modelSwitch?: unknown }>)
+          : [];
+        const lastAssistant = [...rows].reverse().find((row) => row.role === "assistant");
+        const restored = toModelSwitchInfo(lastAssistant?.modelSwitch);
+        const restoredFromId = typeof lastAssistant?.id === "string" ? lastAssistant.id : null;
+        if (restored && restoredFromId && restoredFromId !== hydratedSwitchMessageId.current) {
+          hydratedSwitchMessageId.current = restoredFromId;
+          dispatchModelSwitch({ type: "received", modelSwitch: restored });
+        }
         setMessagesLoad({ status: "ready", error: null });
       })
       .catch(() => {
@@ -711,6 +751,9 @@ function ChatSession({
     conversationRef.current = conversationId;
     // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
     clarificationSeq.current += 1;
+    // 换任务 = 换一条会话级状态：上一个任务的降级提示不该跟过来。
+    hydratedSwitchMessageId.current = null;
+    dispatchModelSwitch({ type: "reset" });
     const timer = captured || conversationId === DRAFT_CONVERSATION_ID ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
     return () => {
       if (timer !== null) window.clearTimeout(timer);
@@ -949,6 +992,8 @@ function ChatSession({
     setPendingAttachments([]);
     setSelectedSkill(null);
     setSending(true);
+    // 新一轮开始：turn 档的降级提示到此为止（session 档保留，它本来就是跨轮的）。
+    dispatchModelSwitch({ type: "runStarted" });
     setElapsed(0);
     setLiveThinking([]);
     setLiveA1Events([]);
@@ -1283,7 +1328,7 @@ function ChatSession({
                 style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
               />
             </div>
-            {!readOnly && !capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
+            {!readOnly && !capturedSession && !sending && lastAssistantMessageId && !showModelSwitch ? <NpsSurvey conversationId={conversationId} /> : null}
             {readOnly ? (
               <div
                 data-testid="shared-task-readonly"
@@ -1293,11 +1338,23 @@ function ChatSession({
               </div>
             ) : (
               <div className="pb-0.5">
-                <QuotaBanner
-                  locale={locale}
-                  className="mx-8 mb-2"
-                  onUpgrade={openUpgradeDialog}
-                />
+                {/* 站点把这几条提示放在同一个"单槽"里，按优先级只出一条：
+                 * replacement > pending-injections > model-switch > background-status
+                 * > low-balance > product-nps > rotating-tip。本仓只有后三档中的
+                 * 两档（low-balance / product-nps），所以 model-switch 压过它们。 */}
+                {showModelSwitch ? (
+                  <ModelSwitchBanner
+                    className="mx-8"
+                    modelSwitch={switchNotice as NonNullable<typeof switchNotice>}
+                    onDismiss={() => dispatchModelSwitch({ type: "noticeDismissed" })}
+                  />
+                ) : (
+                  <QuotaBanner
+                    locale={locale}
+                    className="mx-8 mb-2"
+                    onUpgrade={openUpgradeDialog}
+                  />
+                )}
                 <TaskComposer
                   value={input}
                   onChange={setInput}
@@ -1307,7 +1364,12 @@ function ChatSession({
                   disabled={!sending && !input.trim() && pendingAttachments.length === 0}
                   modelTier={modelTier}
                   modelProfile={modelTierToProfile(modelTier)}
-                  onModelProfileChange={(profile) => setModelTier(modelProfileToTier(profile))}
+                  onModelProfileChange={(profile) => {
+                    setModelTier(modelProfileToTier(profile));
+                    // 用户自己换模型 → 不该再提示"被换过"（站点把 clearModelSwitch
+                    // 挂在同一个回调上：`onModelProfileSwitched: clearModelSwitch`）。
+                    dispatchModelSwitch({ type: "cleared" });
+                  }}
                   showModelSelector={resolvedShowModelSelector}
                   onModelChange={setModelAnchor}
                   tipIndex={tipIndex}

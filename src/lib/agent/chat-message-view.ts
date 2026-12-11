@@ -41,6 +41,8 @@ export type ShapedMessage = {
   a1Events: unknown[];
   traceEvents: TraceEvent[];
   artifacts: unknown[];
+  /** 本轮模型降级事实；无降级的轮次与旧行为 `null`。 */
+  modelSwitch: ModelSwitchInfo | null;
   /** User-turn uploads (Biomni paste / attach chips). */
   attachments: ShapedAttachment[];
   createdAt: string;
@@ -134,6 +136,62 @@ export function messageTraceEvents(payload: string | null): TraceEvent[] {
   return traceEventsFromPayload(payload);
 }
 
+/**
+ * 本轮模型降级的结构化事实（`src/lib/models/fallback.ts` 写入）。
+ *
+ * 只读 payload，不从正文猜 —— 旧行没有这个键就是 `null`。`from` / `to` 任一
+ * 为空时也返回 `null`：缺模型名的提示没有信息量，不如不渲染。
+ *
+ * `scope` 走**严格白名单**（站点原实现：`"turn"===scope||"session"===scope` 之外
+ * 一律丢弃整条）。不要给缺省值 —— 缺 scope 的提示该按"不认识"处理，
+ * 而不是猜成 session 后说"余下部分由它继续"。
+ */
+export type ModelSwitchInfo = {
+  reason: "capacity" | "context" | "safety" | "unusableResponse" | "other";
+  from: string;
+  to: string;
+  scope: "session" | "turn";
+  code: string | null;
+};
+
+const MODEL_SWITCH_INFO_REASONS = new Set<ModelSwitchInfo["reason"]>([
+  "capacity",
+  "context",
+  "safety",
+  "unusableResponse",
+  "other",
+]);
+
+/**
+ * 把一条"降级事实"收窄成 `ModelSwitchInfo`。
+ *
+ * 入参既可能是 payload 里的原始对象，也可能是 `/api/chat` 已经成形的一行，
+ * 所以单拎出来：`messageModelSwitch()` 与任务页的会话级状态机共用同一套判据。
+ */
+export function toModelSwitchInfo(raw: unknown): ModelSwitchInfo | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const from = typeof record.from === "string" ? record.from : "";
+  const to = typeof record.to === "string" ? record.to : "";
+  const scope = record.scope;
+  if (!from || !to) return null;
+  if (scope !== "session" && scope !== "turn") return null;
+  const reason = typeof record.reason === "string" && MODEL_SWITCH_INFO_REASONS.has(record.reason as ModelSwitchInfo["reason"])
+    ? (record.reason as ModelSwitchInfo["reason"])
+    : "other";
+  return {
+    reason,
+    from,
+    to,
+    scope,
+    code: typeof record.code === "string" ? record.code : null,
+  };
+}
+
+export function messageModelSwitch(payload: string | null): ModelSwitchInfo | null {
+  return toModelSwitchInfo(payloadObject(payload).modelSwitch);
+}
+
 /** Shape one persisted Message row into the conversation read model. */
 export function shapeMessage(
   message: {
@@ -163,6 +221,7 @@ export function shapeMessage(
     a1Events: messageA1Events(message.payload),
     traceEvents: messageTraceEvents(message.payload),
     artifacts: messageArtifacts(message.payload),
+    modelSwitch: messageModelSwitch(message.payload),
     attachments: messageAttachments(message.payload, options?.userId),
     createdAt: message.createdAt.toISOString(),
     index: message.messageIndex ?? 0,

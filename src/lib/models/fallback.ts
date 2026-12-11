@@ -16,8 +16,13 @@
  * 一份，避免"模块认为能降级、引擎认为不能"。
  */
 
-/** 四类降级原因。顺序即提示语优先级，不要随意调整。 */
-export const MODEL_SWITCH_REASONS = ["context", "capacity", "safety", "unusable_response"] as const;
+/**
+ * 四类降级原因。顺序即提示语优先级，不要随意调整。
+ *
+ * 命名照抄 biomni 的 `modelSwitch` 键：`unusableResponse` 是驼峰，不是
+ * `unusable_response`。前端按同一套键取文案，两边拼错一个就取不到词条。
+ */
+export const MODEL_SWITCH_REASONS = ["context", "capacity", "safety", "unusableResponse"] as const;
 export type ModelSwitchReason = (typeof MODEL_SWITCH_REASONS)[number];
 
 /**
@@ -116,9 +121,9 @@ export function classifySwitchReason(signal: SwitchSignal): ModelSwitchReason | 
   if (includesAny(body, CAPACITY_PATTERNS)) return "capacity";
 
   // 4. 返回不可用：结构缺失，而不是网络/凭据问题。
-  if (signal.code === "agent_model_response_invalid") return "unusable_response";
-  if (signal.expectsToolCall === true && signal.producedToolCall === false) return "unusable_response";
-  if (signal.content != null && signal.content.trim() === "") return "unusable_response";
+  if (signal.code === "agent_model_response_invalid") return "unusableResponse";
+  if (signal.expectsToolCall === true && signal.producedToolCall === false) return "unusableResponse";
+  if (signal.content != null && signal.content.trim() === "") return "unusableResponse";
 
   return null;
 }
@@ -167,15 +172,14 @@ export type SwitchNotice = {
   scope: SwitchScope;
   /** 机器可读的稳定标识，前端据此选图标/样式。 */
   code: string;
-  zh: string;
-  en: string;
 };
 
 /**
- * 生成用户可见的降级提示。
+ * 生成降级提示的结构化部分。
  *
- * 四类各有各的说法 —— 这正是 biomni 做的：不告诉用户"模型换了"，而是告诉
- * 用户"为什么换"。含糊的"已切换模型"会让用户以为是自己点错了。
+ * **不在这里拼文案**：用户看到的措辞是 `modelSwitch.*` 词条（`messages.ts`），
+ * 英文串与 biomni 站点逐字节一致、且用 ICU `select` 按 scope 分支。后端再拼一遍
+ * 就等于同一句话有两个来源，改一处漏一处。
  */
 export function switchNotice(
   reason: ModelSwitchReason,
@@ -183,31 +187,13 @@ export function switchNotice(
   to: string,
   scope: SwitchScope = "session",
 ): SwitchNotice {
-  const restZh = scope === "session" ? "本次任务的余下部分将由它继续" : "这一轮改由它重试";
-  const restEn = scope === "session" ? "will handle the rest of this task" : "is retrying this turn";
-  const table: Record<ModelSwitchReason, { zh: string; en: string; code: string }> = {
-    capacity: {
-      code: "model_switch_capacity",
-      zh: `${from} 当前繁忙，${to} ${restZh}。`,
-      en: `${from} is busy, so ${to} ${restEn}.`,
-    },
-    context: {
-      code: "model_switch_context",
-      zh: `这轮对话对 ${from} 来说太长了，${to} ${restZh}。`,
-      en: `This conversation got too long for ${from}, so ${to} ${restEn}.`,
-    },
-    safety: {
-      code: "model_switch_safety",
-      zh: `${from} 拒绝执行这一步，${to} ${restZh}。`,
-      en: `${from} declined this step, so ${to} ${restEn}.`,
-    },
-    unusable_response: {
-      code: "model_switch_unusable",
-      zh: `${from} 返回了不可用的结果，${to} ${restZh}。`,
-      en: `${from} returned an unusable response, so ${to} ${restEn}.`,
-    },
+  const code: Record<ModelSwitchReason, string> = {
+    capacity: "model_switch_capacity",
+    context: "model_switch_context",
+    safety: "model_switch_safety",
+    unusableResponse: "model_switch_unusable",
   };
-  return { reason, from, to, scope, ...table[reason] };
+  return { reason, from, to, scope, code: code[reason] };
 }
 
 export type FallbackDecision =
