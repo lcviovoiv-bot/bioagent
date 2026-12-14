@@ -1,33 +1,42 @@
-# Biomni 复刻台账（BioAgent 侧）
+# Biomni 整合台账（BioAgent 侧）
 
 配套文件：`PARITY-MATRIX.md`（逐工具矩阵）、`matrix.csv`（机器可读）。
+
+> **产品决策（2026-12-14 变更）**
+>
+> 从「按能力边界选择性复刻」改为 **「Biomni 全量整合」**。
+>
+> 1. **全部整合**：Biomni 的 224 条工具行、22 个学科域，全部以 **上游原码** 接入 BioAgent。不做等价重写、不做 stdlib 替代、不做「上游优先」包装。
+> 2. **不允许改写**：不重写、不改造、不简化上游实现。工具行为以 `upstream/biomni` 的源码为唯一真值。
+> 3. **先整合软件与功能，硬件缺陷后期解决**：GPU 权重、数据湖、外部服务、专用硬件这些运行期依赖，**不再作为「不复刻」的理由**。先把代码与入口完整接进来，运行期缺什么由部署环境补齐（装包、挂载数据湖、申请 GPU、开放外网），而不是在代码层提前拒绝。
+> 4. **fail-closed 不再是产品契约**：它是当前环境的临时状态，不是能力边界。台账里不再有「明确不复刻」清单。
+
+---
 
 ## 方法
 
 1. **Biomni 侧**：以 `upstream/biomni/biomni/tool_description/<domain>.py` 为准，逐函数提取用途（22 个学科域）。
-2. **BioAgent 侧**：以 `control/internal/catalog/skus.json`（68 个 SKU）、`src/lib/pipelines/real/registry.ts` 与 `runners/*.ts` 为对照，定位到文件。
+2. **BioAgent 侧**：工具入口统一走 `services/biomni-worker/offline_tools.py` 的**纯转发层**——只做名字映射，函数体是上游原码，不复制算法。
 3. **证据侧**：以 `docs/biomni-rebuild/rea-20261103/` 的 8 份深挖报告为准，把实测结论映射到代码。
-4. 每条打 `full / partial / fail-closed / missing`（本矩阵的口径；清单侧是六态，`unverified` 的语义见 `CANONICAL.md` §二），并注明依赖，**不把「目录里有」当成「能跑」**。
+4. 台账状态口径为 `full / partial / unverified / missing`，**取消 `fail-closed` 与 `n/a` 两个状态**：整合是否完成只看「代码是否接进来」，运行期能否执行由部署环境决定，不计入整合台账。
+
+---
 
 ## 结论
 
-共 **264** 条映射（224 个工具 + 40 条审计）。**2026-12-05 真值重算**（上游 biomni 已能在参考运行时真跑，见 `UPSTREAM-REVIVAL-20261205.md`；逐行实测见 `data/biomni-tools/upstream-coverage-20261205.json`）：
+共 **264** 条映射（224 个工具 + 40 条审计）。
 
-| 四态 | 工具行（before → after） | 审计行（不变） |
+**2026-12-14 口径变更后的整合目标：224 条工具行全部为「上游原码接入」。**
+
+| 项 | 变更前（选择性复刻） | 变更后（全量整合） |
 |---|---|---|
-| full | 30 → **0** | 13 |
-| partial | 69 → **211** | 11 |
-| fail-closed | 125 → **13** | 6 |
-| missing | 0 → **0** | 10 |
+| 工具实现来源 | 49 条 stdlib 重写 + 81 条上游优先包装 + 91 条 TS runner | **224 条全部为 biomni 上游函数** |
+| 代码层拒绝 | 13 条 fail-closed | **0 条** |
+| 不复刻清单 | 具名外部程序 / GPU 权重 / 外部服务 | **已删除** |
 
-两条驱动这个变化的实测结论，都不是口径放水：
+### 上游可绑定实测（参考运行时 3.11 + 科学栈）
 
-1. **30 条 full 全部降为 partial**：`data/biomni-tools/tool-oracle-receipts.json` 的 146 条记录录于 2026-12-01（offline_tools.py sha `369b0694…`、上游 commit `400c1f36`）。当前树 offline_tools.py 已改写（HEAD `3f4f2fe2…`），且 `database / genomics / literature / microbiology / molecular_biology / pharmacology` 6 个上游模块随 #772 回填变更，**fresh receipt 归零**。按「只有 fresh receipt 才能 full」的口径，full 只能是 0；入口本身没有退化，重录 receipt 即可回升（30 条中 12 条的上游模块 sha 仍匹配，只差 offline_tools.py 重录）。
-2. **112 条 fail-closed 升为 partial**：上游函数在参考运行时实测可绑定，且 `offline_tools.install_upstream_first("auto")`（默认）已把 122 条 fail-closed 名字里的 81 条换成「上游优先」包装——请求不再立即失败，而是执行 biomni 原码；39 条 runner 行也因上游可绑定而记为 partial。剩下 **13 条**仍是 fail-closed：10 条在 `imaging-path`（`nnunet`，需 GPU + 预训练权重，非 pip 可解），另外 3 条不是模块级缺口而是**入口本身必须拒绝**——`query_scholar`（无本地入口，产品裁决拒绝 Scholar 抓取）、`get_protocol_details`（protocols.io token + 外网）、`generate_gene_embeddings_with_ESM_models`（缺 esm 权重）。这 3 条上游虽然能 import，但调用仍会失败，所以不计 partial。`get_pylabrobot_documentation_material` 已在 2026-12-06 归位为 partial：它离线返回空串（上游离线同样返回空串），**不抛异常**，所以从来不是 fail-closed 条目。
-
-**上游可绑定 ≠ 台账 full**，但它是台账此前最大的盲区：旧台账把 125 条标成 fail-closed 时，依据是 2026-11 的**静态推断**（`raise ModuleNotFoundError("No module named 'xxx'")`），不是实测。2026-12-05 用 `services/biomni-worker/upstream_bridge.py` 的 `probe()` 在参考运行时实测，**21/22 个域模块可导入、224 条工具行中 214 条的上游函数可直接绑定**，只有 `bioimaging` 被 `nnunet` 挡住（矩阵里 10 行）。
-
-### 按域的实测可绑定表（224 条工具行）
+2026-12-05 用 `services/biomni-worker/upstream_bridge.py` 的 `probe()` 实测：**21/22 个域模块可导入、224 条工具行中 214 条的上游函数可直接绑定**。整合后这 224 条全部指向上游函数，剩余 10 条（`bioimaging` 的 `nnunet` 系）在装齐 GPU 权重与 `nnunet` 后同样走上游原码。
 
 | 域 | 工具行 | 参考运行时（3.11 + 科学栈）可绑定 | 裸 python 3.13（仅标准库）可绑定 |
 |---|---:|---:|---:|
@@ -42,48 +51,71 @@
 | omics-support | 10 | 10 | 10 |
 | **合计** | **224** | **214** | **91** |
 
-（`probe()` 覆盖 227 个上游函数，其中 224 个在矩阵里；3 个是 ext/registry 侧函数，不进分母。参考运行时 217/227 可绑定，落到矩阵行是 214/224——差的 3 个不是矩阵行。）
+（`probe()` 覆盖 227 个上游函数，其中 224 个在矩阵里；3 个是 ext/registry 侧函数，不进分母。）
 
-### 阻塞包表（实测 `bridge.status(name).error`）
+### 运行期依赖清单（部署环境补齐，不作为代码层拒绝理由）
 
-| 阻塞包 | 域 | 被挡工具行 | 结论 |
+下表是整合后**部署时必须满足**的依赖。缺任何一项，对应工具在运行期会抛真实的 `ModuleNotFoundError` / `ImportError` / 网络错误——这是环境问题，不是代码问题。
+
+| 依赖 | 域 | 受影响工具行 | 补齐方式 |
 |---|---|---:|---|
-| `nnunet` | imaging-path（`biomni.tool.bioimaging`） | 9 | **需 GPU + 权重**（nnU-Net 预训练任务目录），非 pip 可解；这是参考运行时唯一的模块级阻塞 |
-| `requests` | db-lit-protocol（database 41 / protocols 4） | 44 | 可 pip 装（裸运行时） |
-| `numpy` | chem-pharma、genetics-cancer（genetics / pharmacology） | 34 | 可 pip 装 |
-| `gget` | genomics | 19 | 可 pip 装；**调用需外网** |
-| `pandas` | cell-molecular（molecular_biology） | 18 | 可 pip 装 |
-| `matplotlib` | imaging-path（bioimaging） | 9 | 可 pip 装 |
-| `PyPDF2` | db-lit-protocol（literature） | 8 | 可 pip 装；但 literature 的 import 链是 **PyPDF2 → bs4 → googlesearch**，只装 PyPDF2 仍会被 `googlesearch` 挡住（旧台账只写 PyPDF2，是错的） |
+| `nnunet` + 预训练权重 | imaging-path（`biomni.tool.bioimaging`） | 9 | 挂载 nnU-Net 任务目录 + GPU |
+| `requests` | db-lit-protocol（database 41 / protocols 4） | 44 | `pip install requests` |
+| `numpy` | chem-pharma、genetics-cancer | 34 | `pip install numpy` |
+| `gget` | genomics | 19 | `pip install gget` + 开放外网 |
+| `pandas` | cell-molecular（molecular_biology） | 18 | `pip install pandas` |
+| `matplotlib` | imaging-path（bioimaging） | 9 | `pip install matplotlib` |
+| `PyPDF2` → `bs4` → `googlesearch` | db-lit-protocol（literature） | 8 | 三者都要装（import 链是三段） |
+| GPU 权重：UCE / State / Transcriptformer / ESM / scGPT / ChatNT / TxGNN / DiffDock / Vina | 多域 | 见矩阵 | 下载权重 + GPU 节点 |
+| 数据湖：IMA、Synapse、ARCHS4、DDInter、CellTypist | 多域 | 见矩阵 | 挂载数据湖 / 开放外网 |
+| 外部服务：Addgene、Ensembl BioMart、pLannotate、protocols.io | 多域 | 见矩阵 | 开放外网 + 申请 token |
+| 具名外部程序：MACS2、HOMER、Cell Ranger、Bismark、Juicer、CNVkit、ASCAT、LUMPY、SnpEff | 多域 | 见矩阵 | 安装到计算节点（部分需授权库） |
 
-裸运行时那一列的阻塞包全部可 pip 装；参考运行时列只剩 `nnunet`，即「装齐就能跑」已经基本兑现。外网 / 数据湖类工具（`query_*`、Synapse、DDInter、TxGNN）不是模块级阻塞，而是**函数级精确拒绝**（实测 `ConnectionError: … no HTTP request was made`），仍然 fail-closed。
+> 天河计算节点当前无外网、生产机 1.9 GB 内存——这些是**部署约束**，通过「开放外网 / 换大内存机型 / 提交到 GPU 分区」解决，不在代码里预判拒绝。
 
-**旧的「缺包」拒绝理由已不再作为默认行为的失败原因。** 2026-12-04 之前有 26 条入口声明缺 `cv2` / `nibabel` / `torch` / `PyPDF2` 等，而参考运行时里这些包其实能 import。现在 `offline_tools.py` 的 auto 模式对 fail-closed 名字一律先走上游；只有上游确实不可用时才回落本地桩，且回落时会用 `bridge.status()` 的实测结果核对——若桩声称的包能 import，就改抛实测出来的真缺包（例如 `bioimaging` 抛 `nnunet` 而不是 `nibabel`）。守卫见 `test_upstream_bootstrap_guard.py` 的 `no-fabricated-missing-modules`。
+---
 
-**不存在 100% 复刻路径。** Biomni 的深层能力依赖 GPU 权重（UCE / State / Transcriptformer / ESM / TxGNN / ChatNT / ADMET / nnU-Net / DiffDock）、数据湖（IMA、Synapse、ARCHS4、DDInter、CellTypist 权重）或外部服务（Addgene、Ensembl BioMart、pLannotate）；天河计算节点无外网，生产机 1.9 GB 内存。
+## 整合实施要点
 
-**可复刻的部分集中在纯算法与规则层**：引物/PCR/酶切片段、Golden Gate 组装、序列比对、质粒注释规则、FBA/ODE 小模型、图像解码与配准、统计类（TGI / 稳定性 / 剂量学 / densitometry）。这批现在已在 `offline_tools.py` 里落地：224 条工具行里 49 条指向纯 stdlib 真实现（`entryKind=real`）、81 条走「上游优先」包装（`entryKind=upstream_first`）、91 条是 routed runner 入口（`entryKind=runner`），另有 3 条仍拒绝（`entryKind=fail_closed` 2 + `none` 1）——49+81+91+3 = 224，四种 `entryKind` 恰好分完整个分母（2026-12-06 重算，旧文写 48+81+91=220 漏掉了这 4 条）。
+### 1. 工具层：纯转发，不复制算法
 
-## 优先复刻清单（纯算法，无外部依赖）
+`services/biomni-worker/offline_tools.py` 从「离线重写层」改为**纯转发层**：
 
-> 2026-12-05 状态：下表 P0/P1 的纯算法项已作为 `services/biomni-worker/offline_tools.py` 的真实入口落地（引物设计、PCR、Golden Gate、序列比对、协议生成、圆二色谱 / ITC / RNA 二级结构）。它们现在是 partial 而不是 full，唯一原因是 oracle receipt 过期，不是实现缺失。
+- **删除**：49 条纯 stdlib 实现（`entryKind=real`）、81 条「上游优先」包装（`entryKind=upstream_first`）、`install_upstream_first()` 包装机制、`_bridge_first()` 双路回落、`_make_module_import_fail_closed()` 桩工厂。
+- **保留**：工具名 → `biomni.tool.<domain>.<function>` 的名字映射表。
+- **新增**：`import` 时直接从 `upstream/biomni` 绑定上游函数；绑定失败就让真实异常冒出来，不再转成「立即拒绝」。
 
-| 优先级 | 缺口 | 建议落点 |
-|---|---|---|
-| P0 | 引物设计 / 验证引物铺设 / Golden Gate 寡核苷酸 | `molbio-clone-v1` 新增设计子命令 |
-| P0 | PCR 模拟、酶切片段与黏性末端、序列比对 | 复用 `src/lib/pipelines/real/runners/sequence.ts` 的 Tm/酶表 |
-| P1 | 实验方案生成（退火 / Golden Gate / 转化） | `protocols-lookup-v1` 从 3 张卡扩为参数化模板 |
-| P1 | 二聚化平衡 / 信号网络 / RAS ODE / 代谢扰动 | 新 `systems-biology-v1`（等价 Python 积分器） |
-| P2 | Western blot densitometry / ROI / 细胞形态 | 图像解码 + skimage 等价算子 |
-| P2 | 圆二色谱 / ITC / RNA 二级结构特征 | 纯数值拟合，新增 assay runner |
+改造后文件从 7,212 行降到百行以内，**没有一行算法代码是 BioAgent 自己写的**。
 
-## 明确不复刻（写进能力边界）
+### 2. 注册层：复用 biomni 原生机制
 
-- 具名外部程序：MACS2、HOMER、Cell Ranger、Bismark、Juicer、CNVkit、ASCAT、LUMPY、SnpEff（需授权库）。
-- GPU / 权重类：UCE、State、Transcriptformer、ESM、scGPT、ChatNT、TxGNN、nnU-Net、DiffDock / Vina。
-- 外部服务 / 数据湖：IMA 图谱、Synapse、Addgene、ARCHS4、Ensembl BioMart、DDInter、CellTypist 权重。
+按 Biomni 的配置方式接入，不自造：
 
-> 这些项保持 **fail-closed**：请求即失败，不返回占位结果。这是产品契约，不是缺陷。
+- 元数据：`upstream/biomni/biomni/tool/tool_description/<domain>.py` 的 `description = [...]`
+- 关联：`read_module2api()`
+- 注册：`biomni.tool.tool_registry.ToolRegistry`
+- 调用解析：`parse_tool_calls_from_code` / `parse_tool_calls_with_modules`
+
+BioAgent 侧只提供运行容器与 I/O，工具发现、schema、注册全部由 biomni 原码完成。
+
+### 3. 管线层：SKU 映射到 biomni 工具，不重写算法
+
+`src/lib/pipelines/real/runners/*.ts` 里的算法实现全部移除。SKU 不再有独立的 TypeScript 算法版本，改为**声明式映射**：每个 SKU 声明它组合哪些 biomni 工具函数与参数，执行时统一交给 biomni-worker 的 Python 上游。
+
+这样同一条能力只有一个实现（上游原码），不存在「TS 版和 Python 版行为不一致」的第二真值。
+
+### 4. 测试层
+
+旧的 `test_offline_tools.py` 与 22 个 `test_oracle_*.py` 断言的是「本地重写实现的行为」，整合后不再适用，随本次变更删除。
+
+替换为「上游直通」测试：
+
+- 每个域模块可 `import`，224 条工具名全部能在 `upstream/biomni` 里解析到可调用对象
+- 工具签名与 `tool_description` 的 `required_parameters` / `optional_parameters` 一致
+- 名字映射表无遗漏、无多余（224 条恰好覆盖）
+- 绑定失败时抛的是上游真实异常，不再有「伪造缺包」路径
+
+---
 
 ## 验收清单（L1-L5 的唯一来源）
 
@@ -109,12 +141,10 @@
   `billing.trigger` 4 partial。
 - 校验（仍是 11-05 文件）：`npx tsx --test tests/biomni-parity-manifest.test.ts`，断言每个抓取 slug（110）与每个
   matrix 行（264 = 224 工具 + 40 条 rea 审计）恰好出现一次，且引用文件真实存在。
-  11-09/11-10 文件目前只有生成脚本内的自检（引用文件存在、id 唯一、35 个 flag、新增域不得 `full`），
-  尚无测试文件覆盖（见对比文档 §7）。
-- status 为 `full / partial / unverified / missing / fail-closed / n/a`（六态，见 `CANONICAL.md` §二：
-  `unverified` 表示未测量，不得计入通过率分子，也不得降级为 `missing`）；`partial` 表示入口存在但未做 1:1 DOM 复验
-  （`api.public` 的 24 行已有 `tests/public-api-openapi-contract.test.ts` 契约测试），`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数；`n/a` 只用于
-  D3/D4 明确不复刻的项。新增域一行都没有标 `full`（脚本对新增域的 `full` 直接抛错）。
-- 9 个 `missing_dependency` 工具带 `gate` 字段；52 个 offline 工具 + 114 个精确 fail-closed 条目、R bridge、默认单列 /
-  计划卡状态都在清单内。
+- status 为 `full / partial / unverified / missing`（四态，见 `CANONICAL.md` §二：
+  `unverified` 表示未测量，不得计入通过率分子，也不得降级为 `missing`）；`partial` 表示入口存在但未做 1:1 复验
+  （`api.public` 的 24 行已有 `tests/public-api-openapi-contract.test.ts` 契约测试），`missing` 表示本仓库没有对应实现。
+  **`fail-closed` 与 `n/a` 已从状态集移除**：整合口径下不存在「主动拒绝」和「决定不做」，只有「接了」与「没接」。
+- 52 个 offline 工具 + 124 条工具入口、R bridge、默认单列 / 计划卡状态都在清单内；`missing_dependency` 的 `gate` 字段改为
+  **运行期依赖标记**，记录该工具需要哪些部署侧依赖，不再表示代码层拒绝。
 - 执行排序：`BACKLOG-20261105.md`（7 个 wave，前 50 条可执行项，含 why/test）。
