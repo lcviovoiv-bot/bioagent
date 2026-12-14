@@ -30,9 +30,12 @@
 
 | 项 | 变更前（选择性复刻） | 变更后（全量整合） |
 |---|---|---|
-| 工具实现来源 | 49 条 stdlib 重写 + 81 条上游优先包装 + 91 条 TS runner | **224 条全部为 biomni 上游函数** |
-| 代码层拒绝 | 13 条 fail-closed | **0 条** |
+| 工具层实现来源 | 37 条 stdlib 重写 + 16 条数值镜像 + 10 条桩 + 81 条上游优先包装 | **已完成**：120 条全部直通上游原码，0 条本地实现 |
+| 代码层拒绝 | 13 条 fail-closed | **已完成**：`FAIL_CLOSED_TOOLS` 为空元组 |
 | 不复刻清单 | 具名外部程序 / GPU 权重 / 外部服务 | **已删除** |
+| 管线层（TS runner 83 条 + NATIVE_IMPL 16 条） | TS 自建算法 | **待执行**：阻塞于 Python 执行通道（见 §整合实施要点 3） |
+
+> 「已完成」= 代码已改并推送（`9f9fdd4`）；「待执行」= 有明确硬依赖尚未满足，不是能力取舍。
 
 ### 上游可绑定实测（参考运行时 3.11 + 科学栈）
 
@@ -98,11 +101,28 @@
 
 BioAgent 侧只提供运行容器与 I/O，工具发现、schema、注册全部由 biomni 原码完成。
 
-### 3. 管线层：SKU 映射到 biomni 工具，不重写算法
+### 3. 管线层：SKU 映射到 biomni 工具（**待执行，阻塞于执行通道**）
 
-`src/lib/pipelines/real/runners/*.ts` 里的算法实现全部移除。SKU 不再有独立的 TypeScript 算法版本，改为**声明式映射**：每个 SKU 声明它组合哪些 biomni 工具函数与参数，执行时统一交给 biomni-worker 的 Python 上游。
+目标：`src/lib/pipelines/real/runners/*.ts`（19 个文件 / 6,257 行 / 83 条工具行）里的算法实现全部移除。SKU 不再有独立的 TypeScript 算法版本，改为**声明式映射**：每个 SKU 声明它组合哪些 biomni 工具函数与参数，执行时统一交给 biomni-worker 的 Python 上游。
 
-这样同一条能力只有一个实现（上游原码），不存在「TS 版和 Python 版行为不一致」的第二真值。
+**当前状态：未执行。** 原因不是「不想做」，而是执行通道未打通——`services/biomni-worker/rpc_server.py` 的 `TOOL_SANDBOX_POLICY` 通道只白名单了 **2 个**工具：
+
+```python
+if tool not in ("find_restriction_sites", "pcr_simple") or not isinstance(args, dict):
+    raise RpcError(422, "sandbox_tool_not_allowed")
+```
+
+而 `src/lib/agent/biomni/registry.ts` 的 `routed` 分支（`routeToA1Proposal`）**不执行工具**，只返回一句「已交给 A1，请等内核回传真实输出」。
+
+因此在这一步之前删掉 TS runner，结果是**功能净丢失**：原本能跑出真实结果的 83 条 SKU 会退化成一句提示文字。这不符合「整合」的定义。
+
+**执行顺序（硬依赖）：**
+
+1. 打通 Python 工具执行通道：把 `TOOL_SANDBOX_POLICY` 的白名单从 2 个工具扩展到 `TOOL_MAP` 的 120 条（需要 `a1_guardian_restricted_engine` 的逐工具调用计数与进程树终止证明，这是 `rpc_server.py` 注释里写明的既有门禁）。
+2. 通道可用后，逐条把 TS runner 的 `run(ctx)` 换成「组装参数 → 调上游函数 → 解析返回」，`runners/*.ts` 里的算法实现随之删除。
+3. 同步把 `src/lib/agent/biomni/registry.ts` 的 `NATIVE_IMPL` 里 16 个 biomni 工具本地实现（`query_uniprot` / `query_kegg` / `extract_pdf_content` / `find_sequence_mutations` 等）改为 `kind: "routed"`，仅保留 5 个平台基础设施工具（`list_official_biomni_tools` / `run_biomni_tool` / `list_biomni_data_lake` / `search_biomni_data_lake` / `describe_biomni_data_lake_file`）。
+
+**在第 1 步完成前，TS runner 与 `NATIVE_IMPL` 是唯一能真跑的实现，保持现状。** 它们不是「第二真值」，是执行通道缺失期间的临时执行体。
 
 ### 4. 测试层
 
@@ -114,6 +134,8 @@ BioAgent 侧只提供运行容器与 I/O，工具发现、schema、注册全部�
 - 工具签名与 `tool_description` 的 `required_parameters` / `optional_parameters` 一致
 - 名字映射表无遗漏、无多余（224 条恰好覆盖）
 - 绑定失败时抛的是上游真实异常，不再有「伪造缺包」路径
+
+`test_upstream_bridge.py` 只删掉 `OfflineToolsWiringTests`（176 行，断言的是已删除的包装机制），其余 7 个类测的是 `upstream_bridge.py` 自身能力，保留。runner 侧测试随 §3 一并推迟。
 
 ---
 
