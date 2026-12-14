@@ -136,9 +136,9 @@ NEED_GB(单层) = ceil(1.3×U) + 2.0×C + 1.2×K + 2.0
 | 镜像 | 体积 | 备注 |
 |---|---|---|
 | `hummingbot/hummingbot:latest` | 5.68 GB | 与本仓库无关 |
-| `biogenius/biomni-tools:cpu-20261107` | 5.12 GB | 可能是 worker 镜像旧产物，**需 owner 确认后再删** |
-| `biogenius/biomni-tools:core-20261106` | 1.09 GB | 同上 |
-| `biogenius/tenant-runtime:v1` | 1.03 GB | 有 `127.0.0.1:5000/` 同源副本 |
+| `biomni-tools:cpu-20261107`（退役命名空间） | 5.12 GB | 可能是 worker 镜像旧产物，**需 owner 确认后再删**；命名空间已于 2026-12-14 从仓库清除，重打时用 `bioagent/` |
+| `biomni-tools:core-20261106`（退役命名空间） | 1.09 GB | 同上 |
+| `tenant-runtime:v1`（退役命名空间） | 1.03 GB | 有 `127.0.0.1:5000/` 同源副本 |
 | 其余（python:3.12 / a1-payload / ubuntu / python:3.11-slim） | ≈0.7 GB | 小件 |
 
 合计 ≈**13.6 GB 名义可回收**。**本 PR 没有执行任何 prune** —— 删别的线的产物不是本线权限，
@@ -164,7 +164,7 @@ scripts/build-biomni-image.sh --target final --tag biomni/env-biomni:20261205-77
 
 ### 方案 B：先回收 ≈13.6 GB（17.35 → ≈30 GB），再冷构建
 
-- 风险：`biogenius/biomni-tools:*` 与 `tenant-runtime` 可能属于其他线，**必须 owner 点头**。
+- 风险：`biomni-tools:*` 与 `tenant-runtime` 的退役命名空间镜像可能属于其他线，**必须 owner 点头**。
 - 30 GB 对 20.6 GB 峰值余 9.4 GB，够，但没有第二次机会。
 
 ### 方案 C：分层推进 + registry，只落 digest 不落 tar

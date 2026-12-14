@@ -6,15 +6,15 @@ import { decodeHTMLStrict } from "entities";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // One authority, one pattern. This must stay identical to PATTERN in
-// scripts/check-public-brand.mjs. Two hand-maintained copies drift, and this
-// file had already drifted: "Biomni" was listed twice while "BioGenius" was
-// missing, so the guard failed on legitimate upstream attribution and never
-// caught the retired product name. A test compares both literals.
+// scripts/check-public-brand.mjs. Two hand-maintained copies drift: this file
+// once listed "Biomni" twice while the retired product name was missing, so the
+// guard failed on legitimate upstream attribution. A test compares both
+// literals.
 //
 // "Biomni" is the upstream open-source project, not a retired product brand.
 // Comparison copy, internal module paths and skill data may name it. Only the
 // false self-designation "official Biomni A1" is blocked, as in the main gate.
-const RETIRED = /BioGenius|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/gi;
+const RETIRED = /support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/gi;
 // Only exact, reviewed source attribution or protocol values can be exempted.
 // Product copy and actual upstream names may share the same source file.
 // The list is empty: the aligned pattern above no longer matches bare "biomni",

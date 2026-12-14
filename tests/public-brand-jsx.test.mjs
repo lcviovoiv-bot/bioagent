@@ -6,9 +6,8 @@ import { inspectJsx } from "../scripts/check-public-brand-jsx.mjs";
 const scan = (source) => inspectJsx(source, "src/components/example.tsx");
 
 // Both gates must express the same brand rule. When they were maintained as two
-// hand-written literals this file's copy listed "Biomni" twice and never listed
-// "BioGenius", so the guard failed on upstream attribution and missed the
-// retired product name at the same time.
+// hand-written literals this file's copy listed "Biomni" twice, so the guard
+// failed on legitimate upstream attribution.
 test("uses the same brand pattern as the authoritative public-brand gate", () => {
   const patternOf = (file, name) => {
     const text = readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8");
@@ -37,36 +36,34 @@ test("allows upstream attribution, upstream links and protocol identifiers", () 
   for (const sample of samples) assert.equal(scan(sample).length, 0, sample);
 });
 
-test("finds the retired BioGenius name across nesting, attribute and expression boundaries", () => {
+test("finds the retired registry host across nesting, attribute and expression boundaries", () => {
   const samples = [
-    '<p>BioGenius 是新一代平台</p>',
-    '<div><p>BioAgent</p><p>BioGenius</p></div>',
-    '<p>https://example.com/BioGenius</p>',
-    '<p>BioGenius {version}</p>',
-    '<p>{version} BioGenius</p>',
-    '<>{ready && <span>BioGenius</span>}</>',
-    '<span>Bio&#71;enius</span>',
-    '<a title="support&#64;phylo.bio" />',
-    '<a title="support&commat;phylo&period;bio" />',
-    '<a href="mailto:support&#64;phylo.bio">contact</a>',
-    '<p>{ready ? "BioGenius" : "BioAgent"}</p>',
-    '<p title={`BioGenius`}>BioAgent</p>',
-    '<p>{`BioGenius ${version}`}</p>',
-    '<p heading="BioGenius" />',
-    '<span>Bio{"Genius"}</span>',
-    '<span>{"Bio" + "Genius"}</span>',
-    '<span>Bio{/* source note */}Genius</span>',
-    '<span>Bio\n{"Genius"}</span>',
-    '<p {...{title:"BioGenius"}} />',
-    '<p>{`Bio${"Genius"}`}</p>',
+    '<p>联系 support@phylo.bio</p>',
+    '<div><p>BioAgent</p><p>support@phylo.bio</p></div>',
+    '<p>https://example.com/support@phylo.bio</p>',
+    '<p>support@phylo.bio {version}</p>',
+    '<p>{version} support@phylo.bio</p>',
+    '<>{ready && <span>support@phylo.bio</span>}</>',
+    '<span>support&#64;phylo.bio</span>',
+    '<span>support&commat;phylo&period;bio</span>',
+    '<a href="mailto:support@phylo.bio">contact</a>',
+    '<p>{ready ? "support@phylo.bio" : "BioAgent"}</p>',
+    '<p title={`support@phylo.bio`}>BioAgent</p>',
+    '<p>{`support@phylo.bio ${version}`}</p>',
+    '<p heading="support@phylo.bio" />',
+    '<span>{"support" + "@phylo.bio"}</span>',
+    '<span>support{/* source note */}@phylo.bio</span>',
+    '<span>support\n{"@phylo.bio"}</span>',
+    '<p {...{title:"support@phylo.bio"}} />',
+    '<p>{`support${"@phylo.bio"}`}</p>',
   ];
   for (const sample of samples) assert.ok(scan(`const view = ${sample};`).length, sample);
 });
 
-test("reports the retired brand token itself and its source line", () => {
-  const hits = scan("<p>BioGenius 是新一代平台</p>");
+test("reports the retired host token itself and its source line", () => {
+  const hits = scan("<p>联系 support@phylo.bio</p>");
   assert.equal(hits.length, 1);
-  assert.equal(hits[0].match, "BioGenius");
+  assert.equal(hits[0].match, "support@phylo.bio");
 });
 
 test("blocks only the false official self-designation, not the upstream name", () => {
@@ -87,8 +84,8 @@ test("blocks only the false official self-designation, not the upstream name", (
 
 test("exemptions stay exact across path, context, text and matched token", () => {
   const path = "src/components/attribution.tsx";
-  const text = "Upstream BioGenius reference; contact support@phylo.bio";
-  const exemptions = [{ path, context: "text", text, match: "BioGenius" }];
+  const text = "官方 Biomni A1 reference; contact support@phylo.bio";
+  const exemptions = [{ path, context: "text", text, match: "官方 Biomni A1" }];
   const source = `const v = <p>${text}</p>;`;
   assert.deepEqual(inspectJsx(source, path, exemptions).map((item) => item.match), ["support@phylo.bio"]);
   assert.equal(inspectJsx(source, "src/components/other.tsx", exemptions).length, 2);
@@ -96,9 +93,9 @@ test("exemptions stay exact across path, context, text and matched token", () =>
 
 test("ignores comments, regex literals and JSX comments", () => {
   const samples = [
-    '// <p>BioGenius</p>\nconst v = <p>BioAgent</p>;',
-    'const r = />BioGenius</; const v = <p>BioAgent</p>;',
-    'const v = <div>{/* <p>BioGenius</p> */}<p>BioAgent</p></div>;',
+    '// <p>support@phylo.bio</p>\nconst v = <p>BioAgent</p>;',
+    'const r = />support@phylo.bio</; const v = <p>BioAgent</p>;',
+    'const v = <div>{/* <p>support@phylo.bio</p> */}<p>BioAgent</p></div>;',
     'const f = <T,>(x: T) => x; const v = <Widget<T> data-tool="bioagent" />;',
   ];
   for (const sample of samples) assert.equal(scan(sample).length, 0, sample);
@@ -106,8 +103,8 @@ test("ignores comments, regex literals and JSX comments", () => {
 
 test("fails closed for syntax errors and reports source location", () => {
   assert.throws(() => scan("const v = <p>"), /Cannot parse/);
-  const hits = scan("const a = 1;\nconst v = <p>BioGenius</p>;");
+  const hits = scan("const a = 1;\nconst v = <p>support@phylo.bio</p>;");
   assert.equal(hits.length, 1);
   assert.equal(hits[0].line, 2);
-  assert.equal(inspectJsx('const v = <p>BioGenius</p>;', "src/components/example.jsx").length, 1);
+  assert.equal(inspectJsx('const v = <p>support@phylo.bio</p>;', "src/components/example.jsx").length, 1);
 });

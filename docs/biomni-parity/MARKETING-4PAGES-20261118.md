@@ -65,7 +65,7 @@
 
 ## ③ 刻意偏离上游的地方及理由
 
-1. **品牌**：页面不出现 `Phylo`、`Biomni Lab`、`BioGenius`，也不使用上游公司名或产品名作为我方名称；产品统一写 `BioAgent` / `智生云算`。唯一例外是 `/research` 按补充红线保留的 `Biomni` —— 仅用于标注"上游开源项目"的文献归属与仓库链接（3 处，均在同一节），不进入标题、导航或任何自我介绍。上游的 "in Biomni Lab" CTA 改为 "查看能力说明"。
+1. **品牌**：页面不出现 `Phylo`、`Biomni Lab` 与退役品牌名（2026-12-14 已从仓库整体清除），也不使用上游公司名或产品名作为我方名称；产品统一写 `BioAgent` / `智生云算`。唯一例外是 `/research` 按补充红线保留的 `Biomni` —— 仅用于标注"上游开源项目"的文献归属与仓库链接（3 处，均在同一节），不进入标题、导航或任何自我介绍。上游的 "in Biomni Lab" CTA 改为 "查看能力说明"。
 2. **统计数字**：企业页删除 `5K+ organizations`、`40X+ faster`、`70K+ scientists`。不替换成任何具体量级，只保留定性表述。理由：这三个数字是上游客户与团队数据，我方没有任何可公开的对应统计。
 3. **客户 logo 与证言**：全部删除。无授权、无合作关系，展示即虚假背书。
 4. **论文归属**：`/research` 的单列「上游研究来源」只引用 5 条上游团队公开成果，并在标题段与说明段两次写明"属于上游开源项目及其学术团队，不是智生云算的发表记录"；不复制 17 条全量清单，不写"我们的研究/我们的成果"，不编造我方论文。参考文献链接只指向期刊/arXiv/仓库，不出现 `phylo.bio`。
@@ -156,17 +156,17 @@ Module not found: Can't resolve '../../../../data/biomni-data-lake/manifest.json
 `scripts/check-public-brand.mjs` 与 `scripts/check-public-brand-jsx.mjs` **在本副本中不存在**（根目录无 `scripts/`），无法执行。手工 grep：
 
 ```
-$ grep -rniE "phylo|biomni|biogenius|careers@phylo" \
+$ grep -rniE "phylo|biomni|careers@phylo" \
     src/app/use-cases src/app/enterprise src/app/research src/app/careers
 src/app/research/page.tsx:191: ... "the public research of the Biomni open-source project and its academic team" ...
 src/app/research/page.tsx:192: ... "BioAgent 的方法论参考了 Biomni 开源项目及其学术团队的公开研究" ...
 src/app/research/page.tsx:215: href="https://github.com/snap-stanford/Biomni"
-$ grep -niE "phylo|biomni|biogenius" \
+$ grep -niE "phylo|biomni" \
     src/components/layout/public-site.tsx src/components/layout/public-menu.tsx
 （无命中）
 ```
 
-`Biomni` 的 3 处命中全部位于 `/research` 的「上游研究来源」归属说明与开源仓库链接，按 team-lead 的补充红线保留；页面无 `Phylo`、`Biomni Lab`、`BioGenius`，也不把这些文献表述为我方成果。`src/lib/geo/facts.ts` 仍有 `X @BiomniDaily` 等既有的第三方引用常量（本次只改 path 联合类型与 PUBLIC_PATHS，未触碰该段），属既存事实数据。
+`Biomni` 的 3 处命中全部位于 `/research` 的「上游研究来源」归属说明与开源仓库链接，按 team-lead 的补充红线保留；页面无 `Phylo`、`Biomni Lab` 与退役品牌名，也不把这些文献表述为我方成果。`src/lib/geo/facts.ts` 仍有 `X @BiomniDaily` 等既有的第三方引用常量（本次只改 path 联合类型与 PUBLIC_PATHS，未触碰该段），属既存事实数据。
 
 ### sitemap 与 i18n 字面量
 

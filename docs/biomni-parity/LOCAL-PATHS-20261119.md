@@ -30,12 +30,12 @@ main 提交没有动到本轮涉及的文件；新增的 `a1-native-tool-call` �
 | `/e/…`（MSYS 写法） | 44 | 15 | docs 40、tests 3、scripts 1 |
 | `_evidence` | 1100 | 200 | 绝大多数是 `patient_evidence` / `approval_evidence` / SQL 列名，**不是路径** |
 | `work/patches`、`patch-w0`、`patch-atlas` | 0 | 0 | 上一轮已清干净 |
-| `BioGenius` | 21 | 10 | 2026-11-19 的扫描计数。旧目录、旧单元和旧仓库 slug 已从正文示例删除；公开品牌门禁仍拦截该退役名 |
+| 退役品牌名 | 21 | 10 | 2026-11-19 的扫描计数。旧目录、旧单元和旧仓库 slug 已从正文示例删除；2026-12-14 该名字已从仓库与品牌门禁中整体清除，现为 0 |
 
 `upstream/` 是第三方源码树，里面 16 处 `C:/Users/…` 来自上游自己的测试夹具，不属本仓库口径。
 
 复核方式：对 tracked 文本文件逐行匹配 `E:[\\/]`、`C:[\\/]Users[\\/]`、`/(?:e|E)/<字母>`、
-`ResDomain`、`biomni-dive`、`patch-w0`、`patch-atlas`、`work[\\/]patches`、`_evidence`、`BioGenius`。
+`ResDomain`、`biomni-dive`、`patch-w0`、`patch-atlas`、`work[\\/]patches`、`_evidence`（退役品牌名已于 2026-12-14 清除，不再列入复核项）。
 
 ## 三、保留，但在这里说明它们是历史记录
 

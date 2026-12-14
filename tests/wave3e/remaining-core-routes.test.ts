@@ -200,7 +200,7 @@ describe("Wave 3E route presence, HTTP methods, auth, and brand hygiene", () => 
       const fullPath = resolve(spec.path);
       assert.equal(existsSync(fullPath), true, `Missing route file: ${spec.path}`);
       const content = readFileSync(fullPath, "utf8");
-      assert.equal(/BioGenius|zhisheng-yun-suan/i.test(content), false, `Retired brand string found in ${spec.path}`);
+      assert.equal(/zhisheng-yun-suan/i.test(content), false, `Retired brand string found in ${spec.path}`);
     }
   });
 

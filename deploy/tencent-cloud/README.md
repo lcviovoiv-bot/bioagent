@@ -9,7 +9,7 @@ bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>      # GCP 构建 → 拉产
 发版前只需要确认三件事（其余由阶段 0 预检兜住，见「发版前置检查清单」）：
 
 ```bash
-export PROD_KEY="$HOME/.ssh/biogenius-tencent.pem"   # 默认会按序探测，实测机器上只有这把
+export PROD_KEY="$HOME/.ssh/bioagent-tencent.pem"     # 默认值就是它；运维机若仍用旧文件名请先改名
 export GCP_KEY="$HOME/.ssh/id_ed25519"               # 默认值就是它
 git -C <运维机仓库> rev-parse --is-shallow-repository  # 必须是 false，否则 gen-prune 算不出删除集
 ```
@@ -344,7 +344,7 @@ GCP → 运维机 egress 在发版当天实测是**每连接**限速（复测见
 |---|---|---|---|
 | 1 | 运维机工具 | `git` `ssh` `scp` `tar` | 装缺失的那个 |
 | 2 | 构建脚本 | `deploy/tencent-cloud/gcp-build.sh` 存在 | 确认检出完整 |
-| 3 | 产机私钥 `PROD_KEY` | 默认按序探测 `$HOME/.ssh/bioagent-tencent.pem` → `$HOME/.ssh/biogenius-tencent.pem`；**实测只有后者** | `PROD_KEY=$HOME/.ssh/biogenius-tencent.pem` |
+| 3 | 产机私钥 `PROD_KEY` | 默认探测 `$HOME/.ssh/bioagent-tencent.pem`；旧文件名已于 2026-12-14 从仓库清除，运维机上需同名 | `PROD_KEY=$HOME/.ssh/bioagent-tencent.pem` |
 | 4 | GCP 私钥 `GCP_KEY` | 默认 `$HOME/.ssh/id_ed25519`（实测可用） | `GCP_KEY=<路径>` |
 | 5 | 运维脚本 `DEPLOY_SCRIPTS` | 默认 `deploy/tencent-cloud/ops`（仓库内），三个脚本都要存在且 `-x` | `chmod +x` 或 `DEPLOY_SCRIPTS=<目录>` |
 | 6 | `LOCAL_REPO` 是 git 树 | 默认本脚本所在仓库 | `LOCAL_REPO=<仓库>` |

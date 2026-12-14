@@ -121,9 +121,9 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         encoded = base64.b64encode(json.dumps(_identity(run_id, "ab" * 32)).encode("utf-8")).decode("ascii")
         for label, headers in (
             ("missing", {}),
-            # The retired name must stay retired: accepting it would let the
-            # two sides drift apart again without any test noticing.
-            ("retired", {"X-Biogenius-Input-Metadata": encoded}),
+            # The header name must match exactly. A near miss that looks right
+            # is still rejected, so the two sides cannot drift apart unnoticed.
+            ("near-miss", {"X-BioAgent-Input-Metadata": encoded}),
         ):
             status, body = self._request(
                 "POST", f"/v1/approved-runs/{run_id}/inputs/1/sample1", PAYLOAD,

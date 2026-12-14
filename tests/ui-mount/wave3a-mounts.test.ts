@@ -260,7 +260,6 @@ test("brand hygiene: modified files never introduce retired brand tokens", () =>
   ];
   for (const rel of files) {
     const src = readSource(rel);
-    assert.doesNotMatch(src, /BioGenius/i, `${rel} must not contain retired brand BioGenius`);
     assert.doesNotMatch(src, /zhisheng-yun-suan/i, `${rel} must not contain zhisheng-yun-suan`);
   }
 });

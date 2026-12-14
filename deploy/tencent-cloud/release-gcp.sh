@@ -16,8 +16,7 @@
 #   GCP_HOST   默认 ubuntu@35.201.147.195（biomni-a1，asia-east1-c）
 #   GCP_KEY    默认 $HOME/.ssh/id_ed25519
 #   PROD_HOST  默认 ubuntu@1.117.65.211（bioagent.cloud 生产机）
-#   PROD_KEY   默认按顺序探测 $HOME/.ssh/bioagent-tencent.pem →
-#              $HOME/.ssh/biogenius-tencent.pem（哪个先存在用哪个；都不存在时
+#   PROD_KEY   默认按顺序探测 $HOME/.ssh/bioagent-tencent.pem（不存在时
 #              阶段 0 报错并列出找过的路径，不再以 ssh 255 静默退出）
 #   GATE       产物与证据目录。优先级 GATE > BIOAGENT_GATE_ROOT > 探测：
 #              都没设时「有 /d/bioagent-ops 就用 /d/bioagent-ops/gate/ship-<SHORT>，
@@ -83,16 +82,14 @@ done
 LOCAL_REPO="${LOCAL_REPO:-$REPO_ROOT}"
 DEPLOY_SCRIPTS="${DEPLOY_SCRIPTS:-$HERE/ops}"
 
-# P0-1：产机私钥按顺序探测。历史上这里写死 bioagent-tencent.pem，实测运维机上
-# 只有 biogenius-tencent.pem，于是 `ssh -i 不存在的文件` 以 255 退出，
-# 而 set -e 让下面那句友好的 BLOCKER 永远打不出来（只剩 Permission denied）。
-PROD_KEY_TRIED=()
+# P0-1：产机私钥按顺序探测。历史上这里写死 bioagent-tencent.pem，运维机上却是
+# 旧文件名，于是 `ssh -i 不存在的文件` 以 255 退出，而 set -e 让下面那句友好的
+# BLOCKER 永远打不出来（只剩 Permission denied）。旧文件名已于 2026-12-14 从
+# 仓库整体清除，运维机需把私钥改名为 bioagent-tencent.pem（或显式传 PROD_KEY）。
+PROD_KEY_TRIED=("$HOME/.ssh/bioagent-tencent.pem")
 if [ -z "${PROD_KEY:-}" ]; then
   PROD_KEY=""
-  for cand in bioagent-tencent.pem biogenius-tencent.pem; do
-    PROD_KEY_TRIED+=("$HOME/.ssh/$cand")
-    if [ -f "$HOME/.ssh/$cand" ]; then PROD_KEY="$HOME/.ssh/$cand"; break; fi
-  done
+  if [ -f "$HOME/.ssh/bioagent-tencent.pem" ]; then PROD_KEY="$HOME/.ssh/bioagent-tencent.pem"; fi
 fi
 
 SSH_GCP=(ssh -i "$GCP_KEY" -o BatchMode=yes -o ConnectTimeout=15 "$GCP_HOST")

@@ -253,7 +253,7 @@ describe("MCP server deployment config", () => {
   it("uses BioAgent branding only and contains zero retired brand strings", () => {
     const files = readdirSync(DEPLOY_DIR);
     assert.ok(files.length >= 5);
-    const retired = [/biogenius/i, /zhisheng-yun-suan/i, /zhisheng/i, /智生云算/];
+    const retired = [/zhisheng-yun-suan/i, /zhisheng/i, /智生云算/];
     for (const file of files) {
       const content = readDeployFile(file);
       for (const pattern of retired) {

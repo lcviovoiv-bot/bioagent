@@ -3,7 +3,7 @@
  *
  * 两层：
  *  1. `src/lib/brand.ts` 的自洽性（英文名、中文名、标语互相派生，不能各写一份）；
- *  2. A12 白名单内文件里不得出现退役字面量（BioGenius / zhisheng-yun-suan /
+ *  2. A12 白名单内文件里不得出现退役字面量（zhisheng-yun-suan /
  *     support@phylo.bio / 「官方 Biomni A1」）。
  *
  * 仓库级的公开面扫描由 `scripts/check-public-brand.mjs` 负责（CI 的
@@ -39,7 +39,6 @@ const A12_FILES = [
 ];
 
 const RETIRED = [
-  { pattern: /BioGenius/i, why: "BioGenius 是退役产品名" },
   { pattern: /zhisheng-yun-suan/i, why: "旧拼音包名，只应出现在 package.json（已登记给 INT）" },
   { pattern: /support@phylo\.bio/i, why: "旧支持邮箱，统一走 SUPPORT_MAILTO" },
   { pattern: /官方\s*Biomni\s*A1/i, why: "把上游项目说成自己的产品，属虚假自我指代" },
@@ -68,7 +67,6 @@ test("no retired brand literal in A12-owned files", () => {
 
 test("the public brand check script still exists and targets the retired names", () => {
   const script = readFileSync("scripts/check-public-brand.mjs", "utf8");
-  assert.match(script, /BioGenius/);
   assert.match(script, /support@phylo\\\.bio/);
   assert.match(script, /官方\\s\*Biomni\\s\*A1/);
 });

@@ -258,7 +258,7 @@ describe("Δ4: Help Center rewrite (+17 bilingual pages, Adaptive docs) & change
         assert.ok(loaded.markdown.length > 80, `${slug} (${locale}) body too short`);
         assert.doesNotMatch(
           loaded.markdown,
-          /BioGenius|phylo\.bio|Biomni Lab/i,
+          /phylo\.bio|Biomni Lab/i,
           `${slug} (${locale}) leaks retired/upstream brand`,
         );
       }
